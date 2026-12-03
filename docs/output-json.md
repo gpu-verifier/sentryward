@@ -234,7 +234,12 @@ passes is `race_free`. The other rows are decided by the frontend in every run.
 | `tcgen05_cta_group_mixed` | The analysed kernel's tcgen05 instructions use both `.cta_group::1` and `.cta_group::2` (PTX ISA 9.7.18.7.1: they "must specify the same value") | both PTX lines in the message; `violation_ptx_line` |
 | `aligned_lanes_missing` | Another `.aligned` instruction (tcgen05.wait, barrier.cluster, tensormap.cp_fenceproxy, ldmatrix, stmatrix, tcgen05 lifetime operations) that a thread of the warp does not execute at that occurrence ("all threads in the warp must execute the same" instruction) | `missing_lanes`, `line`, `warp`, `occurrence`, `instruction`, `isa_section`; for ldmatrix and stmatrix `missing_lane`, `warp`, `isa_section`, with the location as `ptx_line` |
 | `tmem_lane_alignment_mismatch` | A layout C or F `tcgen05.mma` whose A, D and sparsity metadata do not share one Tensor Memory lane alignment ("must use the same Tensor Memory lane alignment") | `d_lane`, `a_lane`, `metadata_lane` and the instruction location |
+| `pointer_out_of_bounds` | A load or store through a pointer with a declared extent (a declaration's or a `pointer_arrays` entry's `extent_bytes`, see [input-json.md](input-json.md#abi-fields-and-scalar-values)) whose exact byte range is not inside `[0, extent)`: the access leaves the allocation the input describes. Only exact addresses are reported; a range of possible addresses that cannot be shown inside stays `unsupported` | `ptx_line`, `actor_ranges` (the global thread indices), `occurrence_count` |
 | `mma_sparsity_version` | `.kind::mxf4` or `.kind::mxf4nvf4` instruction descriptor bit 12 against the target: v0 on sm_100a, sm_103a and sm_110a, v1 on sm_107a (PTX ISA 9.7.18.4.2.1 and 9.7.18.10.9.3: undefined behavior otherwise) | `target`, `sparsity_version`, `required`, `isa_section` |
+
+`pointer_out_of_bounds` is not a PTX ISA rule: the ISA does not define
+allocations. It is the input's own statement of the allocation size that the
+access violates.
 
 Every row is decided from the values of an executed instruction instance, except
 `tcgen05_cta_group_mixed`: PTX ISA 9.7.18.7.1 requires that "All tcgen05 instructions

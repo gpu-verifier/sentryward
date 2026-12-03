@@ -215,7 +215,7 @@ KernelInput ParseKernelInput(const Json &value) {
   for (std::size_t i = 0; i < root["declarations"].size(); ++i) {
     auto &d = root["declarations"][i];
     auto path = ItemPath("declarations", i);
-    Object(d, {"parameter", "offset", "type", "space", "object", "name"}, path);
+    Object(d, {"parameter", "offset", "type", "space", "object", "name", "extent_bytes"}, path);
     if (!d.value("type", Json()).is_string()) Fail("invalid_declaration_type", path + ".type", "unknown parameter type");
     const auto type = d["type"].get<std::string>();
     if (!ScalarType(type) && type != "pointer" && type != "tensor_map")
@@ -227,6 +227,11 @@ KernelInput ParseKernelInput(const Json &value) {
     if (d.contains("object")) {
       if (type != "pointer" && type != "tensor_map") Fail("invalid_value", path + ".object", "scalar declarations do not name memory objects");
       String(d["object"], path + ".object");
+    }
+    if (d.contains("extent_bytes")) {
+      if (type != "pointer") Fail("invalid_value", path + ".extent_bytes", "only pointer declarations have an extent");
+      if ((d["extent_bytes"] = Natural(d["extent_bytes"], path + ".extent_bytes")) == 0)
+        Fail("invalid_value", path + ".extent_bytes", "expected a positive extent");
     }
     if (d.contains("name")) { String(d["name"], path + ".name"); names[d["name"]].push_back(d); }
   }

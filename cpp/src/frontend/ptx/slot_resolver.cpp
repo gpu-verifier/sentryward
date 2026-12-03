@@ -175,7 +175,7 @@ ConstantStep SlotResolver::MemoryResource(std::string id, std::uint64_t offset,
   if(const auto cached=memory_resources_.find(id);cached!=memory_resources_.end()) {
     const auto& info=cached->second;
     if(info.extent && (offset>*info.extent || bytes>*info.extent-offset))
-      throw SemanticError("pointer_extent", "access exceeds captured pointer allocation");
+      throw SemanticError("pointer_out_of_bounds", "access exceeds captured pointer allocation");
     if(offset>UINT64_MAX-info.base)
       throw SemanticError("invalid_memory_range", "allocation offset overflows");
     return core_.BindStep(info.space,info.object,offset+info.base,bytes,{});
@@ -227,7 +227,7 @@ ConstantStep SlotResolver::MemoryResource(std::string id, std::uint64_t offset,
       if(p.extent_bytes)extent=extent?std::min(*extent,*p.extent_bytes):*p.extent_bytes;
       if (p.extent_bytes &&
           (offset > *p.extent_bytes || bytes > *p.extent_bytes - offset))
-        throw SemanticError("pointer_extent",
+        throw SemanticError("pointer_out_of_bounds",
                             "access exceeds captured pointer allocation");
     }
   auto allocation = r.value("allocation", Json::object());
@@ -363,7 +363,7 @@ SlotTerminal<ResolvedFootprint> SlotResolver::MemoryBody(const RecordView &e, co
       auto offset = Unsigned(p->offset + displacement, "pointer offset");
       if (p->extent_bytes &&
           (offset > *p->extent_bytes || bytes > *p->extent_bytes - offset))
-        throw SemanticError("pointer_extent", "access beyond captured extent");
+        throw SemanticError("pointer_out_of_bounds", "access beyond captured extent");
       return checked(MemoryResource(p->resource, offset, bytes), bytes);
     }
     if (const auto *pointer = std::get_if<BoundedAllocationPointer>(&v);
