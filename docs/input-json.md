@@ -48,10 +48,33 @@ diagnostics; omission does not give a parameter an arbitrary concrete value.
 A `parameter` selector is a zero-based PTX parameter index or its nonempty name.
 `offset` is a byte offset inside that parameter, default 0, for packed structures.
 
-A declaration accepts `parameter`, `offset`, `type`, `space`, `object`, and `name`.
-`type` is required: a scalar type, `pointer`, or `tensor_map`. `space` is for
+A declaration accepts `parameter`, `offset`, `type`, `space`, `object`, `name`, and
+`extent_bytes`. `type` is required: a scalar type, `pointer`, or `tensor_map`. `space` is for
 pointers and must be `global`; `object` names the storage identity for a pointer
 or tensor map. `name` gives the field an optional alias.
+
+`extent_bytes` is optional and only for pointers: a positive size in bytes of the
+allocation the pointer points to. With it, every load and store through the pointer is
+checked against `[0, extent_bytes)`, in every thread of the launch; an access whose
+exact address falls outside is reported as `undefined_behavior` with code
+`pointer_out_of_bounds` ([output-json.md](output-json.md#undefined-behavior)). Without
+it the pointer is unbounded, as before, and out-of-bounds accesses through it are not
+checked. Declarations that name one `object` share the smallest extent among them.
+
+```json
+{
+  "declarations": [
+    {"parameter": 0, "type": "pointer", "space": "global", "object": "a", "extent_bytes": 400},
+    {"parameter": 1, "type": "u32", "name": "n"}
+  ],
+  "arguments": [{"field": "n", "value": 100}]
+}
+```
+
+The declared extents are trusted, like the rest of the input: the verifier does
+not see the allocation. Results record them under
+`frontend_assumptions.pointer_contract.object_extent_bytes`, with `extent_bytes`
+set to `declared`; objects missing from it are unbounded.
 
 A direct argument accepts `parameter`, `offset`, `type`, and required `value`.
 Scalar types are `u8/u16/u32/u64`, `s8/s16/s32/s64`, `b8/b16/b32/b64`,

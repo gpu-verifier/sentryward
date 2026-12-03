@@ -29,7 +29,7 @@ inline bool LoweringUndefinedBehavior(std::string_view code) noexcept {
                            "tmem_nonuniform_alloc_size", "tmem_nonuniform_dealloc_size",
                            "tmem_increasing_alloc_size", "mma_sparsity_version", "bulk_copy_alignment",
                            "tmem_alloc_destination_outside_shared_window", "tmem_alloc_after_relinquish",
-                           "tcgen05_cta_group_mixed", "aligned_lanes_missing"})
+                           "tcgen05_cta_group_mixed", "aligned_lanes_missing", "pointer_out_of_bounds"})
     if (code == known) return true;
   return false;
 }

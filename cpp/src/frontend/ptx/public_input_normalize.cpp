@@ -130,7 +130,7 @@ FrontendConfig NormalizeKernelInput(const KernelInput &supplied, const Module &m
     Fail("unknown_parameter", path + ".parameter", "parameter does not exist");
   };
   struct Field { std::uint64_t begin, end; std::string type, path; };
-  struct Pointer { unsigned width; std::string object, source; };
+  struct Pointer { unsigned width; std::string object, source; Json extent = "unbounded"; };
   std::map<std::size_t, std::vector<Field>> fields;
   std::map<Key, Pointer> pointers;
   std::set<Key> nulls, shape_keys, descriptor_keys;
@@ -171,7 +171,8 @@ FrontendConfig NormalizeKernelInput(const KernelInput &supplied, const Module &m
     const auto offset = d["offset"].get<std::uint64_t>();
     const auto width = type == "tensor_map" ? (function.parameters[i].array ? 128 : sizes[i]) : Width(type);
     field(d["parameter"], offset, width, type, path);
-    if (type == "pointer") pointers[{i,offset}] = {static_cast<unsigned>(width), d.value("object", ""), "declaration"};
+    if (type == "pointer") pointers[{i,offset}] = {static_cast<unsigned>(width), d.value("object", ""), "declaration",
+                                                  d.value("extent_bytes", Json("unbounded"))};
     if (type == "tensor_map") {
       auto object = d.value("object", "tensor_map.arg" + std::to_string(i) + "." + std::to_string(offset));
       add_map(i, offset, object);
@@ -260,6 +261,7 @@ FrontendConfig NormalizeKernelInput(const KernelInput &supplied, const Module &m
   Json resources = Json::array(), pointer_inputs = Json::array(), objects = Json::array();
   std::map<std::string, std::string> object_resources;
   std::map<std::string, std::vector<std::string>> object_all_resources;  // every resource naming the object
+  Json object_extents = Json::object();  // declared pointer extents, reported in the pointer contract
   auto memory = [&](const std::string &id, const std::string &object) {
     resources.push_back({{"id", id}, {"kind", "memory"}, {"space", "global"},
         {"allocation", {{"resolution", "concrete"}, {"object", object}, {"base_byte_offset", 0}}}});
@@ -269,8 +271,13 @@ FrontendConfig NormalizeKernelInput(const KernelInput &supplied, const Module &m
   for (const auto &[key,p] : pointers) {
     const auto id = Resource(key), object = p.object.empty() ? id : p.object;
     memory(id, object);
+    if (p.extent.is_number()) {
+      auto extent = p.extent.get<std::uint64_t>();
+      if (object_extents.contains(object)) extent = std::min(extent, object_extents[object].get<std::uint64_t>());
+      object_extents[object] = extent;
+    }
     pointer_inputs.push_back({{"source", {{"parameter", *function.parameters[key.first].name}, {"byte_offset", key.second}}},
-        {"resource", id}, {"width_bytes", p.width}, {"extent_bytes", "unbounded"}});
+        {"resource", id}, {"width_bytes", p.width}, {"extent_bytes", p.extent}});
     objects.push_back({{"parameter", *function.parameters[key.first].name}, {"offset", key.second},
         {"bytes", p.width}, {"object", object}, {"source", p.source}});
   }
@@ -421,6 +428,11 @@ FrontendConfig NormalizeKernelInput(const KernelInput &supplied, const Module &m
           {"kernel_pointer_contract", {{"aliasing", "distinct_objects_noalias"}, {"extent_bytes", "unbounded"}}},
           {"launch_contract", {{"external_grids", "no_overlap"}}}, {"cluster_launch_cancellation", false},
           {"assume_trap_assertions", true}, {"public_input_schema", "spverify.kernel-input/v1"}}}};
+  if (!object_extents.empty()) {
+    auto &contract = raw["fixed_input"]["kernel_pointer_contract"];
+    contract["extent_bytes"] = "declared";
+    contract["object_extent_bytes"] = object_extents;
+  }
   if (!shape_inputs.empty()) {
     raw["fixed_input"]["global_memory_inputs"] = shape_inputs;
     raw["fixed_input"]["shape_array_inputs"] = shape_fields;
