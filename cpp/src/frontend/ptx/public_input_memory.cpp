@@ -1,5 +1,6 @@
 #include "sentryward/frontend/ptx/public_input.h"
 #include "sentryward/algorithm/io/source_json.h"
+#include "sentryward/algorithm/memory/table_valuation.h"
 #include <type_traits>
 
 namespace sentryward::frontend::ptx {
@@ -108,5 +109,49 @@ void ValidateConstantInputs(const FrontendConfig &config,
               if (const auto *address = std::get_if<AddressId>(&access.endpoint)) check(*address, access.bytes);
     }, instructions[index].op);
   }
+}
+// An address is decided when it is constant (Resources::CheckExtent at its binding), a table
+// lookup (its exact offset checked there too), or a TMA region of a descriptor whose whole tensor
+// lies inside its object's extent (the hardware clips the box to the tensor). Every other
+// expression address in a declared object, in an unresolved allocation or in a checked shared
+// window is counted. O(bindings x expression size).
+nlohmann::json UncheckedExtentAddresses(const FrontendConfig &config, const algorithm::SourceArtifact &artifact,
+                                        const std::string &table_atoms) {
+  using Json = nlohmann::json;
+  Json unchecked = Json::object();
+  if (config.allocation_extents.empty()) return unchecked;
+  const algorithm::TableValuation tables(table_atoms);
+  // The one-past-the-end offset of a TMA region's tensor in its allocation, when integral.
+  const auto tensor_end = [](const algorithm::ConstantAddressBinding &b) -> std::optional<Integer> {
+    const auto region = Json::parse(b.expression, nullptr, false);
+    if (!region.is_object() || region.value("operator", "") != "tma_region") return std::nullopt;
+    const auto descriptor = region.value("descriptor", Json::object());
+    const auto shape = descriptor.value("global_shape", Json()), strides = descriptor.value("coordinate_strides_bytes", Json());
+    const auto element = descriptor.value("element_bytes", Json()), base = descriptor.value("base_byte_offset", Json(0));
+    if (!shape.is_array() || !strides.is_array() || shape.size() != strides.size() || !element.is_number_integer() ||
+        !base.is_number_integer() || !descriptor.value("packed_element_bits", Json()).is_null())
+      return std::nullopt;
+    Integer end = Integer(b.offset) + JsonInteger(base) + JsonInteger(element);
+    for (std::size_t d = 0; d < shape.size(); ++d) {
+      if (!shape[d].is_number_integer() || !strides[d].is_number_integer() || JsonInteger(shape[d]) < 1) return std::nullopt;
+      end += (JsonInteger(shape[d]) - 1) * JsonInteger(strides[d]);
+    }
+    return end;
+  };
+  for (const auto &b : artifact.addresses) {
+    if (b.expression.empty()) continue;
+    const bool shared = b.address_space == "shared" || b.address_space == "cluster_shared";
+    if (shared && !config.shared_window_bytes) continue;
+    const auto extent = config.allocation_extents.find(b.allocation);
+    if (!shared && ((b.address_space != "global" && b.address_space != "generic") ||
+                    (b.allocation != "unresolved" && extent == config.allocation_extents.end())))
+      continue;
+    if (tables.FootprintOffset(b.expression, b.address_space, b.allocation)) continue;
+    if (const auto end = shared || b.allocation == "unresolved" ? std::nullopt : tensor_end(b); end && *end <= extent->second)
+      continue;
+    auto &count = unchecked[shared ? "shared_window" : b.allocation];
+    count = count.is_null() ? 1 : count.get<std::uint64_t>() + 1;
+  }
+  return unchecked;
 }
 } // namespace sentryward::frontend::ptx

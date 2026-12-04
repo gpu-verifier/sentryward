@@ -367,6 +367,20 @@ public:
   UnitInterner &interner() noexcept { return interner_; }
   // A consumer read of a binding (a BindingRead event).
   const ConstantAddressBinding &Binding(AddressId id) const { return interner_.Binding(id); }
+  // The out-of-bounds check of `bytes` at `offset` in `resource`: once any extent is declared
+  // (FrontendConfig::allocation_extents), a global access must lie inside its object's declared
+  // extent and, when the shared window's size is known, a shared one inside the static object, or
+  // the dynamic region, holding its first byte. Throws pointer_out_of_bounds (global) or shared_out_of_bounds, a reachable
+  // undefined behavior (LoweringUndefinedBehavior). O(log objects + shared objects).
+  static void CheckExtent(const LaunchView &, const std::string &space, const std::string &resource,
+                          const Integer &offset, std::uint64_t bytes);
+  // CheckExtent for the consumers that decide or compare accesses (execution, lowering, class
+  // replay). The value and address views re-resolve accesses that lowering checks; they do not.
+  void CheckBounds(const std::string &space, const std::string &resource, const Integer &offset,
+                   std::uint64_t bytes) const;
+  // Whether this consumer reports accesses outside an extent: the value and address views
+  // re-resolve accesses that lowering checks, so they go on and leave the report to lowering.
+  bool ChecksBounds() const noexcept { return consumer_ != Consumer::ValueView && consumer_ != Consumer::AddressIndex; }
   void SetLane(LaneRef);
   // SetLane at the start of a lane's lowering. It first drops every lane's cached answers and
   // copies (lane_indices_): another lane's shfl or matrix rows fill a peer's entries, and a hit
@@ -382,8 +396,9 @@ public:
                       std::string_view field) const;
   KnownBits FixedBits(const RecordView &, std::string_view, unsigned = 32,
                       const BitsResolver & = {}) const;
+  // `bytes`: the width of the access at this address (0: not an access), for CheckBounds.
   std::optional<SharedAddress> Shared(const RecordView &,
-                                      std::string_view);
+                                      std::string_view, std::uint64_t bytes = 0);
   BarrierLifetimeId Barrier(const RecordView &, std::string_view,
                             const nlohmann::json &contract);
   Fragment Bind(std::string space, std::string resource, std::uint64_t offset,
@@ -407,6 +422,7 @@ private:
   friend class SlotResolver;
   UnitInterner interner_;
   std::uint16_t id_; // FactSource::NewResourcesId(); events only
+  Consumer consumer_; // SlotConfig::consumer (CheckBounds); before slots_, which takes the config
   std::unique_ptr<SlotResolver> slots_;
   std::unique_ptr<RegisterTable> address_register_types_;
   mutable std::unordered_map<std::uint32_t, std::vector<std::uint32_t>> address_instruction_registers_;

@@ -71,6 +71,12 @@ struct FrontendConfig {
   std::vector<BranchOverride> branch_overrides;
   // In shared_order (BindLaunchObjects); every extern declaration names the one dynamic region.
   std::vector<SharedObjectPlacement> shared_objects;
+  // Declared extents (input.json `extent_bytes`), the out-of-bounds check: the bytes of each
+  // named global allocation object and, set by BindLaunchObjects only when some extent is
+  // declared and its size is known, the CTA's shared window (its static objects, then
+  // dynamic_shared_bytes). Empty: no access is checked.
+  std::map<std::string, std::uint64_t> allocation_extents;
+  std::optional<std::uint64_t> shared_window_bytes;
   // Steps of one thread executed by itself; a template group (threads sharing
   // one path, one step for all of them) has kTemplateStepFactor times as many.
   std::uint64_t max_steps_per_lane = 100000;

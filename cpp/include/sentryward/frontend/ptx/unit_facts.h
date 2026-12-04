@@ -254,6 +254,15 @@ public:
     return config_->pointer_parameters;
   }
   [[nodiscard]] const nlohmann::json &resources() const noexcept { return config_->resources; }
+  [[nodiscard]] const std::map<std::string, std::uint64_t> &allocation_extents() const noexcept {
+    return config_->allocation_extents;
+  }
+  [[nodiscard]] const std::optional<std::uint64_t> &shared_window_bytes() const noexcept {
+    return config_->shared_window_bytes;
+  }
+  [[nodiscard]] const std::vector<SharedObjectPlacement> &shared_objects() const noexcept {
+    return config_->shared_objects;
+  }
   [[nodiscard]] std::optional<nlohmann::json> SharedMisalignment(std::uint64_t offset, std::uint64_t modulus) const {
     return config_->SharedMisalignment(offset, modulus);
   }

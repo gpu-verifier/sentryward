@@ -174,7 +174,7 @@ ConstantStep SlotResolver::MemoryResource(std::string id, std::uint64_t offset,
                                           std::uint64_t bytes) {
   if(const auto cached=memory_resources_.find(id);cached!=memory_resources_.end()) {
     const auto& info=cached->second;
-    if(info.extent && (offset>*info.extent || bytes>*info.extent-offset))
+    if(info.extent && core_.ChecksBounds() && (offset>*info.extent || bytes>*info.extent-offset))
       throw SemanticError("pointer_out_of_bounds", "access exceeds captured pointer allocation");
     if(offset>UINT64_MAX-info.base)
       throw SemanticError("invalid_memory_range", "allocation offset overflows");
@@ -225,7 +225,7 @@ ConstantStep SlotResolver::MemoryResource(std::string id, std::uint64_t offset,
     if (p.resource == id) {
       pointer = true;
       if(p.extent_bytes)extent=extent?std::min(*extent,*p.extent_bytes):*p.extent_bytes;
-      if (p.extent_bytes &&
+      if (p.extent_bytes && core_.ChecksBounds() &&
           (offset > *p.extent_bytes || bytes > *p.extent_bytes - offset))
         throw SemanticError("pointer_out_of_bounds",
                             "access exceeds captured pointer allocation");
@@ -278,12 +278,14 @@ SlotTerminal<ResolvedFootprint> SlotResolver::MemoryBody(const RecordView &e, co
   };
   auto space = CanonicalSpace(request.space);
   if (space == "shared" || space == "cluster_shared")
-    if (auto a = core_.Shared(e, text)) {
+    if (auto a = core_.Shared(e, text, bytes)) {
       if (space == "shared" && a->first != frame.self())
         throw SemanticError("shared_cta_owner",
                             "CTA local address points to another CTA");
-      if (a->second + bytes > (1ull << 32))
+      if (a->second + bytes > (1ull << 32)) {
+        core_.CheckBounds("shared", "physical.shared.cta.0", a->second, bytes);
         throw SemanticError("invalid_shared_range", "shared range outside u32");
+      }
       return constant(core_.BindStep("shared", "physical.shared.cta.0", a->second, bytes, a->first),
                       bytes);
     }
@@ -297,6 +299,8 @@ SlotTerminal<ResolvedFootprint> SlotResolver::MemoryBody(const RecordView &e, co
   if (space.empty() || space=="generic")
     if (auto owner=core_.GenericOwner(e,base))
       if (auto value=ScalarInteger(v)) {
+        if (const Integer place=*value+displacement; place<0 || place+bytes>(Integer(1)<<32))
+          core_.CheckBounds("shared","physical.shared.cta.0",place,bytes);
         const auto offset=Unsigned(*value+displacement,"shared generic address",UINT32_MAX);
         if (bytes>(1ULL<<32)-offset) throw SemanticError("invalid_shared_range","shared range outside u32");
         return constant(core_.BindStep("shared","physical.shared.cta.0",offset,bytes,frame.Rank(*owner)),
@@ -342,6 +346,9 @@ SlotTerminal<ResolvedFootprint> SlotResolver::MemoryBody(const RecordView &e, co
                                                         AffineOffsetJson(*affine), bytes);
         // A table atom's exact offset (the form's value at this CTA's own elements).
         const auto valued = bounded.exact ? Int64(*bounded.exact + displacement) : std::nullopt;
+        // Its place is that exact offset: checked against a declared extent as a constant one.
+        if (bounded.exact)
+          core_.CheckBounds(stored.space, stored.allocation, *bounded.exact + displacement, bytes);
         return Footprint(FootprintKind::Abstract, std::move(step), std::move(expression), bytes,
                          std::move(*affine), valued);
       }
@@ -360,8 +367,14 @@ SlotTerminal<ResolvedFootprint> SlotResolver::MemoryBody(const RecordView &e, co
       if (!id.empty() && id != p->resource)
         throw SemanticError("pointer_resource_mismatch",
                             "contract disagrees with pointer provenance");
+      // With declared extents the access is checked here, with its witness, before the pointer's
+      // own extent below; an offset below the object's base is out of bounds too.
+      if (!facts.launch().allocation_extents().empty()) {
+        const auto base = frame.Format(MemoryResource(p->resource, 0, 0).key);
+        core_.CheckBounds(base.space, base.allocation, p->offset + displacement, bytes);
+      }
       auto offset = Unsigned(p->offset + displacement, "pointer offset");
-      if (p->extent_bytes &&
+      if (p->extent_bytes && core_.ChecksBounds() &&
           (offset > *p->extent_bytes || bytes > *p->extent_bytes - offset))
         throw SemanticError("pointer_out_of_bounds", "access beyond captured extent");
       return checked(MemoryResource(p->resource, offset, bytes), bytes);

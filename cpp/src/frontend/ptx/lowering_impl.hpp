@@ -549,7 +549,9 @@ struct ModelLowerer::Impl {
     if (units && facts) diagnostic_ctas.insert(facts->Linear());
     Json d{{"code",code},{"message",message},{"stage","event_view_construction"},{"details",std::move(details)}};
     if(line)d["details"]["ptx_line"]=*line;
-    const auto key=d.dump();
+    // A witness (pointer_ or shared_out_of_bounds) names one occurrence: the group keeps the first one.
+    auto key=d.dump();
+    if(d["details"].contains("witness")) {auto keyed=d;keyed["details"].erase("witness");key=keyed.dump();}
     const auto [it,added]=diagnostic_groups.try_emplace(key,diagnostics.size());
     if(added) {
       d["details"]["occurrence_count"]=0;

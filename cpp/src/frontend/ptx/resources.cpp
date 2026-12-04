@@ -265,7 +265,7 @@ TmaAccesses UnitInterner::Commit(SlotOutcome<ResolvedTma> &&outcome) {
 Resources::Resources(const FactSource &f, const UnitFrame &u, AddressTable &a,
                      BarrierTable &b, SlotConfig slots)
     : facts(f), frame(u), interner_(f, u, a, b), id_(f.NewResourcesId()),
-      slots_(std::make_unique<SlotResolver>(*this, std::move(slots))) {
+      consumer_(slots.consumer), slots_(std::make_unique<SlotResolver>(*this, std::move(slots))) {
   for (const auto &r : facts.launch().resources()) {
     auto id = r.at("id").get<std::string>();
     records_.emplace(id, r);
@@ -296,7 +296,8 @@ Resources::Resources(const FactSource &f, const UnitFrame &u, AddressTable &a,
 }
 Resources::Resources(const Resources &like, AddressTable &a, BarrierTable &b, SlotConfig slots)
     : facts(like.facts), frame(like.frame), interner_(like.facts, like.frame, a, b), id_(like.id_),
-      slots_(std::make_unique<SlotResolver>(*this, std::move(slots))), records_(like.records_),
+      consumer_(slots.consumer), slots_(std::make_unique<SlotResolver>(*this, std::move(slots))),
+      records_(like.records_),
       shared_symbols_(like.shared_symbols_) {}
 Resources::~Resources() = default;
 std::vector<Coordinates> BarrierTable::Owners() const {
@@ -499,7 +500,7 @@ Integer Resources::AddressRegisterBits(const RecordView &e,
   return bits;
 }
 std::optional<SharedAddress> Resources::Shared(const RecordView &e,
-                                               std::string_view text) {
+                                               std::string_view text, std::uint64_t bytes) {
   auto token = Trim(text);
   if (token.starts_with('[') && token.ends_with(']'))
     token = Trim(std::string_view(token).substr(1, token.size() - 2));
@@ -536,6 +537,8 @@ std::optional<SharedAddress> Resources::Shared(const RecordView &e,
   }
   if (auto n = std::get_if<Integer>(&value)) {
     const auto bits = AddressRegisterBits(e, token, *n + displacement);
+    // An access (`bytes`) outside the 32-bit window is out of bounds once extents are declared.
+    if (bytes && (bits < 0 || bits > UINT32_MAX)) CheckBounds("shared", "physical.shared.cta.0", bits, bytes);
     auto owner = Owner(e, token);
     // Braced: Rank's invalid_cluster_rank is thrown before Unsigned's integer_range.
     return SharedAddress{
@@ -543,9 +546,9 @@ std::optional<SharedAddress> Resources::Shared(const RecordView &e,
         Unsigned(bits, "shared address", UINT32_MAX)};
   }
   if (auto p = std::get_if<ClusterSharedPointer>(&value)) {
-    return SharedAddress{frame.Rank(p->target_rank),
-                         Unsigned(p->local_address + displacement,
-                                  "shared address", UINT32_MAX)};
+    const Integer local = p->local_address + displacement;
+    if (bytes && (local < 0 || local > UINT32_MAX)) CheckBounds("shared", "physical.shared.cta.0", local, bytes);
+    return SharedAddress{frame.Rank(p->target_rank), Unsigned(local, "shared address", UINT32_MAX)};
   }
   return {};
 }
@@ -580,8 +583,71 @@ BarrierLifetimeId Resources::Barrier(const RecordView &e,
                             std::string(operand));
   return interner_.Apply(BarrierStep{{BarrierKey::Kind::Symbolic, frame.self(), *matches.begin()}});
 }
+void Resources::CheckExtent(const LaunchView &launch, const std::string &space, const std::string &resource,
+                            const Integer &offset, std::uint64_t bytes) {
+  const auto &extents = launch.allocation_extents();
+  if (extents.empty()) return;
+  // The offset as 64-bit address arithmetic gives it (execution keeps congruent representatives).
+  const Integer wrap = Integer(1) << 64;
+  Integer place = offset % wrap;
+  if (place >= wrap / 2) place -= wrap;
+  else if (place < -(wrap / 2)) place += wrap;
+  const bool shared = space == "shared" || space == "cluster_shared";
+  std::string object = resource;
+  Integer begin = 0;
+  std::optional<std::uint64_t> extent;
+  bool outside = false;
+  if (space == "global") {
+    if (const auto found = extents.find(resource); found != extents.end()) extent = found->second;
+  } else if (shared && resource == "physical.shared.cta.0" && launch.shared_window_bytes()) {
+    // The static object holding the first byte, else the dynamic region (from its base, or from the
+    // static objects' end, to the window's end); a first byte in neither (below the window, in
+    // padding, past the window) is outside. Window offsets carry no provenance, so an access that
+    // lies wholly inside a neighbouring object counts as that object's. O(shared objects).
+    const Integer window = *launch.shared_window_bytes();
+    const SharedObjectPlacement *holder = nullptr, *dynamic = nullptr;
+    Integer static_end = 0;
+    for (const auto &o : launch.shared_objects()) {
+      if (o.dynamic) {
+        dynamic = &o;
+        continue;
+      }
+      const Integer end = Integer(o.base) + o.bytes;
+      static_end = std::max(static_end, end);
+      if (place >= o.base && place < end) holder = &o;
+    }
+    const Integer dynamic_base = dynamic ? Integer(dynamic->base) : static_end;
+    if (holder) {
+      object = holder->symbol;
+      begin = holder->base;
+      extent = holder->bytes;
+    } else if (place >= dynamic_base && place < window) {
+      object = dynamic ? dynamic->symbol : "dynamic_shared";
+      begin = dynamic_base;
+      extent = Integer(window - dynamic_base).convert_to<std::uint64_t>();
+    } else {
+      object = "shared_window";
+      extent = *launch.shared_window_bytes();
+      outside = true;
+    }
+  }
+  if (!extent || !(outside || place < begin || place + bytes > begin + *extent)) return;
+  Json details{{"space", shared ? "shared" : "global"}, {"object", object}, {"bytes", bytes}, {"extent_bytes", *extent}};
+  if (shared) details["object_base"] = begin.convert_to<std::uint64_t>();
+  details["witness"] = {{"offset", Integer(place - begin).convert_to<std::int64_t>()}};
+  throw SemanticError(shared ? "shared_out_of_bounds" : "pointer_out_of_bounds",
+                      "access of " + std::to_string(bytes) + " bytes outside the declared extent (" +
+                          std::to_string(*extent) + " bytes); the witness gives its offset",
+                      std::move(details));
+}
+void Resources::CheckBounds(const std::string &space, const std::string &resource, const Integer &offset,
+                            std::uint64_t bytes) const {
+  if (ChecksBounds())
+    CheckExtent(facts.launch(), space, resource, offset, bytes);
+}
 ConstantStep Resources::BindStep(std::string space, std::string resource, std::uint64_t offset,
                                  std::uint64_t bytes, std::optional<CtaRank> owner) const {
+  CheckBounds(space, resource, offset, bytes);
   // The key is built in the returned step (BindKey, then CheckRange).
   ConstantStep step{BindKey(std::move(space), std::move(resource), owner ? *owner : frame.self(), ActiveThread()),
                     offset};

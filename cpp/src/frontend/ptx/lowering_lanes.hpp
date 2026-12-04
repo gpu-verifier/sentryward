@@ -43,7 +43,21 @@ void ModelLowerer::Impl::LowerThread(const CtaFacts &cta_facts, LaneRef lane_ref
       Instruction(thread, e);
     } catch (const SemanticError &error) {
       executed_aligned();
-      Diagnostic(error.code, error.what(), &thread, &e, error.details);
+      auto details = error.details;
+      // An out-of-bounds access (Resources::BindStep): the witness names the executing thread
+      // and its visit of the instruction (the loop iteration, counting predicated-off visits).
+      if ((error.code == "pointer_out_of_bounds" || error.code == "shared_out_of_bounds") &&
+          details.contains("witness")) {
+        const auto &block = cta_facts.launch().block_dim();
+        const std::uint64_t t = std::uint64_t(thread.actor.warp.value()) * 32 + thread.actor.lane;
+        auto &witness = details["witness"];
+        witness["cta"] = current_coordinates;
+        witness["thread"] = {t % block[0], t / block[0] % block[1], t / (std::uint64_t(block[0]) * block[1])};
+        witness["warp"] = thread.actor.warp.value();
+        witness["lane"] = thread.actor.lane;
+        witness["occurrence"] = e.occurrence();
+      }
+      Diagnostic(error.code, error.what(), &thread, &e, std::move(details));
     } catch (const LayoutError &error) {
       executed_aligned();
       Diagnostic(error.code, error.what(), &thread, &e, error.details);

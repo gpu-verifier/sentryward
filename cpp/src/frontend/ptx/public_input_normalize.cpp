@@ -287,7 +287,7 @@ FrontendConfig NormalizeKernelInput(const KernelInput &supplied, const Module &m
   for (auto d : input["tma_descriptors"]) {
     const auto i = resolve(d["parameter"], "$.tma_descriptors");
     const auto offset = d["offset"].get<std::uint64_t>();
-    d.erase("parameter"); d.erase("offset");
+    d.erase("parameter"); d.erase("offset"); d.erase("extent_bytes");
     d["parameter_location"] = Json::array({*function.parameters[i].name, offset});
     if (pointers.contains({i,offset})) d["allocation_location"] = Json::array({Resource({i,offset}), 0});
     if (d.contains("element_type")) {
@@ -413,6 +413,15 @@ FrontendConfig NormalizeKernelInput(const KernelInput &supplied, const Module &m
     if (JsonInteger(record["lower_bound"]) > JsonInteger(record["upper_bound"]))
       Fail("inconsistent_tensor_property", path, "the object's bounds are contradictory");
   }
+  // The out-of-bounds check's extents per allocation object (docs/out-of-bounds.md): the pointer
+  // declarations' (object_extents) and the tma_descriptors', the smallest when several name one object.
+  Json extents = object_extents;
+  for (const auto &d : input["tma_descriptors"])
+    if (d.contains("extent_bytes")) {
+      const auto object = d["object"].get<std::string>();
+      const auto bytes = d["extent_bytes"].get<std::uint64_t>();
+      if (!extents.contains(object) || extents[object].get<std::uint64_t>() > bytes) extents[object] = bytes;
+    }
   Json raw{{"schema", "spverify.ptx-front-end-config/v1"}, {"entry", function.name},
       {"cta", {{"block_dim", block}, {"cluster_dim", cluster}}}, {"parameter_regions", regions},
       {"pointer_parameters", pointer_inputs}, {"resources", resources},
@@ -433,6 +442,7 @@ FrontendConfig NormalizeKernelInput(const KernelInput &supplied, const Module &m
     contract["extent_bytes"] = "declared";
     contract["object_extent_bytes"] = object_extents;
   }
+  if (!extents.empty()) raw["fixed_input"]["allocation_extents"] = std::move(extents);
   if (!shape_inputs.empty()) {
     raw["fixed_input"]["global_memory_inputs"] = shape_inputs;
     raw["fixed_input"]["shape_array_inputs"] = shape_fields;
