@@ -59,7 +59,9 @@ checked against `[0, extent_bytes)`, in every thread of the launch; an access wh
 exact address falls outside is reported as `undefined_behavior` with code
 `pointer_out_of_bounds` ([output-json.md](output-json.md#undefined-behavior)). Without
 it the pointer is unbounded, as before, and out-of-bounds accesses through it are not
-checked. Declarations that name one `object` share the smallest extent among them.
+checked. Declarations that name one `object` share the smallest extent among them. A declared
+extent also turns on the wider [out-of-bounds check](out-of-bounds.md): `atom`, `red`,
+`cp.async`, bulk and TMA transfers, offsets below the base, and the CTA's shared memory.
 
 ```json
 {
@@ -241,6 +243,7 @@ unsupported if required information is missing.
 | `swizzle` | `none`, `32B`, `64B`, `128B`, `128B_atom32B`, or `128B_atom64B` |
 | `interleave` | `none`, `16B`, or `32B` |
 | `oob_fill` | `zero` or `nan` |
+| `extent_bytes` | Positive size of `object` in bytes from its base, for the [out-of-bounds check](out-of-bounds.md); requires `object` |
 
 Vector lengths must agree with rank. Packed element formats have additional
 stride constraints. Accepted element types also include `s8`, `e4m3`, `e5m2`,

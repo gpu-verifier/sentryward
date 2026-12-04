@@ -669,6 +669,9 @@ FrontendConfig ParseConfig(Json value, const std::filesystem::path &base_path) {
   c.fixed_input = value.value("fixed_input", Json::object());
   if (!c.fixed_input.is_object())
     Bad("fixed_input must be object");
+  const auto declared_extents = c.fixed_input.value("allocation_extents", Json::object());
+  for (const auto &[object, bytes] : declared_extents.items())
+    c.allocation_extents[object] = Positive(bytes, "allocation extent");
   if (value.contains("elect_lane") && !value["elect_lane"].is_null()) {
     auto n = Nonnegative(value["elect_lane"], "elect_lane");
     if (n >= 32)
@@ -794,6 +797,16 @@ FrontendConfig BindLaunchObjects(const Module &module, const Function &function,
         object.dynamic ? !dynamic_bases.empty() : input_bases.contains(name)});
   }
   out.raw["shared_object_layout"] = std::move(layout);
+  const Integer dynamic_bytes = JsonInteger(config.fixed_input.value("dynamic_shared_bytes", Json(0)));
+  // An extern array with no dynamic_shared_bytes (the field defaults to 0) leaves the window's size
+  // unknown, so shared memory is then not checked.
+  const bool unsized = dynamic_bytes == 0 &&
+      std::any_of(out.shared_objects.begin(), out.shared_objects.end(), [](const auto &o) { return o.dynamic; });
+  if (!out.allocation_extents.empty() && !unsized) {
+    const Integer end = dynamic_bytes > 0 ? std::max(cursor, Integer(dynamic_base + dynamic_bytes)) : cursor;
+    if (end > UINT64_MAX) Bad("shared layout exceeds 64-bit address range");
+    out.shared_window_bytes = end.convert_to<std::uint64_t>();
+  }
   for (auto it = out.tma_descriptors.begin(); it != out.tma_descriptors.end();
        ++it) {
     auto &descriptor = it.value();

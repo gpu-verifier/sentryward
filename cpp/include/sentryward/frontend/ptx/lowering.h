@@ -20,7 +20,8 @@ struct MmaValueAccess {
 // Lowering diagnostics that are reachable undefined behavior (result undefined_behavior):
 // the lowering decided them from the concrete values of an executed instruction, and each
 // violates a PTX ISA sentence that is explicit ("undefined") or a "must" (owner rule
-// 2026-11-05: PTX is followed strictly). docs/output-json.md lists the sentences.
+// 2026-11-05: PTX is followed strictly), or accesses memory outside a declared extent
+// (pointer_out_of_bounds, shared_out_of_bounds). docs/output-json.md lists the sentences.
 inline bool LoweringUndefinedBehavior(std::string_view code) noexcept {
   for (const auto known : {"cp_async_source_size", "tmem_lane_alignment_mismatch",
                            "invalid_bulk_transfer_size", "bulk_reduction_size", "bulk_reduction_alignment",
@@ -29,7 +30,8 @@ inline bool LoweringUndefinedBehavior(std::string_view code) noexcept {
                            "tmem_nonuniform_alloc_size", "tmem_nonuniform_dealloc_size",
                            "tmem_increasing_alloc_size", "mma_sparsity_version", "bulk_copy_alignment",
                            "tmem_alloc_destination_outside_shared_window", "tmem_alloc_after_relinquish",
-                           "tcgen05_cta_group_mixed", "aligned_lanes_missing", "pointer_out_of_bounds"})
+                           "tcgen05_cta_group_mixed", "aligned_lanes_missing", "pointer_out_of_bounds",
+                           "shared_out_of_bounds"})
     if (code == known) return true;
   return false;
 }

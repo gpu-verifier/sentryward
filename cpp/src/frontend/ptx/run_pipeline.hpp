@@ -379,6 +379,9 @@ int RunAttempt(int argc, char **argv, CallInputs &inputs, const std::optional<Pe
       config = alg::ProfileCall("launch_binding", [&] {
         return ptx::BindLaunchObjects(module, *function, config);
       });
+      if (!config.allocation_extents.empty())
+        input_metadata["frontend_assumptions"]["allocation_extents"] = {
+            {"objects", config.allocation_extents}, {"shared_window_bytes", config.shared_window_bytes ? nlohmann::json(*config.shared_window_bytes) : nlohmann::json()}};
 
 #ifdef SENTRYWARD_DEVELOPMENT_EXPORTS
 #include "sentryward/development/runner/checkpoint_provenance.inc"
@@ -1054,6 +1057,9 @@ int RunAttempt(int argc, char **argv, CallInputs &inputs, const std::optional<Pe
         alg::ProfileCall("frontend.release_builder", [&] { lowerer.reset(); });
         alg::ReportRecordGraphSize("source.frontend_ready", lowered.artifact.program.instructions, lowered.artifact.program.edges);
         alg::ReportSourceMemory(lowered.artifact, "frontend.ready");
+        if (!config.allocation_extents.empty())
+          input_metadata["frontend_assumptions"]["allocation_extents"]["unchecked_addresses"] =
+              ptx::UncheckedExtentAddresses(config, lowered.artifact, table_atoms_json);
         metadata = std::move(lowered.metadata);
         metadata.update(input_metadata);
         lowered.artifact.frontend_assumptions_json = input_metadata["frontend_assumptions"].dump();

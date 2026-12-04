@@ -39,4 +39,9 @@ struct InferredPointer {
 [[nodiscard]] std::vector<InferredPointer> InferPointerFields(
     const Module &, const Function &, const FrontendConfig &);
 void ValidateConstantInputs(const FrontendConfig &, const algorithm::SourceArtifact &);
+// With declared extents (FrontendConfig::allocation_extents): the count, per object, of the
+// expression addresses the out-of-bounds check does not decide (docs/out-of-bounds.md). Empty
+// without extents. `table_atoms`: the class mode's table atoms (TableValuation).
+[[nodiscard]] nlohmann::json UncheckedExtentAddresses(const FrontendConfig &, const algorithm::SourceArtifact &,
+                                                      const std::string &table_atoms);
 } // namespace sentryward::frontend::ptx

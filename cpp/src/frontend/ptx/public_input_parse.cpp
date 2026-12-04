@@ -87,8 +87,13 @@ void TensorMaps(Json &root) {
     const auto path = ItemPath("tma_descriptors", i);
     Object(record, {"parameter", "offset", "object", "element_type", "rank", "base_byte_offset",
                     "swizzle", "interleave", "oob_fill", "global_strides_bytes",
-                    "box_shape", "global_shape", "coordinate_strides_bytes", "element_strides"}, path);
+                    "box_shape", "global_shape", "coordinate_strides_bytes", "element_strides",
+                    "extent_bytes"}, path);
     Selector(record.value("parameter", Json()), path + ".parameter");
+    if (record.contains("extent_bytes")) {
+      if (!record.contains("object")) Fail("invalid_tma_descriptor", path + ".extent_bytes", "an extent needs the descriptor's object");
+      record["extent_bytes"] = Natural(record["extent_bytes"], path + ".extent_bytes", 1);
+    }
     record["offset"] = Natural(record.value("offset", Json(0)), path + ".offset");
     for (const auto *key : {"object", "element_type", "swizzle", "interleave", "oob_fill"})
       if (record.contains(key)) String(record[key], path + "." + key);
