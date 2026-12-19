@@ -1,4 +1,4 @@
-#include "sentryward/frontend/ptx/rounded_sign.h"
+#include "rounded_sign.h"
 #include "sentryward/value_ir/operations.h"
 #include "sentryward/equivalence/constant_values.h"
 

@@ -1,4 +1,4 @@
-"""Shared public result contract. Legacy names are accepted only on input."""
+"""Shared public result contract. Deprecated names are accepted only on input."""
 from __future__ import annotations
 import json
 from pathlib import Path
@@ -16,11 +16,16 @@ SUCCESS = {"race_free", "equivalent", "verified", "valid", "extraction_complete"
            "semantic_complete", "value_view_complete", "expressions_ready",
            "reference_expressions_ready", "ready", "complete"}
 
+STACK_LIMIT_REASONS = {"call_stack_limit", "expression_nesting_limit_exceeded", "layout_nesting_limit_exceeded",
+                       "domain_refinement_limit_exceeded"}
+
 def category(status, reason="", resource=None):
     resource = resource or {}
     if reason in {"time_budget", "reference_capture_timeout"} or status in {"native_timeout","runner_timeout","wellsync_timeout"}:
         return "timeout"
-    if reason == "rss_limit" or reason == "native_pipeline_memory_limit_exceeded":
+    # The call stack is memory: a recursion that needs more of it than the analysis thread has
+    # (its depth guards, work_bounds.h) ends as a memory limit, not as an analysis budget.
+    if reason in {"rss_limit", "native_pipeline_memory_limit_exceeded"} | STACK_LIMIT_REASONS:
         return "memory_budget_exceeded"
     if status == "representation_limit_exceeded" or reason == "representation_limit_exceeded":
         return "unsupported"
@@ -150,10 +155,10 @@ def normalize(report, *, operation=None):
     for key in REPORT_FIELDS:
         if isinstance(out.get(key),dict) and ("status" in out[key] or "result" in out[key]):
             out[key] = normalize(out[key], operation="equivalence" if key=="equivalence" else key)
-    if operation=="equivalence" or status in {"equivalent","not_proven","partial_scope_equivalent","translation_or_supported_fragment_blocked"}:
+    if operation=="equivalence" or status in {"equivalent","not_proven","not_equivalent","partial_scope_equivalent","translation_or_supported_fragment_blocked"}:
         # Reachable undefined behavior: the outputs are undefined, so no equivalence is checked.
         # Without a reference the check is skipped: its result keeps the synchronization verdict.
-        checks["equivalence"] = "passed" if result=="verified" else "not_requested" if status=="skipped" else "not_run" if status in {"blocked","missing_input"} or reason=="verification_prerequisite_not_satisfied" or result=="undefined_behavior" else "incomplete"
+        checks["equivalence"] = "passed" if result=="verified" else "failed" if result=="not_equivalent" else "not_requested" if status=="skipped" else "not_run" if status in {"blocked","missing_input"} or reason=="verification_prerequisite_not_satisfied" or result=="undefined_behavior" else "incomplete"
         # Equivalence requires equal domains and equal values on that domain;
         # total definedness is a separate property, not a success prerequisite.
         if result=="verified" and out.get("definedness",{}).get("status")=="not_proven":
@@ -197,7 +202,7 @@ EVIDENCE_FIELDS = frozenset({"races", "race_count", "race_samples_truncated", "f
     "failed_required_orders_count", "failed_required_orders_sample_limit", "failed_required_orders_truncated",
     "counterexample", "rejection", "rejection_kind", "source_events", "synthetic_events", "source_event_scope",
     "provenance_events_total", "unmapped_witness_events", "witness_event_list_limit",
-    "witness_event_lists_truncated", "unsupported_memory_pair"})
+    "witness_event_lists_truncated", "unsupported_memory_pair", "equivalence_counterexample"})
 
 def public_stage(stage):
     """Public stage of an internal stage name (mirrors result.h PublicStage).

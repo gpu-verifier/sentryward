@@ -1,4 +1,5 @@
 #include "sentryward/algorithm/analysis/wait_reachability_batch.h"
+#include "sentryward/support/parallel.h"
 
 #include <algorithm>
 #include <atomic>
@@ -41,6 +42,18 @@ struct Seed final {
   std::uint32_t position;
   std::uint32_t phase;
   std::uint32_t bit;
+};
+
+// The predecessor lists of one weak component in its packed local positions (offsets per local
+// vertex into `sources`), read once from the graph and shared by every group of the component.
+// `valid` is false when some predecessor does not precede its vertex in the component, which the
+// per-group walk would have found as a broken chain.
+struct LocalPredecessors final {
+  std::uint32_t component = std::numeric_limits<std::uint32_t>::max();
+  bool built = false;
+  bool valid = true;
+  std::vector<std::uint32_t> offsets;
+  std::vector<std::uint32_t> sources;
 };
 
 template <typename T>
@@ -114,36 +127,6 @@ std::vector<std::uint8_t> LowerAnswers(const AllReach& all_reach,
   return lower;
 }
 
-// task(i) for every i < count, on up to `threads` threads (the calling one among them); the first
-// exception is rethrown after every thread has stopped. Tasks must write disjoint results.
-void ParallelFor(std::size_t count, std::size_t threads, const std::function<void(std::size_t)>& task) {
-  threads = std::min(threads, count);
-  if (threads <= 1) {
-    for (std::size_t i = 0; i < count; ++i) task(i);
-    return;
-  }
-  std::atomic<std::size_t> next = 0;
-  std::atomic<bool> failed = false;
-  std::exception_ptr error;
-  std::mutex error_mutex;
-  const auto work = [&] {
-    for (std::size_t i; !failed && (i = next.fetch_add(1)) < count;) {
-      try {
-        task(i);
-      } catch (...) {
-        std::lock_guard lock(error_mutex);
-        if (!error) error = std::current_exception();
-        failed = true;
-      }
-    }
-  };
-  std::vector<std::thread> pool;
-  pool.reserve(threads - 1);
-  for (std::size_t t = 1; t < threads; ++t) pool.emplace_back(work);
-  work();
-  for (auto& thread : pool) thread.join();
-  if (error) std::rethrow_exception(error);
-}
 
 }  // namespace
 
@@ -153,7 +136,7 @@ const WaitReachabilityAnswer* WaitReachabilityBatch::find(EventId issue) const n
   return found != answers_.end() && found->issue == issue ? &*found : nullptr;
 }
 
-WaitReachabilityBatch WaitReachabilityBatch::Build(
+WaitReachabilityBatch WaitReachabilityBatch::build(
     const HappensBeforeGraph& graph, std::span<const PhaseInfo> phases,
     std::span<const WaitReachabilityQuery> queries,
     WaitReachabilityBatchOptions options, ReachabilityOracle* reachability) {
@@ -218,8 +201,8 @@ WaitReachabilityBatch WaitReachabilityBatch::Build(
       // then applied in group order, as one thread would.
       const bool concurrent = options.threads > 1 && groups.size() > 1;
       if (concurrent) {
-        forward->PrepareConcurrentQueries();
-        reverse->PrepareConcurrentQueries();
+        forward->prepareConcurrentQueries();
+        reverse->prepareConcurrentQueries();
       }
       std::atomic<std::size_t> forward_calls = 0, forward_visits = 0, reverse_calls = 0, reverse_visits = 0;
       const auto all_reach = [&](std::span<const EventId> sources, std::span<const EventId> targets) {
@@ -314,8 +297,8 @@ WaitReachabilityBatch WaitReachabilityBatch::Build(
           result.answers_[indices[i]].initialization = bool(initialized[k][i]);
       }
       if (concurrent) {
-        forward->RecordConcurrentQueries(forward_calls, forward_visits);
-        reverse->RecordConcurrentQueries(reverse_calls, reverse_visits);
+        forward->recordConcurrentQueries(forward_calls, forward_visits);
+        reverse->recordConcurrentQueries(reverse_calls, reverse_visits);
       }
       std::sort(result.answers_.begin(), result.answers_.end(), [](const auto& a, const auto& b) { return a.issue < b.issue; });
       return result;
@@ -443,13 +426,54 @@ WaitReachabilityBatch WaitReachabilityBatch::Build(
   }
 
   AddBytes(base_bytes, ordered.size(), sizeof(EventId), limit);
+  // Groups (barrier, initialization, component) of one component are consecutive, so the
+  // component's local predecessor lists are read once. A group's answers do not depend on the
+  // order in which groups are processed.
   std::sort(slots.begin(), slots.end(), [&](auto a, auto b) {
     const auto& x = queries[a.query];
     const auto& y = queries[b.query];
-    return std::tie(x.barrier, x.initialization, a.component) <
-           std::tie(y.barrier, y.initialization, b.component);
+    return std::tie(a.component, x.barrier, x.initialization) <
+           std::tie(b.component, y.barrier, y.initialization);
   });
   std::size_t peak_group_bytes = 0;
+  LocalPredecessors local;
+  // Reads the component's predecessor lists into `local` unless they exceed their own scratch
+  // budget (the same limit again); then every group walks the graph itself.
+  const auto local_predecessors = [&](std::uint32_t component_id) -> const LocalPredecessors* {
+    if (local.component == component_id) return local.built ? &local : nullptr;
+    local = LocalPredecessors{};
+    local.component = component_id;
+    const auto& component = components[component_id];
+    std::size_t bytes = 0;
+    if (!AddBytes(bytes, std::size_t{component.size} + 1, sizeof(std::uint32_t), limit)) return nullptr;
+    ProfileScope local_profile("wait.batch.local_predecessors");
+    local.offsets.reserve(std::size_t{component.size} + 1);
+    for (std::uint32_t vertex = 0; vertex < component.size; ++vertex) {
+      local.offsets.push_back(static_cast<std::uint32_t>(local.sources.size()));
+      const auto position = component.begin + vertex;
+      for (auto predecessor : graph.predecessors(ordered[position])) {
+        const auto previous = static_cast<std::uint32_t>(positions[predecessor.value()]);
+        if (previous < component.begin || previous >= position) local.valid = false;
+        if (local.sources.size() == local.sources.capacity() &&
+            !AddBytes(bytes, std::max<std::size_t>(local.sources.size(), 1024), sizeof(std::uint32_t), limit)) {
+          local.offsets = {};
+          local.sources = {};
+          return nullptr;
+        }
+        local.sources.push_back(previous - component.begin);
+        ++local_profile.edges;
+      }
+      ++local_profile.nodes;
+    }
+    if (local.sources.size() > std::numeric_limits<std::uint32_t>::max()) {
+      local.offsets = {};
+      local.sources = {};
+      return nullptr;
+    }
+    local.offsets.push_back(static_cast<std::uint32_t>(local.sources.size()));
+    local.built = true;
+    return &local;
+  };
   for (std::size_t begin = 0; begin < slots.size();) {
     const auto& first = queries[slots[begin].query];
     const auto component_id = slots[begin].component;
@@ -579,37 +603,37 @@ WaitReachabilityBatch WaitReachabilityBatch::Build(
           " bounded_bytes=" + std::to_string(group_bytes);
       MemoryCheckpoint(stage, detail.c_str());
     };
-    if (init_in_component || need_lower) {
+    const LocalPredecessors* lists = (init_in_component || need_lower || need_upper)
+        ? local_predecessors(component_id) : nullptr;
+    if (lists && !lists->valid) chain_valid = false;
+    // Forward walk in position order. Bit 0 of a vertex's flags is initialization reachability,
+    // bit 1 full coverage of its latest reaching phase; `latest` and `masks` hold that phase and
+    // its reaching effect bits. `predecessors(local, position, edge)` calls edge(from) for every
+    // local predecessor and returns false on a broken chain, which ends the walk unanswered.
+    const auto forward_walk = [&](auto&& is_initialization, auto&& predecessors) {
       ProfileScope forward_profile("wait.batch.forward");
       std::vector<std::uint32_t> latest(need_lower ? size : 0, kNone);
       std::vector<std::uint64_t> masks(need_lower ? size * words : 0, 0);
-      // Bit 0 is initialization reachability; bit 1 is full latest-phase coverage.
       std::vector<std::uint8_t> flags(size, 0);
       memory_checkpoint(latest, masks, flags, "wait.batch.forward.ready");
       std::size_t seed = 0;
       for (std::size_t local = 0; local < size; ++local) {
         const auto position = component.begin + local;
-        const auto event = ordered[position];
         auto* mask = need_lower ? masks.data() + local * words : nullptr;
-        if (event == first.initialization) flags[local] = 1;
-        for (auto predecessor : graph.predecessors(event)) {
-          const auto previous = static_cast<std::uint32_t>(positions[predecessor.value()]);
-          if (previous < component.begin || previous >= position) {
-            chain_valid = false; break;
-          }
-          const auto from = previous - component.begin;
+        if (is_initialization(local, position)) flags[local] = 1;
+        const bool chain = predecessors(local, position, [&](std::uint32_t from) {
           flags[local] |= flags[from] & 1;
           ++forward_profile.edges;
-          if (!need_lower || latest[from] == kNone) continue;
-          const auto* incoming = masks.data() + from * words;
+          if (!need_lower || latest[from] == kNone) return;
+          const auto* incoming = masks.data() + std::size_t{from} * words;
           if (latest[local] == kNone || latest[from] > latest[local]) {
             latest[local] = latest[from];
             std::copy_n(incoming, words, mask);
           } else if (latest[from] == latest[local]) {
             for (std::size_t word = 0; word < words; ++word) mask[word] |= incoming[word];
           }
-        }
-        if (!chain_valid) break;
+        });
+        if (!chain) return false;
         while (seed < seeds.size() && seeds[seed].position == position) {
           const auto value = seeds[seed++];
           if (!need_lower) continue;
@@ -623,23 +647,77 @@ WaitReachabilityBatch WaitReachabilityBatch::Build(
             Full(mask, (*(phase_begin + latest[local]))->effects.size())) flags[local] |= 2;
         ++forward_profile.nodes;
       }
-      if (chain_valid) {
-        for (auto i = begin; i < end; ++i) {
-          const auto index = slots[i].query;
-          const auto local = static_cast<std::uint32_t>(positions[queries[index].issue.value()]) - component.begin;
-          auto& answer = result.answers_[index];
-          answer.initialization = (flags[local] & 1) != 0;
-          const auto previous = queries[index].previous_phase;
-          if (previous && *previous < completed)
-            answer.lower = latest[local] != kNone &&
-                (*previous < latest[local] || (*previous == latest[local] && (flags[local] & 2)));
-        }
+      for (auto i = begin; i < end; ++i) {
+        const auto index = slots[i].query;
+        const auto local_issue = static_cast<std::uint32_t>(positions[queries[index].issue.value()]) - component.begin;
+        auto& answer = result.answers_[index];
+        answer.initialization = (flags[local_issue] & 1) != 0;
+        const auto previous = queries[index].previous_phase;
+        if (previous && *previous < completed)
+          answer.lower = latest[local_issue] != kNone &&
+              (*previous < latest[local_issue] || (*previous == latest[local_issue] && (flags[local_issue] & 2)));
       }
+      return true;
+    };
+    if (chain_valid && lists && (init_in_component || need_lower)) {
+      // As the graph walk below, over the component's local predecessor lists.
+      const auto init_local = init_in_component
+          ? static_cast<std::uint32_t>(init_position) - component.begin : kNone;
+      forward_walk([&](std::size_t local, std::size_t) { return local == init_local; },
+                   [&](std::size_t local, std::size_t, auto&& edge) {
+                     for (auto k = lists->offsets[local]; k < lists->offsets[local + 1]; ++k)
+                       edge(lists->sources[k]);
+                     return true;
+                   });
+    } else if (chain_valid && (init_in_component || need_lower)) {
+      chain_valid = forward_walk(
+          [&](std::size_t, std::size_t position) { return ordered[position] == first.initialization; },
+          [&](std::size_t, std::size_t position, auto&& edge) {
+            for (auto predecessor : graph.predecessors(ordered[position])) {
+              const auto previous = static_cast<std::uint32_t>(positions[predecessor.value()]);
+              if (previous < component.begin || previous >= position) return false;
+              edge(previous - component.begin);
+            }
+            return true;
+          });
     } else {
       // Different weak components cannot reach one another.
       for (auto i = begin; i < end; ++i) result.answers_[slots[i].query].initialization = false;
     }
-    if (chain_valid && need_upper) {
+    // Upper-bound answers from the earliest phase reaching each vertex backwards.
+    const auto upper_answers = [&](const std::vector<std::uint32_t>& earliest) {
+      for (auto i = begin; i < end; ++i) {
+        const auto index = slots[i].query;
+        const auto next = queries[index].next_phase;
+        if (!next || *next >= completed) continue;
+        const auto local_issue = static_cast<std::uint32_t>(positions[queries[index].issue.value()]) - component.begin;
+        result.answers_[index].upper = earliest[local_issue] <= *next;
+      }
+    };
+    if (chain_valid && need_upper && lists) {
+      ProfileScope reverse_profile("wait.batch.reverse");
+      // The graph walk below pulls the earliest phase from each vertex's successors; pushing it to
+      // the predecessors in descending order gives every vertex the same minimum: a vertex is
+      // final when it is reached, since all its successors come later in the component.
+      std::vector<std::uint32_t> earliest(size, kNone);
+      std::vector<std::uint8_t> no_payload, no_flags;
+      memory_checkpoint(earliest, no_payload, no_flags, "wait.batch.reverse.ready");
+      std::size_t seed = seeds.size();
+      for (std::size_t local_vertex = size; local_vertex-- > 0;) {
+        const auto position = component.begin + local_vertex;
+        while (seed > 0 && seeds[seed - 1].position == position)
+          earliest[local_vertex] = std::min(earliest[local_vertex], seeds[--seed].phase);
+        const auto value = earliest[local_vertex];
+        if (value != kNone)
+          for (auto k = lists->offsets[local_vertex]; k < lists->offsets[local_vertex + 1]; ++k) {
+            auto& target = earliest[lists->sources[k]];
+            target = std::min(target, value);
+            ++reverse_profile.edges;
+          }
+        ++reverse_profile.nodes;
+      }
+      upper_answers(earliest);
+    } else if (chain_valid && need_upper) {
       ProfileScope reverse_profile("wait.batch.reverse");
       std::vector<std::uint32_t> earliest(size, kNone);
       std::vector<std::uint8_t> no_payload, no_flags;
@@ -661,15 +739,7 @@ WaitReachabilityBatch WaitReachabilityBatch::Build(
         if (!chain_valid) break;
         ++reverse_profile.nodes;
       }
-      if (chain_valid) {
-        for (auto i = begin; i < end; ++i) {
-          const auto index = slots[i].query;
-          const auto next = queries[index].next_phase;
-          if (!next || *next >= completed) continue;
-          const auto local = static_cast<std::uint32_t>(positions[queries[index].issue.value()]) - component.begin;
-          result.answers_[index].upper = earliest[local] <= *next;
-        }
-      }
+      if (chain_valid) upper_answers(earliest);
     }
     if (!chain_valid) {
       for (auto i = begin; i < end; ++i) {

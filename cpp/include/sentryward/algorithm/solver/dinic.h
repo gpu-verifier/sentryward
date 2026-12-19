@@ -30,7 +30,7 @@ class Dinic {
  public:
   explicit Dinic(std::size_t node_count);
 
-  [[nodiscard]] std::size_t node_count() const noexcept;
+  [[nodiscard]] std::size_t NodeCount() const noexcept;
 
   [[nodiscard]] FlowStatus AddEdge(FlowNode from,
                                    FlowNode to,

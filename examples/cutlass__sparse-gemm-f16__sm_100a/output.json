@@ -4,11 +4,11 @@
   "assumptions": [
     {
       "category": "analysis assumption",
-      "enabled": true,
+      "enabled": false,
       "key": "duplicate_tma_store_benign",
       "label": "Duplicate TMA stores",
       "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
-      "triggered": true
+      "triggered": false
     },
     {
       "category": "analysis assumption",
@@ -44,7 +44,7 @@
     },
     {
       "category": "analysis assumption",
-      "enabled": false,
+      "enabled": true,
       "key": "order_independent_atomics",
       "label": "Order-independent atomics",
       "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
@@ -61,54 +61,70 @@
   ],
   "checks": {
     "equivalence": "not_run",
-    "synchronization": "passed"
+    "synchronization": "failed"
   },
   "diagnostics": [
     {
-      "code": "sparse_metadata_invalid",
+      "code": "conflicting_accesses_unordered",
       "details": {
-        "condition": "\"The only meaningful values of the index are: 0b0100, 0b1000, 0b1100, 0b1001, 0b1101, 0b0110, 0b1110\" (the section gives no meaning to other values)",
-        "declared_values": [
-          0,
-          4,
-          8,
-          9,
-          12,
-          13,
-          14
-        ],
-        "defined_values": [
-          4,
-          6,
-          8,
-          9,
-          12,
-          13,
-          14
-        ],
-        "field": "low",
-        "instruction": "tcgen05.mma.sp.cta_group::1.kind::f16 [%r943], %rd60, %rd61, [%r937], %r935, {%r936, %r936, %r936, %r936}, p;",
-        "internal_stage": "value_analysis.scalar_fold",
-        "isa_reference": "PTX ISA 9.7.18.10.9 Sparse Matrices",
-        "isa_section": "9.7.18.10.9.2 Sparse tcgen05.mma.sp with .kind::f16, .kind::f8f6f4, .kind::mxf8f6f4, .kind::i8, .kind::ti16",
-        "isa_wording": "only_meaningful",
-        "line": 6404,
-        "object": "E.metadata",
-        "object_byte_offset": 0,
-        "operand_byte": 0,
-        "property": "field_values",
-        "source": "input_object",
-        "witness_bits": "0b0000",
-        "witness_value": 0
+        "count": 1,
+        "internal_stage": "memory_check",
+        "witnesses_path": "races"
       },
-      "message": "Sparse MMA metadata can hold an index value outside the PTX ISA's meaningful values",
-      "stage": "equivalence"
+      "message": "Conflicting accesses have no proven required ordering",
+      "stage": "synchronization"
     }
   ],
   "evidence": {
-    "race_count": 0,
+    "race_count": 1,
     "race_samples_truncated": false,
-    "races": []
+    "races": [
+      {
+        "first": {
+          "access_index": 0,
+          "actor": 128,
+          "bytes": 128,
+          "effect_index": 1,
+          "endpoint": {
+            "address": 4220,
+            "kind": "memory"
+          },
+          "event": 41461,
+          "instruction": 12860,
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
+            "line": 7296
+          },
+          "mode": "write"
+        },
+        "overlap": "constant byte ranges intersect",
+        "region": {
+          "address_space": "global",
+          "allocation": "D",
+          "bytes": 128,
+          "offset": 0
+        },
+        "second": {
+          "access_index": 0,
+          "actor": 129,
+          "bytes": 128,
+          "effect_index": 1,
+          "endpoint": {
+            "address": 4220,
+            "kind": "memory"
+          },
+          "event": 45148,
+          "instruction": 13102,
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
+            "line": 7296
+          },
+          "mode": "write"
+        }
+      }
+    ]
   },
   "frontend_assumptions": {
     "assertion_failure_forms": [
@@ -188,405 +204,29 @@
       "threads": 4096
     },
     "equivalence": {
-      "details": {
-        "condition": "\"The only meaningful values of the index are: 0b0100, 0b1000, 0b1100, 0b1001, 0b1101, 0b0110, 0b1110\" (the section gives no meaning to other values)",
-        "declared_values": [
-          0,
-          4,
-          8,
-          9,
-          12,
-          13,
-          14
-        ],
-        "defined_values": [
-          4,
-          6,
-          8,
-          9,
-          12,
-          13,
-          14
-        ],
-        "field": "low",
-        "instruction": "tcgen05.mma.sp.cta_group::1.kind::f16 [%r943], %rd60, %rd61, [%r937], %r935, {%r936, %r936, %r936, %r936}, p;",
-        "isa_reference": "PTX ISA 9.7.18.10.9 Sparse Matrices",
-        "isa_section": "9.7.18.10.9.2 Sparse tcgen05.mma.sp with .kind::f16, .kind::f8f6f4, .kind::mxf8f6f4, .kind::i8, .kind::ti16",
-        "isa_wording": "only_meaningful",
-        "line": 6404,
-        "object": "E.metadata",
-        "object_byte_offset": 0,
-        "operand_byte": 0,
-        "property": "field_values",
-        "source": "input_object",
-        "witness_bits": "0b0000",
-        "witness_value": 0
-      },
       "diagnostics": [
         {
-          "code": "sparse_metadata_invalid",
+          "code": "prerequisite_check_not_passed",
           "details": {
-            "condition": "\"The only meaningful values of the index are: 0b0100, 0b1000, 0b1100, 0b1001, 0b1101, 0b0110, 0b1110\" (the section gives no meaning to other values)",
-            "declared_values": [
-              0,
-              4,
-              8,
-              9,
-              12,
-              13,
-              14
-            ],
-            "defined_values": [
-              4,
-              6,
-              8,
-              9,
-              12,
-              13,
-              14
-            ],
-            "field": "low",
-            "instruction": "tcgen05.mma.sp.cta_group::1.kind::f16 [%r943], %rd60, %rd61, [%r937], %r935, {%r936, %r936, %r936, %r936}, p;",
-            "isa_reference": "PTX ISA 9.7.18.10.9 Sparse Matrices",
-            "isa_section": "9.7.18.10.9.2 Sparse tcgen05.mma.sp with .kind::f16, .kind::f8f6f4, .kind::mxf8f6f4, .kind::i8, .kind::ti16",
-            "isa_wording": "only_meaningful",
-            "line": 6404,
-            "object": "E.metadata",
-            "object_byte_offset": 0,
-            "operand_byte": 0,
-            "property": "field_values",
-            "source": "input_object",
-            "witness_bits": "0b0000",
-            "witness_value": 0
-          },
-          "message": "Sparse MMA metadata can hold an index value outside the PTX ISA's meaningful values",
-          "stage": "value_analysis.scalar_fold"
-        }
-      ],
-      "expression_diagnostic": {
-        "construction_collections": 0,
-        "diagnostic": {
-          "code": "sparse_metadata_invalid",
-          "instance": 0,
-          "instruction": "tcgen05.mma.sp.cta_group::1.kind::f16 [%r943], %rd60, %rd61, [%r937], %r935, {%r936, %r936, %r936, %r936}, p;",
-          "line": 6404,
-          "message": "Sparse MMA metadata can hold an index value outside the PTX ISA's meaningful values",
-          "undefined_behavior": {
-            "condition": "\"The only meaningful values of the index are: 0b0100, 0b1000, 0b1100, 0b1001, 0b1101, 0b0110, 0b1110\" (the section gives no meaning to other values)",
-            "declared_values": [
-              0,
-              4,
-              8,
-              9,
-              12,
-              13,
-              14
-            ],
-            "defined_values": [
-              4,
-              6,
-              8,
-              9,
-              12,
-              13,
-              14
-            ],
-            "field": "low",
-            "instruction": "tcgen05.mma.sp.cta_group::1.kind::f16 [%r943], %rd60, %rd61, [%r937], %r935, {%r936, %r936, %r936, %r936}, p;",
-            "isa_reference": "PTX ISA 9.7.18.10.9 Sparse Matrices",
-            "isa_section": "9.7.18.10.9.2 Sparse tcgen05.mma.sp with .kind::f16, .kind::f8f6f4, .kind::mxf8f6f4, .kind::i8, .kind::ti16",
-            "isa_wording": "only_meaningful",
-            "line": 6404,
-            "object": "E.metadata",
-            "object_byte_offset": 0,
-            "operand_byte": 0,
-            "property": "field_values",
-            "source": "input_object",
-            "witness_bits": "0b0000",
-            "witness_value": 0
-          },
-          "value_node": 11797
-        },
-        "diagnostics": [
-          {
-            "code": "sparse_metadata_invalid",
-            "details": {
-              "instance": 0,
-              "instruction": "tcgen05.mma.sp.cta_group::1.kind::f16 [%r943], %rd60, %rd61, [%r937], %r935, {%r936, %r936, %r936, %r936}, p;",
-              "line": 6404,
-              "undefined_behavior": {
-                "condition": "\"The only meaningful values of the index are: 0b0100, 0b1000, 0b1100, 0b1001, 0b1101, 0b0110, 0b1110\" (the section gives no meaning to other values)",
-                "declared_values": [
-                  0,
-                  4,
-                  8,
-                  9,
-                  12,
-                  13,
-                  14
-                ],
-                "defined_values": [
-                  4,
-                  6,
-                  8,
-                  9,
-                  12,
-                  13,
-                  14
-                ],
-                "field": "low",
-                "instruction": "tcgen05.mma.sp.cta_group::1.kind::f16 [%r943], %rd60, %rd61, [%r937], %r935, {%r936, %r936, %r936, %r936}, p;",
-                "isa_reference": "PTX ISA 9.7.18.10.9 Sparse Matrices",
-                "isa_section": "9.7.18.10.9.2 Sparse tcgen05.mma.sp with .kind::f16, .kind::f8f6f4, .kind::mxf8f6f4, .kind::i8, .kind::ti16",
-                "isa_wording": "only_meaningful",
-                "line": 6404,
-                "object": "E.metadata",
-                "object_byte_offset": 0,
-                "operand_byte": 0,
-                "property": "field_values",
-                "source": "input_object",
-                "witness_bits": "0b0000",
-                "witness_value": 0
-              },
-              "value_node": 11797
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "failed",
+              "synchronization": "passed"
             },
-            "message": "Sparse MMA metadata can hold an index value outside the PTX ISA's meaningful values",
-            "stage": "pipeline"
-          }
-        ],
-        "partial_node_count": 11,
-        "partial_output_count": 0,
-        "peak_construction_nodes": 11,
-        "shared_view_projection_hits": 0,
-        "source_outputs": 22016
-      },
-      "stage": "value_analysis.scalar_fold"
+            "prerequisite_result": "potential_race"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
     },
     "frontend": {
-      "address_value_bridge": {
-        "diagnostics": [],
-        "first_unavailable_reason": "",
-        "queries": 0,
-        "resolved": 0,
-        "source": "value_lowering",
-        "unavailable": 0,
-        "value_view_complete": true
-      },
       "cluster_completion_joins": 1,
       "cta_count": 16,
-      "dependency_compression": {
-        "bulk_read_wait": {
-          "consumers": 1024,
-          "emitted_references": 512,
-          "original_references": 512,
-          "prefix_effects": 0
-        },
-        "tcgen_commit": {
-          "consumers": 48,
-          "emitted_references": 352,
-          "original_references": 976,
-          "prefix_effects": 48
-        },
-        "tcgen_load_wait": {
-          "consumers": 2048,
-          "emitted_references": 4096,
-          "original_references": 4096,
-          "prefix_effects": 0
-        }
-      },
       "diagnostic_sample_count": 0,
-      "discharged_codes": [
-        "tcgen_cp_memory_effect_refinement",
-        "mma_memory_effect_refinement",
-        "tcgen_pipeline_effect_refinement",
-        "tcgen_commit_notification_order_refinement"
-      ],
       "executed_records": 1506163,
-      "frontend_assumptions": {
-        "assertion_failure_forms": [
-          "trap",
-          "__assertfail"
-        ],
-        "assertion_uses": 6144,
-        "atomic_uses": 0,
-        "bounded_loop_uses": 0,
-        "clc_failure": true,
-        "clc_uses": 3105,
-        "data_branch_decisions": [],
-        "election_policy": {
-          "fallback": "lowest_member",
-          "preferred_lane": 0,
-          "strategy": "preferred_member"
-        },
-        "election_uses": 21024,
-        "fixed_election": true,
-        "isolated_launch": true,
-        "noalias_unbounded": false,
-        "opaque_compute_regions": [],
-        "pointer_contract": {
-          "aliasing": "distinct_objects_noalias",
-          "extent_bytes": "unbounded"
-        },
-        "representative_branch_uses": 0,
-        "tensor_properties": {
-          "kind": "fixed_read_only",
-          "origin": "tensor_properties",
-          "properties": [
-            {
-              "element_type": "u64",
-              "field_bits": 4,
-              "object": "E.metadata",
-              "property": "field_values",
-              "values": [
-                0,
-                4,
-                8,
-                9,
-                12,
-                13,
-                14
-              ]
-            }
-          ],
-          "regions": [
-            {
-              "allocation": "E.metadata",
-              "byte_offset": 0,
-              "bytes": "whole_object",
-              "resource": "tma.input.1"
-            }
-          ],
-          "text": "Elements of these objects satisfy the stated bounds, injectivity and field values (trusted, not checked); the objects are not written during the analyzed execution."
-        },
-        "tensor_property_decisions": [],
-        "trap_only_equality_assertions_hold": true
-      },
       "implementation": "cpp",
-      "input_objects": [],
       "lowered_instruction_count": 679842,
-      "mma_refinement": {
-        "blocked": [],
-        "discharged": 64
-      },
-      "reached_opcodes": {
-        "add.s32": 104402,
-        "add.s64": 3664,
-        "and.b16": 1568,
-        "and.b32": 37952,
-        "and.pred": 512,
-        "bar.arrive": 512,
-        "bar.sync": 10240,
-        "bar.warp.sync": 1024,
-        "barrier.cluster.arrive.relaxed.aligned": 4096,
-        "barrier.cluster.wait.aligned": 4096,
-        "bra": 80975,
-        "bra.uni": 1056,
-        "clusterlaunchcontrol.query_cancel.is_canceled.pred.b128": 3104,
-        "clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.multicast::cluster::all.b128": 1,
-        "cp.async.bulk.commit_group": 1024,
-        "cp.async.bulk.tensor.3d.global.shared::cta.bulk_group": 1024,
-        "cp.async.bulk.tensor.3d.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster.L2::cache_hint": 64,
-        "cp.async.bulk.tensor.4d.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster.L2::cache_hint": 16,
-        "cp.async.bulk.wait_group.read": 1024,
-        "cvt.rn.f16x2.f32": 131072,
-        "cvt.u16.u32": 1568,
-        "cvt.u32.u64": 2048,
-        "cvt.u64.u32": 1536,
-        "cvta.param.u64": 2592,
-        "cvta.to.shared.u64": 2048,
-        "elect.sync": 21024,
-        "fence.mbarrier_init.release.cluster": 24576,
-        "fence.proxy.async.shared::cta": 7200,
-        "ld.param.b32": 29696,
-        "ld.param.b64": 8192,
-        "ld.param.v4.b32": 6656,
-        "ld.shared.b128": 3104,
-        "ld.shared.b32": 2560,
-        "mad.lo.s32": 13312,
-        "mapa.shared::cluster.u32": 5200,
-        "max.s32": 1024,
-        "mbarrier.arrive.expect_tx.shared::cluster.b64": 16,
-        "mbarrier.arrive.expect_tx.shared::cta.b64": 32,
-        "mbarrier.arrive.shared::cluster.b64": 5184,
-        "mbarrier.arrive.shared::cta.b64": 32,
-        "mbarrier.init.shared::cta.b64": 512,
-        "mbarrier.test_wait.parity.shared::cta.b64": 64,
-        "mbarrier.try_wait.parity.shared::cta.b64": 17088,
-        "mov.b16": 9248,
-        "mov.b32": 137360,
-        "mov.b64": 8016,
-        "mov.s32": 21681,
-        "mov.u32": 50176,
-        "mul.f32": 262144,
-        "mul.hi.u32": 13312,
-        "neg.s32": 512,
-        "not.pred": 1536,
-        "or.b16": 8224,
-        "or.b32": 4688,
-        "or.b64": 1536,
-        "or.pred": 15872,
-        "prefetch.tensormap": 80,
-        "ret": 4096,
-        "selp.b16": 15872,
-        "selp.b32": 48064,
-        "selp.u32": 3104,
-        "setp.eq.b16": 32,
-        "setp.eq.b32": 62176,
-        "setp.eq.b64": 6144,
-        "setp.eq.u32": 96,
-        "setp.lt.s32": 11232,
-        "setp.lt.u32": 32,
-        "setp.ne.b16": 1024,
-        "setp.ne.b32": 81504,
-        "setp.ne.b64": 4096,
-        "shfl.sync.idx.b32": 36864,
-        "shl.b16": 4608,
-        "shl.b32": 44384,
-        "shr.s32": 8192,
-        "shr.u32": 27136,
-        "st.shared.v4.b32": 32768,
-        "sub.s32": 13312,
-        "tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32": 512,
-        "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64": 16,
-        "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64": 32,
-        "tcgen05.cp.cta_group::1.128x128b": 16,
-        "tcgen05.dealloc.cta_group::1.sync.aligned.b32": 512,
-        "tcgen05.ld.sync.aligned.32x32b.x64.b32": 4096,
-        "tcgen05.mma.sp.cta_group::1.kind::f16": 64,
-        "tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned": 512,
-        "tcgen05.wait::ld.sync.aligned": 2048,
-        "xor.b32": 16544
-      },
-      "shared_constant_propagation": {
-        "read_from_dependencies": 0,
-        "representation": "sparse_known_bytes",
-        "validation": "pending_backend"
-      },
-      "source_binding_storage": {
-        "binding_templates": 241,
-        "generated_address_rows": 0,
-        "generated_body_rows": 0,
-        "generated_memory_instances": 0,
-        "logical_instructions": 679842,
-        "stored_bindings": 60681
-      },
-      "source_edge_storage": {
-        "binding_templates": 4562,
-        "logical_edges": 675746,
-        "stored_bindings": 4563
-      },
-      "tcgen_copy_refinement": {
-        "blocked": [],
-        "discharged": 16
-      },
-      "tcgen_history_refinement": {
-        "blocked": [],
-        "notifications": 48,
-        "operations": 80
-      },
-      "thread_count": 4096,
-      "unsupported_occurrence_counts": {},
-      "user_branch_decisions": []
+      "thread_count": 4096
     },
     "hb_queries": {
       "memory": {
@@ -616,7 +256,7 @@
     },
     "implementation": "cpp",
     "memory_analysis": {
-      "address_candidates": 12724448,
+      "address_candidates": 30938,
       "address_model": {
         "cache_hits": 0,
         "congruence_disjoint": 0,
@@ -635,37 +275,38 @@
       "family_analysis": {
         "access_families": 370799,
         "affine_member_rows": 0,
-        "candidate_relations": 1098731,
-        "hb_frontier_pieces": 560,
+        "candidate_relations": 21284,
+        "hb_frontier_pieces": 16,
         "hb_member_enumerations": 0,
         "logical_accesses": 2621360
       },
+      "first_race_seconds": 0.563947711,
       "hb_algorithm": "member-relations",
-      "hb_batches": 305,
+      "hb_batches": 13,
       "hb_cache_hits": 0,
       "hb_dfs_queries": 0,
-      "hb_edge_visits": 1210599,
+      "hb_edge_visits": 29505,
       "hb_filtered_queries": 0,
       "hb_peak_index_bytes": 0,
-      "hb_queries": 12724448,
-      "hb_query_seconds": 0.46662531699999976,
-      "overlap_queries": 682496,
+      "hb_queries": 30938,
+      "hb_query_seconds": 0.022304674,
+      "overlap_queries": 1,
       "strategy": "conflict-family",
-      "unordered_candidates_examined": 682496
+      "unordered_candidates_examined": 1
     },
     "memory_analysis_complete": true,
     "mma_operand_ordering": {},
     "mode": "verify",
-    "peak_footprint_mib": 4164.47265625,
+    "peak_footprint_mib": 2104.73046875,
     "required_order_domains": 7710,
     "required_orders": 143118,
-    "search_complete": true,
+    "search_complete": false,
     "semantic_assumptions": {
       "bounded_computation_loops": false,
       "clc_always_fails": true,
-      "duplicate_tma_store_benign": true,
+      "duplicate_tma_store_benign": false,
       "floating_values_in_range": true,
-      "order_independent_atomics": false,
+      "order_independent_atomics": true,
       "representative_branches": false,
       "representative_election": true
     },
@@ -681,11 +322,12 @@
       "synchronization_groups": 27327,
       "synchronization_groups_materialized": true,
       "synthetic_synchronization_nodes": 161,
-      "thread_prefix_groups": 521481,
+      "thread_prefix_groups": 523401,
       "value_diagnostic_count": 0,
       "value_diagnostics": []
     },
     "source_violations": [],
+    "stage": "memory_check",
     "synchronization_input": {
       "compute_access_binding": "after_happens_before",
       "kind": "ordering_endpoints",
@@ -715,948 +357,40 @@
     },
     "unresolved_count": 0,
     "value_analysis": {
-      "diagnostics": [],
-      "duplicate_write_value_checks": 682496,
-      "equivalence_check": "undefined_behavior",
-      "initial_memory_regions": 8336,
-      "initial_read_families": 8336,
-      "memory_action_storage": {
-        "logical_actions": 1911056,
-        "stored_runs": 1245267
-      },
-      "output_region_families": 0,
-      "output_regions": 22016,
-      "passes": [
+      "diagnostics": [
         {
-          "name": "packing",
-          "rewritten_instances": 262560,
-          "rewritten_nodes": 12704,
-          "semantics": "exact_fixed_width"
-        },
-        {
-          "abstraction": "matched approximation and clamp replaced by ideal Exp2",
-          "name": "software_exp2",
-          "rewritten_instances": 0,
-          "rewritten_nodes": 0,
-          "semantics": "ideal_exp2"
-        },
-        {
-          "converted_instances": 1575731,
-          "name": "type_edges",
-          "removed_nodes": 77772
-        },
-        {
-          "name": "memory_elimination"
-        },
-        {
-          "elements": 0,
-          "identities": 339,
-          "layouts": 44224,
-          "mapping_blocks": 48336,
-          "name": "view_normalization",
-          "original_pieces": 549376,
-          "reused_initial_reads": 8336,
-          "reused_views": 22172,
-          "segmented": 0,
-          "slices": 4112,
-          "stored_mapping_blocks": 26164,
-          "typed_output_pieces": 0,
-          "typed_output_regions": 0
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "failed",
+              "synchronization": "passed"
+            },
+            "prerequisite_result": "potential_race",
+            "prerequisite_status": "potential_race"
+          },
+          "stage": "pipeline"
         }
       ],
-      "processed_memory_actions": 1911056,
-      "processed_memory_families": 0,
-      "read_substitutions": 722864,
-      "scalar_fold": {
-        "construction_collections": 0,
-        "diagnostic": {
-          "code": "sparse_metadata_invalid",
-          "instance": 0,
-          "instruction": "tcgen05.mma.sp.cta_group::1.kind::f16 [%r943], %rd60, %rd61, [%r937], %r935, {%r936, %r936, %r936, %r936}, p;",
-          "line": 6404,
-          "message": "Sparse MMA metadata can hold an index value outside the PTX ISA's meaningful values",
-          "undefined_behavior": {
-            "condition": "\"The only meaningful values of the index are: 0b0100, 0b1000, 0b1100, 0b1001, 0b1101, 0b0110, 0b1110\" (the section gives no meaning to other values)",
-            "declared_values": [
-              0,
-              4,
-              8,
-              9,
-              12,
-              13,
-              14
-            ],
-            "defined_values": [
-              4,
-              6,
-              8,
-              9,
-              12,
-              13,
-              14
-            ],
-            "field": "low",
-            "instruction": "tcgen05.mma.sp.cta_group::1.kind::f16 [%r943], %rd60, %rd61, [%r937], %r935, {%r936, %r936, %r936, %r936}, p;",
-            "isa_reference": "PTX ISA 9.7.18.10.9 Sparse Matrices",
-            "isa_section": "9.7.18.10.9.2 Sparse tcgen05.mma.sp with .kind::f16, .kind::f8f6f4, .kind::mxf8f6f4, .kind::i8, .kind::ti16",
-            "isa_wording": "only_meaningful",
-            "line": 6404,
-            "object": "E.metadata",
-            "object_byte_offset": 0,
-            "operand_byte": 0,
-            "property": "field_values",
-            "source": "input_object",
-            "witness_bits": "0b0000",
-            "witness_value": 0
-          },
-          "value_node": 11797
-        },
-        "diagnostics": [
-          {
-            "code": "sparse_metadata_invalid",
-            "details": {
-              "instance": 0,
-              "instruction": "tcgen05.mma.sp.cta_group::1.kind::f16 [%r943], %rd60, %rd61, [%r937], %r935, {%r936, %r936, %r936, %r936}, p;",
-              "line": 6404,
-              "undefined_behavior": {
-                "condition": "\"The only meaningful values of the index are: 0b0100, 0b1000, 0b1100, 0b1001, 0b1101, 0b0110, 0b1110\" (the section gives no meaning to other values)",
-                "declared_values": [
-                  0,
-                  4,
-                  8,
-                  9,
-                  12,
-                  13,
-                  14
-                ],
-                "defined_values": [
-                  4,
-                  6,
-                  8,
-                  9,
-                  12,
-                  13,
-                  14
-                ],
-                "field": "low",
-                "instruction": "tcgen05.mma.sp.cta_group::1.kind::f16 [%r943], %rd60, %rd61, [%r937], %r935, {%r936, %r936, %r936, %r936}, p;",
-                "isa_reference": "PTX ISA 9.7.18.10.9 Sparse Matrices",
-                "isa_section": "9.7.18.10.9.2 Sparse tcgen05.mma.sp with .kind::f16, .kind::f8f6f4, .kind::mxf8f6f4, .kind::i8, .kind::ti16",
-                "isa_wording": "only_meaningful",
-                "line": 6404,
-                "object": "E.metadata",
-                "object_byte_offset": 0,
-                "operand_byte": 0,
-                "property": "field_values",
-                "source": "input_object",
-                "witness_bits": "0b0000",
-                "witness_value": 0
-              },
-              "value_node": 11797
-            },
-            "message": "Sparse MMA metadata can hold an index value outside the PTX ISA's meaningful values",
-            "stage": "pipeline"
-          }
-        ],
-        "partial_node_count": 11,
-        "partial_output_count": 0,
-        "peak_construction_nodes": 11,
-        "shared_view_projection_hits": 0,
-        "source_outputs": 22016
-      },
-      "serialization": {
-        "action_patterns": 1245267,
-        "binding_patterns": 584787,
-        "domain_refinements": 2206360,
-        "elapsed_seconds": 5.68860246,
-        "event_families": 868338,
-        "expanded_event_records": 0,
-        "largest_batch_members": 62,
-        "logical_actions": 1911056,
-        "logical_events": 11318453,
-        "peak_rss_mib_at_completion": 4319.05859375,
-        "reachability_queries": 0,
-        "relations": 2950808,
-        "rss_mib_at_completion": 2665.67578125,
-        "scheduled_batches": 868338,
-        "singleton_batches": 507396,
-        "value_families": 404878
-      },
-      "shared_read_families": 22194,
-      "shared_read_instances": 665853,
-      "stored_read_substitutions": 57011
+      "equivalence_check": "blocked",
+      "prerequisite_status": "potential_race"
     },
-    "value_ir_instance_count": 4863431,
-    "value_ir_node_count": 361313,
-    "value_view_complete": true,
-    "verification_elapsed_seconds": 15.64165468,
-    "verification_result": "race_free"
+    "value_ir_instance_count": 6480120,
+    "value_ir_node_count": 441003,
+    "value_view_complete": true
   },
-  "peak_rss_mib": 4319.05859375,
-  "pipeline_elapsed_seconds": 30.08237225,
-  "result": "undefined_behavior",
+  "peak_rss_mib": 2105.02734375,
+  "pipeline_elapsed_seconds": 12.525881538,
+  "result": "potential_race",
   "rss_limit_mib": 85274,
   "schema": "spverify.native-result/v1",
   "scope": {
     "operation": "kernel_verification"
   },
   "verification_limitations": [],
-  "warning_count": 10919936,
-  "warning_samples_truncated": true,
-  "warnings": [
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 41461,
-        "instruction": 12860,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 129,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 45148,
-        "instruction": 13102,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 41461,
-        "instruction": 12860,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 130,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 48835,
-        "instruction": 13344,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 41461,
-        "instruction": 12860,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 131,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 52522,
-        "instruction": 13586,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 41461,
-        "instruction": 12860,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 132,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 56209,
-        "instruction": 13828,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 41461,
-        "instruction": 12860,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 133,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 59896,
-        "instruction": 14070,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 41461,
-        "instruction": 12860,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 134,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 63583,
-        "instruction": 14312,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 41461,
-        "instruction": 12860,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 135,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 67270,
-        "instruction": 14554,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 41461,
-        "instruction": 12860,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 136,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 70957,
-        "instruction": 14796,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 41461,
-        "instruction": 12860,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 137,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 74644,
-        "instruction": 15038,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 41461,
-        "instruction": 12860,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 138,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 78331,
-        "instruction": 15280,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 41461,
-        "instruction": 12860,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 139,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 82018,
-        "instruction": 15522,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 41461,
-        "instruction": 12860,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 140,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 85705,
-        "instruction": 15764,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 41461,
-        "instruction": 12860,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 141,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 89392,
-        "instruction": 16006,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 41461,
-        "instruction": 12860,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 142,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 93079,
-        "instruction": 16248,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 41461,
-        "instruction": 12860,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 143,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 96766,
-        "instruction": 16490,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 41461,
-        "instruction": 12860,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 144,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4220,
-          "kind": "memory"
-        },
-        "event": 100453,
-        "instruction": 16732,
-        "location": {
-          "column": 2,
-          "file": "corpus/cutlass__sparse-gemm-f16__sm_100a.ptx",
-          "line": 7296
-        },
-        "mode": "write"
-      }
-    }
-  ],
-  "wellsync_timeout_seconds": 1000.0,
-  "whole_pipeline_timeout_seconds": 998.466
+  "warning_count": 0,
+  "warning_samples_truncated": false,
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.46
 }

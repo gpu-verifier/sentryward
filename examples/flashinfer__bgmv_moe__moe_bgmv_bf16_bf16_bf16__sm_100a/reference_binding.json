@@ -295,7 +295,7 @@
   "provenance": {
     "ptx": "corpus/flashinfer__bgmv_moe__moe_bgmv_bf16_bf16_bf16__sm_100a.ptx",
     "optimized_input": "examples/flashinfer__bgmv_moe__moe_bgmv_bf16_bf16_bf16__sm_100a/input.json",
-    "optimized_input_sha256": "017a449358f22d38381ed4192c5b7f2b63038a9c76cadcd2bd473a762f5a5b40",
+    "optimized_input_sha256": "05b1d93673c8454113ca6325fdfc618f19f6ec4ec3fe68fafcdf1c0218b4075b",
     "ptx_sha256": "d9db4a306ea2f50b875056265614df99ba955c1a09a5003dd3f786d8d55fd557",
     "evidence": "moe_bgmv_shrink_sliced_kernel<384,8,8,4,3,4,8,8,32,4,bf16,bf16,bf16,false>(Y, X, w_ptr, sorted_token_ids, expert_ids, lora_indices, num_pairs=2, num_experts=8, num_tokens=1, lora_stride=24576, scale=1.0); w_ptr[e] = lora_a + e*3072 elements; grid (1,1,1).",
     "semantics": "One slice, two pairs of token 0; Y read-modify-write in bf16 (partial rounded to bf16, then bf16 add); ideal real otherwise.",

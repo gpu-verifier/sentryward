@@ -2,10 +2,31 @@
 #include "run_support.hpp"
 
 
+// A restart of the class-mode attempt in the same mode (the clock continues from the first attempt's
+// start). Not a std::exception, like PerUnitRestart.
+// - TableAtoms: a class-mode attempt over an input with fixed shape-array tables, which reads their
+//   elements exactly, restarts with class mode's table atoms once the per-unit value analysis,
+//   estimated from the value views of the founders consumed so far, is over the per-unit re-run
+//   threshold (UnitClassRestart "table_atoms", PerUnitValuesOverBudget): no value stage could then
+//   complete per unit, so the attempt admits units on the table-lookup forms of their addresses.
+// - FounderOrder: a class-mode attempt that admits containment members first plans which units found
+//   classes (ptx::ContainmentPlan) and takes those first. Its representatives are then not the first
+//   units of their classes in launch order, which the report's per-unit evidence (witness order,
+//   repeated entries, numbering) relies on; so when such an attempt does not end with a clean
+//   synchronization pass, the attempt is redone in unit order.
+// - FounderPlan: founder planning costs one more execution of every unit, so an attempt that admits
+//   containment members starts in unit order without a plan; when its class loop meets the necessary
+//   condition for a plan to change anything (UnitClasses::PlanUseful: usually within the first
+//   units), the attempt is restarted with the plan pass. A launch whose units are not contained in
+//   one another never pays for the plan.
+struct ModeRestart {
+  enum class Kind { TableAtoms, FounderOrder, FounderPlan } kind;
+  Clock::time_point started;
+};
 // Per-unit restart: a class-mode attempt that cannot finish exactly throws
 // UnitClassRestart, and main analyses the launch again in a second attempt with
 // class mode off (RunAttempt). The reasons: the class tables cannot stand for
-// the members (unit_closure, tensormap_locality, executed_global_atomic,
+// the members (unit_closure, tensormap_locality, executed_global_atomic, executed_wide_scope_site,
 // binding_evidence, repeated_entries), the cross-unit race pass is undecided
 // (cross_unit_unknown:*, cross_unit_cap:*, cross_unit_tie_break,
 // cross_unit_same_value), or the representatives' values cannot stand for the
@@ -17,33 +38,6 @@
 // class-mode attempt's start, so the time budget and the elapsed times also
 // count the release of the class-mode attempt. Like UnitClassRestart, not a
 // std::exception, so that no stage of the attempt converts it into a report.
-// Table-atom attempt: a class-mode attempt over an input with fixed shape-array tables, which reads
-// their elements exactly, restarts with class mode's table atoms once the per-unit value analysis,
-// estimated from the value views of the founders consumed so far, is over the per-unit re-run budget
-// (UnitClassRestart "table_atoms", PerUnitValuesOverBudget): no value stage could then complete per
-// unit, so the attempt admits units on the table-lookup forms of their addresses. Its clock continues
-// from the first attempt's start. Not a std::exception, like PerUnitRestart.
-struct TableAtomRestart {
-  Clock::time_point started;
-};
-// Founder order: a class-mode attempt that admits containment members first plans which units found
-// classes (ptx::ContainmentPlan) and takes those first. Its representatives are then not the first
-// units of their classes in launch order, which the report's per-unit evidence (witness order,
-// repeated entries, numbering) relies on; so when such an attempt does not end with a clean
-// synchronization pass, the attempt is redone in unit order (same mode, the clock continues). Not a
-// std::exception, like TableAtomRestart.
-struct FounderOrderRestart {
-  Clock::time_point started;
-};
-// Founder planning costs one more execution of every unit, so an attempt that admits containment
-// members starts in unit order without a plan; when its class loop meets the necessary condition
-// for a plan to change anything (UnitClasses::PlanUseful: usually within the first units), the
-// attempt is restarted with the plan pass (same mode, the clock continues). A launch whose units
-// are not contained in one another never pays for the plan. Not a std::exception, like
-// TableAtomRestart.
-struct FounderPlanRestart {
-  Clock::time_point started;
-};
 struct PerUnitRestart {
   std::string reason; // UnitClassRestart::reason
   // When the class-mode attempt started (Monitor::start).
@@ -52,6 +46,16 @@ struct PerUnitRestart {
   // `started`; empty when the per-unit attempt checks synchronization itself.
   std::string verdict;
   double verdict_elapsed_s = 0;
+};
+// The restarts of one call so far, which select the next attempt's mode (RunAttempts, run.cpp).
+struct AttemptHistory {
+  // When the call's first attempt started (Monitor::start); unset before a restart. Every attempt's
+  // clock continues from it.
+  std::optional<Clock::time_point> started;
+  // The per-unit attempt's restart record; unset in a class-mode attempt.
+  std::optional<PerUnitRestart> unit;
+  // The class-mode restarts taken (ModeRestart::Kind).
+  bool table_atoms = false, founder_order = false, founder_plan = false;
 };
 // What one call reads once and both attempts share: input files by path and
 // the stdin reference, so the per-unit attempt checks exactly the bytes the
@@ -86,7 +90,7 @@ private:
 // --rss-limit-mib, or without a limit a quarter of the memory the process may use (UsableMemory;
 // docs/output-json.md, "Resource limits"). UINT64_MAX when neither is known.
 std::uint64_t LookAheadBudget(const std::optional<std::uint64_t> &rss_mib) {
-  if (rss_mib) return *rss_mib * 1048576 / 4;
+  if (rss_mib) return *rss_mib * kMiB / 4;
   const auto usable = UsableMemory();
   return usable ? *usable / 4 : UINT64_MAX;
 }
@@ -115,8 +119,9 @@ struct CtaAccount {
   std::map<std::uint64_t, std::uint64_t> opaque_regions;
   std::map<std::uint64_t, ptx::DataBranchDecision> data_branch_decisions;
   std::set<std::uint32_t> static_choice_lines;
-  // Whether the CTA executed one of `atomic_sites` (class mode's unit-independence precondition).
-  bool executes_atomic_site = false;
+  // Whether the CTA executed one of `atomic_sites` / `scope_sites` (class mode's unit-independence
+  // precondition).
+  bool executes_atomic_site = false, executes_scope_site = false;
 };
 // Adds a later decision at one branch line to its summary: the counts add up, and the
 // assumption and rule become the later one's.
@@ -127,7 +132,7 @@ void AddDecision(ptx::DataBranchDecision &summary, const ptx::DataBranchDecision
   summary.not_taken += decision.not_taken;
 }
 CtaAccount SummarizeCta(const ptx::CtaFacts &cta_facts, const ptx::Function &function,
-                        std::span<const std::uint32_t> atomic_sites) {
+                        std::span<const std::uint32_t> atomic_sites, std::span<const std::uint32_t> scope_sites = {}) {
   const ptx::FactSource::ConsumerScope driver(cta_facts, {ptx::Consumer::Driver, 0});
   CtaAccount account{.execution = cta_facts.TemplateStatistics(), .storage = cta_facts.RecordCompression()};
   for (std::size_t index = 0; index < cta_facts.LaneCount(); ++index) {
@@ -145,18 +150,21 @@ CtaAccount SummarizeCta(const ptx::CtaFacts &cta_facts, const ptx::Function &fun
   }
   account.static_choice_lines = cta_facts.StaticBranchChoiceLines();
   const auto static_counts = cta_facts.StaticCounts();
+  // Exactly commutative atomics with unread results do not use order_independent_atomics.
+  std::optional<std::vector<bool>> exact;
   for (std::size_t id = 0; id < static_counts.size(); ++id) {
     const auto &op = function.instructions[id].opcode;
     const auto count = static_counts[id];
     if (op == "elect") account.election_uses += count;
     if (op == "clusterlaunchcontrol") account.clc_uses += count;
-    if (op == "atom" || op == "red") account.atomic_uses += count;
+    if ((op == "atom" || op == "red") && count) {
+      if (!exact) exact = ptx::ExactlyCommutativeAtomics(function);
+      if (!(*exact)[id]) account.atomic_uses += count;
+    }
   }
   for (const auto id : atomic_sites)
     if (id < static_counts.size() && static_counts[id] != 0) account.executes_atomic_site = true;
+  for (const auto id : scope_sites)
+    if (id < static_counts.size() && static_counts[id] != 0) account.executes_scope_site = true;
   return account;
 }
-// One analysis attempt of the launch: the class-mode attempt, or with
-// `unit_restart` the per-unit attempt after it (PerUnitRestart). Prints the
-// report and returns the exit status; a class-mode attempt that restarts throws
-// PerUnitRestart instead, after its state is released.

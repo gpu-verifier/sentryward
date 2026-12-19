@@ -33,6 +33,7 @@ void ModelLowerer::Impl::Tcgen(Thread &t, const RecordView &e,
       });
     } else {
       t.tmem_last_store.reset();
+      t.tmem_join_stores.clear();
       for (auto &[r, values] : t.reads) {
         (void)r;
         std::erase_if(values, [&](const auto &ref) {
@@ -130,6 +131,7 @@ void ModelLowerer::Impl::Tcgen(Thread &t, const RecordView &e,
     // per earlier pipelined instruction, not one edge per earlier fragment).
     std::vector<MilestoneRef> pipeline;
     if (t.tmem_last_store) pipeline.push_back(Ref(*t.tmem_last_store));
+    for (const auto store : t.tmem_join_stores) pipeline.push_back(Ref(store));
     if (operation == "store")
       for (auto load : t.tmem_loads_since_store)
         pipeline.push_back(Ref(load, Milestone::kReadsComplete));
@@ -174,6 +176,7 @@ void ModelLowerer::Impl::Tcgen(Thread &t, const RecordView &e,
       t.tmem_loads_since_store.push_back(id);
     else {
       t.tmem_last_store = id;
+      t.tmem_join_stores.clear();
       t.tmem_loads_since_store.clear();
     }
     auto tail = Emit(t, e, Await{});
@@ -201,7 +204,9 @@ void ModelLowerer::Impl::Tcgen(Thread &t, const RecordView &e,
     const auto &frame = resources->frame;
     std::vector<CtaRank> owners{frame.self()};
     if (group == 2) {
-      if (target.columns != 512)
+      // As for pair MMA operands (Mma, peer_placement): the peer's matched allocation holds the
+      // same offset; PairGroup2Lifetimes checks one allocation identity in both CTAs.
+      if (target.columns != 512 && target.resource.empty())
         throw SemanticError("tmem_group2_relative_peer_base", "copy peers require matched placement");
       const auto rank = frame.self().value;
       owners = {frame.Rank(rank & ~1U), frame.Rank(rank | 1U)};

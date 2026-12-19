@@ -1,7 +1,7 @@
 #pragma once
 #include "sentryward/algorithm/memory/access.h"
 #include "sentryward/algorithm/memory/address_solver.h"
-#include "sentryward/algorithm/analysis/member_relation.h"
+#include "sentryward/algorithm/base/member_relation.h"
 
 #include <algorithm>
 #include <cstdint>

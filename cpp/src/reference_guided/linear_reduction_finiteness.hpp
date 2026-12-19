@@ -13,15 +13,15 @@ namespace rg {
 inline auto LinearReductionPattern::chain_lemma(int kind, Id u, Id v, Id w) -> bool {
   const auto key = std::tuple(kind, u, v, w);
   if (auto it = checker.proved_chain_lemmas.find(key); it != checker.proved_chain_lemmas.end()) {
-    ++a.stats["linear_reduction_chain_lemma_reuses"];
+    ++arena.stats["linear_reduction_chain_lemma_reuses"];
     // A reused proof that accepted a case by identical non-finite values is counted again, as a fresh
     // proof is (case_equal), so that the family's label reports it.
-    if (it->second) ++a.stats["linear_reduction_case_nonfinite_identities"];
+    if (it->second) ++arena.stats["linear_reduction_case_nonfinite_identities"];
     return true;
   }
   if (declined_chain_lemmas.contains(key)) return false;
   bool ok = false;
-  const auto identities_before = a.stats["linear_reduction_case_nonfinite_identities"];
+  const auto identities_before = arena.stats["linear_reduction_case_nonfinite_identities"];
   {
     ChainScope scope(*this, false);
     if (kind == 0) ok = case_equal(u, v, w);
@@ -31,13 +31,13 @@ inline auto LinearReductionPattern::chain_lemma(int kind, Id u, Id v, Id w) -> b
         ok = all_cases({v, u}, [&](const std::vector<Id> &r, const CaseFix &f) {
                return case_truth(r[1], f) == 0 || case_truth(r[0], f) == 1; }, fixed, cases, {1});
       } catch (const CaseMiss &) { ok = false; }
-      a.stats["linear_reduction_chain_implication_cases"] += cases;
+      arena.stats["linear_reduction_chain_implication_cases"] += cases;
     }
   }
-  const bool nonfinite_identity = a.stats["linear_reduction_case_nonfinite_identities"] != identities_before;
+  const bool nonfinite_identity = arena.stats["linear_reduction_case_nonfinite_identities"] != identities_before;
   if (!ok) declined_chain_lemmas.insert(key);
   else if (support_finite.empty()) checker.proved_chain_lemmas.emplace(key, nonfinite_identity);
-  ++a.stats[ok ? "linear_reduction_chain_lemmas" : "linear_reduction_chain_lemma_declines"];
+  ++arena.stats[ok ? "linear_reduction_chain_lemmas" : "linear_reduction_chain_lemma_declines"];
   return ok;
 }
 
@@ -51,12 +51,12 @@ inline auto LinearReductionPattern::finiteness_predicates(Id x, Id y) -> std::ve
     for (Id id : level) {
       if (!seen.insert(id).second) continue;
       tick();
-      const std::string op = a.nodes[id].op, tag = a.nodes[id].tag;
-      const std::vector<Id> args = a.nodes[id].args;
+      const std::string op = arena.nodes[id].op, tag = arena.nodes[id].tag;
+      const std::vector<Id> args = arena.nodes[id].args;
       if (op == "compare" && (tag == "eq" || tag == "ne") && args.size() == 2)
         for (unsigned i = 0; i < 2; ++i) {
           const Id v = args[1 - i];
-          if (a.neginf(args[i]) && !a.nodes[v].facts.finite && a.nodes[v].facts.finite_or_negative_infinity() &&
+          if (arena.neginf(args[i]) && !arena.nodes[v].facts.finite && arena.nodes[v].facts.finite_or_negative_infinity() &&
               std::find(values.begin(), values.end(), v) == values.end() && values.size() < chain_predicate_limit)
             values.push_back(v);
         }
@@ -65,8 +65,9 @@ inline auto LinearReductionPattern::finiteness_predicates(Id x, Id y) -> std::ve
     }
     level.swap(next); next.clear();
   }
+  if (!level.empty()) sentryward::work_bounds::Hit();  // stopped by the predicate count or depth
   std::vector<Id> predicates;
-  for (Id v : values) predicates.push_back(a.compare("ne", v, a.infinity(-1)));
+  for (Id v : values) predicates.push_back(arena.compare("ne", v, arena.infinity(-1)));
   return predicates;
 }
 
@@ -78,7 +79,7 @@ inline auto LinearReductionPattern::finiteness_chain_joins(const std::vector<std
   if (terminal) terminal->assign(groups.size(), invalid);
   std::map<Id, std::multiset<Id>> factors;
   for (const auto &[c, guard] : groups) {
-    const auto &n = a.nodes[c];
+    const auto &n = arena.nodes[c];
     factors.emplace(c, n.op == "mul" && n.data.size() == 1 ? std::multiset<Id>(n.args.begin(), n.args.end())
                                                           : std::multiset<Id>{c});
   }
@@ -116,7 +117,7 @@ inline auto LinearReductionPattern::finiteness_chain_joins(const std::vector<std
     return found;
   };
   for (size_t j = 0; j < groups.size(); ++j) {
-    Id c = groups[j].first, premise = groups[j].second == invalid ? a.one : groups[j].second;
+    Id c = groups[j].first, premise = groups[j].second == invalid ? arena.one : groups[j].second;
     if (c == base || (!walk.empty() && !walk[j])) continue;
     bool joined = true;
     for (size_t links = 0; c != base; ++links) {
@@ -138,7 +139,7 @@ inline auto LinearReductionPattern::merge_by_finiteness_chain(Form &form, const 
   std::vector<bool> walk;
   for (const auto &key : keys) {
     const bool present = form.groups.contains(key);
-    groups.emplace_back(key.coefficient, present ? form.groups.at(key).guard : a.one);
+    groups.emplace_back(key.coefficient, present ? form.groups.at(key).guard : arena.one);
     walk.push_back(present);
   }
   std::vector<Id> terminal;
@@ -153,8 +154,8 @@ inline auto LinearReductionPattern::merge_by_finiteness_chain(Form &form, const 
     into.piece = concat(into.piece, moved.piece);
     into.witness = sum_witness(into.witness, moved.witness);
     into.multiplicity += moved.multiplicity;
-    if (into.guard != moved.guard) into.guard = a.one;
-    ++a.stats["linear_reduction_chain_merges"];
+    if (into.guard != moved.guard) into.guard = arena.one;
+    ++arena.stats["linear_reduction_chain_merges"];
   }
 }
 
@@ -167,14 +168,15 @@ inline auto LinearReductionPattern::extended_values(const std::vector<Id> &roots
     for (Id id : level) {
       if (!seen.insert(id).second) continue;
       tick();
-      const auto &n = a.nodes[id];
-      if (!n.facts.finite && n.facts.finite_or_negative_infinity() && !a.neginf(id) && values.size() < chain_predicate_limit)
+      const auto &n = arena.nodes[id];
+      if (!n.facts.finite && n.facts.finite_or_negative_infinity() && !arena.neginf(id) && values.size() < chain_predicate_limit)
         values.push_back(id);
       if (n.op == "fold" || n.op == "call") continue;
       next.insert(next.end(), n.args.begin(), n.args.end());
     }
     level.swap(next); next.clear();
   }
+  if (!level.empty()) sentryward::work_bounds::Hit();  // stopped by the predicate count or depth
   return values;
 }
 
@@ -187,7 +189,7 @@ inline auto LinearReductionPattern::prepare_support_finite(const std::vector<Id>
     const auto alias = atom_aliases.find(call);
     if (alias == atom_aliases.end() || premises.empty()) continue;
     for (Id v : values) {
-      const Id finite = a.compare("ne", v, a.infinity(-1));
+      const Id finite = arena.compare("ne", v, arena.infinity(-1));
       if (std::all_of(premises.begin(), premises.end(), [&](Id p) { return chain_lemma(1, p, finite, invalid); }))
         facts.emplace_back(alias->second.first, v);
     }
@@ -201,8 +203,8 @@ inline auto LinearReductionPattern::prepare_support_finite(const std::vector<Id>
 inline auto LinearReductionPattern::chain_case_equal(Id x, Id y) -> bool {
   ChainScope scope(*this, true);
   prepare_support_finite({x, y});
-  const bool ok = case_equal(x, y, a.one);
-  ++a.stats[ok ? "linear_reduction_chain_output_proofs" : "linear_reduction_chain_output_declines"];
+  const bool ok = case_equal(x, y, arena.one);
+  ++arena.stats[ok ? "linear_reduction_chain_output_proofs" : "linear_reduction_chain_output_declines"];
   return ok;
 }
 

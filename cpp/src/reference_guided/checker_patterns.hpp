@@ -4,13 +4,13 @@
 namespace rg {
 
 inline auto Checker::canonical_coefficient(Id value) -> Id {
-  if (!exponential_mode || !a.nodes[value].facts.finite) return value;
+  if (!exponential_mode || !arena.nodes[value].facts.finite) return value;
   if (auto it = coefficient_normal_cache.find(value); it != coefficient_normal_cache.end())
     return it->second;
   scalar.reset_query();
   Id result = scalar.canonicalize(value);
   coefficient_normal_cache.emplace(value, result);
-  ++a.stats["coefficient_normalizations"];
+  ++arena.stats["coefficient_normalizations"];
   return result;
 }
 
@@ -21,20 +21,20 @@ inline auto Checker::canonical_coefficient(Id value) -> Id {
 // other pair is kept without a query. One memoized query per arm pair; the
 // kept arm is the older node, independent of the predicate's polarity.
 inline auto Checker::equal_arm_select(Id id) -> Id {
-  const auto &n = a.nodes[id];
+  const auto &n = arena.nodes[id];
   if (!exponential_mode || n.op != "select" || n.args.size() != 3) return id;
   const Id x = n.args[1], y = n.args[2];
   auto algebraic = [&](Id arm) {
-    const auto &op = a.nodes[arm].op;
-    return a.nodes[arm].facts.finite &&
+    const auto &op = arena.nodes[arm].op;
+    return arena.nodes[arm].facts.finite &&
            (op == "add" || op == "add_raw" || op == "mul" || op == "recip" ||
             op == "exp" || op == "exp2");
   };
-  if (!algebraic(x) || !algebraic(y) || a.nodes[x].free != a.nodes[y].free) return id;
+  if (!algebraic(x) || !algebraic(y) || arena.nodes[x].free != arena.nodes[y].free) return id;
   auto [it, fresh] = equal_arm_cache.emplace(std::minmax(x, y), false);
   if (fresh) {
     it->second = scalar.equal(x, y);
-    ++a.stats[it->second ? "select_equal_arm_proofs" : "select_equal_arm_declines"];
+    ++arena.stats[it->second ? "select_equal_arm_proofs" : "select_equal_arm_declines"];
   }
   return it->second ? std::min(x, y) : id;
 }
@@ -47,7 +47,7 @@ inline auto Checker::equal_coefficients(Id left, Id right) -> bool {
   auto key = std::minmax(left, right);
   auto [it, fresh] = coefficient_equal_cache.emplace(std::pair(key.first, key.second), false);
   if (fresh) it->second = scalar.equal(left, right);
-  else ++a.stats["coefficient_equality_cache_hits"];
+  else ++arena.stats["coefficient_equality_cache_hits"];
   return it->second;
 }
 
@@ -66,12 +66,59 @@ inline auto Checker::coordinate_slots(Id root, std::vector<size_t> &out) const -
   }
 }
 
+// Shape key of an operand: operator, tag (variables excepted), arity and, to a bounded depth, the
+// operands' keys (sorted below commutative nodes). Constants' values and variable identities are
+// left out, so the key does not depend on node ids or on a row's literal coordinates. Memoized per
+// (node, depth); O(nodes within the depth bound) per comparison segment.
+inline auto Checker::operand_shape_key(Id id, unsigned depth) -> uint64_t {
+  const uint64_t memo_key = (uint64_t(id) << 4) | depth;
+  if (auto it = operand_shape_keys.find(memo_key); it != operand_shape_keys.end()) return it->second;
+  const auto mix = [](uint64_t h, uint64_t v) { return h ^ (v + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2)); };
+  const std::string op = arena.nodes[id].op, tag = arena.nodes[id].tag;
+  const std::vector<Id> args = arena.nodes[id].args;
+  uint64_t h = mix(std::hash<std::string>{}(op), args.size());
+  if (op != "var") h = mix(h, std::hash<std::string>{}(tag));
+  if (depth > 0) {
+    std::vector<uint64_t> children;
+    for (Id child : args) children.push_back(operand_shape_key(child, depth - 1));
+    if (op == "mul" || op == "max" || op == "add" || op == "add_raw") std::sort(children.begin(), children.end());
+    for (uint64_t child : children) h = mix(h, child);
+  }
+  operand_shape_keys.emplace(memo_key, h);
+  return h;
+}
+
+// The canonical operand order of a commutative node (empty: keep the Arena order). Only nodes the
+// matcher already matches without regard to operand order (products, maxima, sums of two to four
+// terms); equal keys among the operands keep the Arena order.
+inline auto Checker::commutative_order(Id id) -> std::vector<size_t> {
+  const std::string op = arena.nodes[id].op;
+  const std::vector<Id> args = arena.nodes[id].args;
+  const size_t k = args.size(), data = arena.nodes[id].data.size();
+  const bool commutative = k > 1 && ((op == "mul" && data == 1) || op == "max" ||
+                                     (op == "add" && k <= 4 && data == k));
+  if (!commutative) return {};
+  std::vector<std::pair<uint64_t, size_t>> keyed;
+  for (size_t i = 0; i < k; ++i) keyed.emplace_back(operand_shape_key(args[i], 8), i);
+  std::sort(keyed.begin(), keyed.end());
+  std::vector<size_t> order;
+  bool identity = true;
+  for (size_t i = 0; i < k; ++i) {
+    if (i && keyed[i].first == keyed[i - 1].first) return {};
+    order.push_back(keyed[i].second);
+    identity = identity && keyed[i].second == i;
+  }
+  if (identity) return {};
+  ++arena.stats["pattern_canonical_operand_orders"];
+  return order;
+}
+
 inline auto Checker::pattern(Id root, Id var, bool allow_parameterized, bool allow_derived) -> SpecPattern {
   std::unordered_map<Id, Id> slots;
   std::vector<Id> slot_values;
   std::vector<bool> valued, coordinate;
   auto slot = [&](Id value, bool coordinate_position) {
-    auto [it, fresh] = slots.emplace(value, Id(slots.size()));
+    auto [it, fresh] = slots.emplace(value, Id(slot_values.size()));
     if (fresh) {
       slot_values.push_back(value);
       valued.push_back(false);
@@ -80,6 +127,18 @@ inline auto Checker::pattern(Id root, Id var, bool allow_parameterized, bool all
     if (coordinate_position) coordinate[it->second] = true;
     return it->second;
   };
+  // Rule (constant read coordinates are per-position slots): a constant coordinate of an input read is a
+  // slot of its own at each read position that holds it, not one slot per value. Otherwise equal constants in
+  // different roles (batch 2 and head 2, row 0 and head 0) would share a slot only where they happen to
+  // coincide, and one reduction would get as many specs and Call spellings as there are coincidence
+  // patterns among its constant coordinates. A slot only names a captured value and the body proof does not
+  // depend on it, so the rule decides which spec a reduction is registered as, never what is proved.
+  auto position_slot = [&](Id value) {
+    const Id index = Id(slot_values.size());
+    slot_values.push_back(value); valued.push_back(false); coordinate.push_back(true);
+    return patterns.intern("slot", {}, {Q(index)});
+  };
+  const auto constant_coordinate = [&](Id id, bool coord) { return coord && id != var && arena.nodes[id].op == "const"; };
   std::unordered_map<uint64_t, Id> memo;
   struct Work {
     Id n;
@@ -91,14 +150,15 @@ inline auto Checker::pattern(Id root, Id var, bool allow_parameterized, bool all
   std::map<std::vector<Q>, unsigned> coordinate_pairs;
   auto key = [](Id n, bool c) { return (uint64_t(n) << 1) | c; };
   while (!todo.empty()) {
-    a.check();
+    arena.check();
     auto w = todo.back();
     todo.pop_back();
     auto k = key(w.n, w.coord);
     if (memo.contains(k))
       continue;
-    const auto &n = a.nodes[w.n];
-    if (w.n == var || (w.coord && !a.depends(w.n, var)) || enclosing_binder(w.n, var)) {
+    const auto &n = arena.nodes[w.n];
+
+    if (w.n == var || (w.coord && !arena.depends(w.n, var)) || enclosing_binder(w.n, var)) {
       if (w.n == var) anchored = true;
       const Id index = slot(w.n, w.coord || w.n == var);
       if (!w.coord && w.n != var) valued[index] = true;
@@ -108,7 +168,7 @@ inline auto Checker::pattern(Id root, Id var, bool allow_parameterized, bool all
     // Record quotient/remainder relationships before the binder subtree
     // becomes a slot. The surrounding read/call structure remains exact.
     if (allow_derived && w.coord) {
-      if (auto relation = CoordinateRelations::describe(a, w.n, var)) {
+      if (auto relation = CoordinateRelations::describe(arena, w.n, var)) {
         (*relation)[0] = Q(slot(var, true));
         if (relation->size() == 7) {
           auto key = CoordinateRelations::pair_key(*relation);
@@ -120,7 +180,7 @@ inline auto Checker::pattern(Id root, Id var, bool allow_parameterized, bool all
         memo[k] = patterns.intern("derived_coordinate", {}, std::move(*relation));
         continue;
       }
-      if (auto recipe = CoordinateRelations::describe_sum(a, w.n, var)) {
+      if (auto recipe = CoordinateRelations::describe_sum(arena, w.n, var)) {
         Id axis = slot(var, true);
         Q residual_slot(-1);
         if (recipe->residual != invalid) residual_slot = Q(slot(recipe->residual, true));
@@ -141,14 +201,14 @@ inline auto Checker::pattern(Id root, Id var, bool allow_parameterized, bool all
     // A parameterized residual is captured only after another coordinate
     // has anchored the binder. No multivariable address equation is solved.
     if (w.coord && (n.op == "add" || n.op == "mul") && n.args.size() <= 8) {
-      auto terms = a.terms(w.n);
+      auto terms = arena.terms(w.n);
       Q coefficient(0), offset(0);
       bool affine = true, parameterized = false;
       for (auto [term, scale] : terms) {
         if (scale.denominator() != 1) { affine = false; break; }
         if (term == var) coefficient += scale;
-        else if (term == a.one) offset += scale;
-        else if (!a.depends(term, var) && a.nodes[term].facts.finite)
+        else if (term == arena.one) offset += scale;
+        else if (!arena.depends(term, var) && arena.nodes[term].facts.finite)
           parameterized = true;
         else { affine = false; break; }
       }
@@ -160,8 +220,8 @@ inline auto Checker::pattern(Id root, Id var, bool allow_parameterized, bool all
           std::vector<Id> residual_terms;
           for (auto [term, scale] : terms)
             if (term != var)
-              residual_terms.push_back(a.mul({a.constant(scale), term}));
-          Id residual = a.add(std::move(residual_terms));
+              residual_terms.push_back(arena.mul({arena.constant(scale), term}));
+          Id residual = arena.add(std::move(residual_terms));
           memo[k] = patterns.intern("affine_param", {},
                                    {Q(axis), Q(slot(residual, true)), coefficient});
         } else {
@@ -176,17 +236,23 @@ inline auto Checker::pattern(Id root, Id var, bool allow_parameterized, bool all
       throw Unsupported("reference nested reduction not closed");
     bool childcoord = w.coord || n.op == "read" || n.op == "readbits" ||
                       n.op == "packedbits" || n.op == "call" || n.op == "certified_state";
+    // Operands of a commutative node in canonical order (commutative_order), so the slots are
+    // numbered and the pattern is built independently of the Arena's operand order.
+    const std::vector<size_t> order = w.coord ? std::vector<size_t>{} : commutative_order(w.n);
+    const auto operand = [&](size_t i) { return arena.nodes[w.n].args[order.empty() ? i : order[i]]; };
+    const bool read_position = n.op == "read" || n.op == "readbits" || n.op == "packedbits";
     if (!w.ready) {
       todo.push_back({w.n, w.coord, true});
       for (size_t i = n.args.size(); i-- > 0;)
-        if (!memo.contains(key(n.args[i], childcoord)))
-          todo.push_back({n.args[i], childcoord, false});
+        if (!memo.contains(key(operand(i), childcoord)) && !(read_position && constant_coordinate(operand(i), childcoord)))
+          todo.push_back({operand(i), childcoord, false});
       continue;
     }
     std::vector<Id> as;
     as.reserve(n.args.size());
-    for (Id x : n.args)
-      as.push_back(memo.at(key(x, childcoord)));
+    for (size_t i = 0; i < arena.nodes[w.n].args.size(); ++i)
+      as.push_back(read_position && constant_coordinate(operand(i), childcoord) ? position_slot(operand(i))
+                                                                : memo.at(key(operand(i), childcoord)));
     // A nested Call's Facts depend on the arguments its domains name.
     if (n.op == "call" && n.data.size() == 1 && n.data[0].denominator() == 1 &&
         n.data[0] >= 0 && n.data[0] < Q(specs.size())) {
@@ -196,13 +262,16 @@ inline auto Checker::pattern(Id root, Id var, bool allow_parameterized, bool all
       for (size_t index : inside)
         if (slot_values[index] != var) valued[index] = true;
     }
-    memo[k] = patterns.intern(n.op, std::move(as), n.data, n.tag);
+    std::vector<Q> pattern_data = arena.nodes[w.n].data;
+    if (!order.empty() && arena.nodes[w.n].op == "add")
+      for (size_t i = 0; i < order.size(); ++i) pattern_data[i] = arena.nodes[w.n].data[order[i]];
+    memo[k] = patterns.intern(arena.nodes[w.n].op, std::move(as), std::move(pattern_data), arena.nodes[w.n].tag);
     ++visits;
   }
-  a.stats["pattern_build_unique_nodes"] += visits;
-  a.stats["pattern_build_peak_nodes"] =
-      std::max(a.stats["pattern_build_peak_nodes"], visits);
-  // Without an independent anchor, retain the previous structural path:
+  arena.stats["pattern_build_unique_nodes"] += visits;
+  arena.stats["pattern_build_peak_nodes"] =
+      std::max(arena.stats["pattern_build_peak_nodes"], visits);
+  // Without an independent anchor, fall back to the structural pattern:
   // equal-shaped parameterized addresses can still bind k and each input
   // separately. Rebuild this whole pattern at most once, never per coordinate.
   bool paired = std::any_of(coordinate_pairs.begin(), coordinate_pairs.end(),
@@ -210,17 +279,17 @@ inline auto Checker::pattern(Id root, Id var, bool allow_parameterized, bool all
                              return entry.second == 3 && (entry.first[1] == 1 || entry.first[1] == -1);
                            });
   if (allow_derived && used_derived && !anchored && !paired) {
-    ++a.stats["derived_coordinate_structural_fallbacks"];
+    ++arena.stats["derived_coordinate_structural_fallbacks"];
     return pattern(root, var, allow_parameterized, false);
   }
   if (allow_parameterized && used_parameterized && !anchored && !paired) {
-    ++a.stats["parameterized_affine_structural_fallbacks"];
+    ++arena.stats["parameterized_affine_structural_fallbacks"];
     return pattern(root, var, false, allow_derived);
   }
   if (!slots.contains(var))
     throw Unsupported(
         "reference has no reduction coordinate capture");
-  return {memo.at(key(root, false)), slots.size(), slots.at(var),
+  return {memo.at(key(root, false)), slot_values.size(), slots.at(var),
           std::move(slot_values), std::move(valued), std::move(coordinate)};
 }
 
@@ -234,10 +303,10 @@ inline auto Checker::literal_binder_free(Id sid) -> bool {
   std::vector<Id> todo{specs[sid].pattern};
   std::unordered_set<Id> seen{specs[sid].pattern};
   while (!todo.empty() && free) {
-    a.check(); const Id id = todo.back(); todo.pop_back();
+    arena.check(); const Id id = todo.back(); todo.pop_back();
     const auto &n = patterns.nodes[id];
     if (n.op == "var" && n.args.empty()) {
-      const auto actual = a.find_node(n.op, n.args, n.data, n.tag);
+      const auto actual = arena.find_node(n.op, n.args, n.data, n.tag);
       free = actual && !fold_binders.contains(*actual);
     } else if (n.op == "call") {
       free = n.data.size() == 1 && n.data[0].denominator() == 1 && n.data[0] >= 0 && n.data[0] < Q(sid) &&
@@ -264,9 +333,9 @@ inline auto Checker::intern_spec(Id p, size_t slots, size_t axis, Z count, Facts
 // The integer interval of a valued slot's value, narrowed by its sign
 // Facts; nothing when the value is not provably an integer with bounds.
 inline auto Checker::integer_domain(Id value) -> std::optional<std::pair<Q, Q>> {
-  const auto &n = a.nodes[value];
+  const auto &n = arena.nodes[value];
   if (!n.bounds || n.bounds->first.denominator() != 1 || n.bounds->second.denominator() != 1 ||
-      !CoordinateRelations::integer(a, value)) return {};
+      !CoordinateRelations::integer(arena, value)) return {};
   Q lo = n.bounds->first;
   if (n.facts.pos) lo = std::max(lo, Q(1));
   else if (n.facts.nn) lo = std::max(lo, Q(0));
@@ -300,13 +369,13 @@ inline auto Checker::call(Id sid, const std::vector<Id> &args) -> Id {
     if (s.maximum && s.count > 0)
       facts.finite_or_neginf = s.facts.finite_or_negative_infinity();
   } else {
-    ++a.stats["reference_call_domain_misses"];
+    ++arena.stats["reference_call_domain_misses"];
   }
   if (auto it = scoped_call_facts.find({sid, args}); it != scoped_call_facts.end()) facts = it->second;
-  Id raw = a.intern("call", args, {Q(sid)}, "",
+  Id raw = arena.intern("call", args, {Q(sid)}, "",
                   facts);
   if (auto it = call_definition_cache.find(raw); it != call_definition_cache.end()) {
-    active.insert(a.nodes[it->second].data[0].numerator().convert_to<Id>());
+    active_specs.insert(arena.nodes[it->second].data[0].numerator().convert_to<Id>());
     return it->second;
   }
   if (!s.facts.finite || args.size()+1 != s.slots || s.slots>128) return raw;
@@ -315,7 +384,7 @@ inline auto Checker::call(Id sid, const std::vector<Id> &args) -> Id {
     if(i==s.axis) captures[i]=patterns.intern("definition_bound_axis",{},{});
     else {
       Id arg=args[next++];
-      captures[i]=a.value(arg) ? patterns.constant(*a.value(arg))
+      captures[i]=arena.value(arg) ? patterns.constant(*arena.value(arg))
         : patterns.intern("definition_actual",{},{Q(arg)});
     }
   }
@@ -323,12 +392,12 @@ inline auto Checker::call(Id sid, const std::vector<Id> &args) -> Id {
   std::vector<std::pair<Id,bool>> todo{{s.pattern,false}};
   bool supported=true; size_t work=0;
   while(!todo.empty()) {
-    a.check(); auto [id,ready]=todo.back();todo.pop_back();
+    arena.check(); auto [id,ready]=todo.back();todo.pop_back();
     if(memo.contains(id))continue;
     if(++work>512 || memo.size()>=128){supported=false;break;}
     const auto &n=patterns.nodes[id];
     if(n.args.size()>128){supported=false;break;}
-    ++a.stats["call_definition_node_visits"];
+    ++arena.stats["call_definition_node_visits"];
     if(n.op=="slot") {memo[id]=captures.at(n.data[0].numerator().convert_to<size_t>());continue;}
     // Conservative exact structural specialization. Rich coordinate recipes
     // keep their existing identity until separately proven equivalent.
@@ -364,7 +433,7 @@ inline auto Checker::call(Id sid, const std::vector<Id> &args) -> Id {
       for(size_t i=0;i<s.slots;++i) {
         if(i==s.axis) { shape_captures[i]=captures[i]; continue; }
         const Id arg=args[at++];
-        if(const auto v=a.value(arg)) { shape_captures[i]=captures[i]; recipe.emplace_back(true,arg); continue; }
+        if(const auto v=arena.value(arg)) { shape_captures[i]=captures[i]; recipe.emplace_back(true,arg); continue; }
         auto found=std::find(distinct.begin(),distinct.end(),arg);
         const size_t k=size_t(found-distinct.begin());
         if(found==distinct.end()) distinct.push_back(arg);
@@ -376,7 +445,7 @@ inline auto Checker::call(Id sid, const std::vector<Id> &args) -> Id {
     std::vector<std::pair<Id,bool>> shape_todo{{s.pattern,false}};
     bool shaped=true; size_t shape_work=0;
     while(!shape_todo.empty() && shaped) {
-      a.check(); auto [id,ready]=shape_todo.back();shape_todo.pop_back();
+      arena.check(); auto [id,ready]=shape_todo.back();shape_todo.pop_back();
       if(shape_memo.contains(id))continue;
       if(++shape_work>512 || shape_memo.size()>=128){shaped=false;break;}
       const auto &n=patterns.nodes[id];
@@ -407,7 +476,7 @@ inline auto Checker::call(Id sid, const std::vector<Id> &args) -> Id {
           else { ok=false; break; }
         }
         if(ok && respelled.size()+1==specs[canonical].slots) {
-          ++a.stats["reduction_call_respellings"];
+          ++arena.stats["reduction_call_respellings"];
           result=call(canonical,respelled);
           call_definition_cache.emplace(raw,result);
           return result;
@@ -416,10 +485,10 @@ inline auto Checker::call(Id sid, const std::vector<Id> &args) -> Id {
     }
     auto [it,inserted]=call_definitions.emplace(std::tuple(memo.at(s.pattern),s.count,s.maximum),raw);
     result=it->second;
-    if(!inserted && result!=raw)++a.stats["identical_instantiated_reduction_calls"];
+    if(!inserted && result!=raw)++arena.stats["identical_instantiated_reduction_calls"];
   }
   call_definition_cache.emplace(raw,result);
-  active.insert(a.nodes[result].data[0].numerator().convert_to<Id>());
+  active_specs.insert(arena.nodes[result].data[0].numerator().convert_to<Id>());
   return result;
 }
 
@@ -431,21 +500,21 @@ inline auto Checker::call(Id sid, const std::vector<Id> &args) -> Id {
 // complete, multiplicity-one coverage before canonicalizing any pivot.
 inline auto Checker::register_paired_maximum(Id call_id, Id reduced_axis) -> void {
   constexpr size_t max_binders = 8, max_nodes = 32, max_edges = 64;
-  const auto &call_node = a.nodes[call_id];
+  const auto &call_node = arena.nodes[call_id];
   if (call_node.op != "call" || !call_node.facts.finite || call_node.args.size() > 8 ||
       reference_binders.size() > max_binders) return;
   if (std::none_of(reference_binders.begin(), reference_binders.end(),
-        [&](Id axis) { return axis != reduced_axis && a.depends(call_id, axis); })) return;
+        [&](Id axis) { return axis != reduced_axis && arena.depends(call_id, axis); })) return;
   // Check the whole stored argument DAG before invoking pattern(), whose
   // dependency queries otherwise could walk a large unrelated parameter.
   std::vector<Id> todo = call_node.args, coordinate_nodes;
   std::unordered_set<Id> seen;
   size_t edges = 0;
   while (!todo.empty()) {
-    a.check(); Id id = todo.back(); todo.pop_back();
+    arena.check(); Id id = todo.back(); todo.pop_back();
     if (!seen.insert(id).second) continue;
     if (seen.size() > max_nodes) return;
-    const auto &node = a.nodes[id];
+    const auto &node = arena.nodes[id];
     if (node.args.size() > 8 || edges + node.args.size() > max_edges) return;
     if (node.op == "fold" || node.op == "call") return;
     edges += node.args.size();
@@ -455,14 +524,14 @@ inline auto Checker::register_paired_maximum(Id call_id, Id reduced_axis) -> voi
   if (coordinate_nodes.empty()) return;
   for (Id axis : reference_binders) {
     if (axis == reduced_axis || !seen.contains(axis)) continue;
-    const auto &variable = a.nodes[axis];
+    const auto &variable = arena.nodes[axis];
     if (variable.op != "var" || variable.data.size() != 2 || !variable.bounds ||
         variable.bounds->first != 0 || variable.bounds->second < 1 ||
         variable.bounds->second.denominator() != 1 ||
         variable.data[0] != variable.bounds->first || variable.data[1] != variable.bounds->second) continue;
     std::map<std::vector<Q>, unsigned> pairs;
     for (Id coordinate : coordinate_nodes) {
-      auto relation = CoordinateRelations::describe(a, coordinate, axis);
+      auto relation = CoordinateRelations::describe(arena, coordinate, axis);
       if (!relation || relation->size() != 7 ||
           ((*relation)[1] != 1 && (*relation)[1] != -1)) continue;
       auto key = CoordinateRelations::pair_key(*relation);
@@ -474,15 +543,15 @@ inline auto Checker::register_paired_maximum(Id call_id, Id reduced_axis) -> voi
     auto domains = slot_domains(shape.values, shape.valued, shape.axis);
     Id auxiliary = intern_spec(shape.pattern, shape.slots, shape.axis, variable.bounds->second.numerator() + 1,
                                domains ? call_node.facts : Facts{}, true, domains ? std::move(*domains) : std::vector<SlotDomain>{});
-    if (active.insert(auxiliary).second) ++a.stats["paired_maximum_reference_domains"];
+    if (active_specs.insert(auxiliary).second) ++arena.stats["paired_maximum_reference_domains"];
   }
 }
 
-inline auto Checker::reg(Id body, Id var, Z count, bool maximum) -> Id {
+inline auto Checker::register_reduction(Id body, Id var, Z count, bool maximum) -> Id {
   // Scalar normalization belongs to the body equality query.
   auto shape = pattern(body, var);
   auto &[p, ns, axis, slots, valued, coordinate] = shape;
-  if (!maximum && a.nodes[body].facts.finite) {
+  if (!maximum && arena.nodes[body].facts.finite) {
     if (auto canonical = state_patterns.canonicalize(p, ns, axis)) {
       std::vector<Id> reordered(ns);
       std::vector<bool> reordered_valued(ns), reordered_coordinate(ns);
@@ -502,14 +571,14 @@ inline auto Checker::reg(Id body, Id var, Z count, bool maximum) -> Id {
   // The body's Facts were derived with each valued slot at its value. They
   // are the spec's only together with those values' domains.
   auto domains = slot_domains(slots, valued, axis);
-  Id sid = intern_spec(p, ns, axis, count, domains ? a.nodes[body].facts : Facts{}, maximum,
+  Id sid = intern_spec(p, ns, axis, count, domains ? arena.nodes[body].facts : Facts{}, maximum,
                        domains ? std::move(*domains) : std::vector<SlotDomain>{});
-  active.insert(sid);
+  active_specs.insert(sid);
   std::vector<Id> args;
   for (size_t i = 0; i < slots.size(); ++i)
     if (i != axis)
       args.push_back(slots[i]);
-  const auto &bf = a.nodes[body].facts;
+  const auto &bf = arena.nodes[body].facts;
   if (maximum && count > 0 && bf.finite_or_negative_infinity() &&
       reduction_witness_at_zero(body, var, count, false))
     scoped_call_facts.emplace(std::pair(sid, args), Facts{true, bf.pos, bf.nn, true});
@@ -517,7 +586,7 @@ inline auto Checker::reg(Id body, Id var, Z count, bool maximum) -> Id {
     scoped_call_facts.emplace(std::pair(sid, args), Facts{true, true, true});
   Id c = call(sid, args);
   for (size_t j = 0; j < args.size(); ++j) {
-    const auto &n = a.nodes[args[j]];
+    const auto &n = arena.nodes[args[j]];
     // A reference split may pass k+offset to its score Call. Keep this
     // window in the maximum definition: matching an absolute key must then
     // recover k=key-offset, not widen the window to [0,offset+count).
@@ -528,16 +597,16 @@ inline auto Checker::reg(Id body, Id var, Z count, bool maximum) -> Id {
       Id index = invalid;
       std::optional<Q> offset;
       for (size_t k = 0; k < n.args.size(); ++k) {
-        if (n.args[k] == a.one && n.data[k].denominator() == 1)
+        if (n.args[k] == arena.one && n.data[k].denominator() == 1)
           offset = n.data[k];
-        else if (n.data[k] == 1 && a.nodes[n.args[k]].op == "var")
+        else if (n.data[k] == 1 && arena.nodes[n.args[k]].op == "var")
           index = n.args[k];
       }
       if (index != invalid && offset && reference_binders.contains(index)) {
-        const auto &v = a.nodes[index];
+        const auto &v = arena.nodes[index];
         bool isolated = true;
         for (size_t k = 0; k < args.size(); ++k)
-          if (k != j && a.depends(args[k], index)) { isolated = false; break; }
+          if (k != j && arena.depends(args[k], index)) { isolated = false; break; }
         if (isolated && v.data.size() == 2 && v.bounds &&
             v.data[0] == 0 && v.data[1].denominator() == 1 && v.data[1] >= 1 &&
             v.bounds->first == v.data[0] && v.bounds->second == v.data[1] &&
@@ -546,10 +615,10 @@ inline auto Checker::reg(Id body, Id var, Z count, bool maximum) -> Id {
           auto window = pattern(c, index);
           auto window_domains = slot_domains(window.values, window.valued, window.axis);
           Id aux = intern_spec(window.pattern, window.slots, window.axis, v.data[1].numerator() + 1,
-                               window_domains ? a.nodes[c].facts : Facts{}, true,
+                               window_domains ? arena.nodes[c].facts : Facts{}, true,
                                window_domains ? std::move(*window_domains) : std::vector<SlotDomain>{});
-          active.insert(aux);
-          ++a.stats["shifted_maximum_reference_domains"];
+          active_specs.insert(aux);
+          ++arena.stats["shifted_maximum_reference_domains"];
         }
       }
       continue;
@@ -571,8 +640,8 @@ inline auto Checker::reg(Id body, Id var, Z count, bool maximum) -> Id {
         aux_domains.push_back({domain.argument < j ? domain.argument : domain.argument - 1, domain.lo, domain.hi});
     Id aux =
         intern_spec(pat, args.size(), j, n.bounds->second.numerator() + 1,
-                    a.nodes[c].facts, true, std::move(aux_domains));
-    active.insert(aux);
+                    arena.nodes[c].facts, true, std::move(aux_domains));
+    active_specs.insert(aux);
   }
   register_paired_maximum(c, var);
   return c;

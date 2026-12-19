@@ -44,18 +44,13 @@ std::vector<std::vector<LaneRef>> ValueTemplateExtractor::Partition() const {
     stage1.Next(derived);
     key.assign(std::to_string(stage1.Class(stage1.Evaluated()-1)));
     key+=':';
+    // A matrix collective partitions only by warp (its spec): MatrixMemory reads every member's peer
+    // address from one selectable source over the peers, whichever cohorts published them.
     if (matrix_pending_) {
-      const auto found=matrix_addresses->find({facts_.Warp(member),i.id,facts_.Meta({member,cursor_}).occurrence(),0,
-                                               origin_.unroll_context});
+      const auto found=matrix_addresses->find({facts_.Warp(member),i.id,facts_.Meta({member,cursor_}).occurrence(),0});
       if (found==matrix_addresses->end() || found->second.arrived!=UINT32_MAX) {
         stage1.Finish(query::PartitionEnd::Vetoed);
         return {};
-      }
-      const auto shape=DecodeMatrixShape(module_,i,i.opcode=="stmatrix");
-      for (unsigned m=0;m<shape.count;++m) for (unsigned half=0;half<(shape.transpose?2u:1u);++half) {
-        const unsigned peer=8*m+(shape.transpose?2*(facts_.LaneId(member)%4)+half:facts_.LaneId(member)/4);
-        key+="source:";
-        key+=graph_.structuralKey(found->second.addresses[peer]->value,origin_);
       }
     }
     const auto [part,added]=numbering.try_emplace(key,static_cast<std::uint32_t>(parts.size()));
@@ -73,7 +68,8 @@ std::vector<std::vector<LaneRef>> ValueTemplateExtractor::Partition() const {
 }
 
 FunctionContext::FunctionContext(const Module& module, const Function& function)
-    : source_file(module.source_name), function_name(function.name), local_stores(module, function) {
+    : source_file(module.source_name), function_name(function.name), local_stores(module, function),
+      float_extremum_sites(FloatExtremumSites(module, function)) {
   instruction_origins.reserve(function.instructions.size());
   for (const auto& instruction : function.instructions) {
     auto& origin = instruction_origins.emplace_back();

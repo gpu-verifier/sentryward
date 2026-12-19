@@ -6,7 +6,7 @@ namespace {
 
 // The K domains of a template-domain partition: one interval or AP per
 // stored region the contraction crosses; none unless they cover K.
-inline auto Lower::regionDomains(const PartitionedRead& split,
+inline auto ScalarFoldLowering::regionDomains(const PartitionedRead& split,
     const Offset& offset,std::uint64_t stride,const v::ElementType& type,std::uint64_t count) -> std::optional<std::vector<algorithm::AffineDomain>> {
   const auto [lo,hi]=bounds(offset);
   std::vector<algorithm::AffineDomain> result;
@@ -112,10 +112,9 @@ inline auto Lower::regionDomains(const PartitionedRead& split,
 
 // Pull a reduction's index progression through stored read domains. This
 // never asks whether the source expressions have a common mathematical form.
-inline auto Lower::reductionDomains(
+inline auto ScalarFoldLowering::reductionDomains(
     v::Value value,const Offset& offset,std::uint64_t stride,
     const v::ElementType& type,std::uint64_t count) -> std::optional<std::vector<algorithm::AffineDomain>> {
-  SENTRYWARD_LEDGER(ledger->add("reduction_domain_queries"));
   const auto [lo,hi]=bounds(offset);
   if(lo<0 || hi<lo || !stride || !count || !type.width() || type.width()%8)return {};
   const auto read=memory.normalizedRead({value.nodeId(),value.instanceIndex()});
@@ -139,7 +138,7 @@ inline auto Lower::reductionDomains(
 
 // The exact bits of a value when they are a launch-time constant, after its
 // lane selection is resolved and same-width bitcasts are crossed.
-inline auto Lower::constantBits(v::Value value) -> std::optional<equivalence::ConstantValue> {
+inline auto ScalarFoldLowering::constantBits(v::Value value) -> std::optional<equivalence::ConstantValue> {
   for(unsigned depth=0;depth<kConstantBitsDepth;++depth) {
     value=specialization.selected(input.canonicalInterpretation(value));
     if(value.threadSelector() || value.pointer() || !value.indices().empty())return {};
@@ -154,7 +153,7 @@ inline auto Lower::constantBits(v::Value value) -> std::optional<equivalence::Co
 
 // A representative slice when every slice is a whole value of one type whose
 // bits are the same constant; equal bits of equal types are equal values.
-inline auto Lower::uniformConstant(std::span<const IndexedSourceSlice> slices,std::uint64_t width) -> std::optional<v::Value> {
+inline auto ScalarFoldLowering::uniformConstant(std::span<const IndexedSourceSlice> slices,std::uint64_t width) -> std::optional<v::Value> {
   if(slices.empty())return {};
   const auto& type=input.type(slices.front().value);
   if(!type.isScalar() || type.bitSize()!=8*width)return {};
@@ -168,32 +167,110 @@ inline auto Lower::uniformConstant(std::span<const IndexedSourceSlice> slices,st
   return slices.front().value;
 }
 
-inline auto Lower::warpMma(v::Value value,const Offset& index) -> s::Ref {
+// Fold-domain plan: the pieces of one fold loop cut before any of them is projected, at the
+// boundaries its body's operand reads would refine. `check(first, count)` runs, for one piece,
+// the same domain-only steps the body's first reads take (coveringRegion, partitionGrid,
+// partitionLattice, the periodic encoding, refinePartitionDomain), with the piece's binder
+// pushed and its FoldScope open, but without projecting any Value: refineFold then reports the
+// piece's own cuts (PlannedFoldCuts) instead of refining and throwing RetryFoldDomain. The
+// cuts split the piece exactly as refineFold would (the same replacement), and the first
+// sub-piece is checked again. A refinement of any other axis, a failure, or a read the check
+// cannot follow declines the plan for the rest of the loop: those pieces keep the retry path.
+// Cost: O(pieces x checked reads x regions) offset arithmetic per fold loop and task, no nodes.
+template<class Check> inline auto ScalarFoldLowering::planFoldPieces(const FoldPieceKey& piece_key,unsigned level,Check&& check) -> void {
+  auto& pieces=fold_pieces.at(piece_key);
+  for(std::size_t i=0;i<pieces.size();) {
+    const auto [first,count]=pieces[i];
+    if(count<2){++i;continue;}
+    std::optional<std::vector<std::uint64_t>> cuts;
+    {
+      struct Restore {
+        ScalarFoldLowering& owner;std::size_t size;
+        ~Restore(){owner.domains.resize(size);owner.fold_plan_owner=nullptr;}
+      } restore{*this,domains.size()};
+      domains.resize(level);
+      FoldScope scope(*this,piece_key,level,i,first,count);
+      domains.push_back(count);
+      fold_plan_owner=fold_owner.get();
+      try {check(first,count);}
+      catch(PlannedFoldCuts& planned){cuts=std::move(planned.cuts);}
+      catch(const FoldPlanDeclined&){return;}
+      catch(const OutputDomainCuts&){return;}
+      catch(const OutputDomainRadix&){return;}
+      catch(const Failure&){return;}
+    }
+    if(!cuts){++i;continue;}
+    std::vector<std::pair<std::uint64_t,std::uint64_t>> replacement;
+    std::uint64_t start=0;
+    for(auto cut:*cuts)if(cut>start && cut<count) {
+      replacement.emplace_back(first+start,cut-start);start=cut;
+    }
+    if(!start)return;
+    replacement.emplace_back(first+start,count-start);
+    result.planned_fold_cuts+=replacement.size()-1;
+    pieces.erase(pieces.begin()+i);
+    pieces.insert(pieces.begin()+i,replacement.begin(),replacement.end());
+  }
+}
+
+// https://docs.nvidia.com/cuda/parallel-thread-execution/#warp-level-matrix-fragment-mma-16816-float
+// https://docs.nvidia.com/cuda/parallel-thread-execution/#warp-level-matrix-fragment-mma-16832
+// Element k of a row sits in lane group (k%(K/2))/per, register half k/(K/2), byte bytes*(k%per)
+// (per = 4/bytes elements in a b32 register); A is element row*K+k, B col*K+k, C row*8+col. The
+// operand order is the one WarpMmaOp::validateOperands fixes: A[32][4], B[32][2], C[32][4] b32 lane-major.
+inline auto ScalarFoldLowering::warpFragmentSlot(unsigned role,std::uint64_t element,unsigned K,unsigned bytes)
+    -> std::pair<std::size_t,std::uint64_t> {
+  const unsigned per=4/bytes;
+  if(role==2) {
+    const auto row=element/8,col=element%8;
+    return {std::size_t(192+((row%8)*4+col/2)*4+(row/8)*2+col%2),0};
+  }
+  const auto major=element/K,k=element%K;
+  if(role==0)return {std::size_t(((major%8)*4+(k%(K/2))/per)*4+(major/8)+2*(k/(K/2))),bytes*(k%per)};
+  return {std::size_t(128+(major*4+(k%(K/2))/per)*2+k/(K/2)),bytes*(k%per)};
+}
+
+// `members` (a sibling-member column, projectSiblings): every member is a WarpMatMul of the same
+// signature (m16n8kK and element types) with 320 operands, and `members` is the Operands use whose
+// child k is the column of the members' operand k. The fragment layout (warpFragmentSlot) is the
+// operation's own and does not depend on the member, so member t's element (row, col) is
+// C_t[row][col] + sum_k A_t[row][k] B_t[col][k] with each operand element read from member t's own
+// operand at the same slot and byte: the child column at that slot, projected at that byte under the
+// member index (exact for a column of one Value, else a sibling-member use, which refuses where it
+// cannot be followed). The element must be one fixed element and the reduction runs over K pieces of
+// one k each (an ideal-real Sum, as the base route's pieces), so every operand read is at a fixed
+// slot. Cost: O(K) operand projections per element; no operand views.
+inline auto ScalarFoldLowering::warpMma(v::Value value,const Offset& index,const IndexedSourceUse* members) -> s::Ref {
   auto [lo,hi]=bounds(index);
   if(lo<0 || hi>=128)fail("scalar_fold_invalid_index","warp MMA output exceeds 16x8 matrix");
+  if(members && lo!=hi)fail("compact_view_unsupported","sibling member read: warp MMA element is not one fixed element");
   const auto& op=dynamic_cast<const v::WarpMmaOp&>(input.definingNode(value).operation());
-  const unsigned K=op.k(),bytes=op.elementBytes(),per=4/bytes;
-  const auto type=v::ElementType::floating(8*bytes,op.element());
+  const unsigned K=op.k(),bytes=op.elementBytes();
+  // s8/u8: exact integer products (|a*b| < 2^16) summed in s32; C and D are s32 matrices.
+  const bool integer_mma=op.integer();
+  // tf32: the operand is the real value of its f32 register.
+  const auto type=integer_mma ? (op.element()=="s8" ? v::ElementType::signedInteger(8) : v::ElementType::unsignedInteger(8))
+                          : op.element()=="tf32" ? v::ElementType::floating(32) : v::ElementType::floating(8*bytes,op.element());
+  const auto accumulator=integer_mma ? v::ElementType::signedInteger(32) : v::ElementType::floating(32);
+  const std::string accumulator_type=integer_mma ? "s32" : "f32";
   const MemoryInstance key{value.nodeId(),value.instanceIndex()};
-  auto found=warp_operand_views.find(key);
-  // https://docs.nvidia.com/cuda/parallel-thread-execution/#warp-level-matrix-fragment-mma-16816-float
-  // https://docs.nvidia.com/cuda/parallel-thread-execution/#warp-level-matrix-fragment-mma-16832
-  // Element k of a row sits in lane group (k%(K/2))/per, register half k/(K/2), byte bytes*(k%per).
-  if(found==warp_operand_views.end()) {
+  auto found=members?warp_operand_views.end():warp_operand_views.find(key);
+  if(!members && found==warp_operand_views.end()) {
     const auto args=input.instanceOperands(value);
     if(args.size()!=320)fail("scalar_fold_mma_shape","warp MMA fragment operand count is not 320");
     std::array<std::vector<IndexedSourceSlice>,3> slices;
-    slices[0].reserve(16*K);slices[1].reserve(8*K);slices[2].reserve(128);
-    for(unsigned row=0;row<16;++row)for(unsigned k=0;k<K;++k)
-      slices[0].push_back({args.at(((row%8)*4+(k%(K/2))/per)*4+(row/8)+2*(k/(K/2))),bytes*(k%per),bytes});
-    for(unsigned col=0;col<8;++col)for(unsigned k=0;k<K;++k)
-      slices[1].push_back({args.at(128+(col*4+(k%(K/2))/per)*2+k/(K/2)),bytes*(k%per),bytes});
-    for(unsigned row=0;row<16;++row)for(unsigned col=0;col<8;++col)
-      slices[2].push_back({args.at(192+((row%8)*4+col/2)*4+(row/8)*2+col%2),0,4});
+    const std::array<std::uint64_t,3> counts{16*K,8*K,128};
+    for(unsigned role=0;role<3;++role) {
+      slices[role].reserve(counts[role]);
+      for(std::uint64_t e=0;e<counts[role];++e) {
+        const auto [slot,byte]=warpFragmentSlot(role,e,K,bytes);
+        slices[role].push_back({args.at(slot),byte,role==2?4u:bytes});
+      }
+    }
     const auto make=[&](unsigned role) {
       auto pattern=output_source_matcher.matchSlices(slices[role]);
       const auto width=role==2?4u:bytes;
-      const auto matrix_type=v::ValueType::matrix(role==2?v::ElementType::floating(32):type,{slices[role].size()});
+      const auto matrix_type=v::ValueType::matrix(role==2?accumulator:type,{slices[role].size()});
       PartitionedRead partition{matrix_type,{},true};
       if(pattern) {
         auto source=std::make_shared<const IndexedSource>(std::move(*pattern));
@@ -226,17 +303,30 @@ inline auto Lower::warpMma(v::Value value,const Offset& index) -> s::Ref {
     };
     found=warp_operand_views.emplace(key,std::array<PartitionedRead,3>{make(0),make(1),make(2)}).first;
   }
-  const auto& views=found->second;
-  const auto operand=[&](unsigned role,const Offset& offset,const v::ElementType& element) {
-    if(views[role].regions.size()==1)return view(views[role].regions.front().view,offset,element);
-    return partition(views[role],value,offset,element);
+  const auto operand=[&](unsigned role,const Offset& offset,const v::ElementType& element)->s::Ref {
+    if(members) {
+      // Member t's own operand at the element's slot and byte (the layout is the operation's).
+      const auto [first,last]=bounds(offset);
+      const std::uint64_t width=role==2?4u:bytes;
+      if(first!=last || first<0 || element.width()!=8*width)
+        fail("compact_view_unsupported","sibling member read: warp MMA operand element is not one fixed element");
+      const auto [slot,byte]=warpFragmentSlot(role,std::uint64_t(first)/width,K,bytes);
+      const auto inner=std::uint64_t(first)%width;
+      if(inner || slot>=members->children.size())
+        fail("compact_view_unsupported","sibling member read: warp MMA operand slot outside its fragment");
+      const auto& child=members->children[slot];
+      return inUse(child,[&]{return project(child->prototype,Offset(integer(byte)),element);});
+    }
+    const auto& views=found->second;
+    if(views[role].regions.size()==1)return projectView(views[role].regions.front().view,offset,element);
+    return projectPartition(views[role],value,offset,element);
   };
   const auto row=quotient(index,8),col=remainder(index,8);
   const auto level=static_cast<unsigned>(domains.size());
   struct Restore { std::vector<std::uint64_t>& domains;std::size_t size;
     ~Restore(){domains.resize(size);} } restore{domains,level};
   auto& progress=resumeReduction([&]{
-    return operand(2,times(index,4),v::ElementType::floating(32));
+    return operand(2,times(index,4),accumulator);
   });
   ReductionRequests requests(requested,progress);
   auto sum=keys.at(progress.accumulator_key);
@@ -245,8 +335,43 @@ inline auto Lower::warpMma(v::Value value,const Offset& index) -> s::Ref {
   // contractions. Read partitions may refine only the current uncommitted
   // piece; dependency suspension and collection retain completed sums.
   const FoldPieceKey piece_key{*projection_key,0};
-  auto [parts,inserted]=fold_pieces.try_emplace(piece_key,
-      std::vector<std::pair<std::uint64_t,std::uint64_t>>{{0,K}});
+  // Members: one piece per k (each read at a fixed slot); otherwise one piece [0, K).
+  std::vector<std::pair<std::uint64_t,std::uint64_t>> whole_domain{{0,K}};
+  if(members) {
+    whole_domain.clear();
+    for(std::uint64_t k=0;k<K;++k)whole_domain.emplace_back(k,1);
+  }
+  auto [parts,inserted]=fold_pieces.try_emplace(piece_key,std::move(whole_domain));
+  // Plan the pieces at the boundaries of the two operand fragment partitions (planFoldPieces),
+  // the reads each piece's body starts with: A (the first read of every piece) by every step of
+  // partition(); B only when its resolution cannot change on a smaller piece (template domains,
+  // so no lattice, and no periodic encoding), the same rule as ScalarFoldLowering::mma's plan of both
+  // operands' regions before either is projected. Once per task: retries refine pieces further.
+  if(inserted && !progress.sub_next && !members) {
+    const auto planRead=[&](unsigned role,const Offset& offset,const v::ElementType& element,bool first_read) {
+      const auto& split=found->second[role];
+      if(split.regions.size()==1)return;
+      if(coveringRegion(split,offset,element))return;
+      if(const auto [lo,hi]=bounds(offset);lo==hi)throw FoldPlanDeclined{};
+      if(partitionGrid(split,value,element))return;
+      const auto* periodic=periodicPartition(split);
+      if(!first_read && (!split.template_domains || periodic))throw FoldPlanDeclined{};
+      if(!split.template_domains && partitionLattice(split,value,offset,element))return;
+      if(periodic) {
+        if(coveringRegion(*periodic,offset,element))return;
+        refinePartitionDomain(*periodic,offset,element);
+      }
+      refinePartitionDomain(split,offset,element);
+      // partition() fails here: the projection reports it.
+      throw FoldPlanDeclined{};
+    };
+    planFoldPieces(piece_key,level,[&](std::uint64_t first,std::uint64_t count) {
+      Offset k(integer(first));
+      if(count>1)k.terms[level]=1;
+      planRead(0,times(plus(times(row,K),k),bytes),type,true);
+      planRead(1,times(plus(times(col,K),k),bytes),type,false);
+    });
+  }
   for(auto sub=progress.sub_next;sub<parts->second.size();++sub) {
     const auto [first,count]=parts->second[sub];
     domains.resize(level);
@@ -255,23 +380,25 @@ inline auto Lower::warpMma(v::Value value,const Offset& index) -> s::Ref {
     if(count>1){domains.push_back(count);k.terms[level]=1;}
     auto a=operand(0,times(plus(times(row,K),k),bytes),type);
     auto b=operand(1,times(plus(times(col,K),k),bytes),type);
-    a=result.graph.convert(a,"f32","NumericInterpretation");
-    b=result.graph.convert(b,"f32","NumericInterpretation");
-    const auto body=emitOperation("Multiply","f32",{a,b},"ideal_arithmetic");
+    // Integer elements widen exactly to s32 (sign or zero extension); their product fits s32.
+    a=result.graph.convert(a,accumulator_type,integer_mma?"Convert":"NumericInterpretation");
+    b=result.graph.convert(b,accumulator_type,integer_mma?"Convert":"NumericInterpretation");
+    const auto body=integer_mma?emitOperation("Multiply",accumulator_type,{a,b}):
+                            emitOperation("Multiply","f32",{a,b},"ideal_arithmetic");
     domains.resize(level);
-    sum=count==1?reductions.append(s::Reducer::Sum,sum,body,"f32",level):
-        reductions.appendFold(s::Reducer::Sum,sum,body,level,count,"f32");
+    sum=count==1?reductions.append(s::Reducer::Sum,sum,body,accumulator_type,level):
+        reductions.appendFold(s::Reducer::Sum,sum,body,level,count,accumulator_type);
     result.graph.markInstruction(sum,s::instruction_mode::synthesized);
     keys.at(progress.accumulator_key)=sum;
     progress.sub_next=sub+1;progress.pending.clear();
-    limit();
+    checkBudget();
   }
   commitReduction(progress,1,sum);
   return sum;
 }
 
 // The global input object named by an allocation identity (AllocationIdentity), else none.
-inline auto Lower::globalObject(std::string_view identity) -> std::optional<std::string> {
+inline auto ScalarFoldLowering::globalObject(std::string_view identity) -> std::optional<std::string> {
   const auto colon=identity.find(':');
   if(colon==std::string_view::npos)return {};
   std::size_t length=0;
@@ -289,7 +416,7 @@ inline auto Lower::globalObject(std::string_view identity) -> std::optional<std:
 // The values a 4-bit field at bit position `position` (a multiple of 4) of an object can
 // hold under its field_values declaration: whole 1-, 2- or 4-bit fields combine; an
 // 8-bit field contributes its low or high half. Exact marginal domain.
-inline auto Lower::nibbleDomain(const TensorPropertyFact* fact,unsigned position) -> std::bitset<16> {
+inline auto ScalarFoldLowering::nibbleDomain(const TensorPropertyFact* fact,unsigned position) -> std::bitset<16> {
   std::bitset<16> domain;
   if(!fact){domain.set();return domain;}
   const auto bits=fact->field_bits;
@@ -306,7 +433,7 @@ inline auto Lower::nibbleDomain(const TensorPropertyFact* fact,unsigned position
   return domain;
 }
 
-inline auto Lower::metadataByteSource(const s::Ref& byte) -> MetadataByteSource {
+inline auto ScalarFoldLowering::metadataByteSource(const s::Ref& byte) -> MetadataByteSource {
   MetadataByteSource out;
   const auto plain=[](const s::Ref& ref){return ref.conversion.empty() || ref.conversion=="Bitcast";};
   if(!plain(byte)){out.reason="the metadata byte is a converted value";return out;}
@@ -332,7 +459,7 @@ inline auto Lower::metadataByteSource(const s::Ref& byte) -> MetadataByteSource 
   // Bytes of an allocation without initial contents that no store covered before this read
   // (memory elimination's initial symbol of it): their contents are unspecified, so either
   // field can hold any value.
-  if(node->kind==s::Kind::InitialCell && memory.unwritten_read_allocations.contains(node->name)) {
+  if(node->kind==s::Kind::InputValue && memory.unwritten_read_allocations.contains(node->name)) {
     out.known=true;out.source="unwritten_tensor_memory";
     out.fields[0].set();out.fields[1].set();
     return out;
@@ -357,9 +484,10 @@ inline auto Lower::metadataByteSource(const s::Ref& byte) -> MetadataByteSource 
 // The PTX ISA sentence for the MMA's kind, quoted. 9.7.18.10.9.2 (.kind::f16, .kind::f8f6f4,
 // .kind::mxf8f6f4, .kind::i8, .kind::ti16) only lists the meaningful values; 9.7.18.10.9.3
 // (.kind::mxf4, .kind::mxf4nvf4) also names the rest undefined. Values outside the list have
-// no meaning in PTX either way (owner rule 2026-11-05: follow PTX strictly).
-inline auto Lower::sparseMetadataWording(const std::string& kind,UndefinedBehaviorWitness& w) -> void {
+// no meaning in PTX either way (follow PTX strictly).
+inline auto ScalarFoldLowering::sparseMetadataWording(const std::string& kind,UndefinedBehaviorWitness& w) -> void {
   w.isa_reference="PTX ISA 9.7.18.10.9 Sparse Matrices";
+  if(kind=="tf32"){sparseTf32MetadataWording(w);return;} // scalar_lowering_sparse_mma.hpp
   if(kind=="mxf4" || kind=="mxf4nvf4") {
     w.isa_section="9.7.18.10.9.3 Sparse tcgen05.mma.sp with .kind::mxf4 and .kind::mxf4nvf4";
     w.isa_wording="undefined";
@@ -371,8 +499,7 @@ inline auto Lower::sparseMetadataWording(const std::string& kind,UndefinedBehavi
   }
 }
 
-inline auto Lower::checkSparseMetadata() -> void {
-  const auto meaningful=meaningfulSparseMetadata();
+inline auto ScalarFoldLowering::checkSparseMetadata() -> void {
   const auto byte=v::ElementType::bit(8);
   std::optional<std::string> unproven;
   std::optional<MemoryInstance> unproven_at;
@@ -383,17 +510,18 @@ inline auto Lower::checkSparseMetadata() -> void {
     const auto* mma=dynamic_cast<const v::TcgenMmaOp*>(&node.operation());
     if(!mma || !mma->attributes().sparse)continue;
     const auto& attr=mma->attributes();
-    // kSparseMetadataMeaningful is the list of 9.7.18.10.9.2 and 9.7.18.10.9.3; another kind
-    // (.kind::tf32, 9.7.18.10.9.1, lists other values) is not decided here.
+    // The index values the kind's section lists (9.7.18.10.9.1 tf32, .2 and .3 the 2:4 kinds);
+    // a kind without a list is not decided here.
     std::string kind;
     for(const auto& mod:attr.modifiers)if(mod.starts_with("kind::"))kind=mod.substr(6);
-    if(kind!="f16" && kind!="f8f6f4" && kind!="mxf8f6f4" && kind!="i8" && kind!="ti16" &&
-       kind!="mxf4" && kind!="mxf4nvf4") {
+    const auto listed=sparseMetadataValues(kind); // scalar_lowering_sparse_mma.hpp (9.7.18.10.9.1-.3)
+    if(listed.empty()) {
       if(node.instanceCount())
         note("the sparse MMA kind ("+(kind.empty()?std::string("none"):kind)+") has no modeled metadata value list",
              MemoryInstance{node.id(),0});
       continue;
     }
+    std::bitset<16> meaningful;for(const auto v:listed)meaningful.set(v);
     for(std::size_t instance=0;instance<node.instanceCount();++instance) {
       const MemoryInstance at{node.id(),instance};
       const auto value=node.result(0,instance);
@@ -440,7 +568,7 @@ inline auto Lower::checkSparseMetadata() -> void {
             if(source.fact)for(unsigned v=0;v<(1u<<source.fact->field_bits);++v)
               if(source.fact->field_values.test(v))w.declared_values.push_back(v);
           }
-          for(const auto v:kSparseMetadataMeaningful)w.defined_values.push_back(v);
+          for(const auto v:listed)w.defined_values.push_back(v);
           std::sort(w.defined_values.begin(),w.defined_values.end());
           sparse_metadata_witness=std::move(w);
           current=at;
@@ -456,7 +584,7 @@ inline auto Lower::checkSparseMetadata() -> void {
   }
 }
 
-inline auto Lower::scaledMma(v::Value value,const Offset& index,const v::TcgenMmaAttributes& attr) -> s::Ref {
+inline auto ScalarFoldLowering::scaledMma(v::Value value,const Offset& index,const v::TcgenMmaAttributes& attr) -> s::Ref {
   const auto args=input.instanceOperands(value);
   const auto& dst=input.type(value);
   std::string kind;
@@ -471,7 +599,7 @@ inline auto Lower::scaledMma(v::Value value,const Offset& index,const v::TcgenMm
   if(!desc || *desc<0 || std::uint64_t(*desc)>UINT32_MAX)
     fail("scalar_fold_mma_descriptor","MMA instruction descriptor is not constant");
   const auto bits=std::uint64_t(*desc);
-  const auto d=frontend::ptx::DecodeBlockScaledDescriptor(bits,kind);
+  const auto d=value_ir::DecodeBlockScaledDescriptor(bits,kind);
   if((d.a_element_bits!=4 && d.a_element_bits!=8) ||
      (d.b_element_bits!=4 && d.b_element_bits!=8))
     fail("scalar_fold_mma_variant","block-scaled scalar lowering requires FP4 or FP8 operands");
@@ -513,13 +641,6 @@ inline auto Lower::scaledMma(v::Value value,const Offset& index,const v::TcgenMm
       const auto position=plus(times(plus(times(plus(times(p,4),Offset(replica)),rows),mn),vector),Offset(chunk));
       auto value=project(args.at(scale_index+unsigned(b)),position,scale_type);
       if(canonical && *canonical!=value) {
-#ifdef SENTRYWARD_ENABLE_COMPRESSION_AUDIT
-        if(sentryward::debug::environment("SENTRYWARD_SCALE_REPLICA_DIAGNOSTIC")) {
-#if defined(SENTRYWARD_DEVELOPMENT_DIAGNOSTICS) || defined(SENTRYWARD_ENABLE_COMPRESSION_AUDIT)
-#include "sentryward/development/blocks/scalar_fold_lowering_trace_2.inc"
-#endif
-}
-#endif
         fail("scalar_fold_scale_replicas","scale replicas do not have the same proven value");
       }
       canonical=value;
@@ -535,7 +656,7 @@ inline auto Lower::scaledMma(v::Value value,const Offset& index,const v::TcgenMm
     const auto width=b?d.b_element_bits:d.a_element_bits;
     auto packed=project(args[unsigned(b)],plus(position,Offset(width==8?component:0)),byte);
     if(width==4)return fp4(packed,component);
-    const auto code=(bits>>(b?10:7))&7;
+    const auto code=b?d.b_format:d.a_format;
     return result.graph.convert(result.graph.convert(packed,code?"e5m2":"e4m3","Bitcast"),"f32","NumericInterpretation");
   };
   for(unsigned chunk=static_cast<unsigned>(progress.next/(block/unit));chunk<vector;++chunk) {
@@ -571,13 +692,13 @@ inline auto Lower::scaledMma(v::Value value,const Offset& index,const v::TcgenMm
       sum=count==1?reductions.append(s::Reducer::Sum,sum,body,"f32",level):
           reductions.appendFold(s::Reducer::Sum,sum,body,level,count,"f32");
       result.graph.markInstruction(sum,s::instruction_mode::synthesized);
-      begin+=count;commitReduction(progress,begin,sum);limit();
+      begin+=count;commitReduction(progress,begin,sum);checkBudget();
     }
   }
   return cast(sum,dst.element());
 }
 
-inline auto Lower::mma(v::Value value,const Offset& index) -> s::Ref {
+inline auto ScalarFoldLowering::mma(v::Value value,const Offset& index) -> s::Ref {
   const auto& node=input.definingNode(value);const auto& op=node.operation();
   const auto args=input.instanceOperands(value);
   const auto& dst=input.type(value);
@@ -590,34 +711,51 @@ inline auto Lower::mma(v::Value value,const Offset& index) -> s::Ref {
   bool accumulate=false;
   std::size_t accumulator=2;
   auto atype=input.type(args[0]).element(),btype=input.type(args[1]).element(),dtype=dst.element();
+  bool negate_a=false,negate_b=false;
+  unsigned scale_input_d=0;
   if(native){
     const auto& attr=dynamic_cast<const v::TcgenMmaOp&>(op).attributes();
-    // Sparse MMA arithmetic is not lowered (checkSparseMetadata ran before any output).
-    if(attr.sparse)fail("scalar_fold_mma_variant","sparse MMA arithmetic (ISA metadata placement) is not lowered");
+    // Sparse MMA arithmetic (checkSparseMetadata ran before any output): scalar_lowering_sparse_mma.hpp.
+    if(attr.sparse)return sparseMma(value,index,attr);
     if(attr.scaled)return scaledMma(value,index,attr);
-    if(attr.scale_input_d)
-      fail("scalar_fold_mma_variant","scaled, sparse or scaled-D MMA needs scalar semantics");
     auto desc=known(args[2]);
     if(!desc || *desc<0 || std::uint64_t(*desc)>UINT32_MAX)
       fail("scalar_fold_mma_descriptor","MMA instruction descriptor is not constant");
     const auto bits=std::uint64_t(*desc);
-    // PTX instruction descriptor: flags 0..3 and negate bits need separate rules.
-    if(bits & (15ULL | (3ULL<<13)))
-      fail("scalar_fold_mma_flags","MMA sparsity, saturation or negate flags are not lowered");
+    // PTX instruction descriptor: sparsity selector/flag (bits 0-2) and saturate (bit 3) need
+    // separate rules.
+    if(bits & 15ULL)
+      fail("scalar_fold_mma_flags","MMA sparsity or saturation flags are not lowered");
     std::string kind;
     for(const auto& mod:attr.modifiers)if(mod.starts_with("kind::"))kind=mod.substr(6);
-    if(kind!="f16" && kind!="tf32" && kind!="f8f6f4")
+    if(kind!="f16" && kind!="tf32" && kind!="f8f6f4" && kind!="i8")
       fail("scalar_fold_mma_variant","MMA arithmetic kind is not supported");
-    auto d=frontend::ptx::DecodeMmaDescriptor(kind,bits);
+    // Negate A / Negate B (descriptor bits 13 and 14; 1 = negate, valid for the f16, tf32 and
+    // f8f6f4 kinds): D = (-A) x B (+ D), and likewise for B. Each product term's operand is
+    // negated; negation is exact on real values.
+    negate_a=bits&(1ULL<<13);negate_b=bits&(1ULL<<14);
+    // scale-input-d (kind::f16 and kind::tf32 only, an immediate in [0, 15]):
+    // D = A x B + D x 2^-scale-input-d. The accumulator term is multiplied by that exact power
+    // of two (only when D is read: with enable-input-d false, D = A x B).
+    if(attr.scale_input_d) {
+      const auto exponent=known(args[args.size()-1]);
+      if((kind!="f16" && kind!="tf32") || !exponent || *exponent<0 || *exponent>15)
+        fail("scalar_fold_mma_variant","scale-input-d needs kind::f16 or kind::tf32 and a constant in [0, 15]");
+      scale_input_d=static_cast<unsigned>(*exponent);
+    }
+    auto d=value_ir::DecodeMmaDescriptor(kind,bits);
     const auto interpret=[&](unsigned code,unsigned width){
       if(kind=="f16")return v::ElementType::floating(16,code?"bf16":"f16");
-      if(kind=="tf32")return v::ElementType::floating(32,"tf32");
+      // A tf32 operand is the real value of its f32 source element (the tf32
+      // rounding is one more float rounding under the ideal-real contract).
+      if(kind=="tf32")return v::ElementType::floating(32);
       if(width!=8)fail("scalar_fold_subbyte_mma","sub-byte MMA elements need bit-index iterators");
       return v::ElementType::floating(8,code?"e5m2":"e4m3");
     };
-    atype=interpret((bits>>7)&7,d.a_element_bits);
-    btype=interpret((bits>>10)&7,d.b_element_bits);
+    atype=interpret(d.a_format,d.a_element_bits);
+    btype=interpret(d.b_format,d.b_element_bits);
     dtype=v::ElementType::floating(d.d_element_bits);
+    if(kind=="i8")integerMmaTypes(d,atype,btype,dtype); // scalar_lowering_integer_mma.hpp
     accumulate=attr.accumulate;accumulator=3;
   }else{
     const auto* mat=dynamic_cast<const v::MatMulOp*>(&op);
@@ -659,35 +797,7 @@ inline auto Lower::mma(v::Value value,const Offset& index) -> s::Ref {
     };
     if(!ad)preflight(args[0],ao,atype);
     if(!bd)preflight(args[1],bo,btype);
-    SENTRYWARD_AUDIT({
-      (void)audit;
-      static thread_local std::set<std::uint64_t> reported;
-      const bool fragmented=(ad && ad->size()>1) || (bd && bd->size()>1);
-      if((!ad || !bd || fragmented) && reported.size()<16 && reported.insert(value.nodeId()).second) {
-        SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_30);
-        for(auto operand:{args[0],args[1]}) {
-          const auto read=memory.normalizedRead({operand.nodeId(),operand.instanceIndex()});
-          SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_31);
-          if(read)if(const auto* split=std::get_if<const PartitionedRead*>(&*read)) {
-            SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_32);
-            for(std::size_t i=0;i<std::min<std::size_t>(4,(*split)->regions.size());++i) {
-              const auto& block=(*split)->regions[i].view.blocks.at(0);
-              SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_33);
-              for(const auto& axis:block.axes)SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_34);
-              SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_35);
-              const auto& region=(*split)->regions[i].view;
-              if(const auto* source=std::get_if<v::Value>(&region.sources.at(block.source))) {
-                SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_36);
-                for(const auto& arg:input.instance(*source).operands)
-                  SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_37);
-              }
-            }
-          }
-        }
-      }
-    });
     if(ad && bd) {
-      SENTRYWARD_LEDGER(ledger->add("reduction_domain_candidate_pairs",ad->size()*bd->size()));
       for(const auto& a_domain:*ad)for(const auto& b_domain:*bd) {
         const auto common=algorithm::IntersectAffine(a_domain,b_domain);
         if(common.count)computed_plan.push_back({a_domain.first+a_domain.step*common.left,
@@ -697,12 +807,17 @@ inline auto Lower::mma(v::Value value,const Offset& index) -> s::Ref {
       if(covered!=k)fail("scalar_fold_internal_binding","reduction source domains do not cover K");
     }
     plan_it=reduction_domain_plans.emplace(*projection_key,std::move(computed_plan)).first;
-    SENTRYWARD_LEDGER(ledger->add(plan_it->second.empty()?"mma_unplanned":"mma_planned");
-      ledger->add("mma_plan_pieces",plan_it->second.size()));
   }
-  auto& progress=resumeReduction([&]{return accumulate?
-      project(args.at(accumulator),times(index,integer(dst.element().width()/8)),dtype):
-      result.graph.constant(dtype.toString(),"0");});
+  auto& progress=resumeReduction([&]{
+      if(!accumulate)return result.graph.constant(dtype.toString(),"0");
+      auto d=project(args.at(accumulator),times(index,integer(dst.element().width()/8)),dtype);
+      if(!scale_input_d)return d;
+      // 2^-k as its exact decimal 5^k x 10^-k (k <= 15: 5^k < 2^36).
+      std::uint64_t power=1;for(unsigned n=0;n<scale_input_d;++n)power*=5;
+      std::string digits=std::to_string(power);
+      digits.insert(0,scale_input_d-std::min<std::size_t>(scale_input_d,digits.size()),'0');
+      const auto factor=result.graph.constant(dtype.toString(),"0."+digits);
+      return emitOperation("Multiply",dtype.toString(),{d,factor},"ideal_arithmetic");});
   ReductionRequests requests(requested,progress);
   auto folded=keys.at(progress.accumulator_key);
   const auto& plan=plan_it->second;
@@ -722,23 +837,21 @@ inline auto Lower::mma(v::Value value,const Offset& index) -> s::Ref {
         std::vector<std::pair<std::uint64_t,std::uint64_t>>{{0,whole_count}});
     for(auto sub=progress.sub_next;sub<parts->second.size();++sub) {
     const auto [first,part_count]=parts->second[sub];count=part_count;
-    SENTRYWARD_LEDGER(ledger->add("mma_piece_attempts");ledger->add(count==1?"mma_singleton_attempts":"mma_fold_attempts"));
     domains.resize(level);
     FoldScope scope(*this,piece_key,level,sub,first,count);
     // The >=3 threshold belongs to recognizing repetition in scalar chains;
     // a native contraction's certified extent does not need rediscovery.
-    SENTRYWARD_AUDIT(if(count==1 && k-begin>1)
-      audit->event("INSTANCE_ENUMERATION","mma_scalar_terms_then_fold_detection",k-begin,1,value.nodeId(),true);
-      if(count==1)audit->add(AuditCounter::scalar_reduction_terms));
     if(count>1)domains.push_back(count);
     Offset iv(add(integer(begin),mul(integer(step),integer(first))));if(count>1)iv.terms[level]=integer(step);
     auto ai=plus(times(arow,integer(k)),iv);
     auto bi=native?plus(times(col,integer(k)),iv):plus(times(iv,integer(cols)),col);
     auto av=project(args[0],times(ai,integer(atype.width()/8)),atype);
     auto bv=project(args[1],times(bi,integer(btype.width()/8)),btype);
-    av=result.graph.convert(av,dtype.toString(),"NumericInterpretation");
-    bv=result.graph.convert(bv,dtype.toString(),"NumericInterpretation");
-    auto body=emitOperation("Multiply",dtype.toString(),{av,bv},"ideal_arithmetic");
+    av=result.graph.convert(av,dtype.toString(),mmaWidening(dtype));
+    bv=result.graph.convert(bv,dtype.toString(),mmaWidening(dtype));
+    if(negate_a)av=emitOperation("Negate",dtype.toString(),{av},"ideal_arithmetic");
+    if(negate_b)bv=emitOperation("Negate",dtype.toString(),{bv},"ideal_arithmetic");
+    auto body=emitOperation("Multiply",dtype.toString(),{av,bv},mmaProductAttributes(dtype));
     domains.resize(level);
     // Storage-domain boundaries do not imply different mathematical term
     // templates. Submit each emitted singleton to the same incremental
@@ -748,11 +861,10 @@ inline auto Lower::mma(v::Value value,const Offset& index) -> s::Ref {
     else folded=reductions.appendFold(s::Reducer::Sum,folded,body,level,count,dtype.toString());
     result.graph.markInstruction(folded,s::instruction_mode::synthesized);
     keys.at(progress.accumulator_key)=folded;progress.sub_next=sub+1;progress.pending.clear();
-    SENTRYWARD_LEDGER(ledger->add("mma_pieces_committed"));
     }
     cursor+=planned?1:whole_count;
     commitReduction(progress,cursor,folded);
-    limit();
+    checkBudget();
   }
   return cast(folded,dst.element());
 }

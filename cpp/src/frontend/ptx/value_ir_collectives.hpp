@@ -6,7 +6,7 @@ namespace {
 bool ValueTemplateExtractor::Shuffle() {
   const auto& i = *instruction_;
   const auto key = [&](std::uint32_t lane) {
-    return ShuffleKey{facts_.Warp(lane_), i.id, record_->occurrence(), lane, origin_.unroll_context};
+    return ShuffleKey{facts_.Warp(lane_), i.id, record_->occurrence(), lane};
   };
   const auto binary = [&](v::BinaryOpcode op, Expression x, Expression y) {
     return Expression{Add(std::make_unique<v::BinaryOp>(op, U32().value), {x.value, y.value}, origin_).result(), U32()};
@@ -30,8 +30,19 @@ bool ValueTemplateExtractor::Shuffle() {
     if (Has(i, "down")) source = lane + amount;
     shuffle_valid_ = Has(i, "up") ? source >= int(maximum) : source <= int(maximum);
     if (!shuffle_valid_) source = lane;
-    if (source < 0 || source >= 32 || !(members & (1u << lane)) || !(members & (1u << source)))
-      throw std::invalid_argument("Shuffle issuer or source is outside the membermask");
+    // PTX ISA shfl.sync: an executing thread outside membermask is undefined behavior (the executor
+    // reports it); a source lane that is inactive or outside membermask makes only the result undefined.
+    if (!(members & (1u << lane))) throw std::invalid_argument("Shuffle issuer is outside the membermask");
+    const bool undefined = source < 0 || source >= 32 || !(members & (1u << source));
+    // A cohort reads either only defined or only undefined results (the value view's partition gives
+    // each lane whose source is outside membermask its own cohort); anything else is refused. O(members)
+    // facts reads, only when the mask leaves lanes out.
+    if (members != UINT32_MAX)
+      for (const auto member : this->members)
+        if (ShuffleSourceUndefined(facts_, {member, cursor_}) != undefined)
+          throw std::invalid_argument("Shuffle cohort mixes defined and undefined source lanes");
+    if (undefined && demand_mode)
+      throw std::invalid_argument("Undefined shfl.sync result: no value to reconstruct");
     if (demand_mode) {
       const auto valid = shuffle_valid_;
       auto result = demand_peer(source, record_->Key(), std::string(module_.view(i.operands[1])));
@@ -46,11 +57,28 @@ bool ValueTemplateExtractor::Shuffle() {
     auto value = Operand(std::string(module_.view(i.operands[1])), *PtxType("b32"));
     if (value) value = Reinterpret(*value, *PtxType("b32"));
     if (!value) { Invalidate(); return true; }
-    shuffle_source_ = *value;
-    shuffle_from_ = source;
     if (this->members.empty()) shuffle_values->insert_or_assign(key(lane),*value);
     else for (const auto member:this->members)
-      shuffle_values->insert_or_assign(ShuffleKey{facts_.Warp(member),i.id,record_->occurrence(),facts_.LaneId(member),origin_.unroll_context},*value);
+      shuffle_values->insert_or_assign(ShuffleKey{facts_.Warp(member),i.id,record_->occurrence(),facts_.LaneId(member)},*value);
+    if (undefined) {
+      // The result is an unconstrained value. It is one OpaqueValue thread
+      // template (one independent instance per member, as an unassigned register's value): the value
+      // passes carry it, and a projection whose value depends on it is refused naming this shuffle
+      // (undefined_shuffle_result_dependence); a result no output reads leaves no trace. The
+      // predicate depends only on the lane arithmetic and stays defined (valid, as source is in range).
+      // The own operand is still published above for the lanes that read it.
+      const auto destinations = Split(module_.view(i.operands[0]), '|');
+      std::ostringstream text;
+      text << v::OpaqueValueOp::kUndefinedShuffleResult << ": lane " << lane << " reads source lane " << source
+           << " outside membermask 0x" << std::hex << std::setw(8) << std::setfill('0') << members
+           << " (PTX ISA shfl.sync: the result is undefined)";
+      Bind(destinations[0], {Add(std::make_unique<v::OpaqueValueOp>(U32().value, text.str()), {}, origin_).result(), U32()});
+      if (destinations.size() == 2) Bind(destinations[1], Constant(Pred(), shuffle_valid_ ? "true" : "false"));
+      ++publications;
+      return true;
+    }
+    shuffle_source_ = *value;
+    shuffle_from_ = source;
     auto linear = LinearThread();
     if (!shuffle_valid_) shuffle_selector_ = linear;
     else if (Has(i, "bfly")) shuffle_selector_ = binary(v::BinaryOpcode::BitXor, linear, Constant(U32(), std::to_string(amount)));
@@ -74,7 +102,7 @@ bool ValueTemplateExtractor::Shuffle() {
   bool mixed = false;
   for (const auto member:readers) {
     const auto [source, valid] = ShuffleSource(facts_,{member,cursor_});
-    if (!shuffle_values->contains({facts_.Warp(member),i.id,record_->occurrence(),source,origin_.unroll_context})) return false;
+    if (!shuffle_values->contains({facts_.Warp(member),i.id,record_->occurrence(),source})) return false;
     sources.emplace_back(facts_.Warp(member), source);
     mixed |= valid != shuffle_valid_;
   }
@@ -121,7 +149,6 @@ bool ValueTemplateExtractor::Shuffle() {
 
 std::optional<v::Value> ValueTemplateExtractor::SourceValue(
     std::uint32_t instruction, std::uint64_t occurrence, const std::vector<std::pair<std::uint32_t, std::uint32_t>>& sources) {
-  const auto cta = *origin_.cta;
   const auto warp_size = facts_.launch().warp_size();
   std::vector<std::uint64_t> threads;
   std::vector<v::Value> values;
@@ -129,12 +156,17 @@ std::optional<v::Value> ValueTemplateExtractor::SourceValue(
   for (const auto [warp, lane] : sources) {
     const auto thread = std::uint64_t(warp) * warp_size + lane;
     if (!seen.insert(thread).second) continue;
-    const auto found = shuffle_values->find({warp, instruction, occurrence, lane, origin_.unroll_context});
+    const auto found = shuffle_values->find({warp, instruction, occurrence, lane});
     if (found == shuffle_values->end()) return std::nullopt;
     threads.push_back(thread);
     values.push_back(found->second.value);
   }
   if (threads.empty()) return std::nullopt;
+  return SelectableSource(std::move(threads), std::move(values));
+}
+
+v::Value ValueTemplateExtractor::SelectableSource(std::vector<std::uint64_t> threads, std::vector<v::Value> values) {
+  const auto cta = *origin_.cta;
   // A publication is its cohort's prototype at that cohort's leader: rebinding it
   // from there to thread t gives t's own value (unchanged outside its domain).
   const auto own = [&](const v::Value& value) { return graph_.instanceOrigin(value).thread.value_or(0); };
@@ -158,7 +190,7 @@ bool ValueTemplateExtractor::MatrixMemory() {
   const auto& i = *instruction_;
   const bool store = i.opcode == "stmatrix";
   const auto shape = DecodeMatrixShape(module_, i, store);
-  const ShuffleKey collective{facts_.Warp(lane_),i.id,record_->occurrence(),0,origin_.unroll_context};
+  const ShuffleKey collective{facts_.Warp(lane_),i.id,record_->occurrence(),0};
   auto& state=(*matrix_addresses)[collective];
   if (!matrix_pending_) {
     auto address = Address(shape.address);
@@ -183,13 +215,34 @@ bool ValueTemplateExtractor::MatrixMemory() {
   const auto lane_col=binary(v::BinaryOpcode::Remainder,lane,four);
   const auto text = Trim(module_.view(i.operands[store ? 1 : 0]));
   const auto names = Split(std::string_view(text).substr(1, text.size()-2), ',');
+  const std::vector<LaneRef> self{lane_};
+  const auto& readers = members.empty() ? self : members;
   for (unsigned matrix = 0; matrix < shape.count; ++matrix) {
     std::optional<Expression> data;
     if (store) { data = Operand(names[matrix], *PtxType("b32")); if (!data) return true; }
     std::vector<Expression> parts;
     for (unsigned half = 0; half < (shape.transpose ? 2u : 1u); ++half) {
-      const unsigned peer = 8*matrix + (shape.transpose ? 2*(facts_.LaneId(lane_)%4)+half : facts_.LaneId(lane_)/4);
-      auto address = *state.addresses[peer];
+      const auto peer_of = [&](LaneRef member) {
+        return 8*matrix + (shape.transpose ? 2*(facts_.LaneId(member)%4)+half : facts_.LaneId(member)/4);
+      };
+      auto address = *state.addresses[peer_of(lane_)];
+      // Every member reads its own peer's address: one selectable source over the members' peers,
+      // whichever cohorts published them (SelectableSource), so the members stay one template.
+      std::vector<std::uint64_t> threads;
+      std::vector<v::Value> sources;
+      std::uint32_t seen = 0;
+      const auto warp = std::uint64_t(facts_.Warp(lane_)) * facts_.launch().warp_size();
+      for (const auto member : readers) {
+        const auto peer = peer_of(member);
+        if (seen & (std::uint32_t{1} << peer)) continue;
+        seen |= std::uint32_t{1} << peer;
+        const auto& published = *state.addresses[peer];
+        if (!published.components.empty() || published.missing_definition || published.type.value != address.type.value)
+          throw std::invalid_argument("Matrix peer addresses differ in form");
+        threads.push_back(warp + peer);
+        sources.push_back(published.value);
+      }
+      address.value = SelectableSource(std::move(threads), std::move(sources));
       const auto relative=shape.transpose ? binary(v::BinaryOpcode::Multiply,lane_col,Constant(U32(),"2").value) : lane_row;
       const auto selector=binary(v::BinaryOpcode::Add,warp_base,
           binary(v::BinaryOpcode::Add,relative,Constant(U32(),std::to_string(8*matrix+half)).value));
@@ -217,11 +270,33 @@ bool ValueTemplateExtractor::MatrixMemory() {
 bool ValueTemplateExtractor::WarpMma() {
   const auto& i=*instruction_;
   const auto element=i.modifiers.size()==9 ? i.modifiers[6] : std::string();
-  const bool eight=element=="e4m3" || element=="e5m2";
-  const std::vector<std::string> expected{"sync","aligned",eight ? "m16n8k32" : "m16n8k16","row","col","f32",
-      element,element,"f32"};
-  if (!In(element,{"f16","bf16","e4m3","e5m2"}) || i.modifiers!=expected || i.operands.size()!=4)
+  // Integer m16n8k32 .s8/.u8 with .s32 accumulation (no .satfinite) has the m16n8k32 fragment
+  // layout of the 8-bit floating types (PTX ISA, mma.m16n8k32 fragments).
+  const bool integer=element=="s8" || element=="u8";
+  const bool eight=element=="e4m3" || element=="e5m2" || integer;
+  const std::string accumulator=integer ? "s32" : "f32";
+  // f16 and FP8 operands may also use .f16 C and/or D (PTX ISA, mma: .dtype/.ctype in {.f16, .f32}):
+  // each .f16x2 register holds two consecutive accumulator elements, the first in its low half, so
+  // C and D keep the element coordinates of the f32 fragments in two registers instead of four. Under
+  // the ideal-real contract the accumulation is the same exact real sum as with
+  // .f32, C widened exactly from f16 and D converted to f16 (precision is outside the model).
+  const std::string dtype=i.modifiers.size()==9 ? i.modifiers[5] : std::string();
+  const std::string ctype=i.modifiers.size()==9 ? i.modifiers[8] : std::string();
+  const bool half_types=In(element,{"f16","e4m3","e5m2"});
+  const auto accumulator_ok=[&](const std::string& type) {
+    return type==accumulator || (half_types && type=="f16");
+  };
+  // .tf32 m16n8k8 (f32 C and D): one tf32 element per A/B register, the same lane/register layout as
+  // m16n8k16 with 4-byte elements (PTX ISA, mma.m16n8k8 fragments for .tf32). A tf32 operand is the
+  // real value of its f32 source register (the tf32 truncation/rounding is one more float rounding
+  // under the ideal-real contract, not a modeled step).
+  const bool tf32=element=="tf32";
+  const std::vector<std::string> expected{"sync","aligned",eight ? "m16n8k32" : tf32 ? "m16n8k8" : "m16n8k16","row","col",dtype,
+      element,element,ctype};
+  if (!In(element,{"f16","bf16","e4m3","e5m2","s8","u8","tf32"}) || i.modifiers!=expected || i.operands.size()!=4 ||
+      !accumulator_ok(dtype) || !accumulator_ok(ctype))
     throw std::invalid_argument("Unsupported warp MMA shape, layout or arithmetic type");
+  const bool half_c=ctype=="f16", half_d=dtype=="f16";
   const auto names=[&](std::size_t operand,std::size_t count) {
     const auto text=Trim(module_.view(i.operands.at(operand)));
     if (!text.starts_with('{') || !text.ends_with('}')) throw std::invalid_argument("Warp MMA needs register tuples");
@@ -229,18 +304,25 @@ bool ValueTemplateExtractor::WarpMma() {
     if (result.size()!=count) throw std::invalid_argument("Warp MMA register tuple width mismatch");
     return result;
   };
-  const auto destinations=names(0,4);
-  const ShuffleKey collective{facts_.Warp(lane_),i.id,record_->occurrence(),0,origin_.unroll_context};
+  const auto destinations=names(0,half_d ? 2 : 4);
+  const ShuffleKey collective{facts_.Warp(lane_),i.id,record_->occurrence(),0};
   auto& state=(*warp_mma_inputs)[collective];
   if (!warp_mma_pending_) {
     std::vector<v::Value> values;
     for (unsigned operand=1;operand<4;++operand)
-      for (const auto& name:names(operand,operand==2 ? 2 : 4)) {
-        const auto type=*PtxType(operand==3 ? "f32" : "b32");
+      for (const auto& name:names(operand,operand==2 ? 2 : operand==3 && half_c ? 2 : 4)) {
+        const bool half=operand==3 && half_c;
+        const auto type=*PtxType(operand==3 && !half ? accumulator : "b32");
         auto value=Operand(name,type);
         if (value) value=Reinterpret(*value,type);
         if (!value) { Invalidate(); return true; }
-        values.push_back(value->value);
+        if (!half) { values.push_back(value->value); continue; }
+        // An .f16x2 C register: its low then high half, each widened exactly to f32.
+        for (std::uint32_t bit=0;bit<32;bit+=16) {
+          auto part=Part(*value,*PtxType("f16"),bit);
+          if (!part) { Invalidate(); return true; }
+          values.push_back(Add(std::make_unique<v::ConvertOp>(PtxType("f32")->value),{part->value},origin_).result());
+        }
       }
     for (const auto member:members) {
       state.inputs[facts_.LaneId(member)]=values;
@@ -257,14 +339,20 @@ bool ValueTemplateExtractor::WarpMma() {
   }
   if (state.arrived != UINT32_MAX) return false;
   if (!state.result) {
-    // One numerical matrix per collective; memory occurrences remain per thread.
-    std::array<v::Value,32> selectors;
-    auto constant_origin=origin_;
-    constant_origin.thread.reset(); constant_origin.warp.reset(); constant_origin.lane.reset();
-    constant_origin.thread_coordinates.reset();
-    for (unsigned lane=0;lane<32;++lane)
-      selectors[lane]=graph_.add(std::make_unique<v::ConstantOp>(U32().value,
-          std::to_string(facts_.Warp(lane_)*32+lane)),{},constant_origin).result();
+    // One numerical matrix per collective; memory occurrences remain per thread. The lane selectors
+    // (thread constants warp x 32 + lane) are built once per warp of the CTA (warp_mma_selectors).
+    std::array<v::Value,32> fresh;
+    auto* cached=warp_mma_selectors ? &(*warp_mma_selectors)[facts_.Warp(lane_)] : nullptr;
+    if (!cached || !cached->first) {
+      auto constant_origin=origin_;
+      constant_origin.thread.reset(); constant_origin.warp.reset(); constant_origin.lane.reset();
+      constant_origin.thread_coordinates.reset();
+      for (unsigned lane=0;lane<32;++lane)
+        fresh[lane]=graph_.add(std::make_unique<v::ConstantOp>(U32().value,
+            std::to_string(facts_.Warp(lane_)*32+lane)),{},constant_origin).result();
+      if (cached) *cached={true,fresh};
+    }
+    const auto& selectors=cached ? cached->second : fresh;
     std::vector<v::Value> operands;
     operands.reserve(320);
     for (unsigned role=0;role<3;++role) {
@@ -278,20 +366,36 @@ bool ValueTemplateExtractor::WarpMma() {
     }
     state.result=graph_.addCollective(std::make_unique<v::WarpMmaOp>(element),std::move(operands),
         {state.origins.begin(),state.origins.end()}).result();
-    for (unsigned index=0;index<state.indices.size();++index)
-      state.indices[index]=facts_.Warp(lane_)==0 ? selectors[index] :
-          graph_.add(std::make_unique<v::ConstantOp>(U32().value,std::to_string(index)),{},constant_origin).result();
     for (auto& values:state.inputs) std::vector<v::Value>().swap(values);
   }
-  const auto binary=[&](v::BinaryOpcode op,v::Value a,unsigned b) {
-    return Add(std::make_unique<v::BinaryOp>(op,U32().value),{a,Constant(U32(),std::to_string(b)).value},origin_).result();
-  };
-  const auto lane=binary(v::BinaryOpcode::Remainder,LinearThread().value,32);
-  for (unsigned reg=0;reg<4;++reg) {
-    const auto row=binary(v::BinaryOpcode::Add,binary(v::BinaryOpcode::Divide,lane,4),(reg/2)*8);
-    const auto col=binary(v::BinaryOpcode::Add,binary(v::BinaryOpcode::Multiply,binary(v::BinaryOpcode::Remainder,lane,4),2),reg%2);
-    const auto result=graph_.node(state.result->nodeId()).result(0,facts_.LaneId(lane_));
-    Bind(destinations[reg],{graph_.component(result,{row,col}),*PtxType("f32")});
+  // The fragment coordinates of each destination register, (lane / 4 + 8 (reg / 2), 2 (lane % 4) +
+  // reg % 2) of the lane's thread: built once per cohort (mma_fragment_), reused by every warp MMA.
+  if (!mma_fragment_) {
+    const auto binary=[&](v::BinaryOpcode op,v::Value a,unsigned b) {
+      return Add(std::make_unique<v::BinaryOp>(op,U32().value),{a,Constant(U32(),std::to_string(b)).value},origin_).result();
+    };
+    const auto lane=binary(v::BinaryOpcode::Remainder,LinearThread().value,32);
+    auto& fragment=mma_fragment_.emplace();
+    for (unsigned reg=0;reg<4;++reg)
+      fragment[reg]={binary(v::BinaryOpcode::Add,binary(v::BinaryOpcode::Divide,lane,4),(reg/2)*8),
+                     binary(v::BinaryOpcode::Add,binary(v::BinaryOpcode::Multiply,binary(v::BinaryOpcode::Remainder,lane,4),2),reg%2)};
+  }
+  const auto result=graph_.node(state.result->nodeId()).result(0,facts_.LaneId(lane_));
+  if (half_d) {
+    // An .f16x2 D register: elements 2 reg (low half) and 2 reg + 1 (high half), each converted to f16.
+    const auto half=*PtxType("f16");
+    for (unsigned reg=0;reg<2;++reg) {
+      Expression packed{{},*PtxType("f16x2")};
+      for (unsigned element=2*reg;element<2*reg+2;++element) {
+        const auto& [row,col]=(*mma_fragment_)[element];
+        packed.components.push_back({Add(std::make_unique<v::ConvertOp>(half.value),
+            {graph_.component(result,{row,col})},origin_).result(),half});
+      }
+      Bind(destinations[reg],packed);
+    }
+  } else for (unsigned reg=0;reg<4;++reg) {
+    const auto& [row,col]=(*mma_fragment_)[reg];
+    Bind(destinations[reg],{graph_.component(result,{row,col}),*PtxType(accumulator)});
   }
   for (const auto member:members) state.consumed |= std::uint32_t{1} << facts_.LaneId(member);
   if (state.consumed == UINT32_MAX) warp_mma_inputs->erase(collective);
@@ -334,8 +438,10 @@ bool ValueTemplateExtractor::LaneReduction() {
           (In(mode, {"and", "or", "xor"}) && spelling == "b32") || (In(mode, {"min", "max"}) && floating)) ||
         (!floating && (absolute || propagate_nan)))
       throw std::invalid_argument("Unsupported redux form");
-    if (floating && !propagate_nan)
-      throw std::invalid_argument("redux .f32 without .NaN has no exact value model (canonical NaN when every input is NaN)");
+    // .f32 without .NaN: NaN inputs are ignored, and the result is the canonical NaN only when
+    // every input is NaN (PTX ISA redux.sync). A tree of pairwise min.f32/max.f32 (Minimum/Maximum
+    // without propagate_nan) has exactly that value: a pair is NaN only when both are. One lane
+    // pairs with itself, so a NaN input still gives the canonical NaN.
     type = PtxType(spelling);
   } else if (i.operands.size() != 3 || i.modifiers.size() != 3 || i.modifiers[0] != "sync" ||
              !In(mode, {"ballot", "any", "all", "uni"}) || i.modifiers[2] != (ballot ? "b32" : "pred"))
@@ -343,7 +449,20 @@ bool ValueTemplateExtractor::LaneReduction() {
   const auto raw = Known(std::string(module_.view(i.operands[2])));
   if (!raw || *raw < -(Integer(1) << 31) || *raw > UINT32_MAX || !(*raw & 0xffffffff))
     throw std::invalid_argument(std::string(redux ? "Redux" : "Vote") + " membermask is invalid or not statically determined");
-  const auto mask = (*raw & 0xffffffff).convert_to<std::uint32_t>();
+  const auto named = (*raw & 0xffffffff).convert_to<std::uint32_t>();
+  // The member lanes that exist (FrontendConfig::ExistingLanes): all of them in a full warp. A lane
+  // of a partial last warp that does not exist is undefined behavior, reported by the executor; the
+  // members of one template must share their warps' existing lanes (else refused). O(members).
+  std::uint32_t mask = named;
+  for (const auto member : members) {
+    const auto present = named & facts_.launch().ExistingLanes(facts_.Warp(member));
+    if (present != named)
+      throw std::invalid_argument(std::string(redux ? "Redux" : "Vote") + " membermask names a nonexistent lane");
+    if (member == members.front()) mask = present;
+    else if (present != mask)
+      throw std::invalid_argument(std::string(redux ? "Redux" : "Vote") + " members have different existing lanes");
+  }
+  if (!mask) throw std::invalid_argument(std::string(redux ? "Redux" : "Vote") + " membermask has no existing lane");
   if (!reduction_pending_) {
     auto operand = Operand(std::string(module_.view(i.operands[1])), type ? *type : Pred());
     if (operand && type) operand = Reinterpret(*operand, *type);
@@ -352,7 +471,7 @@ bool ValueTemplateExtractor::LaneReduction() {
       const auto lane = facts_.LaneId(member);
       if (lane >= 32 || !(mask & (std::uint32_t{1} << lane)))
         throw std::invalid_argument(std::string(redux ? "Redux" : "Vote") + " issuer is outside the membermask");
-      shuffle_values->insert_or_assign(ShuffleKey{facts_.Warp(member),i.id,record_->occurrence(),lane,origin_.unroll_context},*operand);
+      shuffle_values->insert_or_assign(ShuffleKey{facts_.Warp(member),i.id,record_->occurrence(),lane},*operand);
     }
     reduction_pending_ = true;
     ++publications;
@@ -362,7 +481,7 @@ bool ValueTemplateExtractor::LaneReduction() {
   for (const auto member:members)
     for (unsigned lane = 0; lane < 32; ++lane)
       if (mask & (std::uint32_t{1} << lane)) {
-        if (!shuffle_values->contains({facts_.Warp(member),i.id,record_->occurrence(),lane,origin_.unroll_context})) return false;
+        if (!shuffle_values->contains({facts_.Warp(member),i.id,record_->occurrence(),lane})) return false;
         sources.emplace_back(facts_.Warp(member), lane);
       }
   const auto base = SourceValue(i.id, record_->occurrence(), sources);
@@ -401,7 +520,7 @@ bool ValueTemplateExtractor::LaneReduction() {
     if (absolute)
       for (auto& value : lanes)
         value = Add(std::make_unique<v::UnaryOp>(v::UnaryOpcode::Absolute, type->value), {value}, origin_).result();
-    if (lanes.size() == 1 && propagate_nan) lanes.push_back(lanes.front());
+    if (lanes.size() == 1 && type->value.element().kind() == v::ElementKind::Floating) lanes.push_back(lanes.front());
     // Pairs of adjacent lanes, then pairs of those results: log2 of the lane count levels.
     while (lanes.size() > 1) {
       std::vector<v::Value> level;

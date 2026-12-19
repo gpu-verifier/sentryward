@@ -81,7 +81,7 @@ template <typename Witness>
       : std::find(predecessors.begin(), predecessors.end(), from) != predecessors.end();
   if (direct) return true;
   ProfileScope fallback("wait.direct_edge_fallback");
-  return reachability.Reaches(from, to);
+  return reachability.reaches(from, to);
 }
 
 // Upper freshness for a completed next phase: the issue happens before some
@@ -94,21 +94,20 @@ template <typename Witness>
   const bool ordered = ProfileCall("wait.upper", [&] {
     if (batch && batch->upper.has_value()) return *batch->upper;
     ProfileScope fallback("wait.upper_fallback");
-    return reachability.FindDescendant(issue_id, next_info.effects).has_value();
+    return reachability.findDescendant(issue_id, next_info.effects).has_value();
   });
   if (!ordered) {
-    return Result<UpperFreshnessCertificate, WaitCheckError>::Failure(
+    return Fail(
         ReachabilityError(WaitCheckErrorCode::kIssueNotOrderedBeforeNextPhase,
                           issue_id, next, next_info.effects));
   }
   const std::optional<EventId> completion = graph.phaseCompletion(next);
   if (!completion.has_value()) {
-    return Result<UpperFreshnessCertificate, WaitCheckError>::Failure(
+    return Fail(
         Error(WaitCheckErrorCode::kMissingNextPhaseCompletion,
               EventWitness(issue_id, std::nullopt, next)));
   }
-  return Result<UpperFreshnessCertificate, WaitCheckError>::Success(
-      UpperFreshnessCertificate{next, *completion});
+  return UpperFreshnessCertificate{next, *completion};
 }
 
 // A null writer means speculative validation against an immutable batch graph.
@@ -122,14 +121,14 @@ Result<WaitCertificate, WaitCheckError> CheckImpl(
     const WaitReachabilityAnswer* batch = nullptr) {
   const EventDag& base = program.graph();
   if (!base.contains(issue_id) || !graph.contains(issue_id)) {
-    return Result<WaitCertificate, WaitCheckError>::Failure(
+    return Fail(
         Error(WaitCheckErrorCode::kUnknownEvent, EventWitness(issue_id)));
   }
 
   const Event& issue = base.event(issue_id);
   const std::optional<BarrierLifetimeId> barrier = WaitBarrier(issue);
   if (!barrier.has_value()) {
-    return Result<WaitCertificate, WaitCheckError>::Failure(
+    return Fail(
         Error(WaitCheckErrorCode::kNotWaitIssue, EventWitness(issue_id)));
   }
 
@@ -138,12 +137,12 @@ Result<WaitCertificate, WaitCheckError> CheckImpl(
   if ((!target.has_value() && initial_barrier != barrier) ||
       (target.has_value() && target->barrier != *barrier) ||
       (target.has_value() && initial_barrier.has_value())) {
-    return Result<WaitCertificate, WaitCheckError>::Failure(
+    return Fail(
         Error(WaitCheckErrorCode::kMissingWaitTarget,
               EventWitness(issue_id, std::nullopt, target)));
   }
   if (!issue.origin.has_value()) {
-    return Result<WaitCertificate, WaitCheckError>::Failure(
+    return Fail(
         Error(WaitCheckErrorCode::kMissingWaitOrigin,
               EventWitness(issue_id, std::nullopt, target)));
   }
@@ -151,14 +150,14 @@ Result<WaitCertificate, WaitCheckError> CheckImpl(
   const std::optional<Milestones> milestones =
       program.origins().milestones(*issue.origin);
   if (!milestones.has_value() || milestones->issue != issue_id) {
-    return Result<WaitCertificate, WaitCheckError>::Failure(
+    return Fail(
         Error(WaitCheckErrorCode::kMissingWaitMilestones,
               EventWitness(issue_id, std::nullopt, target)));
   }
   const EventId done_id = milestones->done;
   if (!base.contains(done_id) || !graph.contains(done_id) ||
       !IsMatchingDone(issue, base.event(done_id))) {
-    return Result<WaitCertificate, WaitCheckError>::Failure(
+    return Fail(
         Error(WaitCheckErrorCode::kMismatchedWaitDone,
               EventWitness(issue_id, done_id, target)));
   }
@@ -168,20 +167,20 @@ Result<WaitCertificate, WaitCheckError> CheckImpl(
     const auto completion = target ? graph.phaseCompletion(*target) : std::nullopt;
     if (!phase || !phase->completed || !completion ||
         trace.effectPhase(issue_id) != target->phase)
-      return Result<WaitCertificate, WaitCheckError>::Failure(
+      return Fail(
           Error(WaitCheckErrorCode::kTargetPhaseIncomplete, EventWitness(issue_id, done_id, target)));
     if (!ReachesWithDirectEdge(graph, reachability, *completion, done_id) ||
         !ReachesWithDirectEdge(graph, reachability, issue_id, done_id))
-      return Result<WaitCertificate, WaitCheckError>::Failure(
+      return Fail(
           Error(WaitCheckErrorCode::kTargetCompletionNotOrderedBeforeDone, EventWitness(issue_id, done_id, target)));
-    return Result<WaitCertificate, WaitCheckError>::Success(WaitCertificate{
-        issue_id, done_id, target, std::nullopt, completion, std::nullopt, std::nullopt, NamedWaitCertificate{}});
+    return WaitCertificate{
+        issue_id, done_id, target, std::nullopt, completion, std::nullopt, std::nullopt, NamedWaitCertificate{}};
   }
   const std::optional<BarrierInitialization> initialization =
       program.barrierInitializations().find(*barrier);
   if (!initialization.has_value() ||
       !graph.contains(initialization->event)) {
-    return Result<WaitCertificate, WaitCheckError>::Failure(
+    return Fail(
         Error(WaitCheckErrorCode::kMissingInitialization,
               EventWitness(issue_id, std::nullopt, target)));
   }
@@ -190,10 +189,10 @@ Result<WaitCertificate, WaitCheckError> CheckImpl(
       return *batch->initialization;
     }
     ProfileScope fallback("wait.initialization_fallback");
-    return reachability.Reaches(initialization->event, issue_id);
+    return reachability.reaches(initialization->event, issue_id);
   });
   if (!initialized) {
-    return Result<WaitCertificate, WaitCheckError>::Failure(
+    return Fail(
         Error(WaitCheckErrorCode::kInitializationNotOrdered,
               EventWitness(issue_id, initialization->event, target)));
   }
@@ -202,21 +201,21 @@ Result<WaitCertificate, WaitCheckError> CheckImpl(
     const auto* parity_wait = std::get_if<WaitParityIssueEvent>(&issue.payload);
     if (!parity_wait || parity_wait->parity != 1 ||
         trace.initialWaitBarrier(done_id) != initial_barrier) {
-      return Result<WaitCertificate, WaitCheckError>::Failure(
+      return Fail(
           Error(WaitCheckErrorCode::kMismatchedWaitDone,
                 EventWitness(issue_id, done_id)));
     }
     if (!ProfileCall("wait.issue_done", [&] {
           return ReachesWithDirectEdge(graph, reachability, issue_id, done_id);
         })) {
-      return Result<WaitCertificate, WaitCheckError>::Failure(
+      return Fail(
           Error(WaitCheckErrorCode::kIssueNotOrderedBeforeDone,
                 EventWitness(issue_id, done_id)));
     }
     const PhaseKey first{*barrier, 0};
     const PhaseInfo* first_info = phases.find(first);
     if (first_info == nullptr) {
-      return Result<WaitCertificate, WaitCheckError>::Failure(
+      return Fail(
           Error(WaitCheckErrorCode::kMissingNextPhase,
                 EventWitness(issue_id, std::nullopt, first)));
     }
@@ -224,23 +223,23 @@ Result<WaitCertificate, WaitCheckError> CheckImpl(
     if (first_info->completed) {
       auto checked = CheckUpper(issue_id, first, *first_info, graph, reachability, batch);
       if (!checked) {
-        return Result<WaitCertificate, WaitCheckError>::Failure(std::move(checked).error());
+        return Fail(std::move(checked).error());
       }
       upper = std::move(checked).value();
     }
-    return Result<WaitCertificate, WaitCheckError>::Success(WaitCertificate{
+    return WaitCertificate{
         issue_id, done_id, std::nullopt, initialization->event, std::nullopt,
-        std::nullopt, std::move(upper), ParityWaitCertificate{1}});
+        std::nullopt, std::move(upper), ParityWaitCertificate{1}};
   }
 
   const PhaseInfo* target_info = phases.find(*target);
   if (target_info == nullptr) {
-    return Result<WaitCertificate, WaitCheckError>::Failure(
+    return Fail(
         Error(WaitCheckErrorCode::kUnknownTargetPhase,
               EventWitness(issue_id, std::nullopt, target)));
   }
   if (!target_info->completed) {
-    return Result<WaitCertificate, WaitCheckError>::Failure(
+    return Fail(
         Error(WaitCheckErrorCode::kTargetPhaseIncomplete,
               EventWitness(issue_id, std::nullopt, target)));
   }
@@ -248,21 +247,21 @@ Result<WaitCertificate, WaitCheckError> CheckImpl(
   const std::optional<EventId> target_completion =
       graph.phaseCompletion(*target);
   if (!target_completion.has_value()) {
-    return Result<WaitCertificate, WaitCheckError>::Failure(
+    return Fail(
         Error(WaitCheckErrorCode::kMissingTargetCompletion,
               EventWitness(issue_id, std::nullopt, target)));
   }
   if (!ProfileCall("wait.issue_done", [&] {
         return ReachesWithDirectEdge(graph, reachability, issue_id, done_id);
       })) {
-    return Result<WaitCertificate, WaitCheckError>::Failure(
+    return Fail(
         ReachabilityError(WaitCheckErrorCode::kIssueNotOrderedBeforeDone,
                           issue_id, *target, {done_id}));
   }
   if (!ProfileCall("wait.completion_done", [&] {
         return ReachesWithDirectEdge(graph, reachability, *target_completion, done_id);
       })) {
-    return Result<WaitCertificate, WaitCheckError>::Failure(
+    return Fail(
         ReachabilityError(
             WaitCheckErrorCode::kTargetCompletionNotOrderedBeforeDone,
             issue_id, *target, {*target_completion}));
@@ -273,17 +272,17 @@ Result<WaitCertificate, WaitCheckError> CheckImpl(
     const PhaseKey previous{target->barrier, target->phase - 1};
     const PhaseInfo* previous_info = phases.find(previous);
     if (previous_info == nullptr || !previous_info->completed) {
-      return Result<WaitCertificate, WaitCheckError>::Failure(
+      return Fail(
           Error(WaitCheckErrorCode::kMissingPreviousPhase,
                 EventWitness(issue_id, std::nullopt, previous)));
     }
     const bool lower_ordered = ProfileCall("wait.lower", [&] {
       if (batch && batch->lower.has_value()) return *batch->lower;
       ProfileScope fallback("wait.lower_fallback");
-      return reachability.AllReach(previous_info->effects, issue_id);
+      return reachability.allReach(previous_info->effects, issue_id);
     });
     if (!lower_ordered) {
-      return Result<WaitCertificate, WaitCheckError>::Failure(
+      return Fail(
           ReachabilityError(
               WaitCheckErrorCode::kPreviousPhaseNotOrderedBeforeIssue,
               issue_id, previous, previous_info->effects));
@@ -291,26 +290,26 @@ Result<WaitCertificate, WaitCheckError> CheckImpl(
     const std::optional<EventId> previous_completion =
         graph.phaseCompletion(previous);
     if (!previous_completion.has_value()) {
-      return Result<WaitCertificate, WaitCheckError>::Failure(
+      return Fail(
           Error(WaitCheckErrorCode::kMissingPreviousPhaseCompletion,
                 EventWitness(issue_id, std::nullopt, previous)));
     }
     if (writer) {
-      const auto added = writer->AddCertifiedEdge(
+      const auto added = writer->addCertifiedEdge(
           *previous_completion, issue_id,
           HappensBeforeEdgeReason::kCertifiedPreviousPhase, CertificateRef{previous});
       if (!added) {
-        return Result<WaitCertificate, WaitCheckError>::Failure(
+        return Fail(
             Error(WaitCheckErrorCode::kHappensBeforeGraphMutationFailed, added.error()));
       }
-      reachability.NotifyGraphMutation();
+      reachability.notifyGraphMutation();
     }
     lower = LowerFreshnessCertificate{
         previous, previous_info->effects, *previous_completion};
   }
 
   if (target->phase == std::numeric_limits<std::uint32_t>::max()) {
-    return Result<WaitCertificate, WaitCheckError>::Failure(
+    return Fail(
         Error(WaitCheckErrorCode::kPhaseNumberOverflow,
               EventWitness(issue_id, std::nullopt, target)));
   }
@@ -319,14 +318,14 @@ Result<WaitCertificate, WaitCheckError> CheckImpl(
   const PhaseKey next{target->barrier, target->phase + 1};
   const PhaseInfo* next_info = phases.find(next);
   if (next_info == nullptr) {
-    return Result<WaitCertificate, WaitCheckError>::Failure(
+    return Fail(
         Error(WaitCheckErrorCode::kMissingNextPhase,
               EventWitness(issue_id, std::nullopt, next)));
   }
   if (next_info->completed) {
     auto checked = CheckUpper(issue_id, next, *next_info, graph, reachability, batch);
     if (!checked) {
-      return Result<WaitCertificate, WaitCheckError>::Failure(std::move(checked).error());
+      return Fail(std::move(checked).error());
     }
     upper = std::move(checked).value();
   }
@@ -337,7 +336,7 @@ Result<WaitCertificate, WaitCheckError> CheckImpl(
     const std::optional<EventId> definition =
         program.stateDefinitions().definition(state_wait->state);
     if (!definition.has_value() || !base.contains(*definition)) {
-      return Result<WaitCertificate, WaitCheckError>::Failure(
+      return Fail(
           Error(WaitCheckErrorCode::kMissingStateDefinition,
                 WaitStateWitness{issue_id, state_wait->state, *target,
                                  definition, std::nullopt}));
@@ -346,13 +345,13 @@ Result<WaitCertificate, WaitCheckError> CheckImpl(
     const auto* update =
         std::get_if<MBarrierUpdateEvent>(&definition_event.payload);
     if (update == nullptr || update->produced_state != state_wait->state) {
-      return Result<WaitCertificate, WaitCheckError>::Failure(
+      return Fail(
           Error(WaitCheckErrorCode::kInvalidStateDefinition,
                 WaitStateWitness{issue_id, state_wait->state, *target,
                                  definition, std::nullopt}));
     }
     if (update->barrier != state_wait->barrier) {
-      return Result<WaitCertificate, WaitCheckError>::Failure(
+      return Fail(
           Error(WaitCheckErrorCode::kStateBarrierMismatch,
                 WaitStateWitness{issue_id, state_wait->state, *target,
                                  definition, std::nullopt}));
@@ -360,19 +359,19 @@ Result<WaitCertificate, WaitCheckError> CheckImpl(
     const std::optional<StateToken> token =
         trace.stateToken(state_wait->state);
     if (!token.has_value()) {
-      return Result<WaitCertificate, WaitCheckError>::Failure(
+      return Fail(
           Error(WaitCheckErrorCode::kMissingStateToken,
                 WaitStateWitness{issue_id, state_wait->state, *target,
                                  definition, token}));
     }
     if (token->barrier != target->barrier) {
-      return Result<WaitCertificate, WaitCheckError>::Failure(
+      return Fail(
           Error(WaitCheckErrorCode::kStateBarrierMismatch,
                 WaitStateWitness{issue_id, state_wait->state, *target,
                                  definition, token}));
     }
     if (token->phase != target->phase) {
-      return Result<WaitCertificate, WaitCheckError>::Failure(
+      return Fail(
           Error(WaitCheckErrorCode::kStatePhaseMismatch,
                 WaitStateWitness{issue_id, state_wait->state, *target,
                                  definition, token}));
@@ -380,7 +379,7 @@ Result<WaitCertificate, WaitCheckError> CheckImpl(
     if (!ProfileCall("wait.state_definition", [&] {
           return ReachesWithDirectEdge(graph, reachability, *definition, issue_id);
         })) {
-      return Result<WaitCertificate, WaitCheckError>::Failure(
+      return Fail(
           Error(WaitCheckErrorCode::kStateDefinitionNotOrderedBeforeIssue,
                 WaitStateWitness{issue_id, state_wait->state, *target,
                                  definition, token}));
@@ -391,7 +390,7 @@ Result<WaitCertificate, WaitCheckError> CheckImpl(
     const std::uint8_t expected =
         static_cast<std::uint8_t>(target->phase % 2U);
     if (parity_wait.parity != expected) {
-      return Result<WaitCertificate, WaitCheckError>::Failure(
+      return Fail(
           Error(WaitCheckErrorCode::kParityMismatch,
                 WaitParityWitness{issue_id, *target, parity_wait.parity,
                                   expected}));
@@ -399,14 +398,14 @@ Result<WaitCertificate, WaitCheckError> CheckImpl(
     kind = ParityWaitCertificate{parity_wait.parity};
   }
 
-  return Result<WaitCertificate, WaitCheckError>::Success(WaitCertificate{
+  return WaitCertificate{
       issue_id, done_id, *target, initialization->event, *target_completion,
-      std::move(lower), std::move(upper), std::move(kind)});
+      std::move(lower), std::move(upper), std::move(kind)};
 }
 
 }  // namespace
 
-Result<WaitCertificate, WaitCheckError> WaitChecker::Check(
+Result<WaitCertificate, WaitCheckError> WaitChecker::check(
     EventId issue, const LoweredProgram& program, const ReferenceTrace& trace,
     const PhaseDatabase& phases, HappensBeforeGraphBuilder& proof,
     ReachabilityOracle& reachability) const {
@@ -414,7 +413,7 @@ Result<WaitCertificate, WaitCheckError> WaitChecker::Check(
                    reachability, &proof);
 }
 
-Result<std::vector<WaitCertificate>, WaitCheckError> WaitChecker::CheckAll(
+Result<std::vector<WaitCertificate>, WaitCheckError> WaitChecker::checkAll(
     const LoweredProgram& program, const ReferenceTrace& trace,
     const PhaseDatabase& phases, HappensBeforeGraphBuilder& proof,
     ReachabilityOracle& reachability, ParallelReachability* parallel,
@@ -454,7 +453,7 @@ Result<std::vector<WaitCertificate>, WaitCheckError> WaitChecker::CheckAll(
         queries.push_back(query);
       }
       query_profile.Stop();
-      batch = WaitReachabilityBatch::Build(
+      batch = WaitReachabilityBatch::build(
           proof.happensBeforeGraph(), phases.phases(), queries, batch_options,
           &reachability);
     }
@@ -465,26 +464,26 @@ Result<std::vector<WaitCertificate>, WaitCheckError> WaitChecker::CheckAll(
       const auto count = std::min(kBatchSize, issues.size() - begin);
       using Checked = Result<WaitCertificate, WaitCheckError>;
       std::vector<std::optional<Checked>> checked(count);
-      const auto check = [&](std::size_t i, ReachabilityOracle& local) {
+      const auto speculate = [&](std::size_t i, ReachabilityOracle& local) {
         ProfileScope profile("wait.check");
         checked[i] = CheckImpl(issues[begin + i], program, trace, phases,
                               proof.happensBeforeGraph(), local, nullptr,
                               batch.find(issues[begin + i]));
       };
       if (parallel && parallel->enabled()) {
-        parallel->For(count, check);
+        parallel->forEach(count, speculate);
       } else {
-        for (std::size_t i = 0; i < count; ++i) check(i, reachability);
+        for (std::size_t i = 0; i < count; ++i) speculate(i, reachability);
       }
       ProfileScope commit_profile("wait.commit");
       std::vector<std::pair<EventId, EventId>> pending_edges;
       std::optional<PhaseKey> pending_phase;
       const auto commit = [&]() -> std::optional<WaitCheckError> {
         if (pending_edges.empty()) return {};
-        auto added = proof.AddCertifiedEdges(pending_edges,
+        auto added = proof.addCertifiedEdges(pending_edges,
             HappensBeforeEdgeReason::kCertifiedPreviousPhase, CertificateRef{*pending_phase});
         if (!added) return Error(WaitCheckErrorCode::kHappensBeforeGraphMutationFailed, added.error());
-        reachability.NotifyGraphMutation();
+        reachability.notifyGraphMutation();
         pending_edges.clear();
         return {};
       };
@@ -492,41 +491,39 @@ Result<std::vector<WaitCertificate>, WaitCheckError> WaitChecker::CheckAll(
         auto result = std::move(*checked[i]);
         if (!result) {
           if (auto error = commit())
-            return Result<std::vector<WaitCertificate>, WaitCheckError>::Failure(std::move(*error));
+            return Fail(std::move(*error));
           // Earlier commits (or this wait's own lower-freshness edge) can make
           // a speculative miss reachable. Preserve the serial error ordering.
           ProfileScope retry_profile("wait.serial_retry");
-          result = Check(issues[begin + i], program, trace, phases, proof, reachability);
+          result = check(issues[begin + i], program, trace, phases, proof, reachability);
         } else if (const auto& lower = result.value().lower_freshness) {
           if (pending_phase && *pending_phase != lower->previous_phase)
             if (auto error = commit())
-              return Result<std::vector<WaitCertificate>, WaitCheckError>::Failure(std::move(*error));
+              return Fail(std::move(*error));
           pending_phase = lower->previous_phase;
           pending_edges.emplace_back(lower->completion, result.value().issue);
         }
         if (!result) {
-          return Result<std::vector<WaitCertificate>, WaitCheckError>::Failure(
+          return Fail(
               std::move(result).error());
         }
         certificates.push_back(std::move(result).value());
       }
       if (auto error = commit())
-        return Result<std::vector<WaitCertificate>, WaitCheckError>::Failure(std::move(*error));
+        return Fail(std::move(*error));
     }
-    return Result<std::vector<WaitCertificate>, WaitCheckError>::Success(
-        std::move(certificates));
+    return certificates;
   }
   for (const auto issue : issues) {
-    auto checked = Check(issue, program, trace, phases, proof,
+    auto checked = check(issue, program, trace, phases, proof,
                          reachability);
     if (!checked) {
-      return Result<std::vector<WaitCertificate>, WaitCheckError>::Failure(
+      return Fail(
           checked.error());
     }
     certificates.push_back(std::move(checked).value());
   }
-  return Result<std::vector<WaitCertificate>, WaitCheckError>::Success(
-      std::move(certificates));
+  return certificates;
 }
 
 }  // namespace sentryward::algorithm

@@ -97,14 +97,107 @@ inline auto Arena::compute_bit_slice(Id source,unsigned lo,unsigned count) -> Id
     }
     if(auto view=shifted_byte_view_slice(source,lo,count))return *view;
   }
+  if(auto field=masked_field_slice(source,lo,count))return *field;
+  // Rule (window of a shifted masked word): bits [lo, lo + count) of floor(x / 2^k) are bits
+  // [lo + k, lo + k + count) of x for a masked word x (constant_bit_mask, a nonnegative integer), which
+  // masked_field_slice then reads, e.g. byte lane j of W & 0x0F0F0F0F taken as bits [0, 8) of masked >> 8j. Exact. O(1).
+  if(nodes[source].op=="idiv" && nodes[source].args.size()==1 && nodes[source].data.size()==1 &&
+     nodes[source].data[0].denominator()==1 && nodes[source].data[0]>1 &&
+     (nodes[source].data[0].numerator()&(nodes[source].data[0].numerator()-1))==0 &&
+     nodes[nodes[source].args[0]].op=="constant_bit_mask" && uint64_t(lo)+boost::multiprecision::msb(nodes[source].data[0].numerator())<=255) {
+    ++stats["shifted_word_slices"];
+    return bit_slice(nodes[source].args[0],lo+unsigned(boost::multiprecision::msb(nodes[source].data[0].numerator())),count);
+  }
   const auto &n=nodes[source];
+  // Rule (sub-byte field of a byte view): readbits is a little-endian byte view, so a
+  // field of fewer than 8 bits inside byte k of R_W(a) (W > 8) is that field of R_8(a + k): bits
+  // [lo, lo + count) of R_W(a) with lo / 8 = (lo + count - 1) / 8 = k are bits [lo - 8k, lo - 8k + count)
+  // of R_8(a + k). A nibble of a 32-bit load and the same nibble of a byte load are then one node.
+  // Exact. O(1).
+  if(n.op=="readbits" && n.args.size()==1 && n.data.size()==1 && n.data[0]>Q(8) && count<8 &&
+     lo/8==(lo+count-1)/8 && Q(lo)+Q(count)<=n.data[0]) {
+    const std::string tag=n.tag;const Id address=n.args[0];const unsigned byte=lo/8;
+    const Id view=intern("readbits",{add({address,constant(Q(byte))})},{Q(8)},tag,
+                         {true,false,true},std::pair(Q(0),Q(255)));
+    ++stats["sub_byte_view_slices"];
+    return bit_slice(view,lo%8,count);
+  }
   if(n.op=="readbits" && lo%8==0 && count%8==0 && count>0 && Q(lo)+Q(count)<=n.data[0]) {
     std::string tag=n.tag;Id address=n.args[0];
     return intern("readbits",{add({address,constant(Q(lo/8))})},{Q(count)},tag,
                   {true,false,true},std::pair(Q(0),Q(pow2(count)-1)));
   }
+  // Rule (low bits of an integer sum): bits [0, count) of an integer x are x mod 2^count, the
+  // value a word(x, count) truncation names. A finite integer sum (arithmetic, not a stored bit
+  // field) takes that one form, so an extract of the low 32 bits of 2 v + 1 and the 32-bit
+  // truncation of the same sum are one node. Fields of at least a byte only (narrow bit tests keep
+  // their extract form). Exact. O(1).
+  if(lo==0 && count>=8 && n.op=="add" && n.facts.finite && bits.integer) {
+    // Rule (low word of a sum with whole multiples of 2^count): for S = sum_i c_i t_i with
+    // integer coefficients and finite integer terms (the constant term is c_0 * 1), S' = sum_i (c_i mod 2^count) t_i
+    // is congruent to S modulo 2^count (each c_i - (c_i mod 2^count) is a multiple of 2^count and t_i an
+    // integer). When S' lies in [0, 2^count) by its bounds, bits [0, count) of S are S' itself, without a
+    // truncation shell; e.g. the low 16 bits of 3 * 2^16 + R_16(a) (a stored 16-bit value under a packed index
+    // field, sorted as one 32-bit key) are R_16(a), which a bitcast then reads as the stored element, the same
+    // reduction Importer::word gives a truncation it builds itself. Only when a coefficient changes (else the
+    // shell is kept); see below for an S' that does not fit. Exact. O(terms of S).
+    const auto args=n.args;const auto data=n.data;
+    if(args.size()==data.size() && args.size()<=64) {
+      const Z modulus=pow2(count);
+      bool integral=true,changed=false;std::vector<Id> reduced;
+      for(size_t j=0;j<args.size();++j) {
+        if(data[j].denominator()!=1 || !nodes[args[j]].facts.finite || !known_bits(args[j]).integer) {integral=false;break;}
+        const Z c=modz(data[j].numerator(),modulus);
+        if(Q(c)!=data[j])changed=true;
+        if(c!=0)reduced.push_back(mul({constant(Q(c)),args[j]}));
+      }
+      if(integral && changed) {
+        const Id candidate=add(std::move(reduced));
+        const auto range=nodes[candidate].bounds;
+        if(nodes[candidate].facts.finite && range && range->first>=0 && range->second<Q(modulus)) {
+          ++stats["reduced_low_word_sums"];
+          return candidate;
+        }
+        // Otherwise, when S' is one term T (not a sum), the slice of S is the slice of the congruent T; e.g. the
+        // low 16 bits of T + sum_k 2^k m_k (k >= 16: bits of a word assembled one by one above T) are those of T.
+        // A reduced sum of several terms keeps the shell of S, the form Importer::word gives it.
+        if(nodes[candidate].op!="add") {
+          ++stats["reduced_low_word_slices"];
+          return bit_slice(candidate,0,count);
+        }
+      }
+    }
+    return intern("word",{source},{Q(count)},"",{true,false,true},std::pair(Q(0),Q(pow2(count)-1)));
+  }
   return intern("extractbits",{source},{Q(lo),Q(count)},"",{true,false,true},
                 std::pair(Q(0),Q(pow2(count)-1)));
+}
+
+// Rule (window of a masked word): constant_bit_mask(z; m, W) is (z mod 2^W) & m for an
+// integer z, so bit i < W of it is bit i of z where bit i of m is one and 0 elsewhere. For a window
+// [lo, lo + count) inside the word (lo + count <= W) let mm be the mask's bits in the window: mm = 0 gives 0, and
+// a contiguous run of ones mm = (2^t - 1) 2^s with t <= 4 gives 2^s * (bits [lo + s, lo + s + t) of z). E.g. byte lane j of
+// W & 0x0F0F0F0F (the low nibbles of four packed bytes, an s8 operand of an integer MMA) is the low nibble of byte j
+// of W, which for a stored word is the low nibble of the byte read R_8(a + j). Other windows keep their node
+// (nullopt). Exact. O(1).
+inline auto Arena::masked_field_slice(Id source,unsigned lo,unsigned count) -> std::optional<Id> {
+  const auto &n=nodes[source];
+  if(n.op!="constant_bit_mask" || n.args.size()!=1 || n.data.size()!=2 || n.data[0].denominator()!=1 ||
+     n.data[0]<0 || n.data[1].denominator()!=1 || count==0 || count>256 || lo>=256 ||
+     Q(lo)+Q(count)>n.data[1] || !nodes[n.args[0]].facts.finite || !known_bits(n.args[0]).integer)return {};
+  const Z mm=(n.data[0].numerator()>>lo)&(pow2(count)-1);
+  const Id z=n.args[0];
+  if(mm==0){++stats["masked_field_slices"];return zero;}
+  const unsigned s=boost::multiprecision::lsb(mm);
+  const Z run=mm>>s;
+  if((run&(run+1))!=0)return {};
+  const unsigned t=boost::multiprecision::msb(run)+1;
+  // Fields of at most 4 bits only (the packed-decoder domain, as the bit-field rule for signed elements in
+  // importer_expressions.hpp): a wider run keeps its node, whose lane form other rules read (a sign-cleared half
+  // 0x7FFF is |x|).
+  if(t>4)return {};
+  ++stats["masked_field_slices"];
+  return mul({constant(Q(pow2(s))),bit_slice(z,lo+s,t)});
 }
 
 // Whether a word_shl leaf is reachable from root through the shells shifted_word_bit reads (Select
@@ -170,6 +263,9 @@ inline auto Arena::predicate_packed_word(Id root) -> bool {
       if(yes && no && yes->denominator()==1 && no->denominator()==1){predicate_packed_cache.emplace(id,true);continue;}
       first=1;last=3;
     }
+    // A product of Booleans is the canonical form of select(b, 1, 0) (Arena::select, rule Boolean
+    // selection): a predicate Select of two constant bits, as above.
+    else if(boolean_product(id)){predicate_packed_cache.emplace(id,true);continue;}
     else if(n.op=="word_shr" && n.args.size()==2){first=0;last=1;}
     else if(n.op=="word_or" || n.op=="word" || n.op=="signed" || n.op=="add" || n.op=="extractbits" ||
             n.op=="idiv" || n.op=="imod"){first=0;last=n.args.size();}
@@ -275,6 +371,19 @@ inline auto Arena::compute_shifted_bit(Id v, Id position, unsigned depth, Shifte
     if(field==0) return decided(zero,false);
     if(field==pow2(hi-lo+1)-1) return decided(one,false);
     return {};
+  }
+  // Rule (Boolean product bit): a product b of Booleans is the canonical form of select(b, 1, 0)
+  // (Arena::select, rule Boolean selection), so its bits are read as the Select rule below reads that
+  // Select: at position 0 the bit is b itself, a predicate bit (arms 1 and 0: boolean_select(b, 1, 0)
+  // = b); at positions >= 1 it is 0 (both arms 0); a position range holding 0 and more declines (the
+  // arm 1 declines there). The same result for both spellings of one mask. Exact: b is 0 or 1. O(1).
+  if(boolean_product(v)) {
+    if(low>=1) return decided(zero,false);
+    if(high>=1) return {};
+    ++stats["boolean_product_bits"];
+    auto out=decided(v,false);
+    out.predicate=true;
+    return out;
   }
   // Copy the fields: constructors below may grow the Arena.
   const std::string op=nodes[v].op;

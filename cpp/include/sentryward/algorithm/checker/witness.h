@@ -45,7 +45,7 @@ struct SyntheticEventProvenance final {
 using EventProvenance =
     std::variant<SourceEventProvenance, SyntheticEventProvenance>;
 
-// The longest event list the rejection report prints (source_json.cpp RejectionReport): it names the
+// The longest event list the rejection report prints (io/report.cpp RejectionReport): it names the
 // first kWitnessEventListLimit events of every event list, and every single event, of the witness
 // and of the counterexample (ForEachReportedEvent below).
 inline constexpr std::size_t kWitnessEventListLimit = 32;
@@ -64,10 +64,10 @@ struct RejectionProvenance final {
 
   // Records `event` as a source event of instruction `instruction`, or as a synthetic one; an event
   // recorded before keeps its first provenance. O(1) amortized.
-  void addSource(EventId event, InstId instruction) {
+  void AddSource(EventId event, InstId instruction) {
     if (!resolved(event)) sources.emplace(event.value(), instruction);
   }
-  void addSynthetic(EventId event, SyntheticEventProvenance provenance) {
+  void AddSynthetic(EventId event, SyntheticEventProvenance provenance) {
     if (!resolved(event)) synthetic.emplace(event.value(), std::move(provenance));
   }
   [[nodiscard]] bool resolved(EventId event) const {
@@ -85,7 +85,7 @@ struct RejectionProvenance final {
     return std::nullopt;
   }
   // A synthetic event's provenance (for an event of the graph without a source instruction).
-  [[nodiscard]] SyntheticEventProvenance syntheticOf(EventId event) const {
+  [[nodiscard]] SyntheticEventProvenance SyntheticOf(EventId event) const {
     const auto found = synthetic.find(event.value());
     if (found == synthetic.end()) throw std::logic_error("rejection provenance: a named event was not resolved");
     return found->second;
@@ -156,7 +156,7 @@ using RejectionWitness =
 
 // Every event the rejection report names, in no particular order (an event may be visited twice):
 // each single event of the witness and of the counterexample, and the first kWitnessEventListLimit
-// events of each of their event lists. It mirrors source_json.cpp RejectionReport field by field;
+// events of each of their event lists. It mirrors io/report.cpp RejectionReport field by field;
 // the report fails (RejectionProvenance::source) if it names an event this did not visit.
 // O(named events).
 namespace reported_events {

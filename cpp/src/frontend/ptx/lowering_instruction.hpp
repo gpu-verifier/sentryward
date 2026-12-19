@@ -9,11 +9,39 @@ void ModelLowerer::Impl::Instruction(Thread &t, const RecordView &e) {
   const auto &operation = s.operation;
   const auto &contract = facts->launch().InstructionContract(
       i.line, i.id, t.actor.warp.value(), e.occurrence());
-  if (t.merged_arm && (e.instruction_id() <= t.merged_arm->first || e.instruction_id() >= t.merged_arm->second))
+  if (t.merged_arm && (e.instruction_id() <= t.merged_arm->first || e.instruction_id() >= t.merged_arm->second)) {
     t.merged_arm.reset();
-  // Merged one-armed diamond (execution.cpp): no tcgen05 ordering may be pending at the
-  // branch, so no earlier operation may reach the arm through a tcgen05 pipeline, a wait in
-  // the arm or a pending register write.
+    // The join: the next pipelined tcgen05.ld/st follows the last accesses of either path in
+    // issue order (PTX ISA, tcgen05 pipelined instructions: ld -> st, st -> ld, st -> st of one
+    // warp), so it is ordered after the arm's pipeline state and after the branch's (the
+    // skipping path's) state: the loads since the last store of both, the last stores of both.
+    if (auto saved = std::move(t.merged_pipeline)) {
+      t.merged_pipeline.reset();
+      for (const auto load : saved->loads_since_store)
+        if (std::find(t.tmem_loads_since_store.begin(), t.tmem_loads_since_store.end(), load) ==
+            t.tmem_loads_since_store.end())
+          t.tmem_loads_since_store.push_back(load);
+      if (saved->last_store) {
+        if (!t.tmem_last_store) t.tmem_last_store = saved->last_store;
+        else if (*t.tmem_last_store != *saved->last_store) t.tmem_join_stores.push_back(*saved->last_store);
+      }
+      for (const auto store : saved->join_stores)
+        if (std::find(t.tmem_join_stores.begin(), t.tmem_join_stores.end(), store) == t.tmem_join_stores.end() &&
+            (!t.tmem_last_store || *t.tmem_last_store != store))
+          t.tmem_join_stores.push_back(store);
+    }
+  }
+  // Merged one-armed diamond (execution.cpp): the arm is analyzed on every thread, also where it
+  // is skipped, so no order may reach the code after the join through the arm's operations unless
+  // the skipping path has it too. An order from an operation pending at the branch into the arm
+  // would: a tcgen05.wait in the arm completing earlier operations, an arm read of a register an
+  // earlier asynchronous operation still writes (both refused), or a pipeline edge from an earlier
+  // tcgen05.ld/st into an arm ld/st, which a later tcgen05.wait would extend to that earlier
+  // operation (a wait::st after the join completing an arm store completes the pre-branch loads
+  // before it). So the arm's tcgen05.ld/st do not take pipeline edges from operations issued before
+  // the branch (fewer orders, never more: an earlier access that conflicts with an arm access is
+  // then reported as unordered), and at the join the pipeline holds both paths' states (above).
+  // Every order of the model between operations outside the arm then holds on the skipping path.
   if (const auto join = e.merged_arm_join()) {
     auto [entry, added] = merged_arm_facts.try_emplace(e.instruction_id());
     if (added) {
@@ -21,19 +49,24 @@ void ModelLowerer::Impl::Instruction(Thread &t, const RecordView &e) {
       for (auto index = e.instruction_id() + 1; index < *join && index < function.instructions.size(); ++index) {
         const auto &arm = function.instructions[index];
         entry->second.wait_load |= arm.opcode == "tcgen05" && arm.semantics.operation == "wait_load";
+        entry->second.wait_store |= arm.opcode == "tcgen05" && arm.semantics.operation == "wait_store";
         for (const auto &r : Sources(arm))
           if (!written.contains(r)) UniquePush(entry->second.exposed, r);
         for (const auto &r : Destinations(arm)) written.insert(r);
       }
     }
     const auto &arm = entry->second;
-    if (t.tmem_last_store || !t.tmem_loads_since_store.empty() ||
-        (arm.wait_load && !t.loads.Pending().empty()) ||
+    if ((arm.wait_load && !t.loads.Pending().empty()) || (arm.wait_store && !t.stores.Pending().empty()) ||
         std::any_of(arm.exposed.begin(), arm.exposed.end(), [&](const auto &r) { return t.writes.contains(r); }))
       throw SemanticError("two_arm_merge_pending_tcgen05",
                           "tcgen05 operations are pending at a data-dependent branch whose conditionally skipped "
                           "block is analyzed on every thread; their order through the branch is not modeled");
     t.merged_arm = {e.instruction_id(), *join};
+    t.merged_pipeline = Thread::MergedPipeline{t.tmem_last_store, std::move(t.tmem_join_stores),
+                                               std::move(t.tmem_loads_since_store)};
+    t.tmem_last_store.reset();
+    t.tmem_join_stores.clear();
+    t.tmem_loads_since_store.clear();
   }
   if (i.opcode=="tensormap" && s.modeled) {
     if (operation=="tensor_map_replace") {
@@ -131,7 +164,8 @@ void ModelLowerer::Impl::Instruction(Thread &t, const RecordView &e) {
       std::none_of(i.modifiers.begin(), i.modifiers.end(), [](const std::string &m) {
         return m.starts_with("v") && m.size() > 1 && std::isdigit(static_cast<unsigned char>(m[1]));
       });
-  if (atomic_rmw && !atomics)
+  if (atomic_rmw && !atomics && !exact_atomics) exact_atomics = ExactlyCommutativeAtomics(function);
+  if (atomic_rmw && !atomics && !(*exact_atomics)[i.id])
     throw SemanticError("assumption_required_order_independent_atomics",
         "Atomic read-modify-writes are unsupported. Enable order_independent_atomics "
         "to analyze them as indivisible accesses.");
@@ -170,6 +204,10 @@ void ModelLowerer::Impl::Instruction(Thread &t, const RecordView &e) {
                           "atomic/RMW not ordinary access");
     if (i.address_lanes) {
       Matrix(t, e, *s.memory_mode == "read");
+      return;
+    }
+    if (i.opcode == "st" && Has(i, "bulk")) {
+      StoreBulk(t, e, ops, contract, space);
       return;
     }
     auto brackets = Brackets(ops);
@@ -327,6 +365,22 @@ void ModelLowerer::Impl::Instruction(Thread &t, const RecordView &e) {
   }
   if (operation == "tma_load_complete_tx" || operation == "tma_bulk_tensor") {
     ProfileScope profile("frontend.model.tma");
+    // cp.reduce.async.bulk.tensor: each element of the tile is reduced into global memory, an
+    // atomic read-modify-write of the element (as cp.reduce.async.bulk, bulk_reduce). Concurrent
+    // reductions of one element (split-K partial sums) have an order-dependent result for a
+    // floating add, so like every atom/red this needs order_independent_atomics. Under it, each
+    // destination segment of the transfer (contiguous tensor bytes, possibly an abstract region) is
+    // one atomic write effect at .gpu scope (the narrowest scope that orders different CTAs; a
+    // narrower one can only report more races): the segment's elements are atomic read-modify-writes
+    // of the element type. The race check admits two such writes only when they cover the same
+    // bytes (memory_race_checker.cpp: the same elements, completely overlapping); a partial overlap,
+    // or any ordinary access of the bytes, stays a conflict. The source reads and completions are a
+    // TMA store's. O(segments) effects per transfer.
+    const bool tma_reduce = operation == "tma_bulk_tensor" && Has(i, "reduce");
+    if (tma_reduce && !atomics)
+      throw SemanticError("assumption_required_order_independent_atomics",
+          "TMA tensor reductions (cp.reduce.async.bulk.tensor) are atomic read-modify-writes. Enable "
+          "order_independent_atomics to analyze them as indivisible accesses.");
     auto transfer = resources->Tma(e, TmaRequest(contract, operation == "tma_bulk_tensor"));
     // A runtime-written tensor map is read (tensormap proxy) between the TMA's issue and its
     // completion: an access of its own, issued with the TMA, that completes before the TMA's
@@ -356,11 +410,16 @@ void ModelLowerer::Impl::Instruction(Thread &t, const RecordView &e) {
       }
       if (!pair.destination)
         continue;
+      if (tma_reduce && (!pair.destination->second || *pair.destination->second <= 8 ||
+                         *pair.destination->second % 16))
+        throw SemanticError("tma_reduce_segment_extent_unsupported",
+            "a TMA tensor reduction segment without a known extent of whole 16-byte units is not modeled");
       destinations[pair.target_rank].push_back(
           Ref(id, Milestone::kEffect, effects.size()));
       effects.push_back(
           {{MemoryEffect{AccessMode::kWrite, pair.destination->first,
-                         pair.destination->second}},
+                         pair.destination->second,
+                         tma_reduce ? std::optional(AtomicScope::kGpu) : std::nullopt}},
            {},
            std::move(refs)});
       UniquePush(ranks, pair.target_rank);

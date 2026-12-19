@@ -1,7 +1,7 @@
-#include "sentryward/algorithm/diagnostics/development_trace.h"
 #pragma once
+#include "sentryward/algorithm/base/table_reset.h"
+#include "sentryward/algorithm/base/template_records.h"
 #include "sentryward/value_analysis/indexed_source.h"
-#include "sentryward/algorithm/diagnostics/compression_audit.h"
 #include "sentryward/value_ir/operations.h"
 #include "sentryward/value_ir/ptx_operation.h"
 #include "sentryward/value_ir/type_conversion.h"
@@ -42,7 +42,7 @@ struct RegionFragmentLoad {
 inline std::optional<RegionFragmentLoad> regionFragmentLoad(const value_ir::Graph& g,
     const MemoryEliminationResult& memory,const value_ir::Value& value) {
   namespace v=value_ir;
-  const auto plain=[](const v::Value& x){return !x.conversion() && x.indices().empty() && !x.threadSelector();};
+  const auto plain=[](const v::Value& x){return x.isBare();};
   if(value.pointer() || !plain(value))return std::nullopt;
   const auto& node=g.definingNode(value);
   const auto* load=dynamic_cast<const v::LoadOp*>(&node.operation());
@@ -86,6 +86,8 @@ inline std::optional<RegionFragmentLoad> regionFragmentLoad(const value_ir::Grap
 // independent coordinates remain separate templates. Every supplied stored
 // record is validated, rather than extrapolating from samples.
 class PureSourceTemplates final {
+  // Steps of one interpretation or offset chain walk (storageField, the sum walk of an index).
+  static constexpr unsigned kChainSteps=64;
   using V=value_ir::Value;
   using U=IndexedSourceUse;
   using Ptr=std::shared_ptr<const U>;
@@ -153,6 +155,9 @@ class PureSourceTemplates final {
     bool children_known=false;
     std::vector<Record*> children;
     const value_ir::Value* key=nullptr;
+    // The plan cache entry of this record (cachedPlan): 1 + index into plan_slots, valid while
+    // plan_call equals the current call's plan_calls stamp; 0 or another stamp: no entry.
+    std::size_t plan_call=0,plan_slot=0;
   };
   struct Child {V value;Record* record=nullptr;};
   struct Plan {
@@ -177,7 +182,7 @@ class PureSourceTemplates final {
   struct ValueHash {
     static std::size_t valueHash(const V& value) noexcept {
       auto h=value.nodeId();
-      const auto mix=[&](std::size_t x){h^=x+0x9e3779b9+(h<<6)+(h>>2);};
+      const auto mix=[&](std::size_t x){HashCombine(h,x);};
       mix(value.resultIndex());mix(value.instanceIndex());
       // Hash annotations, never operand ancestors. Equality checks the full
       // conversion spec and allocation metadata, not just this index hash.
@@ -227,7 +232,6 @@ class PureSourceTemplates final {
   static const Plan& planOf(const SummaryFrame& f) {return f.exact?exactPlan():*f.plan;}
   std::vector<SummaryFrame> frames;
   std::size_t active_stamp=0;
-  [[maybe_unused]] std::size_t witnesses=0;
   static std::size_t wordsHash(std::span<const std::uint64_t> words) noexcept {
     std::uint64_t h=words.size();
     for(const auto word:words){h^=word;h*=0x9e3779b97f4a7c15ULL;h^=h>>29;}
@@ -264,9 +268,33 @@ class PureSourceTemplates final {
     return plan_signatures.try_emplace(signature_text,plan_signatures.size()).first->second;
   }
   Record& record(const V& value) {
-    const auto it=records.try_emplace(value).first;
+    const auto [it,inserted]=records.try_emplace(value);
     if(!it->second.key)it->second.key=&it->first;
+    // A Value marked shared before a cache reset (boundCaches) stays shared.
+    if(inserted && !shared_values.empty() && shared_values.contains(value))it->second.shared=true;
     return it->second;
+  }
+  // The retained caches (records, summaries, templates and their definitions) are bounded: when
+  // a top-level map() call finds them over these sizes, they are dropped before it starts and
+  // rebuilt on demand. Each record's summaries, plans and templates are a function of its Value
+  // and the immutable graph, except Record::shared, which an earlier call can set
+  // (sharedSubtrees); the Values marked so are kept (shared_values) and marked again when their
+  // record is made anew. So every later call plans exactly what it would have planned with the
+  // caches kept: the same domains, the same bindings and the same source use DAGs (new objects
+  // of the same structure; the scalar fold keys them by structure, IndexedSourceIdentity).
+  // Only their template numbering restarts, which is internal. Without the bound, these caches
+  // grow with every output of a fold whose outputs have their own templates (a scan). The reset
+  // is O(retained entries), and happens at most once per that many new entries.
+  static constexpr std::size_t kRetainedRecords=std::size_t(1)<<23;
+  static constexpr std::size_t kRetainedChildMaps=std::size_t(1)<<25;
+  std::size_t retained_child_maps=0;
+  std::unordered_set<V,ValueHash> shared_values;
+  std::size_t cache_resets=0;
+  void boundCaches() {
+    if(records.size()<kRetainedRecords && retained_child_maps<kRetainedChildMaps)return;
+    for(const auto& [value,r]:records)if(r.shared)shared_values.insert(value);
+    records.clear();summary_pool.clear();templates.clear();plan_signatures.clear();
+    operation_signatures.clear();definitions.clear();retained_child_maps=0;++cache_resets;
   }
   // Remembers the plan children of `r` (their records) the first time a plan of it is made.
   static void noteChildren(Record& r,const Plan& p) {
@@ -286,11 +314,6 @@ class PureSourceTemplates final {
   const Summary& store(Record& r,unsigned policy,const Summary& s) {
     if(!r.summary[policy]){summary_pool.push_back(s);r.summary[policy]=summary_pool.size();}
     return summary_pool[r.summary[policy]-1];
-  }
-  // Audit-only lookup; it never inserts a record.
-  const Summary* findSummary(const V& value,unsigned policy) const {
-    const auto found=records.find(value);
-    return found==records.end()?nullptr:summaryOf(found->second,policy);
   }
   static bool difference(std::int64_t x,std::int64_t y,std::int64_t& out) {
     return !__builtin_sub_overflow(x,y,&out);
@@ -333,6 +356,7 @@ class PureSourceTemplates final {
     if(auto found=templates.find(TemplateProbe{hash,key});found!=templates.end())
       return {found->second,coordinate,varying,row_bytes};
     definitions.push_back(make_use());
+    retained_child_maps+=definitions.back().children.size();
     templates.emplace(TemplateKey{hash,{key.begin(),key.end()}},definitions.size());
     return {definitions.size(),coordinate,varying,row_bytes};
   }
@@ -345,7 +369,7 @@ class PureSourceTemplates final {
   }
   std::optional<IndexedSourceSlice> storageField(V value,std::uint64_t width,std::uint64_t offset=0) {
     namespace v=value_ir;
-    for(unsigned depth=0;depth<64;++depth) {
+    for(unsigned depth=0;depth<kChainSteps;++depth) {
       value=specialization.selected(g.canonicalInterpretation(value));
       const auto& type=g.type(value);
       if(value.pointer() || value.threadSelector() || !type.hasStaticShape())return {};
@@ -389,10 +413,7 @@ class PureSourceTemplates final {
       if(auto* binary=dynamic_cast<const v::BinaryOp*>(&op);
           binary && binary->opcode()==v::BinaryOpcode::ShiftRight &&
           type.element().kind()!=v::ElementKind::SignedInteger &&
-          binary->attributes().rounding==v::RoundingMode::None &&
-          binary->attributes().multiply_mode==v::IntegerMultiplyMode::Low &&
-          !binary->attributes().saturate && !binary->attributes().flush_to_zero &&
-          !binary->attributes().propagate_nan) {
+          binary->attributes().isPlain()) {
         const auto args=g.instanceOperands(value);const auto amount=specialization.known(args[1]);
         if(amount) {
           std::uint64_t shift=UINT64_MAX;
@@ -494,20 +515,34 @@ class PureSourceTemplates final {
   // valid for the handle that made it (sameHandle); another handle plans afresh. Cleared
   // when map() returns, so it holds at most the plans of one call's new nodes.
   // The plan cache's lifetime: the outermost scope (one map() call) enables and then clears it.
+  // Storage: a record's entry is a slot of plan_slots that the record names (Record::plan_call,
+  // plan_slot), not a hashed node per entry: the same lookups and replacements as a table keyed
+  // by record, without hashing, node allocation and a table reset per call. Records are not
+  // dropped during a call (boundCaches runs only between top-level calls), and each outer scope's
+  // new stamp invalidates every older slot reference. Clearing the slots when the outer scope ends
+  // releases the plans and handles.
   struct PlanScope {
     PureSourceTemplates& t;bool outer;
-    explicit PlanScope(PureSourceTemplates& t):t(t),outer(!t.plan_caching){t.plan_caching=true;}
-    ~PlanScope(){if(outer){t.plan_caching=false;t.plan_cache.clear();}}
+    explicit PlanScope(PureSourceTemplates& t):t(t),outer(!t.plan_caching) {
+      if(outer)++t.plan_calls;
+      t.plan_caching=true;
+    }
+    ~PlanScope(){if(outer){t.plan_caching=false;t.plan_slots.clear();}}
   };
   struct CachedPlan {V handle;std::shared_ptr<const Plan> plan;};
-  std::unordered_map<const Record*,CachedPlan> plan_cache;
+  std::vector<CachedPlan> plan_slots;
+  std::size_t plan_calls=0;
   bool plan_caching=false;
-  std::shared_ptr<const Plan> cachedPlan(const V& value,const Record& r) {
+  std::shared_ptr<const Plan> cachedPlan(const V& value,Record& r) {
     if(!plan_caching)return std::make_shared<const Plan>(plan(value));
-    if(const auto found=plan_cache.find(&r);found!=plan_cache.end() && sameHandle(found->second.handle,value))
-      return found->second.plan;
+    const bool entry=r.plan_call==plan_calls && r.plan_slot;
+    if(entry && sameHandle(plan_slots[r.plan_slot-1].handle,value))return plan_slots[r.plan_slot-1].plan;
     auto p=std::make_shared<const Plan>(plan(value));
-    plan_cache.insert_or_assign(&r,CachedPlan{value,p});
+    if(entry)plan_slots[r.plan_slot-1]=CachedPlan{value,p};
+    else {
+      plan_slots.push_back(CachedPlan{value,p});
+      r.plan_call=plan_calls;r.plan_slot=plan_slots.size();
+    }
     return p;
   }
   void offsetSignature(const value_ir::ValueType& type) {
@@ -532,14 +567,13 @@ class PureSourceTemplates final {
       return n;
     };
     V base=value;std::int64_t total=0;bool any=false;
-    for(unsigned depth=0;depth<64;++depth) {
+    for(unsigned depth=0;depth<kChainSteps;++depth) {
       const auto b=g.canonicalInterpretation(base);
       if(b.conversion() || b.pointer() || b.threadSelector() || !b.indices().empty() || g.type(b)!=type)break;
       const auto* step=dynamic_cast<const v::BinaryOp*>(&g.definingNode(b).operation());
       if(!step || (step->opcode()!=v::BinaryOpcode::Add && step->opcode()!=v::BinaryOpcode::Subtract))break;
       const auto& a=step->attributes();
-      if(a.rounding!=v::RoundingMode::None || a.multiply_mode!=v::IntegerMultiplyMode::Low || a.saturate ||
-         a.flush_to_zero || a.propagate_nan)break;
+      if(!a.isPlain())break;
       const auto args=g.instanceOperands(b);
       if(args.size()!=2)break;
       std::optional<std::int64_t> c;unsigned other=0;
@@ -695,7 +729,7 @@ class PureSourceTemplates final {
     if(const auto fragment=regionFragmentLoad(g,memory,value)) {
       // A fragment read with a symbolic position (symbolic_read_positions) has an exact cell that
       // class lifting moves by the unit's offset; the Fragment form addresses the bytes relative
-      // to the region's origin, which lifting cannot move. Such a read keeps its previous forms.
+      // to the region's origin, which lifting cannot move. Such a read takes no Fragment form.
       if(grid_forms && !memory.symbolic_read_positions.contains({value.nodeId(),value.instanceIndex()})) {
         p.form=Form::Fragment;p.coordinate=std::int64_t(fragment->place);
         p.children.push_back({fragment->origin});
@@ -738,10 +772,12 @@ class PureSourceTemplates final {
     if(!value.conversion() && value.indices().empty())
       if(const auto* coordinate=dynamic_cast<const v::CoordinateOp*>(&node().operation())) {
         // Lifting mode: a BlockIndex leaf is the unit parameter, not a value
-        // of this CTA; decline it so the generic path lowers the parameter.
+        // of this CTA; decline it so the generic path lowers the parameter. On an enabled
+        // class-invariant axis (InvariantBlockAxes) every member reads this literal: a leaf.
         if(coordinate->kind()==v::CoordinateKind::BlockIndex) {
-          NoteUnitSite(lift_block_index?UnitSite::FoldTemplateLeaf:UnitSite::ValueTemplateLeaf);
-          if(lift_block_index)return p;
+          const bool invariant=NoteBlockRead(lift_block_index?UnitSite::FoldTemplateLeaf:UnitSite::ValueTemplateLeaf,
+                                             static_cast<unsigned>(coordinate->axis()));
+          if(lift_block_index && !invariant)return p;
         }
         const auto origin=node().instanceOrigin(value.instanceIndex());
         if(!origin.coordinate_value || *origin.coordinate_value>std::uint64_t(INT64_MAX))return p;
@@ -965,7 +1001,7 @@ class PureSourceTemplates final {
         dynamic_cast<const v::CompareOp*>(&op) || dynamic_cast<const v::SelectOp*>(&op) ||
         dynamic_cast<const v::ConstantOp*>(&op) ||
         (dynamic_cast<const v::PtxScalarOp*>(&op) &&
-         (grid_forms || static_cast<const v::PtxScalarOp&>(op).opcode()>=v::PtxScalarOpcode::Sin) &&
+         (grid_forms || v::isFloatingMath(static_cast<const v::PtxScalarOp&>(op).opcode())) &&
          !static_cast<const v::PtxScalarOp&>(op).attributes().carry_in &&
          !static_cast<const v::PtxScalarOp&>(op).attributes().carry_out);
     if(!pure || op.resultTypes().size()!=1)return p;
@@ -1103,7 +1139,7 @@ class PureSourceTemplates final {
   // including those its own cache answers. The memo is dropped at a bound; it never changes
   // a result. Expected O(1) per repeated query.
   std::optional<IndexedSourceSlice> storageSlice(V value,std::uint64_t offset,std::uint64_t bytes) {
-    if(value.pointer() || value.conversion() || !value.indices().empty() || value.threadSelector())
+    if(value.pointer() || !value.isBare())
       return storageField(std::move(value),bytes,offset);
     const SliceKey key{value.graphIdentity(),value.nodeId(),value.resultIndex(),value.instanceIndex(),offset,bytes};
     if(const auto found=slices.find(key);found!=slices.end())return found->second;
@@ -1119,7 +1155,11 @@ class PureSourceTemplates final {
   PureSourceTemplates(const value_ir::Graph& graph,const MemoryEliminationResult& m,
                       AssembledPieceEnds* shared_ends=nullptr,bool lift_block_index=false)
       :g(graph),memory(m),assembled_ends(shared_ends),specialization(graph,lift_block_index),storage(graph),
-       lift_block_index(lift_block_index){}
+       lift_block_index(lift_block_index){storage.boundRetained(kStorageFieldEntries);}
+  // The storage decoder's retained composed entries (PackedStorageDecoder::boundRetained). storageField
+  // keeps a borrowed field list only within one step of its loop, before its next decode, so a drop at
+  // a top-level decode never meets a live borrow.
+  static constexpr std::size_t kStorageFieldEntries=std::size_t(1)<<20;
   std::vector<IndexedSourceDomain> mapStrategy(std::span<const V> values,bool interleaved,
                                      std::span<const std::uint64_t> offsets,unsigned policy,
                                      const std::vector<IndexedSourceDomain>& members) {
@@ -1139,22 +1179,6 @@ class PureSourceTemplates final {
     };
     for(std::size_t i=0;i<values.size();++i) {
       auto summary=summarize(values[i],policy);const auto identity=std::pair{summary.id,offsets.empty()?0:offsets[i]};
-      SENTRYWARD_AUDIT((void)audit;const auto minimum=sentryward::debug::environment("SENTRYWARD_PURE_TEMPLATE_MIN_NODE");
-        const auto maximum=sentryward::debug::environment("SENTRYWARD_PURE_TEMPLATE_MAX_NODE");
-        if(sentryward::debug::environment("SENTRYWARD_PURE_TEMPLATE_WITNESS") && witnesses<4 &&
-          (!minimum || values[i].nodeId()>=std::strtoull(minimum,nullptr,10)) &&
-          (!maximum || values[i].nodeId()<=std::strtoull(maximum,nullptr,10)) &&
-          (minimum || maximum || g.definingNode(values[i]).operation().name()=="PtxExp2")) {
-        ++witnesses;
-        std::vector<std::pair<V,unsigned>> todo{{g.canonicalInterpretation(values[i]),0}};
-        for(std::size_t n=0;n<todo.size() && n<96;++n) {
-          const auto [value,depth]=todo[n];const auto* found=findSummary(value,policy);
-          if(!found)continue;
-          const auto p=plan(value);const auto& s=*found;
-          SENTRYWARD_DEBUG_PRINT(pure_source_templates_0);
-          if(depth<10)for(const auto& child:p.children)todo.emplace_back(child.value,depth+1);
-        }
-      });
       if(!interleaved && !active.empty() && active.begin()->first!=identity) {emit(active.begin()->second);active.clear();}
       auto found=active.find(identity);
       if(found==active.end()){active.emplace(identity,Run{i,i,1,1,summary,summary.coordinate,0});continue;}
@@ -1167,34 +1191,6 @@ class PureSourceTemplates final {
     }
     for(const auto& [id,run]:active){(void)id;emit(run);}
     std::sort(result.begin(),result.end(),[](const auto& a,const auto& b){return a.begin<b.begin;});
-    SENTRYWARD_AUDIT({
-      (void)audit;
-      const auto minimum=sentryward::debug::environment("SENTRYWARD_SOURCE_PLAN_MIN_NODE");
-      const auto maximum=sentryward::debug::environment("SENTRYWARD_SOURCE_PLAN_MAX_NODE");
-      if(policy>=2 && values.size()>256 && sentryward::debug::environment("SENTRYWARD_SOURCE_PLAN_WITNESS") && witnesses<2 &&
-         (!minimum || values.front().nodeId()>=std::strtoull(minimum,nullptr,10)) &&
-         (!maximum || values.front().nodeId()<=std::strtoull(maximum,nullptr,10))) {
-        ++witnesses;
-        std::vector<std::pair<V,V>> pairs{{g.canonicalInterpretation(values[0]),g.canonicalInterpretation(values[256])}};
-        for(std::size_t n=0;n<pairs.size() && n<96;++n) {
-          const auto [a,b]=pairs[n];
-          const auto* x=findSummary(a,policy);const auto* y=findSummary(b,policy);
-          if(!x || !y || x->id==y->id)continue;
-          const auto ap=plan(a),bp=plan(b);
-          SENTRYWARD_DEBUG_PRINT(pure_source_templates_1);
-          if(ap.children.size()==bp.children.size())
-            for(std::size_t i=0;i<ap.children.size();++i)pairs.emplace_back(ap.children[i].value,bp.children[i].value);
-        }
-        std::vector<std::pair<V,unsigned>> todo{{g.canonicalInterpretation(values.front()),0}};
-        for(std::size_t n=0;n<todo.size() && n<128;++n) {
-          const auto [value,depth]=todo[n];const auto* found=findSummary(value,policy);
-          if(!found)continue;
-          const auto p=plan(value);const auto& s=*found;
-          SENTRYWARD_DEBUG_PRINT(pure_source_templates_2);
-          if(depth<20)for(const auto& child:p.children)todo.emplace_back(child.value,depth+1);
-        }
-      }
-    });
     // Existing member templates may represent a domain that this one-coordinate
     // math summary cannot express. Reuse that exact mapping, not a tree matcher.
     if(planCost(members)<planCost(result))return members;
@@ -1331,7 +1327,7 @@ class PureSourceTemplates final {
         // A bit-pattern literal (b8 ... b64) is one constant in every member. One that moves along
         // an axis is no mapped coordinate: its consumers may reinterpret the bits (a float written
         // as b32 whose exponent steps along the family), and bits of an index have no numerical
-        // expression. Integer literals map as before.
+        // expression. Integer literals map as coordinates.
         if(px->form==Form::Literal && (cy!=n.coordinate || cz!=n.coordinate) &&
            g.type(x).element().kind()==value_ir::ElementKind::Bit)return no(11,x,y,z);
         if(power_literals && px->form==Form::Literal && powerOfTwo(n.coordinate) && powerOfTwo(cy) && powerOfTwo(cz) &&
@@ -1535,7 +1531,7 @@ class PureSourceTemplates final {
   std::vector<IndexedSourceDomain> gridDomains(std::span<const V> values,std::span<const std::uint64_t> offsets,
                                                std::vector<IndexedSourceDomain> plan,bool runs=true) {
     if(plan.size()<kGridMinRows)return plan;
-    struct Clear {PureSourceTemplates& t;~Clear(){t.grid_plans.clear();t.grid_equal.clear();}} clear{*this};
+    struct Clear {PureSourceTemplates& t;~Clear(){algorithm::ResetTable(t.grid_plans);algorithm::ResetTable(t.grid_equal);}} clear{*this};
     grid_budget=grid_stats.work+256*values.size()+(std::size_t(1)<<20);
     std::unordered_map<std::size_t,std::size_t> at;at.reserve(plan.size());
     for(std::size_t k=0;k<plan.size();++k)at.emplace(plan[k].begin,k);
@@ -1586,11 +1582,8 @@ class PureSourceTemplates final {
         // mask word): what the one-axis policies cannot express and what this planner was built
         // for. Other rows stay row domains: output consolidation merges such rows afterwards where
         // that is wanted (strided rows), other consumers compare them row by row, and the fold
-        // projects them from its per-row caches. Measured: with Slice, Read or Offset positions
-        // starting families too, cake_vsa's lowering (no fragments) ran past the 1000 s limit
-        // under node pressure; with this scope its lowering is as without grid families (same
-        // peak, collections and families). Another partner
-        // step has the same forms, so this domain is not tried again, and neither are the equal
+        // projects them from its per-row caches. Another partner step has the same forms, so this
+        // domain is not tried again, and neither are the equal
         // domains at this step after it (the rows of the same would-be family): one template walk
         // per chain of rows, not one per row. They are returned unchanged.
         if(grid && !grid->special) {
@@ -1678,12 +1671,14 @@ class PureSourceTemplates final {
   bool last_map_shared=false;
   // shared_subtrees: also try the shared-subtree policy (policy 6). View normalization's read
   // and output-view planning ask for it; the scalar fold's own planning (scalar output runs,
-  // scalar reduction chains, packed record fields) keeps the previous policies.
+  // scalar reduction chains, packed record fields) uses the other policies only.
   // grid: also merge rows of equal one-axis domains into two-axis domains (gridDomains); the
   // caller then handles IndexedSourceDomain::outer_count.
   std::vector<IndexedSourceDomain> map(std::span<const V> values,bool interleaved=false,
                                      std::span<const std::uint64_t> offsets={},bool shared_subtrees=false,
                                      bool grid=false,bool grid_runs=true) {
+    // Only between top-level calls: no plan, record or frame of this object is in use.
+    if(!plan_caching && frames.empty())boundCaches();
     auto planned=mapLine(values,interleaved,offsets,shared_subtrees);
     return grid?gridDomains(values,offsets,std::move(planned),grid_runs):planned;
   }

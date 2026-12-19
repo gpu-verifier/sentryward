@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "sentryward/algorithm/event_ir/dag.h"
+#include "sentryward/algorithm/base/record_delta.h"
 #include "sentryward/algorithm/event_ir/origin_map.h"
 #include "sentryward/algorithm/source_ir/program.h"
 
@@ -88,14 +89,9 @@ struct EventIdCodec final {
     return std::int64_t(b.value()) - a.value();
   }
   static std::optional<Binding> translate(Binding base, Delta delta, std::size_t i) {
-    if (delta >= 0) {
-      const auto step = static_cast<std::uint64_t>(delta);
-      if (step && i > (UINT32_MAX - base.value()) / step) return {};
-      return EventId(base.value() + static_cast<std::uint32_t>(i * step));
-    }
-    const auto step = static_cast<std::uint64_t>(-(delta + 1)) + 1;
-    if (i > base.value() / step) return {};
-    return EventId(base.value() - static_cast<std::uint32_t>(i * step));
+    const auto value = TranslateField(base.value(), delta, i);
+    if (!value) return {};
+    return EventId(*value);
   }
 };
 using EventIdFamilies = TemplateRecords<EventId, EventIdCodec>;
@@ -121,7 +117,7 @@ class LoweredProgram final {
   // The edges of graph() that only the execution order carries (ascending indices into
   // graph().edges()): the completion -> done edges of warp data collectives
   // (shfl/elect/vote/match/redux .sync). Their rendezvous publishes no memory effects, so a
-  // participant's return is not ordered after the other lanes' issues in memory order (#251).
+  // participant's return is not ordered after the other lanes' issues in memory order.
   [[nodiscard]] const std::vector<std::size_t>& executionOnlyEdges() const noexcept {
     return execution_only_edges_;
   }

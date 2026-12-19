@@ -73,7 +73,7 @@ class FiniteStateReuse {
     bool boxed() const { return !extents.empty(); }
   };
   Checker &checker;
-  Arena &a;
+  Arena &arena;
   const uint64_t context;
   std::map<std::string, Layout> layouts;
   std::map<AnchorKey, size_t> group_index;
@@ -83,9 +83,9 @@ class FiniteStateReuse {
   std::map<AnchorKey, size_t> box_group_index;
   std::vector<Group> groups;
   std::unordered_map<Id, Id> rewrite_memo;
-  std::unordered_map<Id, Id> reference_abstraction_memo, optimized_abstraction_memo;
+  std::unordered_map<Id, Id> reference_abstraction_memo, kernel_abstraction_memo;
   size_t piece_count = 0, rewrite_work = 0, replacements = 0;
-  size_t abstract_reference_replacements = 0, abstract_optimized_replacements = 0;
+  size_t abstract_reference_replacements = 0, abstract_kernel_replacements = 0;
   bool refresh_requested = false, rewrite_exhausted = false;
 
   static bool small_integer(const Q &value) {
@@ -93,7 +93,7 @@ class FiniteStateReuse {
     return value.denominator() == 1 && value.numerator() > -bound && value.numerator() < bound;
   }
   bool integer_var(Id id, Z &low, Z &high) const {
-    const auto &n = a.nodes[id];
+    const auto &n = arena.nodes[id];
     if (n.op != "var" || !n.facts.finite || !n.bounds || n.data.size() != 2 ||
         !small_integer(n.data[0]) || !small_integer(n.data[1]) || n.data[0] > n.data[1] ||
         n.bounds->first != n.data[0] || n.bounds->second != n.data[1]) return false;
@@ -103,7 +103,7 @@ class FiniteStateReuse {
   bool integer_expression(Id id, unsigned &budget) const {
     if (!budget) return false;
     --budget;
-    const auto &n = a.nodes[id];
+    const auto &n = arena.nodes[id];
     if (!n.facts.finite) return false;
     if (n.op == "const") return n.data.size() == 1 && small_integer(n.data[0]);
     if (n.op == "var") { Z lo, hi; return integer_var(id, lo, hi); }
@@ -114,15 +114,16 @@ class FiniteStateReuse {
     return true;
   }
   bool inside(Id value, const Z &extent) const {
-    const auto &n = a.nodes[value];
+    const auto &n = arena.nodes[value];
     if (!n.bounds || n.bounds->first < 0 || n.bounds->second >= Q(extent)) return false;
     unsigned budget = 32;
     return integer_expression(value, budget);
   }
   bool charge(size_t amount = 1) {
-    a.check();
-    if (amount > rewrite_limit - std::min(rewrite_work, rewrite_limit)) {
-      if (!rewrite_exhausted) ++a.stats["finite_state_reuse_work_declines"];
+    arena.check();
+    if (amount > sentryward::work_bounds::RouteBound(rewrite_limit) - std::min(rewrite_work, sentryward::work_bounds::RouteBound(rewrite_limit))) {
+      sentryward::work_bounds::Hit();
+      if (!rewrite_exhausted) ++arena.stats["finite_state_reuse_work_declines"];
       rewrite_exhausted = true; return false;
     }
     rewrite_work += amount;
@@ -161,7 +162,7 @@ class FiniteStateReuse {
     }
   }
   std::optional<Anchor> read_anchor(Id id, bool open_prefix = false) const {
-    const auto &n = a.nodes[id];
+    const auto &n = arena.nodes[id];
     if (n.op != "read" || !n.facts.finite || n.args.size() < 2 || n.args.size() > 4) return {};
     auto separator = n.tag.find('\n');
     if (separator == std::string::npos || !n.tag.substr(separator + 1).starts_with("real:")) return {};
@@ -170,7 +171,7 @@ class FiniteStateReuse {
     Anchor result;
     result.key.tag = n.tag; result.key.data = n.data; result.layout = &layout->second;
     for (size_t i = 0; i + 2 < n.args.size(); ++i) {
-      auto value = a.value(n.args[i]);
+      auto value = arena.value(n.args[i]);
       if (!value && open_prefix && inside(n.args[i], layout->second.shape[i])) {
         result.key.prefix.push_back(invalid); result.open.push_back(i);
         result.open_values.push_back(n.args[i]); continue;
@@ -192,7 +193,7 @@ class FiniteStateReuse {
       auto [id, depth] = todo.back(); todo.pop_back();
       if (!seen.insert(id).second) continue;
       if (++work > anchor_nodes || (rewriting && !charge())) return {};
-      const auto &n = a.nodes[id];
+      const auto &n = arena.nodes[id];
       if (auto anchor = read_anchor(id, open_prefix)) result.push_back(std::move(*anchor));
       if (depth == anchor_depth || (n.op != "add" && n.op != "mul")) continue;
       if (n.args.size() > anchor_nodes - work) return {};
@@ -212,25 +213,25 @@ class FiniteStateReuse {
       if (!small_integer(count) || count < 1) return {};
       if (count == 1) continue;
       if (axis != invalid) return {};
-      axis = a.var("output:" + std::to_string(i), 0, count - 1);
+      axis = arena.var("output:" + std::to_string(i), 0, count - 1);
     }
     // A fully fixed output is a one-point interval, not missing coverage.
-    if (axis == invalid && !shape.empty()) axis = a.var("output:0", 0, 0);
+    if (axis == invalid && !shape.empty()) axis = arena.var("output:0", 0, 0);
     return axis == invalid ? std::optional<Id>{} : axis;
   }
   std::optional<Z> column_offset(Id column, Id axis) const {
     Z low, high;
     if (integer_var(axis, low, high) && low == 0 && high == 0) {
-      if (auto value = a.value(column); value && small_integer(*value)) return value->numerator();
+      if (auto value = arena.value(column); value && small_integer(*value)) return value->numerator();
     }
     if (column == axis) return Z(0);
-    const auto &n = a.nodes[column];
+    const auto &n = arena.nodes[column];
     if (n.op != "add" || n.args.size() != 2 || n.data.size() != 2) return {};
     std::optional<Z> offset;
     bool found_axis = false;
     for (size_t i = 0; i < 2; ++i) {
       if (n.args[i] == axis && n.data[i] == 1) found_axis = true;
-      else if (n.args[i] == a.one && small_integer(n.data[i])) offset = n.data[i].numerator();
+      else if (n.args[i] == arena.one && small_integer(n.data[i])) offset = n.data[i].numerator();
       else return {};
     }
     return found_axis ? offset : std::optional<Z>{};
@@ -244,14 +245,14 @@ class FiniteStateReuse {
     for (size_t i = 0; i < shape.size(); ++i) {
       Q count = jq(shape[i]);
       if (!small_integer(count) || count < 1) return {};
-      if (count > 1) axes.push_back(a.var("output:" + std::to_string(i), 0, count - 1));
+      if (count > 1) axes.push_back(arena.var("output:" + std::to_string(i), 0, count - 1));
     }
     return axes;
   }
   // A schema coordinate as a constant (axis index npos) or one axis plus a
   // constant offset. Anything else, including strides, is not a box image.
   std::optional<std::pair<size_t, Z>> axis_offset(Id coordinate, const std::vector<Id> &axes) const {
-    if (auto value = a.value(coordinate)) {
+    if (auto value = arena.value(coordinate)) {
       if (!small_integer(*value)) return {};
       return std::pair(std::string::npos, value->numerator());
     }
@@ -271,8 +272,8 @@ class FiniteStateReuse {
     if (!axes || axes->size() < 2) return;
     const std::set<Id> axis_set(axes->begin(), axes->end());
     for (Id body : {left, right})
-      for (Id v : a.nodes[body].free)
-        if (!axis_set.contains(v)) { ++a.stats["finite_state_reuse_open_body_declines"]; return; }
+      for (Id v : arena.nodes[body].free)
+        if (!axis_set.contains(v)) { ++arena.stats["finite_state_reuse_open_body_declines"]; return; }
     auto left_anchors = anchors(left, false, true), right_anchors = anchors(right, false, true);
     std::optional<Anchor> chosen;
     std::vector<Id> coordinates;
@@ -297,7 +298,7 @@ class FiniteStateReuse {
           if (used[offset->first]) { image = false; break; }
           used[offset->first] = true;
           candidate.locals[d] = (*axes)[offset->first];
-          extent = a.nodes[(*axes)[offset->first]].data[1].numerator() + 1;
+          extent = arena.nodes[(*axes)[offset->first]].data[1].numerator() + 1;
         }
         image = offset->second >= 0 && offset->second + extent <= extents[d];
         cells *= extent;
@@ -306,14 +307,14 @@ class FiniteStateReuse {
       for (const auto &ra : right_anchors) {
         if (!(la.key == ra.key) || la.row != ra.row || la.column != ra.column ||
             la.open_values != ra.open_values) continue;
-        if (chosen) { ++a.stats["finite_state_reuse_ambiguous_anchor_declines"]; return; }
+        if (chosen) { ++arena.stats["finite_state_reuse_ambiguous_anchor_declines"]; return; }
         chosen = la; coordinates = values; box = candidate; volume = cells;
       }
     }
     if (!chosen) return;
     auto found = box_group_index.find(chosen->key);
     if (found == box_group_index.end()) {
-      if (groups.size() == max_groups) { ++a.stats["finite_state_reuse_group_declines"]; return; }
+      if (groups.size() == sentryward::work_bounds::RouteBound(max_groups)) { sentryward::work_bounds::Hit(); ++arena.stats["finite_state_reuse_group_declines"]; return; }
       const auto &shape = chosen->layout->shape;
       Group group; group.key = chosen->key;
       group.rows = shape[shape.size() - 2]; group.columns = shape.back();
@@ -325,11 +326,11 @@ class FiniteStateReuse {
     }
     auto &group = groups[found->second];
     if (group.cover && group.cover->sealed()) return;
-    if (piece_count == max_pieces) { group.overflow = true; ++a.stats["finite_state_reuse_piece_declines"]; return; }
+    if (piece_count == sentryward::work_bounds::RouteBound(max_pieces)) { sentryward::work_bounds::Hit(); group.overflow = true; ++arena.stats["finite_state_reuse_piece_declines"]; return; }
     group.boxes.push_back({left, right, std::move(coordinates), std::move(box)});
     group.recorded_cells += volume;
     refresh_requested = true;
-    ++piece_count; ++a.stats["finite_state_reuse_collected_box_pieces"];
+    ++piece_count; ++arena.stats["finite_state_reuse_collected_box_pieces"];
   }
   // Box groups use the same template and union theorem as row pieces; their
   // coverage is the exact interval union of the recorded boxes.
@@ -350,7 +351,7 @@ class FiniteStateReuse {
     const std::string key = "finite-state:" + std::to_string(context) + ":" + std::to_string(index);
     std::vector<Id> axes;
     for (size_t d = 0; d < group.extents.size(); ++d)
-      axes.push_back(a.var(key + ":axis:" + std::to_string(d), 0, Q(group.extents[d] - 1)));
+      axes.push_back(arena.var(key + ":axis:" + std::to_string(d), 0, Q(group.extents[d] - 1)));
     group.expressions = std::make_unique<WholeExpressionTemplates>(checker, axes, context);
     std::vector<WholeTemplateSample> seeds{{first.left, first.right, first.coordinates},
                                            {second->left, second->right, second->coordinates}};
@@ -359,10 +360,10 @@ class FiniteStateReuse {
       group.expressions.reset(); return false;
     }
     FinitePieceUnionSchema schema{group.expressions->left_template(), group.expressions->right_template(), axes, context};
-    group.cover = std::make_unique<FinitePieceUnion>(a, std::move(schema),
-        FinitePieceUnionLimits{max_pieces, 8388608});
+    group.cover = std::make_unique<FinitePieceUnion>(arena, std::move(schema),
+        FinitePieceUnionLimits{sentryward::work_bounds::RouteBound(max_pieces), sentryward::work_bounds::RouteBound<size_t>(8388608)});
     for (const auto &piece : group.boxes) {
-      a.check();
+      arena.check();
       auto witness = group.expressions->validate_piece(piece.left, piece.right, piece.coordinates);
       if (!witness || !group.cover->add_proved_box({piece.left, piece.right, context}, piece.box, *witness)) {
         group.failure = witness ? group.cover->last_failure : "whole_body_instance:" + group.expressions->last_failure;
@@ -373,7 +374,7 @@ class FiniteStateReuse {
       group.failure = group.cover->last_failure;
       group.expressions.reset(); group.cover.reset(); return false;
     }
-    ++a.stats["finite_state_reuse_sealed_schemas"];
+    ++arena.stats["finite_state_reuse_sealed_schemas"];
     return true;
   }
   bool preflight(Group &group) {
@@ -421,8 +422,8 @@ class FiniteStateReuse {
       }
       if (!second) { group.failure = "independent_seed_rows"; continue; }
       const std::string key = "finite-state:" + std::to_string(context) + ":" + std::to_string(index);
-      std::vector<Id> axes{a.var(key + ":row", 0, Q(group.rows - 1)),
-                           a.var(key + ":column", 0, Q(group.columns - 1))};
+      std::vector<Id> axes{arena.var(key + ":row", 0, Q(group.rows - 1)),
+                           arena.var(key + ":column", 0, Q(group.columns - 1))};
       group.expressions = std::make_unique<WholeExpressionTemplates>(checker, axes, context);
       std::vector<WholeTemplateSample> seeds{
           {first->left, first->right, {first->row, first->column}},
@@ -432,11 +433,11 @@ class FiniteStateReuse {
         group.expressions.reset(); continue;
       }
       FinitePieceUnionSchema schema{group.expressions->left_template(), group.expressions->right_template(), axes, context};
-      group.cover = std::make_unique<FinitePieceUnion>(a, std::move(schema),
-          FinitePieceUnionLimits{max_pieces, 8388608});
+      group.cover = std::make_unique<FinitePieceUnion>(arena, std::move(schema),
+          FinitePieceUnionLimits{sentryward::work_bounds::RouteBound(max_pieces), sentryward::work_bounds::RouteBound<size_t>(8388608)});
       bool complete = true;
       for (const auto &piece : group.pieces) {
-        a.check();
+        arena.check();
         auto witness = group.expressions->validate_piece(piece.left, piece.right, {piece.row, piece.column});
         if (!witness || !group.cover->add_proved_piece(
               {piece.left, piece.right, context}, {piece.axis, {piece.row_value}, piece.offset}, *witness)) {
@@ -448,23 +449,23 @@ class FiniteStateReuse {
         if (complete) group.failure = group.cover->last_failure;
         group.expressions.reset(); group.cover.reset(); continue;
       }
-      ++a.stats["finite_state_reuse_sealed_schemas"];
+      ++arena.stats["finite_state_reuse_sealed_schemas"];
       added_schema = true;
     }
     if (added_schema) {
       // Previously unsuccessful rewrites can now use the new theorem. Existing
       // sealed definitions are immutable; only negative lookup caches expire.
-      rewrite_memo.clear(); reference_abstraction_memo.clear(); optimized_abstraction_memo.clear();
+      rewrite_memo.clear(); reference_abstraction_memo.clear(); kernel_abstraction_memo.clear();
     }
   }
   std::optional<Id> replacement(Id target, RewriteMode mode) {
-    if (a.nodes[target].op != "add") return {};
+    if (arena.nodes[target].op != "add") return {};
     auto candidates = anchors(target, true, true);
     const Anchor *chosen = nullptr;
     Group *group = nullptr;
     size_t group_id = 0;
     bool boxed = false;
-    // Row groups take precedence, as before box groups existed: a unique
+    // Row groups take precedence: a unique
     // anchor with a sealed row group selects it (an anchor with open
     // positions has a key no row group has); otherwise a unique anchor with a
     // sealed box group. Ambiguous shallow anchors never select a rule.
@@ -486,29 +487,29 @@ class FiniteStateReuse {
     const std::vector<Z> extents = boxed ? group->extents : std::vector<Z>{group->rows, group->columns};
     for (size_t d = 0; d < coordinates.size(); ++d)
       if (!inside(coordinates[d], extents[d])) return {};
-    ++a.stats["finite_state_reuse_template_attempts"];
+    ++arena.stats["finite_state_reuse_template_attempts"];
     std::optional<Id> result;
     if (mode == RewriteMode::ReferenceBody)
-      result = group->expressions->rewrite_optimized(target, coordinates);
+      result = group->expressions->rewrite_kernel(target, coordinates);
     else {
       bool matched = mode == RewriteMode::AbstractReference
           ? group->expressions->matches_reference(target, coordinates)
-          : group->expressions->matches_optimized(target, coordinates);
+          : group->expressions->matches_kernel(target, coordinates);
       if (matched) {
         // A fresh defined-function symbol abbreviates the certified reference
         // body on this sealed domain. Both sides use the SAME symbol only after
         // full instance verification. Its tag freezes the bank, schema, input
         // identities and fixed prefix; only the integer coordinates vary.
         std::string tag = "finite-state:" + std::to_string(context) + ":" + std::to_string(group_id);
-        result = a.intern("certified_state", coordinates, {}, tag, {true, false, false});
+        result = arena.intern("certified_state", coordinates, {}, tag, {true, false, false});
       }
     }
-    if (!result) ++a.stats["finite_state_reuse_target_decline_" + group->expressions->last_failure];
+    if (!result) ++arena.stats["finite_state_reuse_target_decline_" + group->expressions->last_failure];
     return result;
   }
 public:
   FiniteStateReuse(Checker &owner, const J &mapping)
-      : checker(owner), a(owner.a), context(++a.stats["finite_state_reuse_banks"]) {
+      : checker(owner), arena(owner.arena), context(++arena.stats["finite_state_reuse_banks"]) {
     read_layouts(mapping);
   }
   FiniteStateReuse(const FiniteStateReuse &) = delete;
@@ -516,8 +517,8 @@ public:
   // Call before ordinary normalization: discovery may change the active
   // reference vocabulary, but never creates a second owner for call IDs.
   bool prove_instance(Id left, Id right) {
-    if (!checker.exponential_mode || a.nodes[left].op != "add" ||
-        a.nodes[right].op != "add") return false;
+    if (!checker.exponential_mode || arena.nodes[left].op != "add" ||
+        arena.nodes[right].op != "add") return false;
     auto candidates = anchors(left, false);
     if (candidates.size() != 1) return false;
     const auto &candidate = candidates.front();
@@ -530,7 +531,7 @@ public:
       while (group.seed_cursor < group.pieces.size()) {
         size_t index = group.seed_cursor++;
         const auto &piece = group.pieces[index];
-        ++a.stats["parametric_seed_piece_visits"];
+        ++arena.stats["parametric_seed_piece_visits"];
         if (piece.row_value <= 0) continue;
         if (group.first_seed == SIZE_MAX) {
           if(piece.offset!=0)continue;
@@ -549,10 +550,10 @@ public:
       const Piece *first = &group.pieces[group.first_seed], *second = &group.pieces[group.second_seed];
       if(group.columns>1 && first->low==first->high && group.column_seed==SIZE_MAX)return false;
       group.parametric_attempted = true;
-      ++a.stats["parametric_state_attempts"];
+      ++arena.stats["parametric_state_attempts"];
       std::string key = "parametric-state:" + std::to_string(context) + ":" + std::to_string(found->second);
-      std::vector<Id> axes{a.var(key + ":row", 0, Q(group.rows - 1)),
-                           a.var(key + ":column", 0, Q(group.columns - 1))};
+      std::vector<Id> axes{arena.var(key + ":row", 0, Q(group.rows - 1)),
+                           arena.var(key + ":column", 0, Q(group.columns - 1))};
       auto proposed = std::make_unique<WholeExpressionTemplates>(checker, axes, context);
       std::vector<WholeTemplateSample> seeds{{first->left, first->right, {first->row, first->column}},
                                             {second->left, second->right, {second->row, second->column}}};
@@ -578,16 +579,16 @@ public:
           {"left", proposed->left_template()}, {"right", proposed->right_template()},
           {"axes", axes}, {"reduction", reduction}};
         group.parametric = std::move(proposed);
-        ++a.stats["parametric_state_theorems"];
+        ++arena.stats["parametric_state_theorems"];
       } catch (const Unsupported &e) {
         group.parametric_receipt = {{"decline", e.what()}}; return false;
       }
     }
     if (!group.parametric) return false;
     if (!group.parametric->validate_piece(left, right, {candidate.row, candidate.column})) {
-      ++a.stats["parametric_state_instance_declines"]; return false;
+      ++arena.stats["parametric_state_instance_declines"]; return false;
     }
-    ++a.stats["parametric_state_instance_proofs"];
+    ++arena.stats["parametric_state_instance_proofs"];
     return true;
   }
   void seal_ready() { refresh_complete_schemas(); }
@@ -597,19 +598,19 @@ public:
     });
   }
 
-  // Caller must first certify equality of the COMPLETE lr and rr bodies.
+  // Caller must first certify equality of the COMPLETE reference and kernel bodies.
   // Family bounds scope that proof; a shallow state read is not a proof.
   void record(Id left, Id right, const J &left_family, const J &right_family) {
-    if (a.nodes[left].op != "add" || a.nodes[right].op != "add" ||
-        !a.nodes[left].facts.finite || !a.nodes[right].facts.finite) return;
+    if (arena.nodes[left].op != "add" || arena.nodes[right].op != "add" ||
+        !arena.nodes[left].facts.finite || !arena.nodes[right].facts.finite) return;
     auto axis = family_axis(left_family, right_family);
     if (!axis) { record_box(left, right, left_family, right_family); return; }
     Z low, high;
     if (!integer_var(*axis, low, high)) return;
     for (Id body : {left, right}) {
-      const auto &free = a.nodes[body].free;
+      const auto &free = arena.nodes[body].free;
       if (free.size() > 1 || (!free.empty() && free.front() != *axis)) {
-        ++a.stats["finite_state_reuse_open_body_declines"]; return;
+        ++arena.stats["finite_state_reuse_open_body_declines"]; return;
       }
     }
     auto left_anchors = anchors(left, false), right_anchors = anchors(right, false);
@@ -617,21 +618,21 @@ public:
     std::optional<Z> offset;
     Z row;
     for (const auto &la : left_anchors) {
-      auto fixed = a.value(la.row);
+      auto fixed = arena.value(la.row);
       auto window = column_offset(la.column, *axis);
       const auto &shape = la.layout->shape;
       if (!fixed || !small_integer(*fixed) || *fixed < 0 || *fixed >= Q(shape[shape.size() - 2]) ||
           !window || *window + low < 0 || *window + high >= shape.back()) continue;
       for (const auto &ra : right_anchors) {
         if (!(la.key == ra.key) || la.row != ra.row || la.column != ra.column) continue;
-        if (chosen) { ++a.stats["finite_state_reuse_ambiguous_anchor_declines"]; return; }
+        if (chosen) { ++arena.stats["finite_state_reuse_ambiguous_anchor_declines"]; return; }
         chosen = la; offset = *window; row = fixed->numerator();
       }
     }
     if (!chosen) return;
     auto found = group_index.find(chosen->key);
     if (found == group_index.end()) {
-      if (groups.size() == max_groups) { ++a.stats["finite_state_reuse_group_declines"]; return; }
+      if (groups.size() == sentryward::work_bounds::RouteBound(max_groups)) { sentryward::work_bounds::Hit(); ++arena.stats["finite_state_reuse_group_declines"]; return; }
       const auto &shape = chosen->layout->shape;
       size_t index = groups.size();
       Group group; group.key = chosen->key; group.rows = shape[shape.size() - 2]; group.columns = shape.back();
@@ -640,11 +641,11 @@ public:
     }
     auto &group = groups[found->second];
     if (group.cover && group.cover->sealed()) return;
-    if (piece_count == max_pieces) { group.overflow = true; ++a.stats["finite_state_reuse_piece_declines"]; return; }
+    if (piece_count == sentryward::work_bounds::RouteBound(max_pieces)) { sentryward::work_bounds::Hit(); group.overflow = true; ++arena.stats["finite_state_reuse_piece_declines"]; return; }
     group.pieces.push_back({left, right, *axis, chosen->row, chosen->column, row, *offset, low, high});
     group.recorded_cells += high - low + 1;
     refresh_requested = true;
-    ++piece_count; ++a.stats["finite_state_reuse_collected_pieces"];
+    ++piece_count; ++arena.stats["finite_state_reuse_collected_pieces"];
   }
 
 private:
@@ -658,19 +659,19 @@ private:
       auto [id, ready] = todo.back(); todo.pop_back();
       if (memo.contains(id)) continue;
       if (!charge()) return {};
-      const auto &node = a.nodes[id];
+      const auto &node = arena.nodes[id];
       if (!ready) {
         if (auto value = replacement(id, mode)) {
           memo.emplace(id, *value);
           if (*value != id) {
             if (mode == RewriteMode::ReferenceBody) {
-              ++replacements; ++a.stats["finite_state_reuse_replacements"];
+              ++replacements; ++arena.stats["finite_state_reuse_replacements"];
             } else if (mode == RewriteMode::AbstractReference) {
               ++abstract_reference_replacements;
-              ++a.stats["finite_state_reuse_abstract_reference_replacements"];
+              ++arena.stats["finite_state_reuse_abstract_reference_replacements"];
             } else {
-              ++abstract_optimized_replacements;
-              ++a.stats["finite_state_reuse_abstract_optimized_replacements"];
+              ++abstract_kernel_replacements;
+              ++arena.stats["finite_state_reuse_abstract_optimized_replacements"];
             }
           }
           continue; // Do not visit the matched expanded residual or replacement.
@@ -685,9 +686,9 @@ private:
       for (Id child : node.args) { Id value = memo.at(child); args.push_back(value); changed |= value != child; }
       Id result = id;
       try { if (changed) result = checker.reapply(id, args); }
-      catch (const Unsupported &) { ++a.stats["finite_state_reuse_reapply_declines"]; return {}; }
+      catch (const Unsupported &) { ++arena.stats["finite_state_reuse_reapply_declines"]; return {}; }
       memo.emplace(id, result);
-      ++a.stats["finite_state_reuse_stored_node_visits"];
+      ++arena.stats["finite_state_reuse_stored_node_visits"];
     }
     return memo.at(root);
   }
@@ -702,8 +703,8 @@ public:
   std::optional<Id> abstract_reference(Id root) {
     return transform(root, RewriteMode::AbstractReference, reference_abstraction_memo);
   }
-  std::optional<Id> abstract_optimized(Id root) {
-    return transform(root, RewriteMode::AbstractOptimized, optimized_abstraction_memo);
+  std::optional<Id> abstract_kernel(Id root) {
+    return transform(root, RewriteMode::AbstractOptimized, kernel_abstraction_memo);
   }
   J report() const {
     J schemas = J::array();
@@ -725,7 +726,7 @@ public:
             {"schemas", std::move(schemas)}, {"collected_pieces", piece_count},
             {"replacements", replacements}, {"stored_dag_work", rewrite_work}, {"work_limit", rewrite_limit},
             {"abstract_reference_replacements", abstract_reference_replacements},
-            {"abstract_optimized_replacements", abstract_optimized_replacements},
+            {"abstract_optimized_replacements", abstract_kernel_replacements},
             {"abstraction", "schema-defined functions from sealed equalities; no additional input assumptions"},
             {"late_certificates", "accepted_until_each_schema_is_complete"}};
   }

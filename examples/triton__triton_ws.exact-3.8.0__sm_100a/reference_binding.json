@@ -132,7 +132,7 @@
     "evidence": "PTX params: 0 A, 1 B, 2 C pointers; 3/4/5 a/b/c_stride0 = 512 (stride1 = 1 specialized away); 6/7/8 M/N/K = 512; 9 global descriptor scratch (each CTA writes three 128-byte tensormaps at ctaid*384 via tensormap.cp_fenceproxy); 10 profile scratch (unused). In-kernel tensormaps: elemtype 6 (F16), swizzle 128B. C is written by one 2-D TMA store per CTA. B is [N,K]; the dot is a @ b.T with f32 accumulation and f16 output.",
     "semantics": "ideal_real",
     "ptx_sha256": "e09723bc263f56efb4898bab77dbb77c187c7ca06f12d6dc9b31f12c81fa9f2e",
-    "optimized_input_sha256": "b8436e20be4f1058f4d607b0e7fc188556b6dfe78f3dc1cac60e1dbed021b876",
+    "optimized_input_sha256": "0e6deff313a208e8eba7f20ed5abf6a78fb768b34e835c9716dd0f99b3ad1461",
     "scope_branch_choices": [],
     "scope_shape_arrays": [],
     "coverage": "All 512x512 elements of C. Not compared: descriptor_scratch (internal tensormap bytes, not a mathematical output) and profile_scratch (not written)."

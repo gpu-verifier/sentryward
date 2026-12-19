@@ -4,7 +4,7 @@
   "assumptions": [
     {
       "category": "analysis assumption",
-      "enabled": true,
+      "enabled": false,
       "key": "duplicate_tma_store_benign",
       "label": "Duplicate TMA stores",
       "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
@@ -44,7 +44,7 @@
     },
     {
       "category": "analysis assumption",
-      "enabled": false,
+      "enabled": true,
       "key": "order_independent_atomics",
       "label": "Order-independent atomics",
       "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
@@ -152,802 +152,42 @@
     },
     "equivalence": {
       "access_validity": "no_unresolved_symbolic_byte_reads",
-      "arena_nodes": 609271,
-      "comparison_elapsed_seconds": 3.906568705,
-      "context_declaration": {
-        "assumptions": [
-          {
-            "input": "ssm_state_indices",
-            "interpretation": "s32",
-            "interval": {
-              "lower": "0",
-              "lower_inclusive": true,
-              "upper": "0",
-              "upper_inclusive": true
-            },
-            "kind": "input_elements",
-            "reason": "tensor_properties"
-          }
-        ],
-        "fixed_inputs": [],
-        "inputs": [],
-        "predicate_nodes": []
-      },
+      "arena_nodes": 528206,
+      "comparison_elapsed_seconds": 3.311267434,
       "context_policy": "explicit native caller premises; no implied provenance certification",
-      "counters": {
-        "add_term_visits": 2523698,
-        "affine_state_banks": 1,
-        "affine_state_certified_updates": 0,
-        "affine_state_collect_work": 7963,
-        "affine_state_segments": 0,
-        "call_definition_node_visits": 14566,
-        "canonical_factor_visits": 1129,
-        "canonical_node_visits": 51930,
-        "canonical_sum_factor_pulls": 34,
-        "canonical_sum_trimmed_domains": 8,
-        "canonical_sum_zero_domains": 8,
-        "certified_state_pattern_cache_hits": 264,
-        "certified_state_pattern_decline_no_certified_state": 4,
-        "certified_state_pattern_decline_nonplain_pattern": 2,
-        "certified_state_pattern_decline_slot_domain": 2,
-        "certified_state_pattern_work": 93,
-        "coefficient_normalizations": 3,
-        "completed_reductions": 1336,
-        "coordinate_digit_node_visits": 130,
-        "coverage_polynomial_peak": 2,
-        "coverage_polynomial_visits": 42037,
-        "coverage_stored_piece_visits": 38508,
-        "ep_body_anchor_edges": 682516,
-        "ep_body_anchor_limited": 129,
-        "ep_body_anchor_nodes": 540952,
-        "ep_body_bound_read_exact_hits": 57472,
-        "ep_body_bound_read_index_hits": 8304,
-        "ep_body_bound_read_matcher_fallbacks": 4224,
-        "ep_body_call_rebuilds": 37065,
-        "ep_body_call_respelling_attempts": 484848,
-        "ep_body_candidate_budget": 48,
-        "ep_body_deferred_anchor_retries": 7228,
-        "ep_body_deferred_call_anchors": 141825,
-        "ep_body_deferred_unmatched_anchors": 132241,
-        "ep_body_instance_cache_entries": 15269,
-        "ep_body_instance_cache_hits": 55554,
-        "ep_body_obligations": 35708,
-        "ep_body_pattern_anchor_cache_hits": 202156,
-        "ep_body_payload_summary_nodes": 42901,
-        "ep_body_proofs": 21718,
-        "ep_body_read_anchor_rejections": 69934,
-        "ep_body_read_match_cache_entries": 27409,
-        "ep_body_read_match_cache_hits": 84004,
-        "ep_body_target_anchor_cache_hits": 168404,
-        "ep_body_target_call_index_builds": 29751,
-        "ep_body_target_call_index_nodes": 815146,
-        "ep_body_target_read_index_builds": 112,
-        "ep_body_target_read_index_nodes": 304640,
-        "ep_cross_products": 11551,
-        "ep_decline_depth": 496,
-        "ep_decline_terms": 944,
-        "ep_identity_proofs": 22131,
-        "ep_polynomial_proofs": 16,
-        "ep_reduction_outer_obligations": 17,
-        "ep_scalar_attempts": 36187,
-        "ep_scalar_proofs": 22147,
-        "exact_exponential_base_changes": 677,
-        "exact_proof_reuse_certificates": 32,
-        "finite_bilinear_banks": 1,
-        "finite_piece_union_accepted_box_runs": 256,
-        "finite_piece_union_complete_domains": 1,
-        "finite_state_reuse_abstract_optimized_replacements": 18432,
-        "finite_state_reuse_abstract_reference_replacements": 17,
-        "finite_state_reuse_banks": 1,
-        "finite_state_reuse_collected_box_pieces": 16,
-        "finite_state_reuse_sealed_schemas": 1,
-        "finite_state_reuse_stored_node_visits": 21999,
-        "finite_state_reuse_template_attempts": 18449,
-        "fold_alpha_root_cache_hits": 1259942,
-        "fold_alpha_signature_edges": 17943,
-        "fold_alpha_signatures": 6379,
-        "fold_alpha_states": 6379,
-        "fp_idiom_power_constructions": 0,
-        "fp_idiom_rm_producers": 0,
-        "ideal_compiler_log2_polynomials": 0,
-        "ideal_compiler_lse_sequences": 0,
-        "ideal_rounded_constants": 677,
-        "imported_context_nodes": 159921,
-        "importer_occurrence_binder_hits": 166,
-        "importer_scope_banks": 2,
-        "importer_scope_binder_hits": 1,
-        "importer_scope_binders_created": 5,
-        "importer_scope_leaf_lookups": 6,
-        "importer_scope_nested_body_fallbacks": 80,
-        "input_index_radix_quotients": 122,
-        "intern_requests": 8711157,
-        "known_bits_cache_hits": 91667,
-        "known_bits_edges": 0,
-        "known_bits_nodes": 2,
-        "linear_reduction_case_nonfinite_identities": 0,
-        "linear_reduction_case_split_cases": 2,
-        "linear_reduction_case_split_declines": 2,
-        "linear_reduction_closed_groups": 17,
-        "linear_reduction_decline_incomplete_targets": 2,
-        "linear_reduction_distributed_products": 16,
-        "linear_reduction_existing_scalar_calls": 32,
-        "linear_reduction_pattern_attempts": 19,
-        "linear_reduction_pattern_proofs": 17,
-        "linear_reduction_preserved_partial_groups": 0,
-        "linear_reduction_weighted_add_edges": 48,
-        "linear_reduction_weighted_states": 3048,
-        "local_pattern_candidates": 368731,
-        "masked_sum_prefix_queries": 165,
-        "normalization_cache_context_changes": 4,
-        "normalization_node_visits": 94829,
-        "offset_multiple_quotients": 54495,
-        "packed_radix_probes": 122,
-        "packed_radix_rewrites": 122,
-        "parameterized_affine_coordinate_captures": 140656,
-        "parametric_state_attempts": 0,
-        "pattern_build_peak_nodes": 24,
-        "pattern_build_unique_nodes": 2032,
-        "pattern_node_visits": 1406067,
-        "proved_select_arms_imported": 808,
-        "select_max_probe_ancestor_nodes": 0,
-        "select_max_probe_temporary_nodes": 0,
-        "summary_concat_nodes": 39331,
-        "symbolic_byte_reads_without_extent_proof": 0,
-        "typed_output_transport_reads": 396,
-        "unary_reduction_composition_argument_attempts": 3,
-        "unary_reduction_composition_argument_decline_incomplete_targets": 2,
-        "unary_reduction_composition_argument_proofs": 1,
-        "unary_reduction_composition_attempts": 32,
-        "unary_reduction_composition_context_changes": 4,
-        "unary_reduction_composition_pair_cache_hits": 29,
-        "unary_reduction_composition_replacements": 16,
-        "unary_reduction_composition_stored_work": 960,
-        "whole_template_banks": 1,
-        "whole_template_build_alpha_cache_hits": 294,
-        "whole_template_build_attempts": 1,
-        "whole_template_build_instance_cache_hits": 3306,
-        "whole_template_build_visits": 101071,
-        "whole_template_build_work": 195028,
-        "whole_template_candidates": 1,
-        "whole_template_optimized_match_alpha_cache_hits": 53120,
-        "whole_template_optimized_match_attempts": 18432,
-        "whole_template_optimized_match_instance_cache_hits": 178944,
-        "whole_template_optimized_match_visits": 1361536,
-        "whole_template_optimized_match_work": 3006848,
-        "whole_template_reference_match_alpha_cache_hits": 73,
-        "whole_template_reference_match_attempts": 17,
-        "whole_template_reference_match_instance_cache_hits": 196,
-        "whole_template_reference_match_visits": 3809,
-        "whole_template_reference_match_work": 8075,
-        "whole_template_validate_alpha_cache_hits": 1978,
-        "whole_template_validate_attempts": 16,
-        "whole_template_validate_instance_cache_hits": 7634,
-        "whole_template_validate_visits": 64146,
-        "whole_template_validate_work": 146878,
-        "whole_template_validated_pieces": 16
-      },
       "definedness": {
         "partial_equivalence_families": 0,
         "proved_families": 428,
         "status": "proved"
       },
       "diagnostics": [],
-      "elapsed_s": 3.306175741,
+      "elapsed_s": 3.032493799,
       "engine": "reference_guided_cpp",
-      "ep_profile": {
-        "body_instantiation_s": 0.0,
-        "body_scalar_s": 0.0,
-        "candidate_discovery_and_bookkeeping_s": 0.0,
-        "cross_product_s": 0.0,
-        "enabled": false,
-        "equal_s": 0.0,
-        "fraction": {
-          "computations": 0,
-          "previously_completed": 0,
-          "repeated_across_queries": 0,
-          "requests": 0,
-          "shared_hits": 199176,
-          "unique_query_nodes": 0
-        },
-        "fraction_witness_s": 0.0,
-        "match_total_s": 0.0,
-        "normal": {
-          "computations": 0,
-          "previously_completed": 0,
-          "repeated_across_queries": 0,
-          "requests": 0,
-          "shared_hits": 296380,
-          "unique_query_nodes": 0
-        },
-        "ordinary_polynomial_s": 0.0,
-        "polynomial": {
-          "computations": 0,
-          "previously_completed": 0,
-          "repeated_across_queries": 0,
-          "requests": 0,
-          "shared_hits": 98075,
-          "unique_query_nodes": 0
-        },
-        "query_count": 36187,
-        "reset_s": 0.0,
-        "reuse_cache": true,
-        "shared_evictions": 3
-      },
-      "equivalence_context": {
-        "applied_predicates": 0,
-        "element_assumptions": 1,
-        "fixed_input_elements": 0,
-        "scoped_predicates": 0
-      },
       "equivalence_contract": "same_domain_and_equal_values; total definedness reported separately",
       "equivalent_families": 428,
-      "failure_expression_samples": {
-        "failed_families": 0,
-        "omitted_families": 0,
-        "render_byte_limit_per_side": 4096,
-        "sample_limit": 8,
-        "sampled_families": 0
-      },
       "finished_families": 428,
-      "idealizations_applied": [
-        "a binary32/binary64 literal equal to the rounded ln(2) or log2(e) of its operation's format is that exact constant in floating Add/Subtract/Multiply/Fma/Divide/Reciprocal"
-      ],
-      "input_contract": [
-        {
-          "element_type": "s32",
-          "max_inclusive": 0,
-          "min_inclusive": 0,
-          "object": "ssm_state_indices",
-          "region": "whole_object",
-          "source": "tensor_properties"
-        }
-      ],
-      "input_contract_applied_reads": [
-        {
-          "element_type": "s32",
-          "object": "ssm_state_indices",
-          "side": "left"
-        }
-      ],
-      "mapping_input_memory_constraints": {},
       "native_context": null,
       "normalized_reachable_nodes": 7995,
       "numerical_result": "verified",
-      "pattern_nodes": 1438,
-      "peak_rss_kib": 1146952,
+      "pattern_nodes": 1395,
+      "peak_rss_kib": 1211872,
       "peak_rss_scope": "process_lifetime_not_comparison_delta",
       "piece_nodes": 78462,
-      "piece_union": {
-        "abstract_optimized_replacements": 18432,
-        "abstract_reference_replacements": 17,
-        "abstraction": "schema-defined functions from sealed equalities; no additional input assumptions",
-        "collected_pieces": 16,
-        "late_certificates": "accepted_until_each_schema_is_complete",
-        "method": "complete_output_equalities_with_finite_piece_union",
-        "replacements": 0,
-        "schemas": [
-          {
-            "anchor": "state\nreal:f32",
-            "box_extents": [
-              "16",
-              "128",
-              "128"
-            ],
-            "certificate": {
-              "complete": true,
-              "context": 1,
-              "coverage": "sorted_contiguous_intervals_exact_multiplicity_one",
-              "domain_size": "262144",
-              "domains": [
-                {
-                  "axis": 325479,
-                  "high": "15",
-                  "low": "0"
-                },
-                {
-                  "axis": 325480,
-                  "high": "127",
-                  "low": "0"
-                },
-                {
-                  "axis": 325481,
-                  "high": "127",
-                  "low": "0"
-                }
-              ],
-              "instances": "both_complete_bodies_equal_checked_template_instances",
-              "left_template": 326219,
-              "method": "finite_piece_union",
-              "pieces": 256,
-              "right_template": 331002,
-              "sort_comparisons": 2518,
-              "work": 3930
-            },
-            "columns": "128",
-            "parametric": null,
-            "pieces": 16,
-            "rows": "128"
-          }
-        ],
-        "stored_dag_work": 522371,
-        "work_limit": 2000000
-      },
       "prerequisites": "caller must combine numerical proof with synchronization, memory and scope results",
-      "raw_nodes": [
-        1092,
-        153393
-      ],
-      "reference_term_patterns": 16,
-      "row_groups": [
-        {
-          "count": 396,
-          "families": [
-            [
-              0,
-              395
-            ]
-          ],
-          "record": {
-            "equivalence_contract": "existing_total_value_proof",
-            "status": "equivalent",
-            "total_definedness": "proved"
-          },
-          "timing_s": {
-            "affine_state_pattern_s": 3.986999999997659e-05,
-            "cumulative_elapsed_s": 0.057735906,
-            "left_import_s": 0.011693741000000146,
-            "left_normalize_s": 0.0019620350000000217,
-            "parametric_state_s": 3.230000000001981e-05,
-            "piece_union_record_s": 9.750000000002812e-06,
-            "piece_union_seal_s": 9.269999999991785e-06,
-            "right_import_s": 0.008118270999999934,
-            "right_normalize_s": 0.00038930100000000856
-          }
-        },
-        {
-          "count": 16,
-          "families": [
-            [
-              396,
-              411
-            ]
-          ],
-          "record": {
-            "equivalence_contract": "existing_total_value_proof",
-            "state_pattern_proof": {
-              "closures": [
-                {
-                  "coefficient": "mul[,-1](recip[](add[,1,1](1,exp[](mul#2754,),),),add[,1,1,1](mul[,1](read[x_k\nreal:bf16](0,var#2,var#2556,),read[w_k\nreal:bf16](3,add#2580,),),read[bias_k\nreal:bf16](add[,128,1](var#2,var#2556,),),call[,0](0,add[,128,1](var#2,var#2556,),),),recip[](add[,1,1](1,exp[](add#13149,),),),reciprocalsqrt[](add[,8796093/8796093022208,1](1,call[,1](0,var#2,3,mul#5,),),),reciprocalsqrt[](add[,8796093/8796093022208,1](1,call[,1](0,var#2,3,mul#5,),),),)",
-                  "count": "128",
-                  "spec": 4
-                }
-              ],
-              "contribution_pieces": 255,
-              "coverage": "exact_multiplicity_one_per_closed_group",
-              "factor_choices": 645,
-              "method": "linear_reduction_combination_certificate",
-              "output_polynomial_terms": 0,
-              "polynomial_work": 0,
-              "preserved_partial_groups": 0,
-              "visited_nodes": 3505,
-              "weighted_add_edges": 3,
-              "witness_nodes": 280
-            },
-            "status": "equivalent",
-            "total_definedness": "proved"
-          },
-          "timing_s": {
-            "affine_state_pattern_s": 0.0002469609999999206,
-            "cumulative_elapsed_s": 1.634011126,
-            "left_import_s": 0.008672677000000413,
-            "left_normalize_s": 0.003833489999999634,
-            "parametric_state_s": 3.425000000005507e-05,
-            "piece_union_record_s": 0.0003085319999995284,
-            "piece_union_seal_s": 9.989999999751586e-06,
-            "right_import_s": 0.09136495699999997,
-            "right_normalize_s": 0.30002890000000015,
-            "state_pattern_s": 1.1620535120000004,
-            "unary_reduction_s": 0.0018412349999994138
-          }
-        },
-        {
-          "count": 16,
-          "families": [
-            [
-              412,
-              427
-            ]
-          ],
-          "record": {
-            "equivalence_contract": "existing_total_value_proof",
-            "piece_union_boundary_proof": {
-              "boundaries": [
-                {
-                  "argument_proof": {
-                    "closures": [
-                      {
-                        "coefficient": "mul[,140737483538089/2305843009213693952](reciprocalsqrt[](add[,8796093/8796093022208,1](1,call[,8](0,var#2,3,mul#5,),),),reciprocalsqrt[](add[,8796093/8796093022208,1](1,call[,8](0,var#2,3,mul#5,),),),)",
-                        "count": "128",
-                        "spec": 13
-                      }
-                    ],
-                    "contribution_pieces": 255,
-                    "coverage": "exact_multiplicity_one_per_closed_group",
-                    "factor_choices": 768,
-                    "method": "linear_reduction_combination_certificate",
-                    "output_polynomial_terms": 0,
-                    "polynomial_work": 0,
-                    "preserved_partial_groups": 0,
-                    "visited_nodes": 2701,
-                    "weighted_add_edges": 0,
-                    "witness_nodes": 256
-                  },
-                  "operator": "reciprocalsqrt",
-                  "optimized_argument": 573383,
-                  "reference_argument": 500626
-                }
-              ],
-              "method": "complete_linear_argument_proofs_then_unary_congruence",
-              "stored_work": 60,
-              "whole_output_check": "required_by_caller"
-            },
-            "piece_union_proof": "complete proved pieces; exact finite-domain coverage; shared defined state; complete outer equality",
-            "status": "equivalent",
-            "total_definedness": "proved"
-          },
-          "timing_s": {
-            "affine_state_pattern_s": 0.0003450519999996793,
-            "cumulative_elapsed_s": 3.24981006,
-            "left_import_s": 0.007133173999999798,
-            "left_normalize_s": 0.002591338999999415,
-            "parametric_state_s": 7.4499999995758515e-06,
-            "piece_union_record_s": 1.8000000001627825e-06,
-            "piece_union_reuse_s": 0.3359502530000018,
-            "piece_union_seal_s": 0.020479556000001065,
-            "right_import_s": 0.517750269,
-            "right_normalize_s": 0.7309970290000001
-          }
-        }
-      ],
+      "reference_term_patterns": 17,
       "scalar_engine": "mandatory_exponential_polynomial",
       "semantics": "ideal_real numerical contract; exact word/index import; conditional on reported native premises, fixed input values and any input_contract",
-      "stages_s": {
-        "affine_state_pattern_s": 0.0006318829999995765,
-        "exponential_polynomial_s": 0.0,
-        "left_import_s": 0.027499592000000357,
-        "left_normalize_s": 0.008386863999999071,
-        "parametric_state_s": 7.399999999965073e-05,
-        "piece_union_record_s": 0.000320081999999694,
-        "piece_union_reuse_s": 0.3359502530000018,
-        "piece_union_seal_s": 0.020498816000000808,
-        "proof_reuse_s": 0.0,
-        "right_import_s": 0.6172334969999999,
-        "right_normalize_s": 1.0314152300000003,
-        "state_pattern_s": 1.1620535120000004
-      },
-      "timings": {
-        "load_and_scope_analysis": 0.031795273
-      },
       "total_output_families": 428,
-      "transport": "in_memory_cpp_objects",
-      "unmatched_reasons": {}
+      "transport": "in_memory_cpp_objects"
     },
     "frontend": {
-      "address_value_bridge": {
-        "diagnostics": [],
-        "first_unavailable_reason": "",
-        "queries": 0,
-        "resolved": 0,
-        "source": "value_lowering",
-        "unavailable": 0,
-        "value_view_complete": true
-      },
       "cluster_completion_joins": 3,
       "cta_count": 64,
-      "dependency_compression": {
-        "cp_async_wait": {
-          "consumers": 1024,
-          "emitted_references": 4096,
-          "original_references": 4096,
-          "prefix_effects": 0
-        }
-      },
       "diagnostic_sample_count": 0,
       "executed_records": 7888144,
-      "frontend_assumptions": {
-        "assertion_failure_forms": [
-          "trap",
-          "__assertfail"
-        ],
-        "assertion_uses": 0,
-        "atomic_uses": 0,
-        "bounded_loop_uses": 0,
-        "clc_failure": true,
-        "clc_uses": 0,
-        "data_branch_decisions": [],
-        "election_policy": {
-          "fallback": "lowest_member",
-          "preferred_lane": 0,
-          "strategy": "preferred_member"
-        },
-        "election_uses": 0,
-        "fixed_election": true,
-        "isolated_launch": true,
-        "noalias_unbounded": false,
-        "opaque_compute_regions": [],
-        "pointer_contract": {
-          "aliasing": "distinct_objects_noalias",
-          "extent_bytes": "unbounded"
-        },
-        "representative_branch_uses": 0,
-        "tensor_properties": {
-          "kind": "fixed_read_only",
-          "origin": "tensor_properties",
-          "properties": [
-            {
-              "element_type": "s32",
-              "object": "ssm_state_indices",
-              "property": "lower_bound",
-              "value": 0
-            },
-            {
-              "element_type": "s32",
-              "object": "ssm_state_indices",
-              "property": "upper_bound",
-              "value": 0
-            }
-          ],
-          "regions": [
-            {
-              "allocation": "ssm_state_indices",
-              "byte_offset": 0,
-              "bytes": "whole_object",
-              "resource": "input.arg18.0"
-            }
-          ],
-          "text": "Elements of these objects satisfy the stated bounds and injectivity (trusted, not checked); the objects are not written during the analyzed execution."
-        },
-        "tensor_property_decisions": [
-          {
-            "lines": [
-              120554
-            ],
-            "object": "ssm_state_indices"
-          }
-        ],
-        "trap_only_equality_assertions_hold": true
-      },
       "implementation": "cpp",
-      "input_objects": [
-        {
-          "bytes": 8,
-          "object": "x_q",
-          "offset": 0,
-          "parameter": "_ZN12tensorrt_llm3_v17kernels9kdaDecode54_GLOBAL__N__a67695d1_21_kdaDecodeOptimized_cu_9e246d4824kda_decode_native_kernelILNS3_14KernelScheduleE3ELi16ELb1EEEvPK13__nv_bfloat16S8_S8_S8_S8_S8_S8_S8_S8_PS6_S9_S9_PKfS8_SB_S8_S8_SB_PKiPfllS9_fffNS2_17KdaDecodeIoLayoutE_param_0",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "x_k",
-          "offset": 0,
-          "parameter": "_ZN12tensorrt_llm3_v17kernels9kdaDecode54_GLOBAL__N__a67695d1_21_kdaDecodeOptimized_cu_9e246d4824kda_decode_native_kernelILNS3_14KernelScheduleE3ELi16ELb1EEEvPK13__nv_bfloat16S8_S8_S8_S8_S8_S8_S8_S8_PS6_S9_S9_PKfS8_SB_S8_S8_SB_PKiPfllS9_fffNS2_17KdaDecodeIoLayoutE_param_1",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "x_v",
-          "offset": 0,
-          "parameter": "_ZN12tensorrt_llm3_v17kernels9kdaDecode54_GLOBAL__N__a67695d1_21_kdaDecodeOptimized_cu_9e246d4824kda_decode_native_kernelILNS3_14KernelScheduleE3ELi16ELb1EEEvPK13__nv_bfloat16S8_S8_S8_S8_S8_S8_S8_S8_PS6_S9_S9_PKfS8_SB_S8_S8_SB_PKiPfllS9_fffNS2_17KdaDecodeIoLayoutE_param_2",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "w_q",
-          "offset": 0,
-          "parameter": "_ZN12tensorrt_llm3_v17kernels9kdaDecode54_GLOBAL__N__a67695d1_21_kdaDecodeOptimized_cu_9e246d4824kda_decode_native_kernelILNS3_14KernelScheduleE3ELi16ELb1EEEvPK13__nv_bfloat16S8_S8_S8_S8_S8_S8_S8_S8_PS6_S9_S9_PKfS8_SB_S8_S8_SB_PKiPfllS9_fffNS2_17KdaDecodeIoLayoutE_param_3",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "w_k",
-          "offset": 0,
-          "parameter": "_ZN12tensorrt_llm3_v17kernels9kdaDecode54_GLOBAL__N__a67695d1_21_kdaDecodeOptimized_cu_9e246d4824kda_decode_native_kernelILNS3_14KernelScheduleE3ELi16ELb1EEEvPK13__nv_bfloat16S8_S8_S8_S8_S8_S8_S8_S8_PS6_S9_S9_PKfS8_SB_S8_S8_SB_PKiPfllS9_fffNS2_17KdaDecodeIoLayoutE_param_4",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "w_v",
-          "offset": 0,
-          "parameter": "_ZN12tensorrt_llm3_v17kernels9kdaDecode54_GLOBAL__N__a67695d1_21_kdaDecodeOptimized_cu_9e246d4824kda_decode_native_kernelILNS3_14KernelScheduleE3ELi16ELb1EEEvPK13__nv_bfloat16S8_S8_S8_S8_S8_S8_S8_S8_PS6_S9_S9_PKfS8_SB_S8_S8_SB_PKiPfllS9_fffNS2_17KdaDecodeIoLayoutE_param_5",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "bias_q",
-          "offset": 0,
-          "parameter": "_ZN12tensorrt_llm3_v17kernels9kdaDecode54_GLOBAL__N__a67695d1_21_kdaDecodeOptimized_cu_9e246d4824kda_decode_native_kernelILNS3_14KernelScheduleE3ELi16ELb1EEEvPK13__nv_bfloat16S8_S8_S8_S8_S8_S8_S8_S8_PS6_S9_S9_PKfS8_SB_S8_S8_SB_PKiPfllS9_fffNS2_17KdaDecodeIoLayoutE_param_6",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "bias_k",
-          "offset": 0,
-          "parameter": "_ZN12tensorrt_llm3_v17kernels9kdaDecode54_GLOBAL__N__a67695d1_21_kdaDecodeOptimized_cu_9e246d4824kda_decode_native_kernelILNS3_14KernelScheduleE3ELi16ELb1EEEvPK13__nv_bfloat16S8_S8_S8_S8_S8_S8_S8_S8_PS6_S9_S9_PKfS8_SB_S8_S8_SB_PKiPfllS9_fffNS2_17KdaDecodeIoLayoutE_param_7",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "bias_v",
-          "offset": 0,
-          "parameter": "_ZN12tensorrt_llm3_v17kernels9kdaDecode54_GLOBAL__N__a67695d1_21_kdaDecodeOptimized_cu_9e246d4824kda_decode_native_kernelILNS3_14KernelScheduleE3ELi16ELb1EEEvPK13__nv_bfloat16S8_S8_S8_S8_S8_S8_S8_S8_PS6_S9_S9_PKfS8_SB_S8_S8_SB_PKiPfllS9_fffNS2_17KdaDecodeIoLayoutE_param_8",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "cs_q",
-          "offset": 0,
-          "parameter": "_ZN12tensorrt_llm3_v17kernels9kdaDecode54_GLOBAL__N__a67695d1_21_kdaDecodeOptimized_cu_9e246d4824kda_decode_native_kernelILNS3_14KernelScheduleE3ELi16ELb1EEEvPK13__nv_bfloat16S8_S8_S8_S8_S8_S8_S8_S8_PS6_S9_S9_PKfS8_SB_S8_S8_SB_PKiPfllS9_fffNS2_17KdaDecodeIoLayoutE_param_9",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "cs_k",
-          "offset": 0,
-          "parameter": "_ZN12tensorrt_llm3_v17kernels9kdaDecode54_GLOBAL__N__a67695d1_21_kdaDecodeOptimized_cu_9e246d4824kda_decode_native_kernelILNS3_14KernelScheduleE3ELi16ELb1EEEvPK13__nv_bfloat16S8_S8_S8_S8_S8_S8_S8_S8_PS6_S9_S9_PKfS8_SB_S8_S8_SB_PKiPfllS9_fffNS2_17KdaDecodeIoLayoutE_param_10",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "cs_v",
-          "offset": 0,
-          "parameter": "_ZN12tensorrt_llm3_v17kernels9kdaDecode54_GLOBAL__N__a67695d1_21_kdaDecodeOptimized_cu_9e246d4824kda_decode_native_kernelILNS3_14KernelScheduleE3ELi16ELb1EEEvPK13__nv_bfloat16S8_S8_S8_S8_S8_S8_S8_S8_PS6_S9_S9_PKfS8_SB_S8_S8_SB_PKiPfllS9_fffNS2_17KdaDecodeIoLayoutE_param_11",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "a_log",
-          "offset": 0,
-          "parameter": "_ZN12tensorrt_llm3_v17kernels9kdaDecode54_GLOBAL__N__a67695d1_21_kdaDecodeOptimized_cu_9e246d4824kda_decode_native_kernelILNS3_14KernelScheduleE3ELi16ELb1EEEvPK13__nv_bfloat16S8_S8_S8_S8_S8_S8_S8_S8_PS6_S9_S9_PKfS8_SB_S8_S8_SB_PKiPfllS9_fffNS2_17KdaDecodeIoLayoutE_param_12",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "g",
-          "offset": 0,
-          "parameter": "_ZN12tensorrt_llm3_v17kernels9kdaDecode54_GLOBAL__N__a67695d1_21_kdaDecodeOptimized_cu_9e246d4824kda_decode_native_kernelILNS3_14KernelScheduleE3ELi16ELb1EEEvPK13__nv_bfloat16S8_S8_S8_S8_S8_S8_S8_S8_PS6_S9_S9_PKfS8_SB_S8_S8_SB_PKiPfllS9_fffNS2_17KdaDecodeIoLayoutE_param_13",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "dt_bias",
-          "offset": 0,
-          "parameter": "_ZN12tensorrt_llm3_v17kernels9kdaDecode54_GLOBAL__N__a67695d1_21_kdaDecodeOptimized_cu_9e246d4824kda_decode_native_kernelILNS3_14KernelScheduleE3ELi16ELb1EEEvPK13__nv_bfloat16S8_S8_S8_S8_S8_S8_S8_S8_PS6_S9_S9_PKfS8_SB_S8_S8_SB_PKiPfllS9_fffNS2_17KdaDecodeIoLayoutE_param_14",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "beta",
-          "offset": 0,
-          "parameter": "_ZN12tensorrt_llm3_v17kernels9kdaDecode54_GLOBAL__N__a67695d1_21_kdaDecodeOptimized_cu_9e246d4824kda_decode_native_kernelILNS3_14KernelScheduleE3ELi16ELb1EEEvPK13__nv_bfloat16S8_S8_S8_S8_S8_S8_S8_S8_PS6_S9_S9_PKfS8_SB_S8_S8_SB_PKiPfllS9_fffNS2_17KdaDecodeIoLayoutE_param_15",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "onorm_g",
-          "offset": 0,
-          "parameter": "_ZN12tensorrt_llm3_v17kernels9kdaDecode54_GLOBAL__N__a67695d1_21_kdaDecodeOptimized_cu_9e246d4824kda_decode_native_kernelILNS3_14KernelScheduleE3ELi16ELb1EEEvPK13__nv_bfloat16S8_S8_S8_S8_S8_S8_S8_S8_PS6_S9_S9_PKfS8_SB_S8_S8_SB_PKiPfllS9_fffNS2_17KdaDecodeIoLayoutE_param_16",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "onorm_weight",
-          "offset": 0,
-          "parameter": "_ZN12tensorrt_llm3_v17kernels9kdaDecode54_GLOBAL__N__a67695d1_21_kdaDecodeOptimized_cu_9e246d4824kda_decode_native_kernelILNS3_14KernelScheduleE3ELi16ELb1EEEvPK13__nv_bfloat16S8_S8_S8_S8_S8_S8_S8_S8_PS6_S9_S9_PKfS8_SB_S8_S8_SB_PKiPfllS9_fffNS2_17KdaDecodeIoLayoutE_param_17",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "ssm_state_indices",
-          "offset": 0,
-          "parameter": "_ZN12tensorrt_llm3_v17kernels9kdaDecode54_GLOBAL__N__a67695d1_21_kdaDecodeOptimized_cu_9e246d4824kda_decode_native_kernelILNS3_14KernelScheduleE3ELi16ELb1EEEvPK13__nv_bfloat16S8_S8_S8_S8_S8_S8_S8_S8_PS6_S9_S9_PKfS8_SB_S8_S8_SB_PKiPfllS9_fffNS2_17KdaDecodeIoLayoutE_param_18",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "state",
-          "offset": 0,
-          "parameter": "_ZN12tensorrt_llm3_v17kernels9kdaDecode54_GLOBAL__N__a67695d1_21_kdaDecodeOptimized_cu_9e246d4824kda_decode_native_kernelILNS3_14KernelScheduleE3ELi16ELb1EEEvPK13__nv_bfloat16S8_S8_S8_S8_S8_S8_S8_S8_PS6_S9_S9_PKfS8_SB_S8_S8_SB_PKiPfllS9_fffNS2_17KdaDecodeIoLayoutE_param_19",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "out",
-          "offset": 0,
-          "parameter": "_ZN12tensorrt_llm3_v17kernels9kdaDecode54_GLOBAL__N__a67695d1_21_kdaDecodeOptimized_cu_9e246d4824kda_decode_native_kernelILNS3_14KernelScheduleE3ELi16ELb1EEEvPK13__nv_bfloat16S8_S8_S8_S8_S8_S8_S8_S8_PS6_S9_S9_PKfS8_SB_S8_S8_SB_PKiPfllS9_fffNS2_17KdaDecodeIoLayoutE_param_22",
-          "source": "declaration"
-        }
-      ],
       "lowered_instruction_count": 327408,
-      "reached_opcodes": {
-        "add.ftz.f32": 906368,
-        "add.s32": 507904,
-        "add.s64": 356672,
-        "and.b32": 163840,
-        "bar.sync": 114688,
-        "bar.warp.sync": 18432,
-        "barrier.cluster.arrive": 49152,
-        "barrier.cluster.wait": 49152,
-        "bra": 256560,
-        "cp.async.cg.shared.global": 65536,
-        "cp.async.commit_group": 16384,
-        "cp.async.wait_all": 16384,
-        "cvt.f32.bf16": 176192,
-        "cvt.rn.bf16.f32": 2048,
-        "cvt.s64.s32": 86016,
-        "cvt.u64.u32": 96384,
-        "cvta.to.global.u64": 145728,
-        "div.approx.ftz.f32": 2048,
-        "ex2.approx.ftz.f32": 37184,
-        "fma.rn.ftz.f32": 730112,
-        "griddepcontrol.launch_dependents": 16384,
-        "griddepcontrol.wait": 16384,
-        "ld.global.b16": 55296,
-        "ld.global.nc.b16": 120896,
-        "ld.global.nc.b32": 26880,
-        "ld.param.b32": 49152,
-        "ld.param.b64": 475136,
-        "ld.shared.b32": 134656,
-        "ld.shared.v4.b32": 114688,
-        "ld.shared::cluster.b32": 16448,
-        "mad.lo.s64": 57408,
-        "mapa.shared::cluster.u32": 16448,
-        "mov.b32": 372752,
-        "mov.u32": 65536,
-        "mul.ftz.f32": 578880,
-        "mul.wide.s32": 18432,
-        "mul.wide.u32": 59648,
-        "or.b32": 49152,
-        "or.pred": 16384,
-        "rcp.approx.ftz.f32": 28736,
-        "ret": 16384,
-        "rsqrt.approx.ftz.f32": 18432,
-        "setp.eq.b64": 16384,
-        "setp.ge.s32": 16384,
-        "setp.gt.u32": 86016,
-        "setp.lt.s32": 16384,
-        "setp.lt.u32": 65536,
-        "setp.ne.b32": 143360,
-        "shfl.sync.bfly.b32": 849920,
-        "shfl.sync.idx.b32": 8192,
-        "shl.b32": 221184,
-        "shl.b64": 129088,
-        "shr.u32": 16384,
-        "st.global.b16": 20480,
-        "st.global.v4.b32": 65536,
-        "st.shared.b32": 46864,
-        "sub.ftz.f32": 65536
-      },
-      "shared_constant_propagation": {
-        "read_from_dependencies": 0,
-        "representation": "sparse_known_bytes",
-        "validation": "pending_backend"
-      },
-      "source_binding_storage": {
-        "binding_templates": 46,
-        "generated_address_rows": 0,
-        "generated_body_rows": 0,
-        "generated_memory_instances": 0,
-        "logical_instructions": 327408,
-        "stored_bindings": 26508
-      },
-      "source_edge_storage": {
-        "binding_templates": 1086,
-        "logical_edges": 326384,
-        "stored_bindings": 1091
-      },
-      "thread_count": 16384,
-      "unsupported_occurrence_counts": {},
-      "user_branch_decisions": []
+      "thread_count": 16384
     },
     "hb_queries": {
       "memory": {
@@ -1005,11 +245,11 @@
       "hb_batches": 35,
       "hb_cache_hits": 0,
       "hb_dfs_queries": 0,
-      "hb_edge_visits": 685852,
+      "hb_edge_visits": 685789,
       "hb_filtered_queries": 0,
       "hb_peak_index_bytes": 0,
       "hb_queries": 98951,
-      "hb_query_seconds": 0.19784888900000003,
+      "hb_query_seconds": 0.163995735,
       "overlap_queries": 0,
       "strategy": "conflict-family",
       "unordered_candidates_examined": 0
@@ -1017,16 +257,16 @@
     "memory_analysis_complete": true,
     "mma_operand_ordering": {},
     "mode": "verify",
-    "peak_footprint_mib": 1121.55859375,
+    "peak_footprint_mib": 1151.67578125,
     "required_order_domains": 771,
     "required_orders": 771,
     "search_complete": true,
     "semantic_assumptions": {
       "bounded_computation_loops": false,
       "clc_always_fails": true,
-      "duplicate_tma_store_benign": true,
+      "duplicate_tma_store_benign": false,
       "floating_values_in_range": true,
-      "order_independent_atomics": false,
+      "order_independent_atomics": true,
       "representative_branches": false,
       "representative_election": true
     },
@@ -1081,104 +321,11 @@
       "equivalence_check": "equivalent",
       "initial_memory_regions": 8067,
       "initial_read_families": 1689,
-      "memory_action_storage": {
-        "logical_actions": 79593,
-        "stored_runs": 32765
-      },
       "output_region_families": 0,
       "output_regions": 17664,
-      "passes": [
-        {
-          "name": "packing",
-          "rewritten_instances": 0,
-          "rewritten_nodes": 0,
-          "semantics": "exact_fixed_width"
-        },
-        {
-          "abstraction": "matched approximation and clamp replaced by ideal Exp2",
-          "name": "software_exp2",
-          "rewritten_instances": 0,
-          "rewritten_nodes": 0,
-          "semantics": "ideal_exp2"
-        },
-        {
-          "converted_instances": 357665,
-          "name": "type_edges",
-          "removed_nodes": 16192
-        },
-        {
-          "name": "memory_elimination"
-        },
-        {
-          "elements": 0,
-          "identities": 14816,
-          "layouts": 0,
-          "mapping_blocks": 16384,
-          "name": "view_normalization",
-          "original_pieces": 0,
-          "reused_initial_reads": 15801,
-          "reused_views": 0,
-          "segmented": 0,
-          "slices": 16384,
-          "stored_mapping_blocks": 16384,
-          "typed_output_pieces": 0,
-          "typed_output_regions": 0
-        }
-      ],
       "processed_memory_actions": 79593,
       "processed_memory_families": 0,
       "read_substitutions": 54904,
-      "scalar_fold": {
-        "construction_collections": 0,
-        "diagnostics": [],
-        "narrowing_slice_projections": 38250,
-        "output_count": 282624,
-        "output_families_merged": 0,
-        "output_family_count": 428,
-        "output_root_count": 428,
-        "peak_construction_nodes": 443178,
-        "shared_view_projection_hits": 108236,
-        "source_outputs": 17664,
-        "spatial_families_projected": 1104,
-        "spatial_outputs_projected": 17484,
-        "spatial_template_operations": 0,
-        "statistics": {
-          "constants": 16778,
-          "edges": 298390,
-          "folds": 12,
-          "indices": 3,
-          "initial_cells": 22745,
-          "logical_iterations": 36,
-          "logical_iterations_overflow": false,
-          "max_fold_nesting": 1,
-          "nodes": 153393,
-          "nodes_before_final_collection": 443178,
-          "nodes_reclaimed": 289785,
-          "operations": 113855,
-          "parameters": 0,
-          "range_descriptions": 12,
-          "storage_nodes": 153393,
-          "unique_fold_bodies": 1
-        }
-      },
-      "serialization": {
-        "action_patterns": 32765,
-        "binding_patterns": 32765,
-        "domain_refinements": 908522,
-        "elapsed_seconds": 0.717061225,
-        "event_families": 105258,
-        "expanded_event_records": 0,
-        "largest_batch_members": 93,
-        "logical_actions": 79593,
-        "logical_events": 2016860,
-        "peak_rss_mib_at_completion": 737.06640625,
-        "reachability_queries": 0,
-        "relations": 611608,
-        "rss_mib_at_completion": 483.83984375,
-        "scheduled_batches": 105258,
-        "singleton_batches": 30913,
-        "value_families": 44847
-      },
       "shared_read_families": 375,
       "shared_read_instances": 7903,
       "stored_read_substitutions": 47001
@@ -1186,11 +333,11 @@
     "value_ir_instance_count": 808300,
     "value_ir_node_count": 34719,
     "value_view_complete": true,
-    "verification_elapsed_seconds": 2.877475802,
+    "verification_elapsed_seconds": 2.669000781,
     "verification_result": "race_free"
   },
-  "peak_rss_mib": 1121.55859375,
-  "pipeline_elapsed_seconds": 13.999294826,
+  "peak_rss_mib": 1183.46875,
+  "pipeline_elapsed_seconds": 10.901047771,
   "result": "verified",
   "rss_limit_mib": 85274,
   "schema": "spverify.native-result/v1",
@@ -1201,6 +348,6 @@
   "warning_count": 0,
   "warning_samples_truncated": false,
   "warnings": [],
-  "wellsync_timeout_seconds": 1000.0,
-  "whole_pipeline_timeout_seconds": 998.34
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.34
 }

@@ -1,4 +1,5 @@
-#include "sentryward/frontend/ptx/operands.h"
+#include "operands.h"
+#include "sentryward/support/text.h"
 #include <algorithm>
 #include <cctype>
 #include <charconv>
@@ -12,13 +13,6 @@ bool Head(char c) {
 }
 bool Part(char c) {
   return Head(c) || std::isdigit(static_cast<unsigned char>(c));
-}
-std::string_view Trim(std::string_view s) {
-  while (!s.empty() && std::isspace(static_cast<unsigned char>(s.front())))
-    s.remove_prefix(1);
-  while (!s.empty() && std::isspace(static_cast<unsigned char>(s.back())))
-    s.remove_suffix(1);
-  return s;
 }
 std::optional<std::uint32_t> Number(std::string_view s) {
   if (s.empty())
@@ -45,7 +39,7 @@ std::uint32_t Narrow(std::uint64_t n) {
 } // namespace
 std::vector<std::string> Registers(std::string_view text) {
   std::vector<std::string> result;
-  text = Trim(text);
+  text = TrimSpace(text);
   if(const auto separator=text.find('|');separator!=text.npos) {
     auto first=Registers(text.substr(0,separator));
     auto second=Registers(text.substr(separator+1));
@@ -72,7 +66,7 @@ std::vector<std::string> Registers(std::string_view text) {
       at = end - 1;
     }
   if (result.empty()) {
-    text = Trim(text);
+    text = TrimSpace(text);
     if (!text.empty() && Head(text.front()) && text != "_" &&
         std::all_of(text.begin(), text.end(), Part))
       result.emplace_back(text);
@@ -81,6 +75,12 @@ std::vector<std::string> Registers(std::string_view text) {
 }
 std::vector<std::string> Destinations(const Module &m, const Instruction &i) {
   const auto &s = i.semantics;
+  // Cache hints have no destination operand: `prefetch{.space}.level [a]`, `prefetch{.space}.tensormap [a]`,
+  // `prefetchu.L1 [a]`, `discard.global.L2 [a], size` and `applypriority.global.L2::evict_normal [a], size`
+  // only read the address register, which keeps its value for later uses (a TMA naming the
+  // prefetched tensor map).
+  if (i.opcode == "prefetch" || i.opcode == "prefetchu" || i.opcode == "discard" || i.opcode == "applypriority")
+    return {};
   if (s.category == "collective" && s.operation == "named_reduce" &&
       !i.operands.empty())
     return Registers(m.view(i.operands.front()));
@@ -112,7 +112,7 @@ std::vector<std::string> Destinations(const Module &m, const Instruction &i) {
         op != "pending_count") {
       if (op != "arrive" && op != "arrive_drop" && op != "arrive_expect_tx")
         return {};
-      auto first = Trim(m.view(i.operands.front()));
+      auto first = TrimSpace(m.view(i.operands.front()));
       if (first == "_" || first.starts_with("["))
         return {};
     }

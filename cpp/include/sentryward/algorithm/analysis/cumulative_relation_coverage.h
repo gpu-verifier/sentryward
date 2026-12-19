@@ -5,7 +5,7 @@
 #include <span>
 #include <tuple>
 #include <unordered_map>
-#include "sentryward/algorithm/analysis/member_relation.h"
+#include "sentryward/algorithm/base/member_relation.h"
 #include "sentryward/algorithm/analysis/relation_labels.h"
 
 namespace sentryward::algorithm {
@@ -360,11 +360,11 @@ class CumulativeRelationCoverage {
     stats.emitted+=out.size();for(const auto& w:out)if(w.relation.left.count()==1)++stats.singleton_emissions;
   }
   // Convenience for isolated callers. Traversal reuses a query-owned buffer.
-  std::vector<Work> drain(Counters& stats,RelationLabels active=RelationLabels::All()) {
+  std::vector<Work> drain(Counters& stats,RelationLabels active=RelationLabels::all()) {
     std::vector<Work> out;drain(stats,active,out);return out;
   }
   // Visit the current union, not historical insertions. Used by the lazy
-  // transpose index and the deliberately separate legacy A002 adapter.
+  // transpose index and the separate adapter of the duplicate-TMA-store warning.
   template<class Visit> void visit(Visit fn,RelationLabels selector=1) const {
     for(auto it=rows_.begin();it!=rows_.end();++it) {
       auto next=std::next(it);auto right=it->second->covered(right_extent_,selector);

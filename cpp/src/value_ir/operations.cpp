@@ -1,4 +1,5 @@
 #include "sentryward/value_ir/operations.h"
+#include "sentryward/support/require.h"
 
 #include <algorithm>
 #include <cctype>
@@ -12,9 +13,6 @@
 namespace sentryward::value_ir {
 namespace {
 
-void require(bool condition, std::string_view message) {
-  if (!condition) throw std::invalid_argument(std::string(message));
-}
 void arity(std::span<const ValueType> operands, std::size_t count) {
   require(operands.size() == count, "incorrect operation operand count");
 }
@@ -61,6 +59,8 @@ void validateArithmetic(const ArithmeticAttributes& attributes, const ValueType&
           "NaN propagation requires floating Minimum or Maximum");
   require(!attributes.lane_own || type.element().kind() == ElementKind::Predicate,
           "a lane's own term requires a predicate BitOr or BitAnd");
+  require(!attributes.approximate || type.element().kind() == ElementKind::Floating || type.element().isParameterized(),
+          "an approximate division requires floating elements");
 }
 void printArithmetic(std::ostream& output, const ArithmeticAttributes& attributes) {
   if (attributes.rounding != RoundingMode::None) output << "rounding=" << roundingName(attributes.rounding) << ' ';

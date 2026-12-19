@@ -88,6 +88,10 @@ class ChainQueryIndex final {
  public:
   struct Request { EventId target; std::uint64_t labels; bool all; };
   using Filter = std::function<bool(std::size_t)>;
+  // A necessary condition on the family an exit leaves from (chain, family): 2 = members of the
+  // family may still reach a request, 1 = they cannot, 0 = neither they nor any family at a
+  // later position of the chain in the walk's direction can. Empty: every family may.
+  using Departure = std::function<int(std::size_t,std::size_t)>;
   ChainQueryIndex(const HappensBeforeGraph& graph,const EventRelations& topology)
       : topology_(topology),coordinates_(graph,topology,true) {
     ProfileScope profile("oracle.chain.build");
@@ -134,7 +138,8 @@ class ChainQueryIndex final {
     return position_[a]<=position_[b];
   }
   std::vector<std::uint64_t> query(std::span<const EventId> seeds,std::span<const Request> requests,
-      const Filter& filter,std::size_t& edge_visits,bool transpose=false,bool stop_on_any=false) const {
+      const Filter& filter,std::size_t& edge_visits,bool transpose=false,bool stop_on_any=false,
+      const Departure& departure={}) const {
     if(seeds.size()>64)throw std::invalid_argument("chain source-label chunk exceeds 64");
     ProfileScope profile("oracle.chain.query");
     std::vector<std::uint64_t> answers(requests.size());
@@ -200,7 +205,14 @@ class ChainQueryIndex final {
         const auto& exits=transpose?reverse_exits_[chain]:exits_[chain];
         auto exit=std::lower_bound(exits.begin(),exits.end(),delta.begin,
             [](const auto& e,auto p){return e.first<p;});
+        std::size_t departure_position=SIZE_MAX;int go=2;
         for(;exit!=exits.end() && exit->first<delta.end;++exit) {
+          if(departure && exit->first!=departure_position) {
+            departure_position=exit->first;
+            go=departure(chain,familyAt(chain,departure_position,transpose));
+            if(!go)break;
+          }
+          if(go==1)continue;
           auto edge=topology_.relations()[exit->second];
           if(transpose) {
             std::swap(edge.source,edge.target);std::swap(edge.first_source,edge.first_target);
@@ -225,6 +237,12 @@ class ChainQueryIndex final {
   }
   const std::vector<std::pair<std::size_t,std::size_t>>& chainExits(std::size_t chain,bool reverse=false) const {
     return reverse?reverse_exits_.at(chain):exits_.at(chain);
+  }
+  std::size_t chainLength(std::size_t chain) const { return chains_.at(chain).size(); }
+  // The family at a position of a chain, counted from its end when reverse.
+  std::size_t familyAt(std::size_t chain,std::size_t position,bool reverse=false) const {
+    const auto& members=chains_[chain];
+    return members[reverse?members.size()-1-position:position];
   }
  private:
   bool identity(const EventRelations::Relation& edge) const {
@@ -254,10 +272,23 @@ class ChainQueryIndex final {
       relation_count_=topology_.relations().size();return;
     }
     std::sort(changed.begin(),changed.end());changed.erase(std::unique(changed.begin(),changed.end()),changed.end());
-    for(auto chain:changed)std::sort(exits_[chain].begin(),exits_[chain].end());
+    for(auto chain:changed)mergeAppended(exits_[chain]);
     std::sort(reverse_changed.begin(),reverse_changed.end());reverse_changed.erase(std::unique(reverse_changed.begin(),reverse_changed.end()),reverse_changed.end());
-    for(auto chain:reverse_changed)std::sort(reverse_exits_[chain].begin(),reverse_exits_[chain].end());
+    for(auto chain:reverse_changed)mergeAppended(reverse_exits_[chain]);
     relation_count_=topology_.relations().size();
+  }
+  // Sorts a row whose entries before the appended ones are already sorted. Every appended entry
+  // names a relation index at or above relation_count_, above every older entry's index, so the
+  // pairs are distinct and the result equals std::sort of the whole row. O(k log k) for the k
+  // appended entries plus a merge of the older entries above the least appended one, instead of
+  // O(R log R) for the whole row on every refresh.
+  void mergeAppended(std::vector<std::pair<std::size_t,std::size_t>>& row) const {
+    const auto old=std::partition_point(row.begin(),row.end(),
+        [&](const auto& exit) { return exit.second<relation_count_; });
+    if(old==row.end())return;
+    std::sort(old,row.end());
+    if(old==row.begin() || *(old-1)<*old)return;
+    std::inplace_merge(std::upper_bound(row.begin(),old,*old),old,row.end());
   }
   const EventRelations& topology_;
   FamilyCoordinates coordinates_;

@@ -1,6 +1,5 @@
-#include "sentryward/algorithm/diagnostics/development_trace.h"
 #include "sentryward/value_analysis/view_normalization.h"
-#include "sentryward/algorithm/diagnostics/compression_audit.h"
+#include "sentryward/algorithm/base/template_records.h"
 #include "sentryward/algorithm/diagnostics/performance_profile.h"
 #include "sentryward/value_analysis/indexed_source.h"
 #include "sentryward/value_analysis/pure_source_templates.h"
@@ -58,9 +57,6 @@ class Normalizer {
     }
   }
   ViewNormalizationStatistics run() {
-    SENTRYWARD_AUDIT_STAGE("view_normalization");
-    SENTRYWARD_AUDIT(audit->add(AuditCounter::input_output_records,r.outputs.size());
-      audit->add(AuditCounter::input_output_families,r.output_families.size()));
     if (!r.complete) throw std::invalid_argument("cannot normalize incomplete memory elimination");
     if (r.views_normalized) return stats;
     sentryward::algorithm::ProfileScope reads_profile("value_analysis.view_normalization.reads");
@@ -70,7 +66,7 @@ class Normalizer {
     // O(records log records).
     for(const auto& output:r.outputs) {
       const auto value=g.resolve(output.value);
-      if(!value.conversion() && value.indices().empty() && !value.threadSelector() &&
+      if(value.isBare() &&
          dynamic_cast<const v::LoadOp*>(&g.definingNode(value).operation()))
         output_reads.insert(r.canonicalRead({value.nodeId(),value.instanceIndex()}));
     }
@@ -144,8 +140,6 @@ class Normalizer {
       stats.mapping_blocks+=view.blocks.size();
       if(view.blocks.size()==1)storeView(key,std::move(view));
       else {
-        SENTRYWARD_AUDIT(audit->event("DOMAIN_SPLIT","read_view_source_partitions",
-            view.blocks.size(),1,key.node));
         PartitionedRead partition{target,{}};
         std::uint64_t cursor=0;
         for(const auto& block:view.blocks) {
@@ -185,7 +179,7 @@ class Normalizer {
   struct ReadPlan {MemoryInstance key,owner;v::ValueType type;};
   std::size_t sourceHash(const ViewSource& source) const {
     std::size_t hash=0;
-    const auto mix=[&](std::size_t x){hash^=x+0x9e3779b9+(hash<<6)+(hash>>2);};
+    const auto mix=[&](std::size_t x){HashCombine(hash,x);};
     const auto valueHash=[&](auto&& self,const v::Value& value)->void {
       mix(value.graphIdentity());mix(value.nodeId());mix(value.instanceIndex());mix(value.resultIndex());
       mix(value.indices().size());for(const auto& index:value.indices())self(self,index);
@@ -215,14 +209,14 @@ class Normalizer {
   }
   std::size_t readPlanHash(const v::ValueType& target,const std::vector<Piece>& pieces) const {
     std::size_t hash=std::hash<std::string>{}(target.toString());
-    const auto mix=[&](std::size_t x){hash^=x+0x9e3779b9+(hash<<6)+(hash>>2);};
+    const auto mix=[&](std::size_t x){HashCombine(hash,x);};
     mix(pieces.size());
     for(const auto& piece:pieces){mix(piece.offset);mix(piece.size);mix(sourceHash(piece.source));}
     return hash;
   }
   std::size_t rawPlanHash(const v::ValueType& target,const AssembledRead& read) const {
     std::size_t hash=std::hash<std::string>{}(target.toString());
-    const auto mix=[&](std::size_t x){hash^=x+0x9e3779b9+(hash<<6)+(hash>>2);};
+    const auto mix=[&](std::size_t x){HashCombine(hash,x);};
     mix(read.type.bitSize());mix(read.pieces.size());
     for(const auto& piece:read.pieces){mix(piece.byte_offset);mix(piece.type.bitSize());mix(sourceHash(piece.source));}
     return hash;
@@ -340,11 +334,8 @@ class Normalizer {
     // regions only and commit atomically when the whole row layout is valid.
     if(destination.type.shape().size()!=2 || destination.type.element().width()%8)return;
     auto partition=destination;
-    const auto reject=[&](const char* reason) {
-      SENTRYWARD_AUDIT((void)audit;static unsigned reports=0;
-        if(sentryward::debug::environment("SENTRYWARD_OUTPUT_DOMAIN_WITNESS") && partition.regions.size()>100 && reports++<8)
-          SENTRYWARD_DEBUG_PRINT(view_normalization_0));
-    };
+    // Rejection leaves the destination unpartitioned; the reason only labels the call site.
+    const auto reject=[](const char*) {};
     auto rows=partition.type.shape()[0];
     auto row_bytes=partition.type.shape()[1]*(partition.type.element().width()/8);
     if(rows<2 || !row_bytes)return;
@@ -449,12 +440,6 @@ class Normalizer {
           root->children.size()!=1 || !root->binding || root->binding->period ||
           !root->binding->quotient_terms.empty() || root->binding->power_of_two || root->binding->numerical_field ||
           r.begin%row_bytes+r.bytes>row_bytes || b.result_offset!=r.begin) {
-        SENTRYWARD_AUDIT((void)audit;static unsigned details=0;
-          if(sentryward::debug::environment("SENTRYWARD_OUTPUT_DOMAIN_WITNESS") && partition.regions.size()>100 && details++<4) {
-            SENTRYWARD_DEBUG_PRINT(view_normalization_1);
-            for(const auto& a:b.axes)SENTRYWARD_DEBUG_PRINT(view_normalization_2);
-            SENTRYWARD_DEBUG_PRINT(view_normalization_3);
-          });
         return reject("row_geometry");
       }
       groups[{reinterpret_cast<std::uintptr_t>(root->children[0].get()),r.begin%row_bytes,
@@ -848,8 +833,7 @@ class Normalizer {
     const auto value=g.resolve(output.value);
     const auto& type=g.type(value);
     if(!output.region.bytes || !type.isMatrix() || !type.hasStaticShape() ||
-       type.element()!=v::ElementType::bit(8) || value.conversion() ||
-       !value.indices().empty() || value.threadSelector() ||
+       type.element()!=v::ElementType::bit(8) || !value.isBare() ||
        !dynamic_cast<const v::LoadOp*>(&g.definingNode(value).operation()))return {};
     auto read=r.normalizedRead({value.nodeId(),value.instanceIndex()});
     if(!read)return {};
@@ -908,7 +892,7 @@ class Normalizer {
     outputs.reserve(r.outputs.size());
     for(const auto& output:r.outputs) {
       // A reduced element keeps its record; the fold combines its contents.
-      if(output.reduced){outputs.push_back(output);continue;}
+      if(output.reduced || output.scatter){outputs.push_back(output);continue;}
       if(auto element=compactOutputType(output)) {
         auto typed=output;typed.element_type=*element;
         outputs.push_back(std::move(typed));
@@ -917,26 +901,18 @@ class Normalizer {
       auto pieces=typedOutput(output);
       if(pieces.empty())outputs.push_back(output);
       else {
-        SENTRYWARD_AUDIT(if(pieces.size()>1)
-          audit->event("DOMAIN_SPLIT","typed_output_region_to_numeric_pieces",
-              pieces.size(),1,output.writer.node));
         ++stats.typed_output_regions;
         stats.typed_output_pieces+=pieces.size();
         outputs.insert(outputs.end(),pieces.begin(),pieces.end());
       }
     }
     r.outputs=std::move(outputs);
-    SENTRYWARD_AUDIT(audit->add(AuditCounter::output_records,r.outputs.size());
-      audit->add(AuditCounter::output_families,r.output_families.size()));
   }
   // Reuse the finite pieces already resolved by read(). Do not enumerate a
   // compressed source's elements, producer instances or expression ancestry.
   // Rollback here only discards source references, never constructed math.
   bool outputSourceRejected([[maybe_unused]] const OutputWrite& output,
                             [[maybe_unused]] const char* reason) {
-    SENTRYWARD_AUDIT(const auto& type=g.type(output.value);
-      audit->event("OUTPUT_SOURCE_BOUNDARY",reason,output.region.bytes,
-        type.hasStaticShape() && !type.element().isParameterized()?type.bitSize():0,output.value.nodeId()));
     return false;
   }
   bool appendOutputSources(const OutputWrite& output,std::vector<v::Value>& values,
@@ -947,8 +923,7 @@ class Normalizer {
       return outputSourceRejected(output,"not_a_static_matrix");
     if(type.element()!=v::ElementType::bit(8))
       return outputSourceRejected(output,"not_byte_matrix_storage");
-    if(value.conversion() ||
-       !value.indices().empty() || value.threadSelector() ||
+    if(!value.isBare() ||
        !dynamic_cast<const v::LoadOp*>(&g.definingNode(value).operation()))
       return outputSourceRejected(output,"not_plain_read");
     const auto key=r.canonicalRead({value.nodeId(),value.instanceIndex()});
@@ -992,7 +967,7 @@ class Normalizer {
       const auto value=g.resolve(output.value);
       const auto& type=g.type(value);
       if(!type.isMatrix() || type.element()!=v::ElementType::bit(8) ||
-         value.conversion() || value.threadSelector() || !value.indices().empty() ||
+         !value.isBare() ||
          !dynamic_cast<const v::LoadOp*>(&g.definingNode(value).operation()))return {};
       return r.normalizedRead({value.nodeId(),value.instanceIndex()});
     };
@@ -1035,13 +1010,10 @@ class Normalizer {
     }
     if(cursor!=source_end || group.domains.empty())return false;
     for(auto i=begin;i<end;++i)r.normalized_output_members[records[i]]=true;
-    SENTRYWARD_AUDIT(audit->event("DOMAIN_REUSED","certified_output_read_coordinates",
-        (source_end-first.value_byte_offset)/width,group.domains.size(),first.value.nodeId()));
     r.normalized_output_groups.emplace(records[begin],std::move(group));
     return true;
   }
   void normalizeOutputDomains() {
-    [[maybe_unused]] unsigned geometry_witnesses=0;
     // Physical address order can interleave CTAs (e.g. [row,head,column]).
     // Bucket only the already explicit records; never merge CTA semantics or
     // enumerate an indexed view. Within a bucket, addresses remain sorted.
@@ -1050,7 +1022,7 @@ class Normalizer {
     std::map<Bucket,std::vector<std::size_t>> buckets;
     for(std::size_t i=0;i<r.outputs.size();++i) {
       const auto& output=r.outputs[i];
-      if(output.reduced)continue;
+      if(output.reduced || output.scatter)continue;
       buckets[{output.region.allocation,output.base,g.definingNode(output.value).origin().cta}].push_back(i);
     }
     r.normalized_output_members.assign(r.outputs.size(),false);
@@ -1138,32 +1110,6 @@ class Normalizer {
         // Values) is projected row by row: its domains are not widened to several rows here.
         // (mapLine's answer; gridDomains does not change it.)
         const bool row_domains=pure_templates.last_map_shared;
-        SENTRYWARD_AUDIT((void)audit;for(const auto& domain:plan) {
-          if(geometry_witnesses>=2)break;
-          ++geometry_witnesses;
-          const auto& output=r.outputs[records[record_begin]];
-          SENTRYWARD_DEBUG_PRINT(view_normalization_4);
-          std::vector<std::shared_ptr<const IndexedSourceUse>> pending;
-          if(domain.source)pending.push_back(domain.source->root);
-          std::set<const IndexedSourceUse*> seen;
-          // Bounded diagnostic, not a proof or a scan of all logical members.
-          for(std::size_t cursor=0;cursor<pending.size() && seen.size()<64;++cursor) {
-            const auto& use=pending[cursor];
-            if(!use || !seen.insert(use.get()).second)continue;
-            SENTRYWARD_DEBUG_PRINT(view_normalization_5);
-            if(use->binding) {
-              const auto& b=*use->binding;
-              SENTRYWARD_DEBUG_PRINT(view_normalization_6);
-              if(b.producer)SENTRYWARD_DEBUG_PRINT(view_normalization_7);
-              if(b.initial)SENTRYWARD_DEBUG_PRINT(view_normalization_8);
-              for(const auto& q:b.quotient_terms)SENTRYWARD_DEBUG_PRINT(view_normalization_9);
-            }
-            SENTRYWARD_DEBUG_PRINT(view_normalization_10);
-            // The use graph is immutable; queue stored child references only.
-            for(const auto& child:use->children)if(pending.size()<256)pending.push_back(child);
-          }
-          SENTRYWARD_DEBUG_PRINT(view_normalization_11);
-        });
         OutputViewGroup group{{records.begin()+record_begin,records.begin()+record_end},{}};
         for(const auto& domain:plan) {
           if(domain.outer_count>1 || domain.result_stride!=1) {
@@ -1200,8 +1146,6 @@ class Normalizer {
           if(r.normalized_output_members[records[i]])throw std::logic_error("output view has duplicate record membership");
           r.normalized_output_members[records[i]]=true;
         }
-        SENTRYWARD_AUDIT(audit->event("DOMAIN_PLANNED","strided_cta_output_source_map",
-            values.size(),group.domains.size(),r.outputs[records[record_begin]].value.nodeId()));
         r.normalized_output_groups.emplace(records[record_begin],std::move(group));
         begin=end;
       }
@@ -1210,7 +1154,7 @@ class Normalizer {
   }
   void storeView(MemoryInstance key,MemoryView view) {
     std::size_t hash=0;
-    const auto mix=[&](std::size_t value) {hash^=value+0x9e3779b9+(hash<<6)+(hash>>2);};
+    const auto mix=[&](std::size_t value) {HashCombine(hash,value);};
     const auto text=[&](const std::string& value){mix(std::hash<std::string>{}(value));};
     text(view.type.toString());mix(static_cast<std::size_t>(view.kind));
     for(const auto& source:view.sources) {
@@ -1327,7 +1271,11 @@ class Normalizer {
         }
       }
       const auto& node=g.definingNode(*value);
-      if(r.symbolic_initial_reads.contains({value->nodeId(),value->instanceIndex()})) {
+      // A read of reduced elements has no read substitution (MemoryEliminationResult::
+      // reduced_reads): like a symbolic initial read, it is its own source.
+      if(r.symbolic_initial_reads.contains({value->nodeId(),value->instanceIndex()}) ||
+         (*value==node.result(value->resultIndex(),value->instanceIndex()) &&
+          r.reduced_reads.contains({value->nodeId(),value->instanceIndex()}))) {
         append(out,{std::move(source),offset,size});
         return;
       }

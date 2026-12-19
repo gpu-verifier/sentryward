@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "sentryward/algorithm/base/result.h"
+#include "sentryward/support/result.h"
 #include "sentryward/algorithm/source_ir/diagnostic.h"
 #include "sentryward/algorithm/source_ir/program.h"
 
@@ -25,7 +25,7 @@ class ValidatedSource final {
 class SourceValidator final {
  public:
   // The program's validation, or its diagnostics.
-  [[nodiscard]] Result<ValidatedSource, std::vector<Diagnostic>> Validate(
+  [[nodiscard]] Result<ValidatedSource, std::vector<Diagnostic>> validate(
       const SourceProgram& program) const;
 };
 

@@ -109,7 +109,8 @@ class ParameterAliases:
         operands = [item.text.strip() for item in definition.operands]
         if not any(item in {"u64", "s64", "b64"} for item in definition.modifiers):
             return None
-        if definition.opcode == "cvta" and "param" not in definition.modifiers:
+        # cvta.param defaults to .param::entry (PTX ISA, cvta); cvta.param::func is another space.
+        if definition.opcode == "cvta" and not {"param", "param::entry"} & set(definition.modifiers):
             return None
         if definition.opcode in {"mov", "cvta"} and len(operands) == 2:
             result = self.resolve(operands[1], definition, visiting | {operand})
@@ -141,6 +142,22 @@ def _width(type_name):
         return 1
     match = _TYPE.fullmatch(type_name.lstrip("."))
     return int(match[1]) // 8 if match else None
+
+
+def _parameter_load(instruction):
+    """The .param sub-qualifier of an ld.param ("" unqualified, "entry", "func"), else None.
+
+    PTX ISA 8.3 adds ld.param::entry and ld.param::func. Unqualified ld.param means ::entry for
+    the kernel parameters of an entry function, so all three spellings read parameter space.
+    """
+    if instruction.opcode != "ld":
+        return None
+    for modifier in instruction.modifiers:
+        if modifier == "param":
+            return ""
+        if modifier in {"param::entry", "param::func"}:
+            return modifier.split("::")[1]
+    return None
 
 
 def _parameter_size(parameter):
@@ -212,11 +229,22 @@ def audit_input(ptx_text, config, *, source_name="<memory>"):
         report["configured_assumptions"] = dict(value.assumptions)
         report["branch_scope"] = [asdict(item) for item in value.branch_decisions]
         report["address_invariants"] = [dict(item) for item in value.address_invariants]
+        report["allocation_alignments"] = [dict(item) for item in value.allocation_alignments]
         function = _selected_function(ptx_text, value.entry, source_name)
     except (InputContractError, PtxParseError, ValueError) as error:
         issue(getattr(error, "code", "invalid_ptx"), str(error), severity="invalid_configuration")
         return report
     report["entry"] = function.name
+    # A stated alignment must name an input object (pointer declarations, pointer-table entries
+    # and descriptors name them; an unnamed pointer is input.arg<index>.<offset>).
+    named = {item.object for item in value.declarations if item.object}
+    named |= {entry["object"] for table in value.pointer_arrays for entry in table.get("entries", [])
+              if isinstance(entry, dict) and "object" in entry}
+    named |= {getattr(item, "object", None) for item in value.tma_descriptors} - {None}
+    for index, item in enumerate(value.allocation_alignments):
+        if item["object"] not in named and not str(item["object"]).startswith("input.arg"):
+            issue("unknown_allocation_alignment_object", "The stated alignment names no input object.",
+                  severity="invalid_configuration", path=f"allocation_alignments[{index}]", object=item["object"])
     parameters = function.parameters
     by_name = {item.name: index for index, item in enumerate(parameters)}
     sizes = [_parameter_size(item) for item in parameters]
@@ -385,7 +413,8 @@ def audit_input(ptx_text, config, *, source_name="<memory>"):
             tma_lines.append(line)
         if instruction.opcode == "tensormap":
             updates.append(line)
-        if instruction.opcode != "ld" or "param" not in instruction.modifiers:
+        subqualifier = _parameter_load(instruction)
+        if subqualifier is None:
             continue
         widths = [_width(modifier) for modifier in instruction.modifiers]
         widths = [width for width in widths if width is not None]
@@ -402,6 +431,12 @@ def audit_input(ptx_text, config, *, source_name="<memory>"):
                   line=line, instruction=instruction.raw)
             continue
         index, base_offset, alias_lines = resolved
+        if subqualifier == "func":
+            read["status"] = "invalid_configuration"
+            issue("param_subqualifier_mismatch",
+                  "ld.param::func reads a kernel parameter; the PTX ISA leaves this undefined.",
+                  severity="invalid_configuration", line=line, parameter=index)
+            continue
         offset = int(match[3], 16 if match[3].lower().startswith("0x") else 10) if match[3] else 0
         offset *= -1 if match[2] == "-" else 1
         offset += base_offset

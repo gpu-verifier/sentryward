@@ -1,5 +1,6 @@
 #pragma once
 #include "value_ir_impl.hpp"
+#include "sentryward/algorithm/base/work_bounds.h"
 
 namespace sentryward::frontend::ptx {
 namespace {
@@ -117,6 +118,8 @@ bool ValueTemplateExtractor::Step() {
     if (instruction_->predicate && !record.predicate_value()) {
       Fail("unknown_execution_predicate", "The active instruction path is not fixed"); Invalidate(); ++cursor_; return true;
     }
+    if (instruction_->control == "direct_branch")
+      if (const auto &assumed = record.assumed_equality(); assumed && assumed->second == 0) AssumedZeroMask(assumed->first);
     if (branch_capture_ && record.branch_scope_decision()) {
       try {
         if (instruction_->control != "direct_branch" || !instruction_->predicate)
@@ -159,6 +162,54 @@ bool ValueTemplateExtractor::Step() {
     }
   }
   ++cursor_; return true;
+}
+// Rule (assumed trap assertion): with assume_trap_assertions the executor continues past
+// `@p bra L; trap; L:` only where p holds, and records the equality p asserts on its branch
+// (assumed_equality: register t equals 0). When t = and.bN(x, M) with a constant mask M, the path
+// has x & M = 0, so x = x & ~M there (the bits M selects are zero). Every register whose value is
+// x (the and's own operand), or the value x reinterprets (a u32/s32 register read as b32), is rebound
+// to and.bN(x, ~M) in its own type, so later uses of x carry the known-zero bits (e.g. disjoint
+// shifted fields of an OR). Exact on the assumed path, which is the only path
+// executed past the branch. Anything else (a nonzero expected value, another producer, a
+// non-constant mask, a vector register) is left unchanged. O(registers) per assumed branch.
+void ValueTemplateExtractor::AssumedZeroMask(const std::string &name) {
+  const auto masked = registers_.find(Resolve(name, instruction_->scope));
+  if (masked == registers_.end() || !masked->second.components.empty() || masked->second.missing_definition) return;
+  const auto &result = masked->second.value;
+  if (!result.isBare() || result.pointer()) return;
+  const auto *op = dynamic_cast<const v::BinaryOp *>(&graph_.definingNode(result).operation());
+  const auto bits = masked->second.type.value.bitSize();
+  if (!op || op->opcode() != v::BinaryOpcode::BitAnd || !masked->second.type.value.isScalar() ||
+      !masked->second.type.value.element().isBitLike() || (bits != 16 && bits != 32 && bits != 64))
+    return;
+  const auto operands = graph_.instance(result).operands;
+  if (operands.size() != 2) return;
+  for (std::size_t k = 0; k < 2; ++k) {
+    const auto mask = ConstantBits(operands[k]);
+    if (!mask || ConstantBits(operands[1 - k])) continue;
+    const std::uint64_t all = bits == 64 ? ~std::uint64_t{0} : (std::uint64_t{1} << bits) - 1;
+    const std::uint64_t kept = ~*mask & all;
+    const auto &x = operands[1 - k];
+    // x itself, or the value it reinterprets (a register of another same-width type read by and.bN).
+    std::optional<v::Value> source;
+    if (x.isBare())
+      if (dynamic_cast<const v::BitcastOp *>(&graph_.definingNode(x).operation()))
+        if (const auto inner = graph_.instance(x).operands; inner.size() == 1) source = inner[0];
+    std::optional<Expression> cleared;
+    for (auto &[key, expression] : registers_) {
+      if (!expression.components.empty() || expression.missing_definition || expression.unassigned ||
+          !expression.type.value.isScalar() || expression.type.value.bitSize() != bits ||
+          !(expression.value == x || (source && expression.value == *source)))
+        continue;
+      if (!cleared)
+        cleared = Expression{Add(std::make_unique<v::BinaryOp>(v::BinaryOpcode::BitAnd, masked->second.type.value),
+                                 {x, Constant(masked->second.type, std::to_string(kept)).value}, origin_).result(),
+                             masked->second.type};
+      if (expression.type.value == cleared->type.value) { expression = *cleared; continue; }
+      if (auto typed = Reinterpret(*cleared, expression.type)) expression = *typed;
+    }
+    return;
+  }
 }
 void ValueTemplateExtractor::FinishMergedArm() {
   const auto arm = std::move(*merged_);
@@ -229,7 +280,7 @@ bool ValueTemplateExtractor::LiftRegion() {
     const auto cached = std::tuple{key, count, path};
     if (const auto found = values.find(cached); found != values.end()) return found->second;
     const auto open = Open(path, last.path);
-    if (!open || ++splits > kLiftedValueSplits) { limited = true; return {}; }
+    if (!open || ++splits > sentryward::work_bounds::Bound(kLiftedValueSplits)) { limited = true; return {}; }
     const auto taken = self(self, key, entry, count, Conjoin(path, {*open, true}));
     const auto other = taken ? self(self, key, entry, count, Conjoin(path, {*open, false})) : std::nullopt;
     const auto result = other ? Choose(guards.at(*open), *taken, *other) : std::nullopt;
@@ -259,7 +310,7 @@ bool ValueTemplateExtractor::LiftRegion() {
     if (path.empty() || target >= join) return true;
     auto& entry = reach[target];
     entry = Disjoin(std::move(entry), path);
-    return entry.size() <= kLiftedPathTerms ||
+    return entry.size() <= sentryward::work_bounds::Bound(kLiftedPathTerms) ||
            refuse("lifted_region_path_limit", "A path of the lifted region exceeds " + std::to_string(kLiftedPathTerms) +
                   " guard terms");
   };
@@ -319,6 +370,7 @@ bool ValueTemplateExtractor::LiftRegion() {
     return true;
   };
   const auto apply_local = [&]() {
+    local_values_open_ = true;  // .local bytes the wider window index walk does not see (value_ir_memory.hpp)
     const auto& array = *local_effects.front().store;
     instruction_ = local_effects.front().instruction;
     const auto type = local_effects.front().data.front().type;

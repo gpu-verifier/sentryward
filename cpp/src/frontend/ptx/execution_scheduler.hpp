@@ -22,6 +22,8 @@ ExecutionProgram Executor::Run() {
     tasks.reserve(c_.warp_size);
     for (std::uint32_t lane = 0; lane < c_.warp_size; ++lane) {
       const auto tid = warp.warp_id * c_.warp_size + lane;
+      // A lane of a partial last warp at or past the block size does not exist.
+      if (!c_.ThreadExists(tid)) continue;
       if (c_.analysis_thread_range && (tid < c_.analysis_thread_range->first ||
           tid >= c_.analysis_thread_range->second)) continue;
       tasks.push_back(Lane(warp, lane, context));
@@ -74,6 +76,13 @@ std::optional<std::vector<ExecutionProgram>> Executor::RunTemplateCluster(const 
     tasks.push_back(executors.back()->RunTemplateTask(&runtime));
   }
   std::size_t remaining=tasks.size();
+  // A round without progress (no shared revision, no finished task) gives every task one more
+  // round before the template run is given up: a task whose groups stalled once (it yielded)
+  // separates, on its next stall, members that wait for collective results or on a shared
+  // operation that other members of their group completed (RunTemplateTask), and only that can
+  // make progress. A second round without progress ends the run (one more resume per task,
+  // O(tasks)).
+  bool grace=false;
   while(remaining) {
     const auto before=std::pair{runtime.revision,remaining};
     for(std::size_t rank=0;rank<tasks.size();++rank)if(!tasks[rank].Done()) {
@@ -85,8 +94,12 @@ std::optional<std::vector<ExecutionProgram>> Executor::RunTemplateCluster(const 
       }
     }
     runtime.Progress();if(poll)poll();
-    if(remaining && before==std::pair{runtime.revision,remaining})return {};
+    if(remaining && before==std::pair{runtime.revision,remaining}) {
+      if(grace)return {};
+      grace=true;
+    } else grace=false;
   }
+  runtime.CheckTensorMapInitialization();
   for(auto &result:results)runtime.Export(result);
   return results;
 }
@@ -117,7 +130,8 @@ std::vector<ExecutionProgram> Executor::RunCluster(const Module &module, const F
     for (const auto &warp : config.warps) {
       auto &context=contexts[{rank,warp.warp_id}]; context.shared=&runtime; context.resources=adapters.back().get();
       for (std::uint32_t lane=0;lane<config.warp_size;++lane)
-        tasks.push_back({rank,&context,executor.Lane(warp,lane,context)});
+        if (config.ThreadExists(std::uint64_t(warp.warp_id)*config.warp_size+lane)) // not a nonexistent lane of a partial warp
+          tasks.push_back({rank,&context,executor.Lane(warp,lane,context)});
     }
   }
   std::size_t remaining=tasks.size();
@@ -149,6 +163,7 @@ std::vector<ExecutionProgram> Executor::RunCluster(const Module &module, const F
   }
   for (std::size_t rank = 0; rank < results.size(); ++rank) {
     auto &result = results[rank];
+    if (rank == 0) runtime.CheckTensorMapInitialization();
     runtime.Export(result);
     result.record_compression = executors[rank]->record_pool_.Statistics();
     result.tensor_property_decisions = executors[rank]->property_decisions_;

@@ -5,6 +5,7 @@
 #include <optional>
 #include "sentryward/algorithm/base/strong_id.h"
 #include "sentryward/algorithm/base/template_records.h"
+#include "sentryward/algorithm/base/record_delta.h"
 
 namespace sentryward::algorithm {
 
@@ -63,15 +64,9 @@ struct EventEdgeCodec final {
   }
   static std::optional<Binding> translate(Binding base, const Delta& delta, std::size_t index) {
     for (std::size_t i = 0; i < base.size(); ++i) {
-      if (delta[i] >= 0) {
-        const auto step = static_cast<std::uint64_t>(delta[i]);
-        if (step && index > (UINT32_MAX - base[i]) / step) return {};
-        base[i] += static_cast<std::uint32_t>(step * index);
-      } else {
-        const auto step = static_cast<std::uint64_t>(-(delta[i] + 1)) + 1;
-        if (index > base[i] / step) return {};
-        base[i] -= static_cast<std::uint32_t>(step * index);
-      }
+      const auto value = TranslateField(base[i], delta[i], index);
+      if (!value) return {};
+      base[i] = *value;
     }
     return base;
   }

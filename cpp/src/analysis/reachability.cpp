@@ -10,10 +10,6 @@
 namespace sentryward::algorithm {
 namespace {
 
-std::size_t indexOf(EventId id) {
-  return static_cast<std::size_t>(id.value());
-}
-
 std::size_t bitsetBytes(std::size_t count) {
   return (count / 64 + (count % 64 != 0)) * sizeof(std::uint64_t);
 }
@@ -26,7 +22,7 @@ ReachabilityOracle::ReachabilityOracle(const HappensBeforeGraph& graph,
   refreshForGraphVersion();
 }
 
-bool ReachabilityOracle::Reaches(EventId from, EventId to) {
+bool ReachabilityOracle::reaches(EventId from, EventId to) {
   ProfileScope query_profile("oracle.query");
   refreshForGraphVersion();
   if (!graph_.contains(from) || !graph_.contains(to)) return false;
@@ -48,7 +44,7 @@ bool ReachabilityOracle::Reaches(EventId from, EventId to) {
   return search(to, true, target, false).has_value();
 }
 
-std::vector<std::uint8_t> ReachabilityOracle::ReachesBatch(std::span<const HbQuery> queries) {
+std::vector<std::uint8_t> ReachabilityOracle::reachesBatch(std::span<const HbQuery> queries) {
   ProfileScope profile("oracle.batch_pairs");
   refreshForGraphVersion();
   std::vector<std::uint8_t> answers(queries.size());
@@ -63,17 +59,17 @@ std::vector<std::uint8_t> ReachabilityOracle::ReachesBatch(std::span<const HbQue
     for (std::size_t i = 0; i < result.size(); ++i) answers[indices[i]] = result[i];
   } else {
     for (std::size_t i = 0; i < queries.size(); ++i)
-      answers[i] = Reaches(queries[i].from, queries[i].to);
+      answers[i] = reaches(queries[i].from, queries[i].to);
   }
   return answers;
 }
 
-bool ReachabilityOracle::AllReach(std::span<const EventId> from, EventId to) {
+bool ReachabilityOracle::allReach(std::span<const EventId> from, EventId to) {
   ProfileScope query_profile("oracle.query");
   refreshForGraphVersion();
   if (!graph_.contains(to)) return false;
   if (from.empty()) return true;
-  if (from.size() == 1) return Reaches(from.front(), to);
+  if (from.size() == 1) return reaches(from.front(), to);
   if (auto* families = familyQueries()) return families->allReachMany(from, std::span(&to, 1)).front();
   for (EventId event : from) {
     if (!graph_.contains(event)) return false;
@@ -91,13 +87,13 @@ bool ReachabilityOracle::AllReach(std::span<const EventId> from, EventId to) {
   return search(to, true, from, true).has_value();
 }
 
-bool ReachabilityOracle::ReachesAny(EventId from,
+bool ReachabilityOracle::reachesAny(EventId from,
                                     std::span<const EventId> targets) {
   ProfileScope query_profile("oracle.query");
-  return FindDescendant(from, targets).has_value();
+  return findDescendant(from, targets).has_value();
 }
 
-std::vector<std::uint8_t> ReachabilityOracle::AllReachMany(
+std::vector<std::uint8_t> ReachabilityOracle::allReachMany(
     std::span<const EventId> from, std::span<const EventId> targets) {
   ProfileScope profile("oracle.batch_all_ancestors");
   refreshForGraphVersion();
@@ -112,7 +108,7 @@ std::vector<std::uint8_t> ReachabilityOracle::AllReachMany(
     return result;
   }
   if (from.size() == 1) {
-    const auto answers = FindAncestors(from, targets);
+    const auto answers = findAncestors(from, targets);
     for (std::size_t i = 0; i < targets.size(); ++i)
       result[i] = answers[i].has_value();
     return result;
@@ -211,7 +207,7 @@ std::vector<std::uint8_t> ReachabilityOracle::AllReachMany(
   return result;
 }
 
-bool ReachabilityOracle::ReachesAll(EventId from,
+bool ReachabilityOracle::reachesAll(EventId from,
                                    std::span<const EventId> targets) {
   ProfileScope query_profile("oracle.query");
   refreshForGraphVersion();
@@ -239,7 +235,7 @@ bool ReachabilityOracle::ReachesAll(EventId from,
   return search(from, false, targets, true).has_value();
 }
 
-std::optional<EventId> ReachabilityOracle::FindDescendant(
+std::optional<EventId> ReachabilityOracle::findDescendant(
     EventId from, std::span<const EventId> targets) {
   ProfileScope query_profile("oracle.query");
   refreshForGraphVersion();
@@ -269,7 +265,7 @@ std::optional<EventId> ReachabilityOracle::FindDescendant(
   return search(from, false, targets, false);
 }
 
-std::optional<EventId> ReachabilityOracle::FindAncestor(
+std::optional<EventId> ReachabilityOracle::findAncestor(
     std::span<const EventId> candidates, EventId target) {
   ProfileScope query_profile("oracle.query");
   refreshForGraphVersion();
@@ -290,7 +286,7 @@ std::optional<EventId> ReachabilityOracle::FindAncestor(
   return search(target, true, candidates, false);
 }
 
-std::vector<std::optional<EventId>> ReachabilityOracle::FindAncestors(
+std::vector<std::optional<EventId>> ReachabilityOracle::findAncestors(
     std::span<const EventId> candidates, std::span<const EventId> targets) {
   ProfileScope profile("oracle.batch_ancestors");
   refreshForGraphVersion();
@@ -299,7 +295,7 @@ std::vector<std::optional<EventId>> ReachabilityOracle::FindAncestors(
   if (auto* families = familyQueries()) return families->findAncestors(candidates, targets);
   if (targets.size() == 1 || ancestor_sets_) {
     for (std::size_t i = 0; i < targets.size(); ++i)
-      result[i] = FindAncestor(candidates, targets[i]);
+      result[i] = findAncestor(candidates, targets[i]);
     return result;
   }
   for (const auto event : batch_worklist_) batch_witnesses_[indexOf(event)].reset();
@@ -357,7 +353,7 @@ std::size_t ReachabilityOracle::rank(EventId event) const noexcept {
   return topological_ranks_[indexOf(event)];
 }
 
-void ReachabilityOracle::NotifyGraphMutation() noexcept {
+void ReachabilityOracle::notifyGraphMutation() noexcept {
   ProfileScope profile("oracle.invalidate");
   observed_version_ = kUnknownVersion;
   frozen_ = false;
@@ -382,7 +378,7 @@ void ReachabilityOracle::NotifyGraphMutation() noexcept {
   // records and splits only the vertices whose directional adjacency changed.
 }
 
-bool ReachabilityOracle::Freeze() {
+bool ReachabilityOracle::freeze() {
   ProfileScope profile("oracle.freeze");
   refreshForGraphVersion();
   if (frozen_) return true;
@@ -437,7 +433,7 @@ std::size_t ReachabilityOracle::cachedBitsetBytes() const noexcept {
 
 std::size_t ReachabilityOracle::sharedStateCount(bool reverse) const noexcept {
   const auto& index = reverse ? reverse_shared_ : forward_shared_;
-  return index ? index->StateCount() : 0;
+  return index ? index->stateCount() : 0;
 }
 
 std::size_t ReachabilityOracle::sharedIndexBytes() const noexcept {
@@ -447,7 +443,7 @@ std::size_t ReachabilityOracle::sharedIndexBytes() const noexcept {
 
 void ReachabilityOracle::refreshForGraphVersion() {
   if (observed_version_ == graph_.version()) return;
-  NotifyGraphMutation();
+  notifyGraphMutation();
   observed_version_ = graph_.version();
 }
 
@@ -460,13 +456,13 @@ FamilyHbReachability* ReachabilityOracle::familyQueries(bool reverse) {
     options.index_budget_bytes = options_.cache_memory_limit_bytes;
     index = TryFamilyHbReachability(graph_, options, reverse);
   }
-  if(index)index->RefreshAppendOnly();
+  if(index)index->refreshAppendOnly();
   return index.get();
 }
 
 FamilyHbReachability* ReachabilityOracle::builtFamilyQueries(bool reverse) {
   auto& index = reverse ? reverse_family_queries_ : family_queries_;
-  if (index) index->RefreshAppendOnly();
+  if (index) index->refreshAppendOnly();
   return index.get();
 }
 
@@ -568,7 +564,7 @@ std::optional<EventId> ReachabilityOracle::searchShared(
   }
   auto& index = reverse ? reverse_shared_ : forward_shared_;
   if (!index) index.emplace(graph_, reverse);
-  else index->SyncGraphChanges();
+  else index->syncGraphChanges();
   // Short queries should not clear a graph-sized bitset. Dense traversals
   // clear whole words instead of revisiting every individual state.
   if (shared_worklist_.size() < shared_visited_.size() / 64) {
@@ -576,14 +572,14 @@ std::optional<EventId> ReachabilityOracle::searchShared(
   } else {
     shared_visited_.reset();
   }
-  shared_visited_.resize(index->StateCount());
+  shared_visited_.resize(index->stateCount());
   shared_worklist_.clear();
-  const auto initial = index->StateFor(root);
+  const auto initial = index->stateFor(root);
   shared_visited_.set(initial);
   shared_worklist_.push_back(initial);
   for (std::size_t cursor = 0; cursor < shared_worklist_.size(); ++cursor) {
     ++profile.nodes;
-    for (EventId neighbor : index->Neighbors(shared_worklist_[cursor])) {
+    for (EventId neighbor : index->neighbors(shared_worklist_[cursor])) {
       ++profile.edges;
       if (bounded_search_ &&
           (rank(neighbor) < search_lower_ || rank(neighbor) > search_upper_)) { ++profile.pruned; continue; }
@@ -592,7 +588,7 @@ std::optional<EventId> ReachabilityOracle::searchShared(
         query_targets_.reset(indexOf(neighbor));
         if (!require_all || --remaining == 0) return neighbor;
       }
-      const auto state = index->StateFor(neighbor);
+      const auto state = index->stateFor(neighbor);
       if (!shared_visited_.test(state)) {
         shared_visited_.set(state);
         shared_worklist_.push_back(state);
@@ -607,7 +603,7 @@ std::optional<EventId> ReachabilityOracle::searchShared(
     scratch_contains_shared_search_ = true;
     scratch_.set(indexOf(root));
     for (const auto state : shared_worklist_) {
-      for (EventId neighbor : index->Neighbors(state)) {
+      for (EventId neighbor : index->neighbors(state)) {
         scratch_.set(indexOf(neighbor));
       }
     }

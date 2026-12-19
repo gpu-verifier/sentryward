@@ -87,6 +87,17 @@ struct ArithmeticAttributes final {
   // operand 1's. A fact of the extractor that built the node; a pass that does not read the flag
   // sees the plain operator.
   bool lane_own = false;
+  // On a floating Divide only: the PTX instruction is div.approx or div.full,
+  // the exact real quotient, not a rounded div. Provenance for the scalar fold's
+  // instruction marks (ScalarFoldLowering::markArithmeticInstruction); not printed,
+  // and ignored by every pass that does not read it.
+  bool approximate = false;
+  // No rounding modifier, low multiply, no saturation, flush-to-zero or NaN propagation. The
+  // lane_own and approximate facts are not attributes of the operator and are ignored.
+  [[nodiscard]] bool isPlain() const noexcept {
+    return rounding == RoundingMode::None && multiply_mode == IntegerMultiplyMode::Low &&
+        !saturate && !flush_to_zero && !propagate_nan;
+  }
 };
 struct ConversionAttributes final {
   bool operator==(const ConversionAttributes&) const = default;

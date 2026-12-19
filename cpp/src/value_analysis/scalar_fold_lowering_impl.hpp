@@ -1,27 +1,23 @@
 #pragma once
-#include "sentryward/algorithm/diagnostics/development_trace.h"
-#ifdef SENTRYWARD_ENABLE_COMPRESSION_AUDIT
-#include "sentryward/scalar_fold/printer.h"
-#endif
 #include "sentryward/value_analysis/scalar_fold_lowering.h"
 #include "sentryward/value_analysis/indexed_source.h"
 #include "sentryward/value_analysis/pure_source_templates.h"
 #include "sentryward/algorithm/base/affine_index.h"
+#include "sentryward/algorithm/memory/symbolic_address_model.h"
 #include "sentryward/value_analysis/indexed_source_identity.h"
 #include "sentryward/value_analysis/packed_storage.h"
 #include "sentryward/value_analysis/scalar_specialization.h"
 #include "sentryward/value_analysis/ideal_scalar_semantics.h"
-#include "sentryward/algorithm/diagnostics/compression_audit.h"
-#include "sentryward/value_analysis/projection_ledger.h"
 #include "sentryward/scalar_fold/reduction_builder.h"
-#include "sentryward/scalar_fold/real_expression_builder.h"
+#include "real_expression_builder.h"
 #include "sentryward/equivalence/constant_values.h"
 #include "sentryward/equivalence/conversion_uses.h"
 #include "sentryward/scalar_fold/consolidate_outputs.h"
 #include "sentryward/value_ir/operations.h"
 #include "sentryward/value_ir/native_matrix.h"
 #include "sentryward/value_ir/ptx_operation.h"
-#include "sentryward/frontend/ptx/layouts.h"
+#include "sentryward/value_ir/mma_descriptor.h"
+#include "sentryward/support/scoped_assign.h"
 #include <algorithm>
 #include <array>
 #include <bit>
@@ -48,12 +44,6 @@ namespace sentryward::value_analysis {
 namespace {
 namespace v = value_ir;
 namespace s = scalar_fold;
-// Compression-audit builds also compute state that only their reports read.
-#if defined(SENTRYWARD_ENABLE_COMPRESSION_AUDIT)
-constexpr bool audit_build=true;
-#else
-constexpr bool audit_build=false;
-#endif
 struct Failure : std::runtime_error {
   std::string code;
   bool literal=false; // the message is a string literal at its fail() site (first-item rule, run.cpp)
@@ -276,9 +266,6 @@ std::optional<std::int64_t> literal(std::string text){
   try{std::size_t used=0;auto n=std::stoll(text,&used,0);if(used==text.size())return n;}catch(const std::exception&){}
   return {};
 }
-std::string attributes(const v::Operation& op){
-  std::ostringstream out;op.printAttributes(out);return out.str();
-}
 std::string pointerLabel(const v::PointerProperties& p){
   std::string label="pointer={identity="+std::to_string(p.identity.size())+":"+p.identity+
     ",addressing="+std::to_string(p.addressing.size())+":"+p.addressing;
@@ -362,53 +349,45 @@ void coalesceFragments(s::Graph& graph,std::vector<ScalarFoldOutput>& outputs) {
 // origin_ + sum_k i_k*stride_k, i_k < size_k, over the other axes, outermost
 // first. Only nested layouts are represented (each stride a multiple of the
 // element width and at least the extent of the axes inside it; the comparison
-// admits no other layout), with at most kAxes outer axes. Queries: O(axes) per
-// run visited, never per byte or element.
+// admits no other layout), with at most kAxes outer axes. A tensor with
+// per-element uncompared boxes is the union of its compared boxes
+// (scalar_fold::comparedBoxes, pairwise disjoint), each a sub-tensor with the
+// same strides at its own origin and so again nested; its runs are disjoint.
+// Queries: O(components x axes) per run visited, never per byte or element.
 class ComparedBytes {
  public:
   static constexpr std::size_t kAxes=16;
   static std::optional<ComparedBytes> of(const s::ComparedOutput& layout) {
-    const auto width=layout.element_bytes;
-    if(!width || width>UINT64_MAX-layout.offset || layout.shape.size()!=layout.strides_bytes.size())return {};
-    std::vector<std::pair<std::uint64_t,std::uint64_t>> axes;
-    for(std::size_t i=0;i<layout.shape.size();++i) {
-      if(!layout.shape[i])return {};
-      if(layout.shape[i]>1)axes.emplace_back(layout.strides_bytes[i],layout.shape[i]);
+    ComparedBytes result;
+    if(layout.uncompared.empty()) {
+      auto whole=Component::of(layout.offset,layout.element_bytes,layout.shape,layout.strides_bytes);
+      if(!whole)return {};
+      result.parts_.push_back(std::move(*whole));
+      return result;
     }
-    std::sort(axes.begin(),axes.end());
-    ComparedBytes result;result.origin_=layout.offset;result.run_=width;
-    unsigned __int128 extent=width;
-    for(const auto& [stride,size]:axes) {
-      if(stride<extent || stride%width)return {};
-      if(result.outer_.empty() && stride==result.run_)result.run_*=size;
-      else result.outer_.emplace_back(stride,size);
-      extent+=static_cast<unsigned __int128>(stride)*(size-1);
-      if(extent>UINT64_MAX-layout.offset)return {};
+    if(layout.shape.size()!=layout.strides_bytes.size())return {};
+    const auto boxes=s::comparedBoxes(layout.shape,layout.uncompared);
+    if(!boxes)return {};
+    for(const auto& box:*boxes) {
+      unsigned __int128 origin=layout.offset;
+      std::vector<std::uint64_t> shape(box.start.size());
+      for(std::size_t i=0;i<shape.size();++i) {
+        shape[i]=box.stop[i]-box.start[i];
+        origin+=static_cast<unsigned __int128>(box.start[i])*layout.strides_bytes[i];
+      }
+      if(origin>UINT64_MAX)return {};
+      auto part=Component::of(static_cast<std::uint64_t>(origin),layout.element_bytes,shape,layout.strides_bytes);
+      if(!part)return {};
+      result.parts_.push_back(std::move(*part));
     }
-    if(result.outer_.size()>kAxes)return {};
-    std::reverse(result.outer_.begin(),result.outer_.end());
     return result;
   }
-  // The first run that ends after `at`, as [begin,end); none past the last.
+  // The first run (of any component) that ends after `at`, as [begin,end); none past the last.
   std::optional<std::pair<std::uint64_t,std::uint64_t>> run(std::uint64_t at) const {
-    if(at<origin_)return std::pair(origin_,origin_+run_);
-    auto x=at-origin_;
-    std::array<std::uint64_t,kAxes> digit{};
-    std::size_t level=0;
-    for(;level<outer_.size();++level) {
-      const auto [stride,size]=outer_[level];
-      digit[level]=x/stride;
-      if(digit[level]>=size)break;
-      x-=digit[level]*stride;
-    }
-    if(level==outer_.size() && x<run_)return std::pair(at-x,at-x+run_);
-    // Past the inner part at `level`: the next element of the level above.
-    while(level-->0)if(digit[level]+1<outer_[level].second) {
-      auto begin=origin_+(digit[level]+1)*outer_[level].first;
-      for(std::size_t k=0;k<level;++k)begin+=digit[k]*outer_[k].first;
-      return std::pair(begin,begin+run_);
-    }
-    return std::nullopt;
+    std::optional<std::pair<std::uint64_t,std::uint64_t>> first;
+    for(const auto& part:parts_)
+      if(const auto r=part.run(at);r && (!first || r->first<first->first))first=r;
+    return first;
   }
   bool covers(std::uint64_t begin,std::uint64_t end) const {
     for(auto at=begin;at<end;) {
@@ -436,8 +415,55 @@ class ComparedBytes {
     if(open)f(open->first,open->second);
   }
  private:
-  std::uint64_t origin_=0,run_=0;
-  std::vector<std::pair<std::uint64_t,std::uint64_t>> outer_;
+  // One nested strided box of elements.
+  struct Component {
+    std::uint64_t origin_=0,run_=0;
+    std::vector<std::pair<std::uint64_t,std::uint64_t>> outer_;
+    static std::optional<Component> of(std::uint64_t offset,std::uint64_t width,const std::vector<std::uint64_t>& shape,
+                                       const std::vector<std::uint64_t>& strides_bytes) {
+      if(!width || width>UINT64_MAX-offset || shape.size()!=strides_bytes.size())return {};
+      std::vector<std::pair<std::uint64_t,std::uint64_t>> axes;
+      for(std::size_t i=0;i<shape.size();++i) {
+        if(!shape[i])return {};
+        if(shape[i]>1)axes.emplace_back(strides_bytes[i],shape[i]);
+      }
+      std::sort(axes.begin(),axes.end());
+      Component result;result.origin_=offset;result.run_=width;
+      unsigned __int128 extent=width;
+      for(const auto& [stride,size]:axes) {
+        if(stride<extent || stride%width)return {};
+        if(result.outer_.empty() && stride==result.run_)result.run_*=size;
+        else result.outer_.emplace_back(stride,size);
+        extent+=static_cast<unsigned __int128>(stride)*(size-1);
+        if(extent>UINT64_MAX-offset)return {};
+      }
+      if(result.outer_.size()>kAxes)return {};
+      std::reverse(result.outer_.begin(),result.outer_.end());
+      return result;
+    }
+    // The first run that ends after `at`, as [begin,end); none past the last.
+    std::optional<std::pair<std::uint64_t,std::uint64_t>> run(std::uint64_t at) const {
+      if(at<origin_)return std::pair(origin_,origin_+run_);
+      auto x=at-origin_;
+      std::array<std::uint64_t,kAxes> digit{};
+      std::size_t level=0;
+      for(;level<outer_.size();++level) {
+        const auto [stride,size]=outer_[level];
+        digit[level]=x/stride;
+        if(digit[level]>=size)break;
+        x-=digit[level]*stride;
+      }
+      if(level==outer_.size() && x<run_)return std::pair(at-x,at-x+run_);
+      // Past the inner part at `level`: the next element of the level above.
+      while(level-->0)if(digit[level]+1<outer_[level].second) {
+        auto begin=origin_+(digit[level]+1)*outer_[level].first;
+        for(std::size_t k=0;k<level;++k)begin+=digit[k]*outer_[k].first;
+        return std::pair(begin,begin+run_);
+      }
+      return std::nullopt;
+    }
+  };
+  std::vector<Component> parts_;
 };
 // Probe start in a power-of-two table: every hash bit reaches the mask.
 std::size_t keySlot(std::size_t hash,std::size_t mask) {
@@ -500,6 +526,13 @@ class ProjectionKeys {
   s::Ref* findId(std::uint32_t id);
   // Stable compaction: keep(id,value) is called once per entry, in order.
   template<class Keep> void retainIf(Keep&& keep);
+  // Reuse marks of memoized entries: markReused records a cache hit on k's entry (none: no
+  // entry); reusedAt(i) reads the mark of the entry at dense position i; clearReused clears
+  // every mark (O(entries)). A new entry starts unmarked. Used only to choose which cached
+  // projections a completed-output collection keeps (collectCompletedOutputs).
+  void markReused(const ProjectionKey& k){auto& s=slot(k.id());if(s.cache_pos)s.reused=1;}
+  bool reusedAt(std::size_t i)const{return slot(cached_[i]).reused;}
+  void clearReused(){for(const auto id:cached_)slot(id).reused=0;}
  private:
   friend class ProjectionKey;
   friend class KeySet;
@@ -509,6 +542,7 @@ class ProjectionKeys {
     std::uint32_t tag=0;
     std::uint32_t refs=0;
     std::uint32_t cache_pos=0;  // 1-based position in cached_; 0: not memoized
+    std::uint8_t reused=0;      // a cache hit since the last clearReused (markReused)
     s::Ref value;
   };
   // The folded text hash places and filters probes; a hit still compares the
@@ -590,7 +624,7 @@ void ProjectionKeys::emplace(const ProjectionKey& k,const s::Ref& value) {
   if(s.cache_pos)return;
   auto copy=value;
   cached_.push_back(id);  // may throw: nothing is published yet
-  s.value=std::move(copy);s.cache_pos=std::uint32_t(cached_.size());retain(id);
+  s.value=std::move(copy);s.cache_pos=std::uint32_t(cached_.size());s.reused=0;retain(id);
 }
 void ProjectionKeys::erase(const ProjectionKey& k) {
   const auto id=k.id();
@@ -705,7 +739,12 @@ void KeySet::clear() noexcept {
   size_=0;
 }
 struct RetryFoldDomain {std::vector<ProjectionKey> keep;};
-class Lower {
+// Fold-domain plan (ScalarFoldLowering::planFoldPieces): while a piece is planned, refineFold reports the cuts
+// of that piece's own axis instead of refining it and retrying the owner; a refinement of any
+// other axis (an output or an enclosing Fold axis) declines the plan for the rest of the loop.
+struct PlannedFoldCuts {std::vector<std::uint64_t> cuts;};
+struct FoldPlanDeclined {};
+class ScalarFoldLowering {
   const v::Graph& input;
   const MemoryEliminationResult& memory;
   std::map<std::string,v::Value> allocation_bases;
@@ -723,13 +762,45 @@ class Lower {
   std::map<std::size_t,v::ThreadMembers> member_coordinates;
   struct SelectorRun {std::size_t end;std::int64_t thread;};
   std::map<std::string,std::map<std::size_t,SelectorRun>> member_selectors;
+  // Selections decided by coordinates, and the grid-row partition memo (scalar_lowering_views.hpp,
+  // scalar_lowering_templates.hpp, scalar_lowering_partitions.hpp).
+  struct ForwardedSelection {v::Value source;std::shared_ptr<const v::TypeConversionSpec> conversion;};
+  struct AffineSelectorRun {std::size_t end;std::int64_t member;std::int64_t step;std::optional<ForwardedSelection> forwarded;};
+  std::map<std::string,std::map<std::size_t,AffineSelectorRun>> affine_member_selectors;
+  std::optional<std::int64_t> selectionFact(v::Value selector);
+  s::Ref selectedMemberTemplate(const v::Value& value,const v::Value& selector,std::size_t count,
+      const IndexedValueBinding& map,const Offset& position,std::int64_t first,std::int64_t last,
+      const Offset& offset,const v::ElementType& desired);
+  struct RowMemo {std::int64_t lo=0,hi=-1;std::uint64_t stride=0;std::optional<PartitionedRead> row;};
+  std::map<const PartitionedRead*,std::vector<RowMemo>> row_partitions;
+  std::map<std::pair<const PartitionedRead*,std::uint64_t>,PartitionedRead> band_partitions;
+  unsigned partition_refinement_nesting=0;
+  // Reads of sibling members across lanes (scalar_lowering_siblings.hpp).
+  static constexpr std::size_t kMaxSiblingMembers=1024,kMaxSiblingXor=64;
+  struct SiblingColumnHash {
+    std::size_t operator()(const std::vector<v::Value>& c)const{
+      std::size_t h=c.size();for(const auto& x:c)h=h*1000003u^annotatedValueKey(x);return h;
+    }
+  };
+  struct SiblingValueHash {std::size_t operator()(const v::Value& x)const{return annotatedValueKey(x);}};
+  std::unordered_map<std::vector<v::Value>,std::shared_ptr<const IndexedSourceUse>,SiblingColumnHash> sibling_uses;
+  std::unordered_map<const IndexedSourceUse*,const std::vector<v::Value>*> sibling_columns;
+  std::unordered_map<v::Value,std::shared_ptr<const IndexedSourceUse>,SiblingValueHash> sibling_exact_uses;
+  std::unordered_map<const IndexedSourceUse*,std::shared_ptr<const IndexedSourceUse>> sibling_operand_uses;
+  std::shared_ptr<const IndexedSourceUse> siblingExactUse(const v::Value& value);
+  std::shared_ptr<const IndexedSourceUse> siblingUse(const std::vector<v::Value>& values);
+  s::Ref projectSiblingColumn(const std::vector<v::Value>& values,unsigned level,const Offset& offset,
+      const v::ElementType& desired);
+  std::optional<Offset> siblingInteger(const std::vector<std::int64_t>& values,unsigned level) const;
+  std::optional<s::Ref> siblingLoad(const std::vector<v::Value>& readers,unsigned level,std::uint64_t lo,
+      std::uint64_t width,const v::ElementType& desired,bool optional_route);
+  std::optional<s::Ref> siblingMemberRead(const v::Value& value,const Offset& position,std::int64_t lo,
+      std::uint64_t width,const v::ElementType& desired);
+  s::Ref projectSiblings(v::Value value,const Offset& offset,const v::ElementType& desired);
+  std::shared_ptr<const IndexedSourceUse> siblingOperands(const IndexedSourceUse* use,const std::vector<v::Value>& values);
   const ScalarFoldOptions& options;
   ScalarSpecialization specialization{input,options.unit_lifting!=nullptr};
   ScalarFoldResult result;
-#if defined(SENTRYWARD_ENABLE_COMPRESSION_AUDIT)
-  std::unique_ptr<debug::ProjectionLedger> ledger=debug::ProjectionLedger::enabled()?
-      std::make_unique<debug::ProjectionLedger>():nullptr;
-#endif
   struct OutputDomain {
     std::vector<std::uint64_t> shape,strides;
     std::uint64_t count;
@@ -764,11 +835,14 @@ class Lower {
   OutputOrigin output_cta;
   // Lifting mode: per allocation, whether every member unit's δ of it is 0 (anchoredRegion).
   std::map<std::string,bool> anchored_regions;
+  // Lifting mode: every unit's origin in the launch (unitOrigins), built on first use.
+  std::optional<std::vector<CtaCoordinates>> unit_origins;
   const std::array<std::uint64_t,kUnitSiteCount> sites_at_start=UnitSiteCounts();
   s::ReductionBuilder reductions{result.graph};
   // Unwritten bytes (refuseUnwrittenOutputs) are opaque: no finiteness fact lets a rule drop them.
-  s::RealExpressionBuilder real_expressions{result.graph,reductions,[this]{limit();},
+  RealExpressionBuilder real_expressions{result.graph,reductions,[this]{checkBudget();},
       [this](const std::string& allocation){return memory.unwritten_read_allocations.contains(allocation);}};
+  s::MergeForms merge_forms;  // the merges' affine forms, carried through collections (mergeRepresentativeFamilies)
   // Interned projection keys with their memoized results. Declared before
   // every key holder below, so it is destroyed after all of them.
   ProjectionKeys keys;
@@ -819,11 +893,7 @@ class Lower {
   // indexed edge. One throw belongs to the outer projection worklist; scoped
   // restoration visits each frame once during unwinding.
   template<class F> auto inContext(std::shared_ptr<const IndexedContext> next,F&& fn) {
-    struct Restore {
-      std::shared_ptr<const IndexedContext>& current;
-      std::shared_ptr<const IndexedContext> saved;
-      ~Restore(){current=std::move(saved);}
-    } restore{indexed_context,indexed_context};
+    const ScopedAssign restore(indexed_context);
     if(next && next->index.binderMask())
       next=std::make_shared<IndexedContext>(IndexedContext{specializeSingletons(next->index),next->use});
     indexed_context=std::move(next);
@@ -867,9 +937,6 @@ class Lower {
     std::shared_ptr<const IndexedContext> indexed = {};
     std::shared_ptr<const FoldOwner> fold = {};
     std::uint32_t select_context = 0;
-#if defined(SENTRYWARD_ENABLE_COMPRESSION_AUDIT)
-    std::uint64_t audit_attempts=0;
-#endif
   };
   const Projection* active_projection=nullptr;
   // Inline frames transferred on dependency suspension, innermost first.
@@ -891,9 +958,9 @@ class Lower {
   std::shared_ptr<const FoldOwner> fold_owner;
   std::map<FoldPieceKey,std::vector<std::pair<std::uint64_t,std::uint64_t>>> fold_pieces;
   struct FoldScope {
-    Lower& owner;
+    ScalarFoldLowering& owner;
     std::shared_ptr<const FoldOwner> saved;
-    FoldScope(Lower& o,FoldPieceKey key,unsigned axis,std::size_t segment,
+    FoldScope(ScalarFoldLowering& o,FoldPieceKey key,unsigned axis,std::size_t segment,
         std::uint64_t first,std::uint64_t count):owner(o),saved(o.fold_owner) {
       if(!o.active_projection)throw std::logic_error("Fold without projection continuation");
       const auto& task=*o.active_projection;
@@ -905,6 +972,12 @@ class Lower {
     ~FoldScope(){owner.fold_owner=std::move(saved);}
   };
   void refineFold(unsigned axis,const std::vector<std::uint64_t>& cuts);
+  // The owner of the piece being planned (planFoldPieces), else null.
+  const FoldOwner* fold_plan_owner=nullptr;
+  // Cut the pieces of one fold loop (piece_key, binder `level`) before any of them is projected,
+  // at the boundaries `check(first, count)` reports by a domain-only read check (it throws
+  // PlannedFoldCuts or FoldPlanDeclined, or returns: no cut). See scalar_lowering_mma.hpp.
+  template<class Check> void planFoldPieces(const FoldPieceKey& piece_key,unsigned level,Check&& check);
   KeySet* requested = nullptr;
   // A suspended reduction owns only its accumulator and the current domain's
   // dependencies. Completed domains are never reconstructed on resumption.
@@ -930,7 +1003,6 @@ class Lower {
     if(!projection_key)throw std::logic_error("reduction outside a projection task");
     const auto key=*projection_key;
     if(auto found=reduction_progress.find(key);found!=reduction_progress.end()) {
-      SENTRYWARD_AUDIT(audit->add(AuditCounter::reduction_resumes));
       return found->second;
     }
     // Initialization may itself request a child. Publish the frame only after
@@ -951,9 +1023,35 @@ class Lower {
     fold_pieces.clear();
   }
   std::size_t next_collection = 0;
+  // The graph size above which a projection collects its frontier under node pressure: max_nodes,
+  // or, with unbounded_nodes, a ceiling that doubles past the live graph (scheduleCollection).
+  std::size_t node_ceiling = options.max_nodes;
+  std::uint32_t deadline_ticks = 0;  // limit()'s calls, for the deadline check (ScalarFoldOptions::deadline)
   std::size_t next_completed_collection = 0;
   bool projecting=false;
   bool collecting=false;
+  // Class mode, while the pending outputs are lifted at the end of the lowering (phase f): the
+  // graph size when that lifting began, 0 otherwise. Lifting builds the members' bodies beside
+  // the parametric bodies they replace, which stay in the graph until the final collection, and
+  // no construction follows; so the nodes it adds are bounded by the node budget on their own
+  // (limit, liftBudget), and the graph that collection keeps by the budget itself
+  // (keptLiftBudget). A lifting under node pressure (collectCompletedOutputs) is followed by
+  // more construction and keeps the whole graph within the budget (lift_base 0).
+  std::size_t lift_base=0;
+  // Class mode: the nodes of member copies that instantiateClasses abandoned for member families
+  // (CopiesOverBudget). No output reaches them; the collection that follows every lifting drops
+  // them, and until it they do not count against the budget. 0 outside such a lifting.
+  std::size_t lift_discarded=0;
+  // Class mode: member copies of a class with a member box are being built (instantiateClassesOnce);
+  // over the budget they throw CopiesOverBudget instead of failing.
+  bool copy_retry=false;
+  // Class mode, member families first: the lifting is being built while the copies-first order
+  // would copy some of its classes; over the budget it throws FamiliesOverBudget instead of failing.
+  bool family_retry=false;
+  // The nodes counted against the budget: since lift_base, without lift_discarded.
+  std::size_t countedNodes() const {
+    return result.graph.size()-std::min(lift_base+lift_discarded,result.graph.size());
+  }
   std::size_t projection_depth=0,inline_projection_depth=0;
   std::optional<MemoryInstance> current;
   std::size_t spatial_count=0,spatial_serial=0;
@@ -991,27 +1089,55 @@ class Lower {
   Offset spatialOffsets(const std::vector<std::uint64_t>& offsets);
   void prepareSpatial(v::Value value);
   static v::ElementType bit(unsigned n){return v::ElementType::bit(n);}
-  void limit();
+  void checkBudget();
   std::pair<std::int64_t,std::int64_t> bounds(const Offset& x,std::size_t depth=0)const;
   std::optional<std::pair<Offset,Offset>> digit(const Offset& x,std::int64_t d,std::size_t depth=0)const;
   Offset quotient(const Offset& x,std::uint64_t width)const;
   Offset remainder(const Offset& x,std::uint64_t width)const;
   s::Ref emitOperation(std::string name,std::string type,std::vector<s::Ref> operands,
       std::string attr={});
+  // Lifting mode: an integral operation over literals and unit-parameter expressions whose value
+  // is the same literal in every unit of the launch, as that literal (the unlifted lowering folds
+  // it to the same literal in every unit); else nullopt. unitValues: an operand's value in each
+  // unit, for an integral expression over unit parameters and literals of at most kUnitCone
+  // nodes; else nullopt. unitOrigins: every unit's origin, empty past kUnitOrigins units.
+  // O(cone x units) per operand.
+  std::optional<equivalence::ConstantValue> uniformOverUnits(const std::string& name,const std::string& type,
+      const std::vector<s::Ref>& operands,const std::string& attr);
+  std::optional<std::vector<equivalence::ConstantValue>> unitValues(const s::Ref& operand);
+  const std::vector<CtaCoordinates>& unitOrigins();
+  static constexpr std::size_t kUnitCone=64,kUnitOrigins=4096;
+  // A literal use's value as emitOperation decodes it (canonical predicate literals as they are).
+  static std::optional<equivalence::ConstantValue> literalValue(const std::string& type,const std::string& name,
+      const std::string& conversion,const std::string& converted_type) {
+    if(type=="pred" && conversion.empty() && (converted_type.empty() || converted_type=="pred") &&
+       (name=="0" || name=="1"))
+      return equivalence::ConstantValue{"pred",name};
+    return equivalence::constantValue(type,name,conversion,converted_type);
+  }
   s::Ref offsetValue(const Offset& x);
   // ---- Cross-CTA value lifting (unit_lifting.h) ----------------------------
   [[noreturn]] void liftRefuse(std::string message) {
     fail("scalar_fold_unit_parameter_unsupported",std::move(message));
   }
-  // `op` as the BlockIndex coordinate it is in lifting mode; else null.
+  // `op` as the BlockIndex coordinate it is in lifting mode; else null. A coordinate on an enabled
+  // class-invariant axis (UnitLifting::invariant_axes) is not lifted: every member of every class
+  // has the representative's literal there, so the lowering reads it as the unlifted lowering
+  // does (noted as an InvariantRead).
   const v::CoordinateOp* liftedCoordinate(const v::Operation& op) const {
     if(!options.unit_lifting)return nullptr;
     const auto* coordinate=dynamic_cast<const v::CoordinateOp*>(&op);
-    return coordinate && coordinate->kind()==v::CoordinateKind::BlockIndex?coordinate:nullptr;
+    if(!coordinate || coordinate->kind()!=v::CoordinateKind::BlockIndex)return nullptr;
+    if(options.unit_lifting->invariant_enabled &&
+       ((options.unit_lifting->invariant_axes>>static_cast<unsigned>(coordinate->axis()))&1u)) {
+      NoteUnitSite(UnitSite::InvariantRead);
+      return nullptr;
+    }
+    return coordinate;
   }
   s::Ref unitCoordinate(v::Axis axis,std::uint64_t coordinate,std::string type);
   const v::CoordinateOp* liftedBindingCoordinate(const IndexedValueBinding& binding,const Offset& position);
-  // The InitialCell sites, classified for δ (every InitialCell of the lowering
+  // The InputValue sites, classified for δ (every InputValue of the lowering
   // is built through one of these two). Representative-absolute: the offset
   // is an Offset of the read's slot-resolved region, so a member reads it at
   // +δ(allocation). κ-covariant: the offset comes from the address value
@@ -1019,18 +1145,26 @@ class Lower {
   // Instantiation tells them apart by an input parameter (not a unit's) in the
   // offset's cone: a covariant offset keeps the pointer root it is relative to
   // (read), and a representative-absolute one must not contain one (refused
-  // here). The kind is thus part of the cell's hash-consed identity and
+  // here). A unit parameter in the offset's cone, other than under a cell, also
+  // makes it κ-covariant: only a TMA region fragment's offset (its rebuilt
+  // origin, read/regionFragmentCell: `region_origin`) may have one, and any
+  // other refuses. The kind is thus part of the cell's hash-consed identity and
   // survives every rebuild (merging, canonical forms), which a side table of
   // tagged cells would not. O(offset cone) in lifting mode, nothing otherwise.
-  s::Ref repAbsoluteCell(std::string allocation,s::Ref offset,std::string type) {
-    if(options.unit_lifting && parametricCone(offset))
-      liftRefuse("representative-absolute offset over an input parameter");
-    return result.graph.initialCell(std::move(allocation),std::move(offset),std::move(type));
+  s::Ref repAbsoluteCell(std::string allocation,s::Ref offset,std::string type,bool region_origin=false) {
+    if(options.unit_lifting) {
+      const auto [input,unit]=parameterCone(offset);
+      if(input)liftRefuse("representative-absolute offset over an input parameter");
+      if(unit && !region_origin)liftRefuse("representative-absolute offset over a unit parameter");
+    }
+    return result.graph.inputValue(std::move(allocation),std::move(offset),std::move(type));
   }
-  bool parametricCone(const s::Ref& root) const;
+  // Whether an input parameter (not a unit's) is in `root`'s cone, and whether a unit parameter
+  // is, other than under a cell. O(cone).
+  std::pair<bool,bool> parameterCone(const s::Ref& root) const;
   void refuseUnwrittenOutputs();
   s::Ref covariantCell(std::string allocation,s::Ref offset,std::string type) {
-    return result.graph.initialCell(std::move(allocation),std::move(offset),std::move(type));
+    return result.graph.inputValue(std::move(allocation),std::move(offset),std::move(type));
   }
   // Phase (e) item boundary (first-item rule, ScalarFoldResult::FailureSite): one
   // normalized output group, contiguous scalar run or record, keyed by its
@@ -1044,12 +1178,47 @@ class Lower {
   // The atom of a symbolic term: the representative-absolute cell of its element of the
   // input object (an exact element, which lifting moves by the member's δ, like the
   // kernel's own read of that element).
+  // An element function's atom (SymbolicAddressTerm::function) is that function of the cell (elementFunction).
   s::Ref atomCell(const SymbolicAddressTerm& term) {
     if(term.element_offset<0)fail("symbolic_output_placement_unsupported","negative element offset");
-    return repAbsoluteCell(AllocationIdentity("global",term.object),
+    auto cell=repAbsoluteCell(AllocationIdentity("global",term.object),
         result.graph.constant("u64",std::to_string(term.element_offset)),term.element_type);
+    if(term.function.empty())return cell;
+    const auto bounds=termBounds(memory.tensor_properties,{term.object,term.element_type,term.element_offset,1});
+    if(!bounds)fail("symbolic_output_position_unbounded","a symbolic position's element has no bounds");
+    return elementFunction(term.function,result.graph.convert(cell,"s64","Convert"),*bounds);
   }
-  s::Ref placed(s::Ref body);
+  // The exact value of an element function text op(lin(k,a,x),c) (ParseElementFunction) of the
+  // element value `x` (s64): y = k + a x, then trunc(y / c) (div), y - c trunc(y / c) (rem),
+  // floor(y / 2^c) (shr) or the bits of y and c (and), as the s64 Divide, Remainder, ShiftRight and
+  // BitAnd are. Exact while k + a x stays in s64, which the element's bounds `x_range` check. A
+  // nested function text (F another function) is refused. O(text).
+  s::Ref elementFunction(const std::string& text,const s::Ref& x,std::pair<std::int64_t,std::int64_t> x_range) {
+    const auto parsed=algorithm::ParseElementFunction(text);
+    const auto number=[](const std::string& digits)->std::optional<std::int64_t> {
+      std::int64_t value=0;
+      const auto r=std::from_chars(digits.data(),digits.data()+digits.size(),value);
+      if(r.ec!=std::errc{} || r.ptr!=digits.data()+digits.size())return std::nullopt;
+      return value;
+    };
+    const auto k=parsed?number(parsed->k):std::nullopt,a=parsed?number(parsed->a):std::nullopt;
+    const auto c=parsed?number(parsed->constant):std::nullopt;
+    if(!parsed || !parsed->constant_right || parsed->inner!="x" || !k || !a || !c ||
+       (parsed->op!="div" && parsed->op!="rem" && parsed->op!="shr" && parsed->op!="and") ||
+       ((parsed->op=="div" || parsed->op=="rem") && *c<=0) || (parsed->op=="shr" && (*c<0 || *c>62)))
+      fail("symbolic_output_placement_unsupported","unsupported element function "+text);
+    const auto absolute=[](__int128 v){return v<0?-v:v;};
+    const __int128 magnitude=std::max(absolute(x_range.first),absolute(x_range.second));
+    if(absolute(*k)+absolute(*a)*magnitude>__int128(INT64_MAX))
+      fail("symbolic_output_placement_unsupported","an element function leaves s64");
+    auto y=x;
+    if(*a!=1)y=emitOperation("Multiply","s64",{y,result.graph.constant("s64",std::to_string(*a))});
+    if(*k)y=emitOperation("Add","s64",{y,result.graph.constant("s64",std::to_string(*k))});
+    if(parsed->op=="shr")return emitOperation("ShiftRight","s64",{y,result.graph.constant("u32",std::to_string(*c))});
+    const auto name=parsed->op=="div"?"Divide":parsed->op=="rem"?"Remainder":"BitAnd";
+    return emitOperation(name,"s64",{y,result.graph.constant("s64",std::to_string(*c))});
+  }
+  s::Ref withPlacement(s::Ref body);
   void setOutputCta(const OutputWrite& output) {
     if(!options.unit_lifting)return;
     output_cta.value=input.instanceOrigin(output.value).cta_coordinates;
@@ -1082,6 +1251,9 @@ class Lower {
     CtaCoordinates origin{};
     const std::map<std::string,std::int64_t>* delta=nullptr;
     const std::map<std::uint64_t,std::uint64_t>* ctas=nullptr;
+    // The member's per-iteration offsets (UnitLifting::Member::pieces): allocations whose δ is per
+    // piece of the representative's bytes; `delta` has no entry for them.
+    const std::map<std::string,UnitLifting::PieceDelta>* pieces=nullptr;
   };
   // δ(allocation) in one δ table (a unit's, or a member box digit's); an allocation without
   // an entry refuses lifting.
@@ -1093,12 +1265,56 @@ class Lower {
   std::int64_t deltaOf(const UnitInstance& unit,const std::string& allocation) {
     return unit.delta?deltaIn(*unit.delta,allocation):0;
   }
+  // ---- Per-iteration offsets (unit_lifting.h UnitLifting::PieceDelta) ------
+  // A member whose δ of an allocation differs between the class's pieces (persistent tile loops:
+  // each iteration's sites move by their own δ) moves a representative byte x by the δ of the piece
+  // whose footprint holds x. A cell, an output region or a slot constant moves by d only when every
+  // piece its byte set meets gives the member d; any other refuses lifting. Byte sets are the offset
+  // over the index ranges of the output being lifted (lift_levels) times the width; an affine offset
+  // meets a piece exactly (piecesMet), any other by its hull (a superset: it can only refuse).
+  // The index counts of the output being lifted, per Index level: the output domain's shape for
+  // levels [0, rank) (OutputFamily), and the largest count of the Folds below that bind a level.
+  // Set by liftContext before an output's copies; 0: unbound.
+  std::vector<std::uint64_t> lift_levels;
+  // Per (footprint, representative node): the pieces met, for the output being lifted.
+  std::map<std::pair<const void*,s::Id>,std::vector<std::uint32_t>> lift_piece_memo;
+  void liftContext(const s::Ref& body,const std::optional<OutputDomain>& domain);
+  // An offset's byte positions over lift_levels: base + sum(coefficient x level) when affine
+  // (`terms`), with its least and greatest value; nullopt: not an offset form this reads.
+  struct OffsetSpan {bool affine=true;__int128 base=0;std::map<std::uint32_t,__int128> terms;__int128 lo=0,hi=0;};
+  std::optional<OffsetSpan> offsetSpan(const s::Ref& offset,unsigned depth=0) const;
+  std::optional<std::vector<std::uint32_t>> piecesMet(const UnitLifting::PieceFootprint& footprint,
+      const OffsetSpan& span,std::uint64_t width) const;
+  std::int64_t pieceDelta(const UnitLifting::PieceDelta& pieces,const std::vector<std::uint32_t>& met,
+      const std::string& allocation);
+  // δ of a representative-absolute cell (`cell`, an InputValue node) for `unit`.
+  std::int64_t cellDelta(const UnitInstance& unit,s::Id cell);
+  // δ of an output region (with its domain; `body` its value) for `unit`.
+  std::int64_t regionDelta(const UnitInstance& unit,const ConstantRegion& region,
+      const std::optional<OutputDomain>& domain,const s::Ref& body);
+  // δ of a slot constant's allocation: an address value, not an access, so only one δ of every
+  // piece moves it.
+  std::int64_t slotDelta(const UnitInstance& unit,const std::string& allocation) {
+    if(unit.pieces && !(unit.delta && unit.delta->contains(allocation)))
+      if(const auto found=unit.pieces->find(allocation);found!=unit.pieces->end())
+        liftRefuse("a slot constant of an allocation with a per-iteration offset");
+    return deltaOf(unit,allocation);
+  }
   // The graph size at which completed outputs are collected under node pressure: three quarters of
   // the node budget.
   std::size_t pressureNodes() const {
     return options.max_nodes-std::max<std::size_t>(1,options.max_nodes/4);
   }
+  // The graph size up to which the collections keep every cached projection
+  // (ScalarFoldOptions::retained_projection_nodes): at least the pressure point.
+  std::size_t retainNodes() const {return std::max(pressureNodes(),options.retained_projection_nodes);}
   bool anchoredRegion(const std::string& allocation);
+  // Lifting mode: whether a symbolic position is over an allocation of UnitLifting::valued_shifted
+  // (its own or an atom's), so that the representative's position moved by δ is not the member's.
+  // O(terms log allocations).
+  bool liftShiftedPosition(const SymbolicPosition& position) const;
+  bool liftShiftedBase(const std::string& allocation,std::span<const SymbolicAddressTerm> base) const;
+  bool sharedProjectedAddress() const;
   // A pointerLabel's fields: identity, addressing and the position of its
   // "cta=" value (the labels are length-prefixed, so parsing is exact).
   struct ProvenanceFields {std::string_view identity,addressing;std::size_t cta_begin=0,cta_end=0;};
@@ -1127,7 +1343,7 @@ class Lower {
   // Instantiation marks (one ascending pass over the graph; node IDs are
   // topological). kKappaDependent: a unit parameter below. kCellDependent: a
   // cell or a decorated use that moves by δ / is renamed below (only when
-  // `moves`, i.e. some unit has δ or renaming). kCovariantCell: an InitialCell
+  // `moves`, i.e. some unit has δ or renaming). kCovariantCell: an InputValue
   // whose offset contains an input parameter (the symbolic read's base).
   static constexpr std::uint8_t kKappaDependent=1,kCellDependent=2,kCovariantCell=4;
   std::vector<std::uint8_t> instantiationMarks(bool moves) const;
@@ -1146,7 +1362,7 @@ class Lower {
   // separability E(p q + r) = E(p q) + E(r) of the sequence left over per digit level.
   struct MemberDigit {unsigned axis=0;std::uint64_t count=1,step=0;std::map<std::string,std::int64_t> delta;};
   struct MemberBox {std::vector<MemberDigit> digits;};
-  std::optional<MemberBox> memberBox(const CtaCoordinates& rep,const std::vector<UnitLifting::Member>& members) const;
+  std::optional<MemberBox> memberBox(const CtaCoordinates& rep,const std::vector<UnitLifting::Member>& members,bool strided=false) const;
   // A position in a member box: dense digits are the family's Index levels, the others are
   // fixed (arm) values; old levels (the representative's domain and Fold binders) move up by
   // `shift`, the number of dense digits.
@@ -1154,7 +1370,50 @@ class Lower {
     std::vector<std::optional<std::uint32_t>> level;
     std::vector<std::uint64_t> value;
     std::uint32_t shift=0;
+    // A reduced output's member fold (liftReducedOutput): old levels at or above binder_from (the
+    // representative body's own Fold binders) move up by shift + binder_extra, leaving level
+    // shift + binder_from free for the fold over the reducing digit. 0 extra: no such fold.
+    std::uint32_t binder_from=std::numeric_limits<std::uint32_t>::max(),binder_extra=0;
+    std::uint32_t moved(std::uint32_t old) const {return old+shift+(old>=binder_from?binder_extra:0);}
   };
+  // A reduced output in lifting mode (reducedOutput): Operation kReducedPartial(P, base) of the
+  // element type, attributes the builder operation (reductionOperation), where P combines this
+  // representative unit's contributions and base is the element's initial cell. Consolidation
+  // (instantiateClassesOnce, liftReducedOutput) replaces it by base (op) the contributions of every
+  // unit that combines into the element, as one member family; it never reaches the comparison.
+  static constexpr std::string_view kReducedPartial="ReducedOutputPartial";
+  bool reducedPartial(const s::Ref& root) const {
+    const auto& node=result.graph.node(root);
+    return node.kind==s::Kind::Operation && node.name==kReducedPartial;
+  }
+  // The bytes [begin, end) the lifted reduced outputs of earlier consolidations cover, per allocation
+  // (as coalesced spans, mergeReducedClasses): a later output that meets one refuses lifting.
+  std::map<std::string,std::vector<std::pair<std::uint64_t,std::uint64_t>>> reduced_hulls;
+  using ReducedHull=std::tuple<std::string,std::uint64_t,std::uint64_t>;
+  // One lifted reduced output of one class (liftReducedOutput), kept beside its hull (the same
+  // position in `hulls`) for mergeReducedClasses: output `output` = base (op) the class's
+  // contributions, as Fold(base, contributions, level, count) over the reducing digit when `level`
+  // is set, else combineReduced(base, contributions); `family`/`layout` place its elements.
+  struct LiftedReduced {
+    std::size_t output=0;
+    CtaCoordinates rep{};
+    std::string name,type;
+    std::optional<s::Reducer> reducer;
+    s::Ref base,contributions;
+    std::optional<std::uint32_t> level;
+    std::uint64_t count=0,width=0;
+    ConstantRegion family;
+    std::vector<std::uint64_t> shape,strides;
+  };
+  void liftReducedOutput(std::size_t i,const CtaCoordinates& rep,const std::optional<OutputDomain>& domain,
+      std::vector<ReducedHull>& hulls,std::vector<LiftedReduced>& records,std::vector<std::uint8_t>& marks,
+      const std::vector<std::uint8_t>& kappa,
+      std::unordered_map<s::Id,s::Ref>& own,std::map<std::vector<std::uint64_t>,std::unordered_map<s::Id,s::Ref>>& memos);
+  // The lifted reduced outputs of one consolidation whose byte hulls meet (with each other or with
+  // an earlier consolidation's): merged into one output when they are the same element family of
+  // different classes, else refused (mergeReducedClasses, scalar_lowering_class_lifting.hpp).
+  void mergeReducedClasses(std::vector<ReducedHull>& hulls,std::vector<LiftedReduced>& records);
+  s::Ref combineReduced(const std::string& name,const std::string& type,const s::Ref& prior,const s::Ref& next);
   s::Ref addMemberTerms(s::Ref base,std::optional<std::int64_t> constant,const std::string& type,
       const MemberBox& box,const MemberPoint& p,const std::function<std::int64_t(const MemberDigit&)>& coefficient);
   // Rebuild marks for member families (one ascending pass; node IDs are topological):
@@ -1162,15 +1421,30 @@ class Lower {
   // anything above one; kFamilyParametric for an input parameter (not a unit's) below;
   // kFamilyKappa for a unit parameter below (instantiationMarks' kKappaDependent).
   static constexpr std::uint8_t kFamilyRebuild=1,kFamilyParametric=2,kFamilyKappa=4;
-  static constexpr std::uint8_t kFamilyUnitParameter=kFamilyRebuild|kFamilyKappa;
+  // kFamilyDirectKappa: a unit parameter below that is not under a cell (a cell's offset over
+  // one is κ-covariant, instantiationMarks); a cell clears it for the nodes above.
+  static constexpr std::uint8_t kFamilyDirectKappa=8;
+  static constexpr std::uint8_t kFamilyUnitParameter=kFamilyRebuild|kFamilyKappa|kFamilyDirectKappa;
   std::vector<std::uint8_t> familyMarks() const;
   struct MemberFamilyUnavailable {};
   s::Ref memberBody(const s::Ref& root,const MemberBox& box,const MemberPoint& p,const CtaCoordinates& rep,
                     const std::vector<std::uint8_t>& marks,std::unordered_map<s::Id,s::Ref>& memo);
-  // Lifted outputs stay within the lowering's node budget; no collection runs while they are
-  // built. O(1), after each lifted family or copy.
+  // Lifted outputs: no collection runs while they are built. The nodes counted since lift_base
+  // (see there) are bounded by the node budget, so the peak at the end of the lowering is at most
+  // twice the budget. O(1), after each lifted family or copy.
   void liftBudget() {
-    if(result.graph.size()>options.max_nodes)
+    if(family_retry && countedNodes()>options.max_nodes)throw FamiliesOverBudget{};
+    if(countedNodes()>options.max_nodes && !options.unbounded_nodes)
+      fail("expression_node_limit_exceeded","lifted member outputs exceed the scalar graph node budget");
+  }
+  // Member copies over the node budget while some class being copied has a member box: the
+  // lifting is redone with member families (instantiateClasses).
+  struct CopiesOverBudget {};
+  // A member-family lifting over the node budget while copies-first would copy some of its
+  // classes: the lifting is redone copies-first (instantiateClasses).
+  struct FamiliesOverBudget {};
+  void keptLiftBudget() {
+    if(result.graph.size()>options.max_nodes && !options.unbounded_nodes)
       fail("expression_node_limit_exceeded","lifted member outputs exceed the scalar graph node budget");
   }
   // Exact canonical forms (RealExpressionBuilder::canonicalize) of the bodies of outputs
@@ -1178,7 +1452,7 @@ class Lower {
   // that unpack the low and high fields of packed pairs become shifted copies; only
   // mergeRepresentativeFamilies, which says why, also makes ideal-real sums canonical.
   // O(reachable nodes), plus the sorts.
-  void canonicalizeOutputs(const std::vector<std::size_t>& owners,s::CanonicalForms forms) {
+  void canonicalizeOutputs(const std::vector<std::size_t>& owners,CanonicalForms forms) {
     std::vector<s::Ref> bodies;bodies.reserve(owners.size());
     for(const auto i:owners)bodies.push_back(result.outputs[i].value);
     real_expressions.canonicalize(bodies,forms);
@@ -1194,6 +1468,7 @@ class Lower {
   bool copiesFit(const std::vector<UnitLifting::Member>& members,const std::vector<s::Ref>& roots,
                  const std::vector<std::uint8_t>& moving,std::uint64_t& planned) const;
   void instantiateClasses();
+  void instantiateClassesOnce(bool boxes_first,bool family_fallback=false);
   bool memberFamilies(std::size_t i,const MemberBox& box,const CtaCoordinates& rep,const std::optional<OutputDomain>& domain,
       const std::vector<std::uint8_t>& marks,
       std::map<std::tuple<CtaCoordinates,std::vector<bool>,std::size_t>,std::unordered_map<s::Id,s::Ref>>& points);
@@ -1202,6 +1477,19 @@ class Lower {
     return knownAt(x,depth,indexed_context?indexed_context->use.get():nullptr);
   }
   std::optional<std::int64_t> knownAt(v::Value x,unsigned depth,const IndexedSourceUse* use)const;
+  // Bit fields (byte shift, value) of one scalar of `desired` (at most 64 bits) packed in PTX's
+  // little-endian memory order: Convert each field to the scalar's bit width, ShiftLeft by
+  // 8 x shift, BitOr them; then the scalar's type. O(fields) nodes.
+  s::Ref packLittleEndian(const std::vector<std::pair<std::uint64_t,s::Ref>>& fields,const v::ElementType& desired) {
+    const auto target="b"+std::to_string(desired.width());
+    auto packed=result.graph.constant(target,"0");
+    for(const auto& [shift,field]:fields) {
+      auto bits=result.graph.convert(field,target,"Convert");
+      if(shift)bits=emitOperation("ShiftLeft",target,{bits,result.graph.constant("u32",std::to_string(8*shift))});
+      packed=emitOperation("BitOr",target,{packed,bits});
+    }
+    return cast(packed,desired);
+  }
   s::Ref cast(s::Ref x,const v::ElementType& type,std::string step="Bitcast"){
     auto target=type.toString();if(result.graph.type(x)==target && step=="Bitcast")return x;
     return result.graph.convert(std::move(x),target,std::move(step));
@@ -1221,19 +1509,21 @@ class Lower {
   bool zeroRead(v::Value value,unsigned depth=0);
   std::optional<s::Ref> zeroProductMma(const v::OperandsRef& args,bool accumulate,std::size_t accumulator,
       const Offset& index,std::int64_t cell,const v::ElementType& dtype,const v::ElementType& element);
-  v::Value selected(v::Value value);
+  v::Value resolveThreadSelector(v::Value value);
   s::Ref scalar(v::Value x){
     const auto& type=input.type(x);
     if(!type.isScalar())fail("scalar_fold_matrix_operand","scalar operator received an unprojected matrix");
     return project(x,Offset{},type.element());
   }
-  s::Ref initial(const InitialMemorySymbol& x,const Offset& offset,const v::ElementType& type);
+  s::Ref initialMemoryCell(const InitialMemorySymbol& x,const Offset& offset,const v::ElementType& type);
   s::Ref source(const ViewSource& x,const Offset& offset,const v::ElementType& type){
-    if(const auto* i=std::get_if<InitialMemorySymbol>(&x))return initial(*i,offset,type);
+    if(const auto* i=std::get_if<InitialMemorySymbol>(&x))return initialMemoryCell(*i,offset,type);
     return project(std::get<v::Value>(x),offset,type);
   }
   const std::vector<ViewInterval>& intervalsFor(const MemoryView& view);
   std::vector<std::size_t> coveringBlocks(const MemoryView& view,std::uint64_t begin,std::uint64_t end);
+  // Operand nesting readSpan plans through before it gives up the span.
+  static constexpr unsigned kReadSpanDepth=32;
   std::uint64_t readSpan(v::Value value,const Offset& offset,std::uint64_t stride,
                          const v::ElementType& type,std::uint64_t count,unsigned depth=0);
   std::optional<Offset> viewOffset(const ViewBlock& block,const Offset& offset,const v::ElementType& type);
@@ -1243,7 +1533,7 @@ class Lower {
     if(!mapped)return {};
     return source(view.sources.at(block.source),*mapped,type);
   }
-  s::Ref view(const MemoryView& view,const Offset& offset,const v::ElementType& type);
+  s::Ref projectView(const MemoryView& view,const Offset& offset,const v::ElementType& type);
   Offset mappedCoordinate(const IndexedValueBinding& binding,const Offset& index);
   s::Ref indexedView(const MemoryView& view,const Offset& offset,const v::ElementType& type);
   const ReadRegion* coveringRegion(const PartitionedRead& split,const Offset& offset,const v::ElementType& type);
@@ -1263,7 +1553,8 @@ class Lower {
                                   const v::ElementType& type);
   std::optional<PartitionLattice> partitionLattice(
       const PartitionedRead& split,v::Value reader,const Offset& offset,const v::ElementType& type);
-  s::Ref partition(const PartitionedRead& split,v::Value reader,const Offset& offset,const v::ElementType& type);
+  s::Ref projectPartition(const PartitionedRead& split,v::Value reader,const Offset& offset,const v::ElementType& type);
+  std::optional<s::Ref> partitionHalves(const PartitionedRead& split,v::Value reader,const Offset& offset,const v::ElementType& type); // partition's last step: halves packed little-endian (scalar_lowering_partitions.hpp)
   void refinePartitionDomain(const PartitionedRead& split,const Offset& offset,const v::ElementType& type);
   // Add/Subtract and bitcast steps followed from an address to its cvta root. A deeper
   // address is not decomposed; the caller's whole-address form is exact as well.
@@ -1286,13 +1577,9 @@ class Lower {
       const v::ElementType& type,const v::ElementType* numerical,
       std::shared_ptr<const IndexedSourceUse> origin_use=nullptr,
       std::shared_ptr<const IndexedSourceUse> guard_use=nullptr);
-  s::Ref read(v::Value value,const Offset& offset,const v::ElementType& type);
-  bool scalarOperation(const v::Operation& op)const{
-    return dynamic_cast<const v::UnaryOp*>(&op) || dynamic_cast<const v::BinaryOp*>(&op) ||
-      dynamic_cast<const v::FmaOp*>(&op) || dynamic_cast<const v::CompareOp*>(&op) ||
-      dynamic_cast<const v::SelectOp*>(&op) || dynamic_cast<const v::IdealExp2Op*>(&op) ||
-      dynamic_cast<const v::PtxScalarOp*>(&op);
-  }
+  s::Ref projectRead(v::Value value,const Offset& offset,const v::ElementType& type);
+  std::optional<s::Ref> reducedMemberRead(v::Value value,std::int64_t first,std::int64_t last,const Offset& position,const Offset& offset,const v::ElementType& desired);
+  bool scalarOperation(const v::Operation& op)const{return v::isScalarArithmetic(op);}
   struct ScalarReductionPlan {
     s::Reducer reducer;
     std::vector<v::Value> terms;
@@ -1300,6 +1587,18 @@ class Lower {
   };
   std::unordered_map<std::string,std::optional<ScalarReductionPlan>> scalar_reduction_plans;
   std::optional<s::Ref> plannedScalarReduction(v::Value value,const v::ElementType& type);
+  // The terms of a left-leaning chain of one binary operator, in operand order. From `start`,
+  // each canonical selected value that `step(value, its BinaryOp or null)` accepts and that has
+  // two operands contributes its right operand and continues at its left; the value where the
+  // walk stops is the first term.
+  template<class Step> std::vector<v::Value> operatorSpine(v::Value start,Step step);
+  // Folds the planned `pieces` of a reduction chain into the accumulator of `progress`, resuming
+  // at its next piece and sub-piece: a family piece (or sub-piece) of more than one member
+  // through Fold(`reducer`) at binder `level`, any other term through the operation `op` with
+  // attributes `attr`. Commits after each piece. Returns the final accumulator.
+  s::Ref foldPlannedPieces(const std::vector<IndexedSourceDomain>& pieces,const std::vector<v::Value>& terms,
+      const v::ElementType& type,s::Reducer reducer,const char* op,const char* attr,std::size_t level,
+      ReductionProgress& progress);
   // ---- Lane reductions --------------------------------------------------------------------------
   // A predicate BitOr / BitAnd flagged lane_own is the value view's vote over the lanes of a
   // warp: operand 1 is the chain of the lanes' terms, operand 0 the issuing lane's own term.
@@ -1334,7 +1633,7 @@ class Lower {
       const std::vector<s::Ref>& operands,const v::ElementType& type);
   std::optional<s::Ref> constantConversion(const s::Ref& base,const v::ConversionAttributes& attributes,
       const v::ElementType& target);
-  s::Ref pure(v::Value value,const Offset& index,const v::ElementType& type);
+  s::Ref projectPureOperation(v::Value value,const Offset& index,const v::ElementType& type);
   static std::uint8_t arithmeticModes(const v::ArithmeticAttributes& attributes);
   // An operand the builders kept, or a constant they respelled (constant normalization).
   bool sameOperand(const s::Ref& made,const s::Ref& given) const {
@@ -1362,7 +1661,12 @@ class Lower {
   static constexpr unsigned kConstantBitsDepth=8;
   std::optional<equivalence::ConstantValue> constantBits(v::Value value);
   std::optional<v::Value> uniformConstant(std::span<const IndexedSourceSlice> slices,std::uint64_t width);
-  s::Ref warpMma(v::Value value,const Offset& index);
+  // `members`: a sibling-member column of WarpMatMul values (projectSiblings), as the Operands use
+  // of the members' operand columns; the element is then each member's own (scalar_lowering_mma.hpp).
+  s::Ref warpMma(v::Value value,const Offset& index,const IndexedSourceUse* members=nullptr);
+  // The operand slot and byte of element `element` of fragment `role` (0 A, 1 B, 2 C) of a warp MMA
+  // with reduction length K and `bytes`-byte A/B elements: the operation's fixed lane-major layout.
+  static std::pair<std::size_t,std::uint64_t> warpFragmentSlot(unsigned role,std::uint64_t element,unsigned K,unsigned bytes);
   // tcgen05.mma.sp metadata validity (PTX ISA 9.7.18.10.9.1-.3): each 4-bit field of the
   // metadata matrix must hold one of the listed meaningful index pairs; any other value is
   // undefined behavior. The metadata operand is the bytes of its Tensor Memory footprint
@@ -1393,8 +1697,17 @@ class Lower {
   std::optional<UndefinedBehaviorWitness> sparse_metadata_witness;
   static void sparseMetadataWording(const std::string& kind,UndefinedBehaviorWitness& w);
   void checkSparseMetadata();
+  static std::vector<unsigned> sparseMetadataValues(const std::string& kind);
+  static void sparseTf32MetadataWording(UndefinedBehaviorWitness& w);
+  s::Ref sparseMma(v::Value value,const Offset& index,const v::TcgenMmaAttributes& attr);
+  std::pair<std::uint64_t,std::uint64_t> knownBitsOf(v::Value x,unsigned depth=0)const;
+  std::string bitsOrigin(v::Value x)const;
   s::Ref scaledMma(v::Value value,const Offset& index,const v::TcgenMmaAttributes& attr);
   s::Ref mma(v::Value value,const Offset& index);
+  void integerMmaTypes(const value_ir::MmaDescriptor& descriptor,v::ElementType& a,v::ElementType& b,
+      v::ElementType& d);
+  static const char* mmaWidening(const v::ElementType& d);
+  static std::string mmaProductAttributes(const v::ElementType& d);
   // ---- Selection contexts ------------------------------------------------------
   // select(c, a, b) is a where c holds and b elsewhere, so inside arm a, c is true and inside arm
   // b it is false: a Select there whose condition c fixes has one possible arm. Lowering a Select
@@ -1419,8 +1732,8 @@ class Lower {
   std::uint32_t next_select_context=1;
   std::uint32_t select_context=0;
   struct SelectScope {
-    Lower& owner;std::uint32_t saved;
-    SelectScope(Lower& o,std::uint32_t context):owner(o),saved(o.select_context){o.select_context=context;}
+    ScalarFoldLowering& owner;std::uint32_t saved;
+    SelectScope(ScalarFoldLowering& o,std::uint32_t context):owner(o),saved(o.select_context){o.select_context=context;}
     ~SelectScope(){owner.select_context=saved;}
   };
   // Value nodes from which an OpaqueValueOp is reachable through operands (conversions, component
@@ -1443,10 +1756,15 @@ class Lower {
   static std::string selectContextText(const std::vector<std::pair<s::Ref,bool>>& literals);
   // An OpaqueValue (a register read before its first assignment, an edited tensor map) has bits that
   // neither PTX nor the model determines, hence no scalar semantics: name it wherever a projection reaches it.
+  // An undefined shfl.sync result has its own code: equivalence is not
+  // proved through it (result equivalence_not_proven), and the message names the shuffle.
   [[noreturn]] void unspecified(v::Value value,const v::OpaqueValueOp& opaque) {
     const auto line=input.definingNode(value).origin().source_line;
+    const auto where=line?" (PTX line "+std::to_string(*line)+")":std::string();
+    if(opaque.undefinedShuffleResult())
+      fail("undefined_shuffle_result_dependence","the projected value depends on an "+opaque.provenance()+where);
     fail("unspecified_value_dependence","the projected value depends on bits that are unspecified: "+
-        opaque.provenance()+(line?" (PTX line "+std::to_string(*line)+")":""));
+        opaque.provenance()+where);
   }
   s::Ref whole(v::Value value,const Offset& index);
   std::optional<std::pair<PackedStorageDecoder::Fields,v::ElementType>> wideRecordFields(v::Value value) const;
@@ -1473,6 +1791,14 @@ class Lower {
   std::optional<s::Ref> memberAffineRead(const v::Value& value,const Offset& position,std::int64_t lo,
       std::uint64_t width,const v::ElementType& desired);
   s::Ref projectMemberTemplate(v::Value value,const Offset& offset,const v::ElementType& desired);
+  // An operand of template `consumer` without a whole-domain member map, queried at members
+  // position = base + stride x index in [first, last]: bound on those members only when its
+  // producer member is one affine run there (bindSourceUseOn; the use is valid for this query
+  // only and is not cached), else the output coordinate is refined at the runs' boundaries
+  // (threadBindingRuns) unless every member is its own run, else null. O(last - first + 1)
+  // member-table lookups.
+  std::shared_ptr<const IndexedSourceUse> rangeMemberUse(const v::Value& operand,const v::Value& consumer,
+      const IndexedValueBinding& map,const Offset& position,std::int64_t first,std::int64_t last);
   Offset componentOffset(s::Ref root);
   static bool integerKind(const v::ElementType& e) {
     return e.kind()==v::ElementKind::Bit || e.kind()==v::ElementKind::UnsignedInteger ||
@@ -1492,43 +1818,42 @@ class Lower {
     const auto cap=std::max<std::size_t>(1,options.max_nodes/4);
     const auto interval=std::min(cap,std::max(options.construction_collection_interval,
                                             result.graph.size()/2));
-    next_collection=std::min(options.max_nodes,result.graph.size()+interval);
+    // Unbounded nodes: a graph at or above the ceiling after a collection doubles it, so the
+    // collections above max_nodes stay geometrically spaced (amortized O(graph) each).
+    if(options.unbounded_nodes && result.graph.size()>=node_ceiling)node_ceiling=2*result.graph.size();
+    next_collection=std::min(node_ceiling,result.graph.size()+interval);
   }
   void collectFrontier(const std::vector<Projection>& work,const ProjectionKey& root);
   std::vector<std::optional<s::Id>> observedCache();
   std::size_t retainObserved(const std::vector<std::optional<s::Id>>& weak_cache);
   void collectBeforeFinalLifting();
   void collectCompletedOutputs(bool force=false);
+  // Before another output family: at the output budget, a forced completed-output collection,
+  // then the budget failure when the outputs still fill it.
+  void ensureOutputCapacity() {
+    if(result.outputs.size()>=options.max_outputs) {
+      collectCompletedOutputs(true);
+      if(result.outputs.size()>=options.max_outputs)
+        fail("output_family_limit_exceeded","output family budget exceeded");
+    }
+  }
+  std::size_t pendingLiveNodes() const;
   template<class Project>
   void emitOutputDomain(ConstantRegion region,OutputDomain layout,Offset offset,const Project& project) {
-    SENTRYWARD_LEDGER(ledger->add("output_domain_attempts"));
     if(result.outputs.size()>=options.max_outputs)
       fail("output_domain_limit_exceeded","refined output domain budget exceeded");
     if(output_refinement_depth>=options.max_recursion)
       fail("domain_refinement_limit_exceeded","source-domain refinement depth exceeded");
     struct Depth {unsigned& n;Depth(unsigned& n):n(n){++n;}~Depth(){--n;}} depth(output_refinement_depth);
-    struct Rank {unsigned& n;unsigned saved;~Rank(){n=saved;}} rank{output_domain_rank,output_domain_rank};
+    const ScopedAssign rank(output_domain_rank);
     output_domain_rank=layout.shape.size();
     domains=layout.shape;
     try {
       auto body=project(offset);domains.clear();
-      SENTRYWARD_AUDIT({
-        (void)audit;
-        if(result.outputs.empty())if(const auto path=sentryward::debug::environment("SENTRYWARD_SCALAR_ROOT_WITNESS")) {
-          std::ofstream out(path);
-          out<<"# allocation="<<region.allocation<<" offset="<<region.offset<<" shape=";
-          for(auto n:layout.shape)out<<n<<',';
-          out<<'\n';
-          const std::array<s::Ref,1> root{body};
-          s::writeText(out,result.graph,root,output_domain_rank);
-        }
-      });
       output_domains.emplace(result.outputs.size(),layout);
       pushOutput(region,body);
-      SENTRYWARD_LEDGER(ledger->add("output_domains_completed");ledger->add("output_elements_completed",layout.count));
     }
     catch(const OutputDomainCuts& refinement) {
-      SENTRYWARD_LEDGER(ledger->add("output_domain_refinements");ledger->add("output_domain_cuts",refinement.cuts.size()));
       domains.clear();
       const auto shift=[&](auto&& self,Offset x,std::uint64_t begin)->Offset {
         if(!x.expression) {
@@ -1552,7 +1877,6 @@ class Lower {
       }
     }
     catch(const OutputDomainRadix& radix) {
-      SENTRYWARD_LEDGER(ledger->add("output_radix_refinements"));
       const auto axis=radix.axis;
       const auto period=radix.period;
       const auto remap=[&](auto&& self,Offset x)->Offset {
@@ -1581,14 +1905,17 @@ class Lower {
   // none is held across an output collection.
   std::vector<s::Ref> pinned_roots;
   struct PinnedRoot {
-    Lower& owner;std::size_t slot;
-    PinnedRoot(Lower& o,s::Ref value):owner(o),slot(o.pinned_roots.size()){o.pinned_roots.push_back(std::move(value));}
+    ScalarFoldLowering& owner;std::size_t slot;
+    PinnedRoot(ScalarFoldLowering& o,s::Ref value):owner(o),slot(o.pinned_roots.size()){o.pinned_roots.push_back(std::move(value));}
     ~PinnedRoot(){owner.pinned_roots.pop_back();}
     PinnedRoot(const PinnedRoot&)=delete;
     PinnedRoot& operator=(const PinnedRoot&)=delete;
     s::Ref& value(){return owner.pinned_roots[slot];}
   };
   void reducedOutput(const OutputWrite& output);
+  void scatteredOutput(const OutputWrite& output);
+  std::string reductionOperation(const ReducedContents& contents);
+  s::Ref reductionStep(const std::string& name,const ReducedContents& contents,const s::Ref& prior,const s::Ref& next);
   // Equivalence runs: the bytes the binding compares, per allocation; empty
   // in lifting mode, whose regions are the representative's.
   std::map<std::string,ComparedBytes> compared_bytes;
@@ -1614,7 +1941,7 @@ class Lower {
   }
   bool spatialOutput(std::span<const OutputWrite> outputs);
  public:
-  Lower(const v::Graph& g,const MemoryEliminationResult& m,const ScalarFoldOptions& o):input(g),memory(m),options(o){
+  ScalarFoldLowering(const v::Graph& g,const MemoryEliminationResult& m,const ScalarFoldOptions& o):input(g),memory(m),options(o){
     if(options.compared_outputs && !options.unit_lifting)
       for(const auto& [allocation,layout]:*options.compared_outputs)
         if(auto bytes=ComparedBytes::of(layout))compared_bytes.emplace(allocation,std::move(*bytes));
@@ -1656,6 +1983,8 @@ class Lower {
   void comparedStoreFamily(const OutputWriteFamily& family);
   void validateRadixPartition(const PartitionedRead& split);
   ScalarFoldResult run();
+  // Decided branch conditions (lowerBranchConditions; scalar_lowering_conditions.hpp).
+  s::BranchConditions runConditions(const std::vector<BranchConditionRequest>& requests,std::size_t max_instances);
 };
 }
 
@@ -1663,14 +1992,17 @@ class Lower {
 
 #include "scalar_lowering_sources.hpp"
 #include "scalar_lowering_coordinates.hpp"
-#include "scalar_lowering_members.hpp"
+#include "scalar_lowering_class_lifting.hpp"
 #include "scalar_lowering_views.hpp"
 #include "scalar_lowering_partitions.hpp"
 #include "scalar_lowering_reads.hpp"
 #include "scalar_lowering_arithmetic.hpp"
 #include "scalar_lowering_mma.hpp"
+#include "scalar_lowering_integer_mma.hpp"
+#include "scalar_lowering_sparse_mma.hpp"
 #include "scalar_lowering_templates.hpp"
 #include "scalar_lowering_projection.hpp"
 #include "scalar_lowering_collection.hpp"
 #include "scalar_lowering_outputs.hpp"
 #include "scalar_lowering_driver.hpp"
+#include "scalar_lowering_conditions.hpp"

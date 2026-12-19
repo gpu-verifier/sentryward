@@ -17,9 +17,9 @@ class DuplicateTmaStores final {
   [[nodiscard]] bool contains(const MemoryAccess& first,
                               const MemoryAccess& second) const;
   // A matching copy in another lane exists; ordering is checked separately.
-  [[nodiscard]] bool mayContain(const MemoryAccess& access) const;
+  [[nodiscard]] bool MayContain(const MemoryAccess& access) const;
   // Exact copy provenance class. Membership alone is not an ordering proof.
-  [[nodiscard]] std::optional<std::size_t> copyClass(const MemoryAccess& access) const;
+  [[nodiscard]] std::optional<std::size_t> CopyClass(const MemoryAccess& access) const;
 
  private:
   struct Entry final {

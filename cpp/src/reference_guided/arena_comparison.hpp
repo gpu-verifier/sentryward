@@ -206,6 +206,27 @@ inline auto Arena::encoding_comparison(const std::string &p, Id lhs, Id rhs) -> 
       ++stats["floating_encoding_zero_tests"];
       return compare(p, source->first, zero);
     }
+  // Rule (exponent field of a value that is never subnormal): idiv(floatbits_w(x), 2^f)
+  // (f fraction bits) is the sign bit times 2^(w-1-f) plus the biased exponent field. When the encoding's bounds
+  // exclude the sign bit (every encoding of x has it clear) and x is finite with a least nonzero magnitude
+  // (least_nonzero_magnitude) at least the format's least normal 2^(1 - bias), x is +0 (field 0) or a normal
+  // (field >= 1), so the test field == 0 is x == 0 (and != likewise). E.g. amax / 6 of f16 inputs (|x| >=
+  // 2^-24 / 6 > 2^-126 when nonzero) in a UE8M0 exponent ceiling's subnormal clause. Exact. O(1) plus the
+  // memoized magnitude query.
+  if (n.op == "idiv" && n.args.size() == 1 && n.data.size() == 1 && *pattern == 0)
+    if (auto source = encoded(n.args[0])) {
+      const auto &tag = nodes[n.args[0]].tag;
+      const FloatFormat format = *float_format(tag);  // f16, bf16, f32 or f64 (encoded)
+      const unsigned fraction = format.precision - 1, bias = unsigned(format.emax);
+      const auto &encoding = nodes[n.args[0]].bounds;
+      const Id x = source->first;
+      if (n.data[0] == Q(pow2(fraction)) && encoding && encoding->second < Q(pow2(source->second - 1)) &&
+          nodes[x].facts.finite && !value(x))
+        if (const auto m = least_nonzero_magnitude(x); m && *m >= Q(1, pow2(bias - 1))) {
+          ++stats["nonsubnormal_exponent_field_zero_tests"];
+          return compare(p, x, zero);
+        }
+    }
   if (auto source = encoded(lhs); source && *pattern >= Q(pow2(source->second - 1)) &&
       *pattern < Q(pow2(source->second)) && nodes[source->first].facts.finite &&
       nodes[source->first].facts.pos) {
@@ -319,6 +340,8 @@ inline auto Arena::compare(std::string p, Id a, Id b) -> Id {
   }
   const std::array<Id, 2> operands{a, b};
   return intern_lazy("compare", operands, {}, p, [&](size_t hashed) {
+    // Comparisons of a value with a constant, counted per value (gate of region_decided_arms).
+    if (const bool ka = bool(value(a)), kb = bool(value(b)); ka != kb) ++constant_comparisons[ka ? b : a];
     return insert_node(hashed, "compare", {a, b}, {}, p, {true, false, true},
                        std::pair(Q(0), Q(1)));
   });
@@ -380,6 +403,17 @@ inline auto Arena::guarded_bounds(Id p, Id arm, bool taken) const -> std::pair<Q
 // compare(eq, 0, x) on the false arm) it is finite: 1. Otherwise 0. Only that occurrence is
 // refined: the facts of recip(x) and x are unchanged. O(1).
 inline auto Arena::guarded_reciprocal(const Node &c, Id arm, bool on_true) const -> int {
+  // A product of finite factors and one guarded reciprocal (e.g. 127 / amax on the amax != 0 arm)
+  // is finite on that arm too; only finiteness (1) is claimed for it. O(factors).
+  if (nodes[arm].op == "mul" && !nodes[arm].args.empty()) {
+    Id reciprocal = invalid;
+    for (Id factor : nodes[arm].args) {
+      if (nodes[factor].op == "recip" && reciprocal == invalid) reciprocal = factor;
+      else if (!nodes[factor].facts.finite) return 0;
+    }
+    if (reciprocal == invalid || reciprocal == arm) return 0;
+    return guarded_reciprocal(c, reciprocal, on_true) ? 1 : 0;
+  }
   if (nodes[arm].op != "recip" || nodes[arm].args.size() != 1 || c.op != "compare" ||
       c.args.size() != 2 || !c.data.empty()) return 0;
   const Id x = nodes[arm].args[0];
@@ -402,6 +436,27 @@ inline auto Arena::select(Id p, Id a, Id b, bool infer_bounds) -> Id {
     return b;
   if (a == b)
     return a;
+  // Rule (condition spelled as a 0/1 Select): a condition p = select(q, z0, z1)
+  // with arms z0, z1 in {0, 1} holds exactly where its arm taken is 1, so select(p, a, b) is select(q, a, b) for
+  // (z0, z1) = (1, 0), select(q, b, a) for (0, 1), and a or b when both arms are equal. A Boolean value has the
+  // two spellings [c] and select(not c, 0, 1) (Arena::indicator_term writes a sum's 0/1 term the second way, and
+  // a sum such as or.pred's p + q - p q can reduce to that one term); the condition then meets the comparison
+  // itself, so both spellings of one condition give one Select. Exact. O(1).
+  if (const auto &cn = nodes[p]; cn.op == "select" && cn.args.size() == 3) {
+    const auto z0 = value(cn.args[1]), z1 = value(cn.args[2]);
+    if (z0 && z1 && (*z0 == 0 || *z0 == 1) && (*z1 == 0 || *z1 == 1)) {
+      const Id q = cn.args[0];
+      ++stats["zero_one_select_conditions"];
+      if (*z0 == *z1) return *z0 == 1 ? a : b;
+      return *z0 == 1 ? select(q, a, b, infer_bounds) : select(q, b, a, infer_bounds);
+    }
+  }
+  // Rule (Boolean selection): select(p, 1, 0) = p for a product p of Booleans (a mask
+  // conjunction such as (q >= 0) & (q <= 255), valued 0 or 1): both are 1 exactly where p is. Exact. O(1).
+  if (a == one && b == zero && boolean_product(p)) {
+    ++stats["boolean_product_selects"];
+    return p;
+  }
   // A complementary condition with swapped arms denotes the same Select,
   // including when an arm is -infinity. Only the comparison operands must
   // be proved finite/ordered; requiring finite arms would lose masked Max.
@@ -419,6 +474,68 @@ inline auto Arena::select(Id p, Id a, Id b, bool infer_bounds) -> Id {
     ++stats["select_complementary_polarities"];
     if (p == one) return a;
     if (p == zero) return b;
+  }
+  // Rule (signed reinterpretation): for a finite integer X in [0, 2^w),
+  // select([X <= 2^(w-1) - 1], X, X - 2^w) = signed(X, w) (Arena::signed_word): below 2^(w-1) both are X,
+  // from 2^(w-1) on both are X - 2^w. The spelling where(x >= 2^31, x - 2^32, x) of a bitcast to int32
+  // then meets the typed reinterpretation of the same word. After the polarity rule. Exact. O(1).
+  if (nodes[p].op == "compare" && nodes[p].args.size() == 2 && nodes[p].data.empty() &&
+      (nodes[p].tag == "le" || nodes[p].tag == "lt") && nodes[p].args[0] == a) {
+    const auto threshold = value(nodes[p].args[1]);
+    const auto &xb = nodes[a].bounds;
+    const auto &other = nodes[b];
+    if (threshold && threshold->denominator() == 1 && *threshold > 0 && xb && xb->first >= 0 &&
+        nodes[a].facts.finite && other.op == "add" && other.args.size() == 2 && other.data.size() == 2) {
+      const Z half = threshold->numerator() + (nodes[p].tag == "le" ? 1 : 0);
+      const unsigned w = boost::multiprecision::msb(half) + 1;
+      const size_t at = other.args[0] == a ? 0 : other.args[1] == a ? 1 : 2;
+      if ((half & (half - 1)) == 0 && w >= 2 && w <= 256 && at < 2 && other.data[at] == 1 && other.args[1 - at] == one &&
+          other.data[1 - at] == -Q(pow2(w)) && xb->second < Q(pow2(w)) && known_bits(a).integer) {
+        ++stats["signed_reinterpretation_selects"];
+        return signed_word(a, w);
+      }
+    }
+  }
+  // Rule (same-condition selection inside an arm): A is taken only where p holds and
+  // B only where it does not, so a Select on the same condition p inside A is its then arm and inside B its
+  // else arm (also below reciprocals, sums, products, absolute values, maxima, comparisons and other
+  // Selects of the arm): select(p, A, select(p, X, Y)) = select(p, A, Y), select(p, 0, recip(select(p, 0, t)))
+  // = select(p, 0, recip(t)). Exact (same_condition_arm). O(1) unless p is the condition of an earlier Select.
+  if (select_conditions.contains(p)) {
+    const auto then_arm = same_condition_arm(p, a, true), else_arm = same_condition_arm(p, b, false);
+    if (then_arm || else_arm) {
+      ++stats["same_condition_arm_selects"];
+      return select(p, then_arm.value_or(a), else_arm.value_or(b), infer_bounds);
+    }
+  }
+  // Rules of arena_thresholds.hpp: comparisons of the guarded value decided on each
+  // arm's region, then the boundary point of a one-sided guard. Exact.
+  if (auto decided = region_decided_arms(p, a, b))
+    return select(p, decided->first, decided->second, infer_bounds);
+  if (auto point = boundary_point_select(p, a, b)) return *point;
+  // Rule (rounding offset of a quotient): select(p, q, q + k) = q + select(p, 0, k)
+  // and select(p, q + k, q) = q + select(p, k, 0) for a quotient q = idiv(n, d) (finite) and a
+  // constant k: both arms take q, and the Select only chooses the offset. A ceiling spelled
+  // where(n mod d != 0, q + 1, q) then has the same form as q + [n mod d != 0]. Only idiv arms,
+  // after the polarity rule. Exact. O(1).
+  for (const bool offset_on_false : {true, false}) {
+    const Id q = offset_on_false ? a : b, other = offset_on_false ? b : a;
+    const auto &qn = nodes[q], &on = nodes[other];
+    if (qn.op != "idiv" || !qn.facts.finite || on.op != "add" || on.args.size() != 2 || on.data.size() != 2)
+      continue;
+    const size_t at = on.args[0] == q ? 0 : on.args[1] == q ? 1 : 2;
+    if (at == 2 || on.data[at] != 1 || on.args[1 - at] != one) continue;
+    const Id k = constant(on.data[1 - at]);
+    ++stats["quotient_offset_selects"];
+    // Constant arms: their bounds are inferred (O(1)), so the offset keeps an interval.
+    return add({q, offset_on_false ? select(p, zero, k, true) : select(p, k, zero, true)});
+  }
+  // Rule (nested Boolean selection with constant arms): select(p, select(q, x, y), y) is
+  // select(p * q, x, y), with not q for select(q, y, x) (nested_boolean_select).
+  // After the polarity rule above, so complementary spellings of one Select take it alike. Exact.
+  if (auto nested = nested_boolean_select(p, a, b)) {
+    ++stats["nested_boolean_selects"];
+    return *nested;
   }
   // Rule (clamped sentinel): select([x == lo], lo + 1, x) = max(lo + 1, x) for an integer x whose
   // lower bound is lo. At x = lo both are lo + 1; elsewhere x >= lo + 1, so both are x. The two
@@ -439,6 +556,12 @@ inline auto Arena::select(Id p, Id a, Id b, bool infer_bounds) -> Id {
     ++stats["neginf_max_guard_resolutions"];
     return select(p, a, *guarded, infer_bounds);
   }
+  // Rule (zero-guarded reciprocal of a quotient): in select([s == 0], A, B) a factor
+  // recip(s * recip(g)) of B is g * recip(s), since s != 0 forces g != 0 (zero_guarded_quotient_arm). Exact.
+  if (auto guarded = zero_guarded_quotient_arm(p, b)) {
+    ++stats["zero_guarded_quotient_reciprocals"];
+    return select(p, a, *guarded, infer_bounds);
+  }
   // Recognition is a const query over bounded stored shells and prepared
   // facts. In particular it cannot call compare/add/mul/bit_slice/known_bits.
   ++stats["select_max_probe_calls"];
@@ -453,6 +576,7 @@ inline auto Arena::select(Id p, Id a, Id b, bool infer_bounds) -> Id {
   if(auto tournament=tournament_select(p,a,b,false))return *tournament;
   if(auto merged=argmax_point_select(p,a,b))return *merged;
   if(auto payload=payload_tournament_select(p,a,b))return *payload;
+  if(auto payload=multi_mask_payload_tournament_select(p,a,b))return *payload;
   const auto &condition=nodes[p];
   // Refine only the selected occurrence of the compared value. No inherited
   // path context is added to the Arena, and no fact escapes to that value.
@@ -473,6 +597,24 @@ inline auto Arena::select(Id p, Id a, Id b, bool infer_bounds) -> Id {
     f.finite=f.finite_or_neginf=true;
     if(g==2)f.pos=f.nn=true;
     ++stats["guarded_reciprocal_select_arms"];
+  }
+  // Rule (guarded sign of the compared value): an arm that is the compared value v of the
+  // condition is taken only where the condition has its outcome for that arm: in select(v <= k, A, v) the else arm
+  // has v > k, in select(v < k, A, v) it has v >= k (k a constant); in select(k < v, v, B) the then arm has v > k,
+  // in select(k <= v, v, B) it has v >= k. So with k >= 0 that arm is positive where it is taken (nonnegative for
+  // v >= k = 0), e.g. the guarded divisor where(total > 0, total, 1) = select(total <= 0, 1, total), whose
+  // reciprocal is then finite. Facts of this Select only (the arm's own facts are unchanged). Exact. O(1).
+  if(condition.op=="compare" && condition.args.size()==2 && (condition.tag=="le" || condition.tag=="lt")) {
+    const Id lhs=condition.args[0],rhs=condition.args[1];
+    const bool strict=condition.tag=="lt";
+    if(const auto k=value(rhs); k && b==lhs && nodes[lhs].facts.finite && *k>=0 && !bf.pos) {
+      const bool pos=!strict || *k>0;
+      if(pos || !bf.nn){bf.nn=true;bf.pos=pos;++stats["guarded_sign_select_arms"];}
+    }
+    if(const auto k=value(lhs); k && a==rhs && nodes[rhs].facts.finite && *k>=0 && !af.pos) {
+      const bool pos=strict || *k>0;
+      if(pos || !af.nn){af.nn=true;af.pos=pos;++stats["guarded_sign_select_arms"];}
+    }
   }
   const Id exponential_arm = a == one ? b : b == one ? a : invalid;
   if (exponential_arm != invalid && nodes[exponential_arm].op == "exp2" &&
@@ -499,24 +641,119 @@ inline auto Arena::select(Id p, Id a, Id b, bool infer_bounds) -> Id {
   Bounds bounds;
   // Demand-driven: propagating every floating Select interval makes all
   // downstream add/mul rebuilds perform otherwise unused rational arithmetic.
-  if (infer_bounds && nodes[a].bounds && nodes[b].bounds) {
+  // A Select of two constants always takes its interval: O(1), and the interned node then
+  // does not depend on which caller built it first (selp.f32 1.0, 0.0 and selp.u16 1, 0 on one predicate are
+  // one node, whose 0/1 range a byte store of the mask needs).
+  if ((infer_bounds || (value(a) && value(b))) && nodes[a].bounds && nodes[b].bounds) {
     const auto ab = guarded_bounds(p, a, true), bb = guarded_bounds(p, b, false);
     bounds = std::pair(std::min(ab.first, bb.first), std::max(ab.second, bb.second));
   }
+  select_conditions.insert(p);
   return intern("select", {p, a, b}, {}, "",
                 {af.finite && bf.finite, af.pos && bf.pos, af.nn && bf.nn,
                  af.finite_or_negative_infinity() && bf.finite_or_negative_infinity()}, bounds);
 }
 
+// Rule (saturating split remainder). One stage of a saturating split of a finite value z keeps
+// hi = clamp(z, l, h) and passes the scaled remainder x = c (z - hi) to the next stage. For every real z in
+// [zl, zh], z - clamp(z, l, h) is z - l < 0 below l, z - h > 0 above h and 0 between, so it lies in
+// [min(0, zl - l), max(0, zh - h)], and x lies in c times that interval. Recognized on a sum x whose terms
+// are one clamp(z, l, h) with coefficient -c and, for each term t of z (coefficient k), t with coefficient
+// c k, and nothing else (the flattened form of c z - c clamp(z, l, h)). z's range is the range of the same
+// form one stage up (a remainder of a remainder) intersected with z's storage range (Arena::storage_range:
+// a typed floating input read is a finite element of its storage format). Interval arithmetic over the
+// terms of x loses the relation between z and its clamp; this rule keeps it. Exact under the ideal-real
+// model (no rounding inside the split); nothing when x has no such form, z is not proved finite or an end of
+// its range is unknown. Example (a three-stage bf16 split of an f32 a, M = bf16max = 2^128 - 2^120, F = f32max =
+// 2^128 - 2^104, scale 2^8): a in [-F, F] gives 2^8 (a - hi) in +-2^8 (F - M) = +-(2^128 - 2^112), and
+// 2^8 (2^8 (a - hi) - mid) in +-2^8 (2^128 - 2^112 - M) = +-M: the last stage never saturates.
+// Cost: at most split_remainder_depth stages, each O(clamp terms x terms log terms) over a sum of at most
+// split_remainder_terms terms, plus storage_range queries (memoized); no node is built.
+inline auto Arena::split_remainder_range(Id x, unsigned depth) const -> std::optional<std::pair<Q, Q>> {
+  const auto &n = nodes[x];
+  if (depth >= split_remainder_depth || n.op != "add" || n.args.size() != n.data.size() || n.args.size() < 2 ||
+      n.args.size() > split_remainder_terms || !n.facts.finite)
+    return std::nullopt;
+  // The coefficient of term t in x (an add node's terms are sorted by id and distinct).
+  const auto coefficient = [&](Id t) -> const Q * {
+    const auto it = std::lower_bound(n.args.begin(), n.args.end(), t);
+    if (it == n.args.end() || *it != t) return nullptr;
+    return &n.data[size_t(it - n.args.begin())];
+  };
+  std::vector<std::pair<Id, Q>> stage;
+  for (size_t i = 0; i < n.args.size(); ++i) {
+    const auto &w = nodes[n.args[i]];
+    if (w.op != "clamp" || w.args.size() != 1 || w.data.size() != 2) continue;
+    const Id z = w.args[0];
+    const auto &zn = nodes[z];
+    if (!zn.facts.finite) continue;
+    const Q c = -n.data[i];
+    // The terms of z as Arena::terms gives them, without interning (a scaled product's unit product must exist).
+    stage.clear();
+    if (zn.op == "add" && zn.args.size() == zn.data.size())
+      for (size_t j = 0; j < zn.args.size(); ++j) stage.emplace_back(zn.args[j], zn.data[j]);
+    else if (zn.op == "const") stage.emplace_back(one, zn.data[0]);
+    else if (zn.op == "mul" && zn.data.size() == 1 && zn.data[0] != 1) {
+      if (zn.args.size() == 1) stage.emplace_back(zn.args[0], zn.data[0]);
+      else {
+        const Q unit(1);
+        const auto base = find_node("mul", zn.args, std::span<const Q>(&unit, 1));
+        if (!base) continue;
+        stage.emplace_back(*base, zn.data[0]);
+      }
+    } else stage.emplace_back(z, Q(1));
+    if (stage.size() + 1 != n.args.size()) continue;
+    bool same = true;
+    for (const auto &[t, k] : stage) {
+      const Q *e = t == n.args[i] ? nullptr : coefficient(t);
+      if (!e || *e != c * k) { same = false; break; }
+    }
+    if (!same) continue;
+    auto [zl, zh] = storage_range(z);
+    if (const auto inner = split_remainder_range(z, depth + 1)) {
+      if (!zl || inner->first > *zl) zl = inner->first;
+      if (!zh || inner->second < *zh) zh = inner->second;
+    }
+    if (!zl || !zh) continue;
+    const Q rl = std::min(Q(0), *zl - w.data[0]), rh = std::max(Q(0), *zh - w.data[1]);
+    return c > 0 ? std::pair(c * rl, c * rh) : std::pair(c * rh, c * rl);
+  }
+  return std::nullopt;
+}
+
+// clamp(x, lo, hi) = max(lo, min(hi, x)) = min(hi, max(lo, x)) for constants lo <= hi. The two
+// orders agree on the whole totally ordered extended real line, infinities included, so a value
+// not proved finite also takes the clamp node (rule: clamp order), with no facts or bounds of its
+// own; a NaN is outside the ideal-real model, as at every max node. An infinite x is lo or hi. O(1).
 inline auto Arena::clamp(Id x, Q lo, Q hi) -> Id {
   if (lo > hi) throw Unsupported("invalid clamp interval");
   if (auto v=value(x)) return constant(std::min(hi,std::max(lo,*v)));
+  if (nodes[x].op == "infinity") return constant(nodes[x].data[0] < 0 ? lo : hi);
+  // clamp(clamp(y, l, h), lo, hi) is clamp(y, max(l, lo), min(h, hi)), or the nearer end when the
+  // intervals are disjoint. O(1).
+  if (nodes[x].op == "clamp" && nodes[x].args.size() == 1 && nodes[x].data.size() == 2) {
+    const Q l = nodes[x].data[0], h = nodes[x].data[1];
+    if (h < lo) return constant(lo);
+    if (l > hi) return constant(hi);
+    if (l >= lo && h <= hi) return x;
+    return clamp(nodes[x].args[0], std::max(l, lo), std::min(h, hi));
+  }
+  if (!nodes[x].facts.finite) {
+    ++stats["clamp_order_nonfinite_operands"];
+    return intern("clamp",{x},{lo,hi},"",{false,false,false},std::nullopt);
+  }
   if (lo == hi && nodes[x].facts.finite) return constant(lo);
   if (auto b=nodes[x].bounds; b && nodes[x].facts.finite) {
     if(b->second <= lo) return constant(lo);
     if(b->first >= hi) return constant(hi);
     if(b->first >= lo && b->second <= hi) return x;
   }
+  // A clamp of a sum holding a clamp term (a later stage of a saturating split, e.g. cvt.rn.satfinite of a
+  // scaled remainder x - sat(x)): counted, the gate of the saturating split sums route (saturating_split_sums.hpp).
+  // O(terms of x).
+  if (nodes[x].op == "add" && std::any_of(nodes[x].args.begin(), nodes[x].args.end(),
+                                          [&](Id t) { return nodes[t].op == "clamp"; }))
+    ++split_stage_clamps;
   return intern("clamp",{x},{lo,hi},"",{nodes[x].facts.finite,lo>0,lo>=0},std::pair(lo,hi));
 }
 

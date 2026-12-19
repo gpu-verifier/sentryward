@@ -1,5 +1,5 @@
 #include "sentryward/scalar_fold/reduction_builder.h"
-#include "sentryward/algorithm/diagnostics/compression_audit.h"
+#include "sentryward/support/hash.h"
 
 #include <algorithm>
 #include <charconv>
@@ -9,8 +9,69 @@
 #include <optional>
 #include <stdexcept>
 #include <type_traits>
+#include <array>
+#include <initializer_list>
 
 namespace sentryward::scalar_fold {
+// The memo shared by the matchers of one graph epoch (Match below): accepted triples with the
+// cost bound of their walk, and generalized bodies. Both are pure functions of the epoch's
+// nodes and of the instruction modes of those nodes, so they are kept while the graph's owner
+// (the epoch) and its count of mode changes below the watermark (Graph::markChanges) stay
+// the same; either change empties them. Bounded: emptied when either holds kSharedEntries.
+struct ReductionBuilder::Shared {
+  static constexpr std::size_t kSharedEntries=std::size_t{1}<<20;
+  // A bound on a base walk of an accepted triple: at most `cost` visits (its walk with no memo:
+  // one per visited node, each shared subtree counted again) and `height` nested visits.
+  struct Cost {std::uint32_t cost=0,height=0;};
+  struct Accepted {
+    Id a,b,actual;std::uint64_t k;std::size_t use;bool address;
+    bool operator==(const Accepted&) const=default;
+  };
+  struct Body {
+    Id a,b;std::size_t use_a,use_b;std::uint32_t level;bool address;
+    bool operator==(const Body&) const=default;
+  };
+  struct Hash {
+    static std::size_t mix(std::initializer_list<std::size_t> values) {
+      std::size_t h=0;
+      for(const auto v:values)HashCombine64(h,v);
+      return h;
+    }
+    std::size_t operator()(const Accepted& x) const {
+      return mix({x.a,x.b,x.actual,std::size_t(x.k),x.use,std::size_t(x.address)});
+    }
+    std::size_t operator()(const Body& x) const {
+      return mix({x.a,x.b,x.use_a,x.use_b,std::size_t(x.level),std::size_t(x.address)});
+    }
+  };
+  std::unordered_map<Accepted,Cost,Hash> accepted;
+  std::unordered_map<Body,Ref,Hash> bodies;
+  // An injective numbering of uses (conversion, converted type, provenance); 0: a plain use.
+  std::vector<std::array<std::string,3>> uses;
+  std::uint64_t owner=0,marks=0;
+  // Use of the memo in this epoch: lookups (checks and bodies asked) and hits. When fewer than one
+  // in kMinHitShare lookups hit after kSample lookups, the memo is left unused (no lookups, no
+  // entries) until the next epoch: then it costs more than it saves. Whether it is used never
+  // changes an answer.
+  static constexpr std::uint64_t kSample=std::uint64_t{1}<<16,kMinHitShare=8;
+  std::uint64_t asked=0,answered=0;bool enabled=true;
+  void lookedUp(bool hit) {
+    ++asked;answered+=hit;
+    if(asked%kSample==0 && answered*kMinHitShare<asked){enabled=false;accepted.clear();bodies.clear();}
+  }
+  // Empties the memo when a mode below the watermark changed since it was last emptied.
+  void current(const Graph& graph) {
+    if(graph.markChanges()!=marks){accepted.clear();bodies.clear();marks=graph.markChanges();}
+  }
+  std::size_t use(const Ref& r) {
+    if(r.conversion.empty() && r.converted_type.empty() && r.pointer_provenance.empty())return 0;
+    for(std::size_t i=0;i<uses.size();++i)
+      if(uses[i][0]==r.conversion && uses[i][1]==r.converted_type && uses[i][2]==r.pointer_provenance)return i+1;
+    uses.push_back({r.conversion,r.converted_type,r.pointer_provenance});
+    return uses.size();
+  }
+};
+
 namespace {
 std::string operation(Reducer r) {
   switch (r) {
@@ -31,13 +92,7 @@ std::string identity(Reducer r) {
   throw std::invalid_argument("invalid reducer");
 }
 bool sameUse(const Ref& a, const Ref& b) {
-  return a.owner == b.owner && a.conversion == b.conversion &&
-      a.converted_type == b.converted_type && a.pointer_provenance == b.pointer_provenance;
-}
-bool sameShape(const Node& a, const Node& b) {
-  return a.kind == b.kind && a.type == b.type && a.name == b.name &&
-      a.attributes == b.attributes && a.fold == b.fold && a.index_level == b.index_level &&
-      a.operands.size() == b.operands.size();
+  return a.owner == b.owner && sameAnnotations(a, b);
 }
 std::optional<std::uint64_t> offset(const Node& n) {
   if (n.kind != Kind::Constant || (n.type != "u64" && n.type != "s64") || !n.attributes.empty()) return {};
@@ -73,21 +128,18 @@ bool consecutiveBody(const Graph& graph, Ref previous, Ref next,
     if(x.kind==Kind::Index && x.index_level==level) {
       if(y.kind!=Kind::Operation || y.name!="Add" || y.type!=x.type ||
          !y.attributes.empty() || y.operands.size()!=2)return false;
-      const auto plain=[](const Ref& r) {
-        return r.conversion.empty() && r.converted_type.empty() && r.pointer_provenance.empty();
-      };
       bool matched=false;
       for(unsigned side=0;side<2;++side) {
         const auto& index=y.operands[side];const auto& shift=y.operands[1-side];
         const auto& inode=graph.node(index);const auto& cnode=graph.node(shift);
-        matched|=plain(index) && plain(shift) && inode.kind==Kind::Index &&
+        matched|=plainUse(index) && plainUse(shift) && inode.kind==Kind::Index &&
             inode.index_level==level && inode.type==x.type && cnode.type==x.type &&
             offset(cnode)==previous_count;
       }
       if(!matched)return false;
       continue;
     }
-    if(!sameShape(x,y))return false;
+    if(!sameHeader(x,y))return false;
     // Do not substitute through a shadowing binder. Well-formed lexical
     // bodies use deeper levels, but rejecting here also protects raw builders.
     if(x.kind==Kind::Fold && x.fold->binder_level==level)return false;
@@ -104,6 +156,18 @@ struct Match {
   std::vector<std::uint32_t>& bounds;
   std::unordered_map<Id,Ref>& lifted;
   std::size_t remaining = 4096;
+  // The epoch's shared memo (ReductionBuilder::Shared), or none. Every Match adds its accepted
+  // triples and its bodies; only a Match with `lookups` (checkAcross: one check per Match)
+  // answers triples from it. Such a Match counts each answered triple at its cost bound against
+  // `remaining` and needs its height bound within the depth limit: if either may not hold, the
+  // base walk (with fewer or no visits saved) could have stopped there, so the check ends
+  // undecided (`doubt`) and checkAcross repeats it without lookups.
+  using Cost=ReductionBuilder::Shared::Cost;
+  ReductionBuilder::Shared* shared=nullptr;
+  bool lookups=false,doubt=false;
+  std::size_t* hits=nullptr;
+  // The cost bound of the triple check() accepted last.
+  Cost last{};
   struct Pair {
     Ref a,b;bool address;
     bool operator==(const Pair&) const = default;
@@ -117,23 +181,86 @@ struct Match {
   };
   struct PairHash {
     std::size_t operator()(const Pair& p) const {
-      const auto h=RefHash{}(p.a),q=RefHash{}(p.b);
-      return h^(q+0x9e3779b9+(h<<6)+(h>>2))^std::size_t(p.address);
+      auto h=RefHash{}(p.a);
+      HashCombine(h,RefHash{}(p.b));
+      return h^std::size_t(p.address);
     }
   };
   struct TripleHash {
     std::size_t operator()(const Triple& p) const {
       std::size_t h=p.a;
       for(const std::size_t v:{p.b,p.actual,std::size_t(p.k),std::size_t(p.owner),p.use,std::size_t(p.address)})
-        h^=v+0x9e3779b97f4a7c15ULL+(h<<6)+(h>>2);
+        HashCombine64(h,v);
       return h;
     }
+  };
+  // The accepted-triple memo: a set of Triples local to this Match, as an open-addressing table
+  // leased from a per-thread pool (TripleMemo). A lease is cleared in O(1) by a new stamp, so a
+  // Match allocates nothing per accepted triple and, after warm-up, nothing per Match.
+  // Membership is exactly that of a fresh set of this Match's insertions: a slot counts only
+  // with this lease's stamp and an equal key, and nested Matches hold distinct tables.
+  class TripleMemo {
+   public:
+    TripleMemo() {
+      auto& pool=free();
+      if(pool.empty())table_=new Table;
+      else {table_=pool.back();pool.pop_back();}
+      if(++table_->stamp==0) {
+        // Stamp wrap-around: no slot may keep a stamp equal to a later lease's.
+        for(auto& slot:table_->slots)slot.stamp=0;
+        table_->stamp=1;
+      }
+      table_->size=0;
+    }
+    ~TripleMemo() {free().push_back(table_);}
+    TripleMemo(const TripleMemo&)=delete;
+    TripleMemo& operator=(const TripleMemo&)=delete;
+    // The cost bound stored with an accepted triple, or null when it is absent.
+    const Cost* find(const Triple& key) const {
+      const auto& t=*table_;
+      if(t.slots.empty())return nullptr;
+      const auto mask=t.slots.size()-1;
+      for(auto i=TripleHash{}(key)&mask;;i=(i+1)&mask) {
+        const auto& slot=t.slots[i];
+        if(slot.stamp!=t.stamp)return nullptr;
+        if(slot.key==key)return &slot.cost;
+      }
+    }
+    void insert(const Triple& key,Cost cost) {
+      auto& t=*table_;
+      if(2*(t.size+1)>t.slots.size())grow();
+      const auto mask=t.slots.size()-1;
+      for(auto i=TripleHash{}(key)&mask;;i=(i+1)&mask) {
+        auto& slot=t.slots[i];
+        if(slot.stamp!=t.stamp){slot.key=key;slot.cost=cost;slot.stamp=t.stamp;++t.size;return;}
+        if(slot.key==key)return;
+      }
+    }
+   private:
+    struct Slot {Triple key{};Cost cost{};std::uint32_t stamp=0;};
+    struct Table {std::vector<Slot> slots;std::uint32_t stamp=0;std::size_t size=0;};
+    // Tables are reused across Matches of this thread and live until thread exit.
+    struct Pool {
+      std::vector<Table*> tables;
+      ~Pool(){for(auto* t:tables)delete t;}
+    };
+    static std::vector<Table*>& free() {thread_local Pool pool;return pool.tables;}
+    void grow() {
+      auto& t=*table_;
+      std::vector<Slot> old;old.swap(t.slots);
+      t.slots.assign(old.empty()?64:2*old.size(),Slot{});
+      const auto stamp=t.stamp;const auto mask=t.slots.size()-1;
+      for(const auto& slot:old)if(slot.stamp==stamp)
+        for(auto i=TripleHash{}(slot.key)&mask;;i=(i+1)&mask)
+          if(t.slots[i].stamp!=stamp){t.slots[i]=slot;break;}
+    }
+    Table* table_;
   };
   // Local to one immutable-epoch match and binder level. Proof/body traversal
   // follows distinct DAG pairs, not paths through a diamond. Full Ref keys
   // preserve use-site conversion and pointer annotations, as well as whether
   // a node is being interpreted as an address or a numerical expression.
-  std::unordered_set<Triple,TripleHash> checked{};
+  TripleMemo checked{};
   std::vector<std::array<std::string,3>> uses{};
   std::unordered_map<Pair,Ref,PairHash> bodies{};
   // The number of r's use in `uses`, added when `add`; nullopt when absent.
@@ -211,7 +338,7 @@ struct Match {
         }
         result=graph.fold(node.fold->reducer,args.at(0),args.at(1),binder,node.fold->count,node.type);
       } else if(changed) {
-        if(node.kind==Kind::InitialCell)result=graph.initialCell(node.name,args.at(0),node.type);
+        if(node.kind==Kind::InputValue)result=graph.inputValue(node.name,args.at(0),node.type);
         else {
           result=graph.operation(node.name,node.type,std::move(args),node.attributes);
           graph.markInstruction(result,graph.instructionModes(id));
@@ -228,28 +355,57 @@ struct Match {
              bool address = false, unsigned depth = 0) {
     // The overwhelmingly common fixed factor needs no cache entry or walk.
     if(a==b) {
-      SENTRYWARD_AUDIT(audit->add(AuditCounter::fold_match_visits);
-        audit->add(AuditCounter::fold_shared_identity_checks));
+      last={};
       return a==actual;
     }
-    // Only triples with one use are ever accepted (and memoized).
-    if(sameUse(a,b) && sameUse(a,actual))
-      if(const auto use=useNumber(a,false);use && checked.contains(Triple{a.node,b.node,actual.node,k,a.owner,*use,address}))
-        return true;
-    const bool accepted=checkImpl(a,b,actual,k,address,depth);
-    if(accepted)checked.insert(Triple{a.node,b.node,actual.node,k,a.owner,*useNumber(a,true),address});
+    // Only triples with one use are ever accepted (and memoized). The use's number is looked
+    // up once: an accepted triple has one use (checkImpl requires sameUse), so a number found
+    // here is the one an insertion would look up again; only an absent use is added after.
+    std::optional<std::size_t> use;
+    const bool one_use=sameUse(a,b) && sameUse(a,actual);
+    if(one_use) {
+      use=useNumber(a,false);
+      if(use)if(const auto* found=checked.find(Triple{a.node,b.node,actual.node,k,a.owner,*use,address})) {
+        last=*found;return true;
+      }
+    }
+    std::optional<ReductionBuilder::Shared::Accepted> key;
+    if(shared && one_use && shared->enabled)key=ReductionBuilder::Shared::Accepted{a.node,b.node,actual.node,k,shared->use(a),address};
+    if(key)shared->current(graph);
+    // The answer is copied before lookedUp, which may empty the memo.
+    std::optional<Cost> answer;
+    if(key && lookups) {
+      if(const auto found=shared->accepted.find(*key);found!=shared->accepted.end())answer=found->second;
+      shared->lookedUp(answer.has_value());
+    }
+    // A base walk of this triple visits at most cost nodes, the deepest at depth + height - 1.
+    // An answer whose bound does not fit is not used: the triple is walked (below).
+    if(answer && answer->cost<=remaining && depth+answer->height<=129) {
+      const auto bound=*answer;
+      remaining-=bound.cost;last=bound;
+      if(hits)++*hits;
+      checked.insert(Triple{a.node,b.node,actual.node,k,a.owner,use?*use:*useNumber(a,true),address},bound);
+      return true;
+    }
+    const bool accepted=checkImpl(a,b,actual,k,address,depth,one_use);
+    if(accepted) {
+      checked.insert(Triple{a.node,b.node,actual.node,k,a.owner,use?*use:*useNumber(a,true),address},last);
+      if(key && shared->enabled && shared->accepted.size()<ReductionBuilder::Shared::kSharedEntries) {
+        shared->accepted.emplace(*key,last);graph.watchMarks(graph.size());
+      }
+    }
     return accepted;
   }
+  // one_use: sameUse(a, b) && sameUse(a, actual), as check() found it.
   bool checkImpl(const Ref& a, const Ref& b, const Ref& actual, std::uint64_t k,
-                bool address, unsigned depth) {
-    SENTRYWARD_AUDIT(audit->add(AuditCounter::fold_match_visits));
+                bool address, unsigned depth, bool one_use) {
     if (!remaining || depth > 128) {
-      SENTRYWARD_AUDIT(audit->add(!remaining?AuditCounter::fold_budget_rejections:AuditCounter::fold_depth_rejections);
-        audit->event("FOLD_REJECT",!remaining?"match_work_budget":"match_depth_limit",depth,remaining,a.node));
+      // With lookups, answered triples were counted at their bounds: the base may not stop here.
+      if(lookups)doubt=true;
       return false;
     }
     --remaining;
-    if (!sameUse(a,b) || !sameUse(a,actual)) return false;
+    if (!one_use) return false;
     // Read-only walk: references stay valid because check() interns nothing.
     const auto& x=graph.node(a);
     const auto& y=graph.node(b);
@@ -261,6 +417,7 @@ struct Match {
         const auto step=ascending ? *q-*p : *p-*q;
         std::uint64_t delta;
         if (__builtin_mul_overflow(step,k,&delta)) return false;
+        last={1,1};
         if (ascending) {
           std::uint64_t expected;
           return !__builtin_add_overflow(*p,delta,&expected) && expected == *r;
@@ -268,11 +425,10 @@ struct Match {
         return delta <= *p && *p-delta == *r;
       }
     }
-    if (!sameShape(x,y) || !sameShape(x,z)) {
-      SENTRYWARD_AUDIT(audit->add(AuditCounter::fold_shape_rejections));
+    if (!sameHeader(x,y) || !sameHeader(x,z)) {
       return false;
     }
-    if (x.kind != Kind::Operation && x.kind != Kind::InitialCell && x.kind != Kind::Fold) return false;
+    if (x.kind != Kind::Operation && x.kind != Kind::InputValue && x.kind != Kind::Fold) return false;
     // The body takes the common instruction modes of the two prototypes (bodyImpl); every further
     // instance must be an image whose modes the body includes, or the body must be no image.
     if (x.kind == Kind::Operation) {
@@ -280,7 +436,7 @@ struct Match {
       const auto own=graph.instructionModes(actual.node);
       if (instruction_mode::instruction(modes) && (!instruction_mode::instruction(own) || (own & ~modes))) return false;
     }
-    if (address && x.kind != Kind::InitialCell) {
+    if (address && x.kind != Kind::InputValue) {
       // sameUse already proved identical edge conversions. Keep them around
       // the parameterized operation, including narrowing and bitcasts; do not
       // reject or erase an exact layout expression merely for having one.
@@ -321,20 +477,50 @@ struct Match {
         if((x.name=="ShiftLeft" || x.name=="ShiftRight") && *control>=width)return false;
       } else if (x.name!="Add" && x.name!="Subtract") return false;
     }
-    for (std::size_t i=0;i<x.operands.size();++i)
+    // The bound of this walk: one visit here plus the operands' bounds (saturated), one level
+    // above the deepest operand's.
+    std::uint64_t cost=1;std::uint32_t height=1;
+    for (std::size_t i=0;i<x.operands.size();++i) {
       if (!check(x.operands[i],y.operands[i],z.operands[i],k,
-                 address || x.kind == Kind::InitialCell,depth+1)) return false;
+                 address || x.kind == Kind::InputValue,depth+1)) return false;
+      cost+=last.cost;height=std::max(height,last.height+1);
+    }
+    last={std::uint32_t(std::min<std::uint64_t>(cost,std::uint64_t{1}<<30)),height};
     return true;
   }
   // a and b must not refer into graph storage (e.g. graph.node(x).operands):
   // interning below may reallocate it while they are still read. Callers
   // pass local copies or matcher-table fields, which interning never moves.
+  // The epoch's shared memo answers a pair another Match built: bodyImpl is a pure function of
+  // the pair, the level and the epoch's nodes and their modes (the memo's validity), and its
+  // interning returns the nodes it made then. Body hits are counted in `body_hits`.
+  std::size_t* body_hits=nullptr;
   Ref body(const Ref& a, const Ref& b, bool address = false) {
     if(a==b)return lift(a);
     const Pair key{a,b,address};
     if(const auto found=bodies.find(key);found!=bodies.end())return found->second;
+    std::optional<ReductionBuilder::Shared::Body> shared_key;
+    if(shared && shared->enabled) {
+      shared->current(graph);
+      shared_key=ReductionBuilder::Shared::Body{a.node,b.node,shared->use(a),shared->use(b),level,address};
+      std::optional<Ref> answer;
+      if(const auto found=shared->bodies.find(*shared_key);found!=shared->bodies.end())answer=found->second;
+      shared->lookedUp(answer.has_value());
+      if(answer) {
+        if(body_hits)++*body_hits;
+        bodies.emplace(key,*answer);return *answer;
+      }
+    }
     const auto result=bodyImpl(a,b,address);
-    bodies.emplace(key,result);return result;
+    bodies.emplace(key,result);
+    // bodyImpl may have changed modes below the watermark: the memo then empties before the entry.
+    if(shared_key) {
+      shared->current(graph);
+      if(shared->enabled && shared->bodies.size()<ReductionBuilder::Shared::kSharedEntries) {
+        shared->bodies.emplace(*shared_key,result);graph.watchMarks(graph.size());
+      }
+    }
+    return result;
   }
   Ref bodyImpl(const Ref& a, const Ref& b, bool address) {
     // One stable copy of x; of y only its operands, read before any interning.
@@ -357,7 +543,7 @@ struct Match {
     } else {
       std::vector<Ref> args;args.reserve(x.operands.size());
       for (std::size_t i=0;i<x.operands.size();++i)
-        args.push_back(body(x.operands[i],y_operands[i],address || x.kind == Kind::InitialCell));
+        args.push_back(body(x.operands[i],y_operands[i],address || x.kind == Kind::InputValue));
       // x is not read after this construction: its strings move into it.
       if(x.kind==Kind::Fold) {
         auto binder=x.fold->binder_level;
@@ -367,7 +553,7 @@ struct Match {
         }
         result=graph.fold(x.fold->reducer,args.at(0),args.at(1),binder,x.fold->count,std::move(x.type));
       } else {
-        result=x.kind == Kind::InitialCell ? graph.initialCell(std::move(x.name),args.at(0),std::move(x.type))
+        result=x.kind == Kind::InputValue ? graph.inputValue(std::move(x.name),args.at(0),std::move(x.type))
             : graph.operation(std::move(x.name),std::move(x.type),std::move(args),std::move(x.attributes));
         graph.markInstruction(result,instruction_mode::common(graph.instructionModes(a.node),graph.instructionModes(b.node)));
       }
@@ -381,6 +567,40 @@ struct Match {
   }
 };
 }  // namespace
+
+ReductionBuilder::ReductionBuilder(Graph& graph) : shared_(std::make_unique<Shared>()), graph_(graph) {}
+ReductionBuilder::~ReductionBuilder()=default;
+
+void ReductionBuilder::syncShared() {
+  const auto owner=graph_.size()?graph_.ref(0).owner:0;
+  auto& shared=*shared_;
+  if(owner!=shared.owner || shared.accepted.size()>=Shared::kSharedEntries || shared.bodies.size()>=Shared::kSharedEntries) {
+    shared.accepted.clear();shared.bodies.clear();
+    if(owner!=shared.owner){shared.asked=shared.answered=0;shared.enabled=true;}
+    shared.owner=owner;
+  }
+  shared.current(graph_);
+}
+
+// A check with the shared memo answers as a fresh Match's check would (the base): a triple it
+// answers is accepted by the base too (the memo holds only triples a walk accepted, valid while
+// their nodes and modes are), and the base walk of it stays within the budget and the depth
+// limit because the answered triples' bounds did. A structural rejection is the base's: the
+// walk visits the same pairs in the same order up to it. When a bound does not fit, the check
+// is repeated without lookups (`doubt`), which is the base walk itself.
+bool ReductionBuilder::checkAcross(std::uint32_t level,const Ref& first,const Ref& second,const Ref& term,std::uint64_t k) {
+  syncShared();
+  {
+    Match match{graph_,level,binder_bounds_,lifted_by_level_[level]};
+    match.shared=shared_.get();match.lookups=true;match.hits=&stats_.shared_check_hits;
+    const bool accepted=match.check(first,second,term,k);
+    if(!match.doubt)return accepted;
+  }
+  ++stats_.shared_check_replays;
+  Match match{graph_,level,binder_bounds_,lifted_by_level_[level]};
+  match.shared=shared_.get();
+  return match.check(first,second,term,k);
+}
 
 std::size_t ReductionBuilder::collect(std::span<Ref> live_roots) {
   return collect(live_roots, live_roots);
@@ -459,6 +679,10 @@ std::size_t ReductionBuilder::collect(std::span<Ref> live_roots,
       throw std::invalid_argument("scalar-fold reference has incomplete conversion");
     roots.push_back(Ref{x.node,{},{},x.owner,{}});
   });
+  // The template tables persist across collections while they stay within the graph's size
+  // (a bound on their memory, about one table entry per node); otherwise they start afresh.
+  const bool keep_templates=template_keys_.size()<=graph_.size() && parameter_keys_.size()<=graph_.size() &&
+      parameter_differences_.size()<=graph_.size();
   const auto removed=graph_.collect(roots,weak_nodes,
       [&](std::span<const Id> remap,std::uint64_t owner) {
         // These caches describe immutable nodes, not a scheduling epoch.
@@ -472,6 +696,21 @@ std::size_t ReductionBuilder::collect(std::span<Ref> live_roots,
           bounds[next]=binder_bounds_[old];
         }
         binder_bounds_=std::move(bounds);
+        // Template and parameter ids are functions of a node's own fields and its operands'
+        // ids (templateId), which a surviving node keeps; the key tables they index persist,
+        // so the per-node ids are renumbered like the bounds above. O(old ids).
+        if(keep_templates) {
+          std::size_t size=0;
+          for(std::size_t old=0;old<template_ids_.size();++old)
+            if(template_ids_[old][0] && remap[old]!=std::numeric_limits<Id>::max())size=std::max<std::size_t>(size,remap[old]+1);
+          std::vector<std::array<std::size_t,2>> ids(size,{0,0}),parameters(size,{0,0});
+          for(std::size_t old=0;old<template_ids_.size();++old) {
+            const auto next=remap[old];
+            if(!template_ids_[old][0] || next==std::numeric_limits<Id>::max())continue;
+            ids[next]=template_ids_[old];parameters[next]=parameter_roots_[old];
+          }
+          template_ids_=std::move(ids);parameter_roots_=std::move(parameters);
+        }
         for(auto& [level,entries]:lifted_by_level_) {
           (void)level;
           std::unordered_map<Id,Ref> retained;
@@ -486,8 +725,8 @@ std::size_t ReductionBuilder::collect(std::span<Ref> live_roots,
         if(observer)observer(remap,owner);
       });
   bounds_owner_=graph_.size()?graph_.ref(0).owner:0;
-  template_ids_.clear();template_keys_.clear();parameter_differences_.clear();difference_keys_.clear();blocks_.clear();
-  parameter_roots_.clear();parameter_keys_.clear();parameter_trees_={{std::nullopt,{}}};
+  blocks_.clear();
+  if(!keep_templates)clearTemplates();
   std::size_t position=0;
   for(auto& r:live_roots)r=std::move(roots[position++]);
   // The same keys go back in the same order into tables whose bucket count
@@ -502,13 +741,26 @@ std::size_t ReductionBuilder::collect(std::span<Ref> live_roots,
   return removed;
 }
 
+void ReductionBuilder::clearTemplates() {
+  ++template_generation_;
+  template_ids_.clear();template_keys_.clear();parameter_differences_.clear();difference_keys_.clear();
+  parameter_roots_.clear();parameter_keys_.clear();parameter_trees_={{std::nullopt,{}}};
+}
+
+void ReductionBuilder::markMatchingStateNodes(std::vector<char>& marks) const {
+  marks.assign(graph_.size(),0);
+  const auto mark=[&](const Ref& key){if(key.node<marks.size())marks[key.node]=1;};
+  for(const auto& entry:runs_)mark(entry.first);
+  for(const auto& entry:pending_)mark(entry.first);
+  for(const auto& entry:blocks_)mark(entry.first);
+}
+
 void ReductionBuilder::refreshBounds() {
   // Node ids are stable only within one graph epoch; collection or replacement renumbers them.
   const auto owner=graph_.size()?graph_.ref(0).owner:0;
   if(owner!=bounds_owner_ || binder_bounds_.size()>graph_.size()) {
     binder_bounds_.clear();bounds_owner_=owner;
-    template_ids_.clear();template_keys_.clear();parameter_differences_.clear();difference_keys_.clear();blocks_.clear();
-    parameter_roots_.clear();parameter_keys_.clear();parameter_trees_={{std::nullopt,{}}};
+    blocks_.clear();clearTemplates();
     lifted_by_level_.clear();
   }
 }
@@ -516,7 +768,7 @@ void ReductionBuilder::refreshBounds() {
 std::pair<std::size_t,bool> ReductionBuilder::KeyTable::intern(std::span<const std::uint64_t> key) {
   std::uint64_t h=0x9e3779b97f4a7c15ULL^key.size();
   for(const auto word:key) {
-    h^=word+0x9e3779b97f4a7c15ULL+(h<<6)+(h>>2);
+    HashCombine64(h,word);
     h*=0xff51afd7ed558ccdULL;
   }
   const auto hash=static_cast<std::size_t>(h^(h>>29));
@@ -572,7 +824,9 @@ std::size_t ReductionBuilder::templateId(Ref value) {
   auto& key=key_scratch_;
   template_ids_.resize(graph_.size());
   parameter_roots_.resize(graph_.size());
-  std::vector<Id> work{value.node};
+  // A node whose id is known needs no walk (and no work list).
+  std::vector<Id> work;
+  if(!template_ids_.at(value.node)[0])work.push_back(value.node);
   while(!work.empty()) {
     const auto id=work.back();
     if(template_ids_[id][0]) {work.pop_back();continue;}
@@ -589,7 +843,7 @@ std::size_t ReductionBuilder::templateId(Ref value) {
     const auto node_offset=offset(n);
     const auto type=stringId(n.type),name=stringId(n.name),attributes=stringId(n.attributes);
     for(unsigned address=0;address<2;++address) {
-      const unsigned side=address || n.kind==Kind::InitialCell;
+      const unsigned side=address || n.kind==Kind::InputValue;
       key.clear();
       key.push_back(0);key.push_back(std::uint64_t(n.kind));key.push_back(type);
       key.push_back(address && node_offset?stringId(index_name):name);
@@ -685,7 +939,7 @@ void ReductionBuilder::Block::push(const Ref& term,const Ref& prefix) {
   window->terms.push_back(term);window->prefixes.push_back(prefix);++end;
 }
 
-std::optional<Ref> ReductionBuilder::appendBlock(Ref accumulator,Ref term,
+std::optional<Ref> ReductionBuilder::appendBlock(Ref& accumulator,Ref term,
     const std::string& type,std::uint32_t level) {
   constexpr std::size_t window=24,max_period=8,budget=4096;
   Block state;
@@ -695,7 +949,7 @@ std::optional<Ref> ReductionBuilder::appendBlock(Ref accumulator,Ref term,
   state.push(term,accumulator);
   if(state.count) {
     const auto pos=state.size()-1;
-    Match match{graph_,level,binder_bounds_,lifted_by_level_[level]};match.remaining=budget;
+    Match match{graph_,level,binder_bounds_,lifted_by_level_[level]};match.remaining=budget;match.shared=shared_.get();match.body_hits=&stats_.shared_body_hits;
     const bool accepted=match.check((*state.first)[pos],(*state.second)[pos],term,state.count);
     stats_.block_checks+=budget-match.remaining;
     if(accepted) {
@@ -705,6 +959,10 @@ std::optional<Ref> ReductionBuilder::appendBlock(Ref accumulator,Ref term,
         ++stats_.block_extended;return out;
       }
     } else {
+      // A finished block ends here: when it continues a run of blocks of its length whose
+      // bodies are shifted copies, the blocks become one fold over them, which the next block
+      // starts from (foldFinishedBlocks; the caller's accumulator becomes it as well).
+      if(const auto folded=foldFinishedBlocks(accumulator,type,level))accumulator=*folded;
       state=Block{};state.initial=accumulator;state.type=type;state.level=level;
       state.push(term,accumulator);
     }
@@ -714,8 +972,17 @@ std::optional<Ref> ReductionBuilder::appendBlock(Ref accumulator,Ref term,
       state.initial=state.prefix(0);
     }
     // KMP proposes ONE shortest structural period; no loop over block lengths.
-    std::vector<std::size_t> ids,pi(state.size());
-    for(std::size_t i=0;i<state.size();++i)ids.push_back(templateId(state.term(i)));
+    // The terms' template ids are kept in their window (a term never changes its position or
+    // its node's template) while the template tables last: each term's id is computed once.
+    auto& known=*state.window;
+    if(known.generation!=template_generation_){known.ids.clear();known.generation=template_generation_;}
+    if(known.ids.size()<known.terms.size())known.ids.resize(known.terms.size(),0);
+    std::vector<std::size_t> ids,pi(state.size());ids.reserve(state.size());
+    for(std::size_t i=0;i<state.size();++i) {
+      auto& id=known.ids[state.begin+i];
+      if(!id)id=templateId(state.term(i));
+      ids.push_back(id);
+    }
     for(std::size_t i=1;i<ids.size();++i) {
       auto j=pi[i-1];while(j && ids[i]!=ids[j])j=pi[j-1];
       if(ids[i]==ids[j])++j;pi[i]=j;
@@ -744,7 +1011,7 @@ std::optional<Ref> ReductionBuilder::appendBlock(Ref accumulator,Ref term,
     }
     if(p>1 && p<=max_period && ids.size()==3*p) {
       ++stats_.block_candidates;
-      Match match{graph_,level,binder_bounds_,lifted_by_level_[level]};match.remaining=budget;
+      Match match{graph_,level,binder_bounds_,lifted_by_level_[level]};match.remaining=budget;match.shared=shared_.get();match.body_hits=&stats_.shared_body_hits;
       bool accepted=true;
       for(std::size_t i=0;i<p && accepted;++i)
         accepted=match.check(state.term(i),state.term(p+i),state.term(2*p+i),2);
@@ -771,6 +1038,47 @@ std::optional<Ref> ReductionBuilder::appendBlock(Ref accumulator,Ref term,
   }
   auto out=graph_.operation("Add",type,{accumulator,term});
   blocks_.insert_or_assign(out,std::move(state));return out;
+}
+
+std::optional<Ref> ReductionBuilder::foldFinishedBlocks(Ref accumulator,const std::string& type,std::uint32_t level) {
+  // A finished block: Fold(Sum, initial, body, level, count) of this type, used plainly. Its
+  // chunk Fold(0, body, level, count) is the term the fold over the blocks sums.
+  struct Finished {Ref initial,chunk;};
+  const auto finished=[&](const Ref& r)->std::optional<Finished> {
+    if(!r.conversion.empty() || !r.converted_type.empty() || !r.pointer_provenance.empty())return std::nullopt;
+    const auto& n=graph_.node(r);
+    if(n.kind!=Kind::Fold || n.type!=type || !n.attributes.empty() || n.fold->reducer!=Reducer::Sum ||
+       n.fold->binder_level!=level || n.fold->count<2 || n.operands.size()!=2)return std::nullopt;
+    // Copies: interning below may move graph storage.
+    const auto initial=n.operands[0],body=n.operands[1];const auto count=n.fold->count;
+    const auto unit=graph_.constant(type,identity(Reducer::Sum));
+    return Finished{initial,graph_.fold(Reducer::Sum,unit,body,level,count,type)};
+  };
+  const auto last=finished(accumulator);
+  if(!last)return std::nullopt;
+  refreshBounds();syncShared();
+  if(const auto it=runs_.find(last->initial);it!=runs_.end()) {
+    // A fold over earlier blocks (or a run of other terms, which this chunk does not match).
+    const auto run=it->second;
+    if(run.reducer!=Reducer::Sum || run.type!=type || run.level!=level ||
+       run.count==std::numeric_limits<std::uint64_t>::max())return std::nullopt;
+    if(!checkAcross(level,run.first,run.second,last->chunk,run.count)){++stats_.rejected;return std::nullopt;}
+    auto out=graph_.fold(Reducer::Sum,run.initial,run.body,level,run.count+1,type);
+    auto extended=run;++extended.count;
+    runs_.insert_or_assign(out,std::move(extended));
+    ++stats_.extended;return out;
+  }
+  const auto middle=finished(last->initial);
+  if(!middle)return std::nullopt;
+  const auto first=finished(middle->initial);
+  if(!first)return std::nullopt;
+  if(!checkAcross(level,first->chunk,middle->chunk,last->chunk,2)){++stats_.rejected;return std::nullopt;}
+  const auto a=first->chunk,b=middle->chunk,initial=first->initial;
+  Match match{graph_,level,binder_bounds_,lifted_by_level_[level]};match.shared=shared_.get();match.body_hits=&stats_.shared_body_hits;
+  const auto body=match.body(a,b);
+  auto out=graph_.fold(Reducer::Sum,initial,body,level,3,type);
+  runs_.insert_or_assign(out,Run{Reducer::Sum,initial,a,b,body,3,level,type});
+  ++stats_.created;return out;
 }
 
 Ref ReductionBuilder::appendFold(Reducer reducer,Ref accumulator,Ref body,
@@ -813,14 +1121,13 @@ Ref ReductionBuilder::append(Reducer reducer, Ref accumulator, Ref term,
   const bool real=type == "real" || type == "f16" || type == "bf16" ||
       type == "f32" || type == "f64";
   if (real) {
-    refreshBounds();
+    refreshBounds();syncShared();
     if (const auto it=runs_.find(accumulator);it!=runs_.end()) {
       // check() and fold() do not touch runs_; the one inserted copy is below.
       const auto& run=it->second;
       if (run.reducer==reducer && run.type==type && run.level==level &&
           run.count<std::numeric_limits<std::uint64_t>::max()) {
-        Match match{graph_,level,binder_bounds_,lifted_by_level_[level]};
-        if (match.check(run.first,run.second,term,run.count)) {
+        if (checkAcross(level,run.first,run.second,term,run.count)) {
           auto out=graph_.fold(reducer,run.initial,run.body,level,run.count+1,type);
           auto extended=run; ++extended.count;
           runs_.insert_or_assign(out,std::move(extended));
@@ -840,8 +1147,8 @@ Ref ReductionBuilder::append(Reducer reducer, Ref accumulator, Ref term,
       };
       if (compatible(second) && first!=pending_.end() && compatible(first->second)) {
         const auto& prefix=first->second;
-        Match match{graph_,level,binder_bounds_,lifted_by_level_[level]};
-        if (match.check(prefix.first,second.first,term,2)) {
+        if (checkAcross(level,prefix.first,second.first,term,2)) {
+          Match match{graph_,level,binder_bounds_,lifted_by_level_[level]};match.shared=shared_.get();match.body_hits=&stats_.shared_body_hits;
           auto body=match.body(prefix.first,second.first);
           auto out=graph_.fold(reducer,prefix.initial,body,level,3,type);
           runs_.insert_or_assign(out,Run{reducer,prefix.initial,prefix.first,second.first,body,3,level,type});
@@ -855,8 +1162,8 @@ Ref ReductionBuilder::append(Reducer reducer, Ref accumulator, Ref term,
         const auto unit=identity(reducer);
         const bool explicit_identity=initial.kind==Kind::Constant && initial.name==unit;
         if (!explicit_identity && initial.kind==sample.kind) {
-        Match match{graph_,level,binder_bounds_,lifted_by_level_[level]};
-          if (match.check(second.initial,second.first,term,2)) {
+          if (checkAcross(level,second.initial,second.first,term,2)) {
+            Match match{graph_,level,binder_bounds_,lifted_by_level_[level]};match.shared=shared_.get();match.body_hits=&stats_.shared_body_hits;
             auto body=match.body(second.initial,second.first);
             auto init=graph_.constant(type,unit);
             auto out=graph_.fold(reducer,init,body,level,3,type);

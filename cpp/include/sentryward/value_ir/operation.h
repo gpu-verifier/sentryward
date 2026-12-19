@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <iosfwd>
 #include <span>
+#include <sstream>
 #include <string>
 #include <string_view>
 
@@ -21,5 +22,10 @@ class Operation {
   virtual void printAttributes(std::ostream& output) const = 0;
   [[nodiscard]] virtual std::string operandLabel(std::size_t index) const;
 };
+
+// The text printAttributes writes for `op`.
+[[nodiscard]] inline std::string operationAttributes(const Operation& op) {
+  std::ostringstream out;op.printAttributes(out);return out.str();
+}
 
 }  // namespace sentryward::value_ir

@@ -1,4 +1,6 @@
 #include "sentryward/algorithm/source_ir/validator.h"
+#include "sentryward/support/overloaded.h"
+#include "sentryward/algorithm/base/topological_order.h"
 
 #include <algorithm>
 #include <bit>
@@ -18,14 +20,6 @@
 
 namespace sentryward::algorithm {
 namespace {
-
-template <typename... Callables>
-struct Overloaded : Callables... {
-  using Callables::operator()...;
-};
-
-template <typename... Callables>
-Overloaded(Callables...) -> Overloaded<Callables...>;
 
 struct StateDefinition final {
   BarrierLifetimeId barrier;
@@ -384,11 +378,6 @@ std::vector<Diagnostic> Check(const SourceProgram& program, bool by_runs) {
                     &instruction);
     }
   };
-  const auto recordCompletion = [&](const MBarrierCompletion& completion,
-                                    const SourceInstruction& instruction) {
-    recordBarrierUse(completion.barrier, instruction);
-    tx_contributions.push_back(TxContribution{completion.bytes, handleOf(instruction.id)});
-  };
   const auto validateParity = [&](std::uint8_t parity,
                                   const SourceInstruction& instruction) {
     if (parity > 1) {
@@ -441,18 +430,6 @@ std::vector<Diagnostic> Check(const SourceProgram& program, bool by_runs) {
         Overloaded{
             [](const ImmediateLoad&) {},
             [](const ImmediateStore&) {},
-            [&](const AsyncLoad& operation) {
-              recordAsync(operation.async_id, instruction);
-              if (operation.completion.has_value()) {
-                recordCompletion(*operation.completion, instruction);
-              }
-            },
-            [&](const AsyncStore& operation) {
-              recordAsync(operation.async_id, instruction);
-              if (operation.completion.has_value()) {
-                recordCompletion(*operation.completion, instruction);
-              }
-            },
             [&](const AsyncOp& operation) {
               recordAsync(operation.async_id, instruction);
               if (operation.effects.size() >
@@ -480,7 +457,10 @@ std::vector<Diagnostic> Check(const SourceProgram& program, bool by_runs) {
                   if (access.atomic_scope) {
                     valid = valid && access.mode == AccessMode::kWrite &&
                         std::holds_alternative<AddressId>(access.endpoint) &&
-                        (access.bytes == 2 || access.bytes == 4 || access.bytes == 8) &&
+                        // atom/red: one element; a TMA tensor reduction: one destination
+                        // segment of whole elements (more than 8 bytes, a multiple of 16).
+                        (access.bytes == 2 || access.bytes == 4 || access.bytes == 8 ||
+                         (access.bytes && *access.bytes > 8 && *access.bytes % 16 == 0)) &&
                         (*access.atomic_scope == AtomicScope::kCta ||
                          *access.atomic_scope == AtomicScope::kGpu ||
                          *access.atomic_scope == AtomicScope::kSys);
@@ -655,6 +635,12 @@ std::vector<Diagnostic> Check(const SourceProgram& program, bool by_runs) {
                     "exit gate references an unknown instruction");
       continue;
     }
+    if (gate.cluster_gate) {
+      if (!ranks.find(*gate.cluster_gate))
+        AddDiagnostic(diagnostics, DiagnosticClass::kInvalidInput, DiagnosticCode::kInvalidMilestoneReference,
+                      "cluster exit gate references an unknown instruction");
+      continue;
+    }
     if (!named_barriers.contains(gate.barrier))
       AddDiagnostic(diagnostics, DiagnosticClass::kInvalidInput, DiagnosticCode::kCollectiveKindMismatch,
                     "exit gate names a barrier without named-barrier operations", handleOf(gate.exit));
@@ -746,15 +732,10 @@ std::vector<Diagnostic> Check(const SourceProgram& program, bool by_runs) {
   {
     // The processed set (instructions without a cyclic ancestor) does not depend on the order.
     const auto successors=MakeAdjacency(m,std::move(graph_pairs));
-    std::vector<std::uint32_t> ready;
-    for(std::size_t rank=0;rank<m;++rank)if(!indegrees[rank])ready.push_back(std::uint32_t(rank));
-    std::size_t visited = 0;
-    while (!ready.empty()) {
-      const auto current=ready.back();ready.pop_back();++visited;
-      for(auto k=successors.offsets[current];k<successors.offsets[current+1];++k)
-        if(!--indegrees[successors.targets[k]])ready.push_back(successors.targets[k]);
-    }
-    if (visited != m) {
+    const bool acyclic=IsAcyclicKahn(indegrees,[&](std::uint32_t current,auto&& release) {
+      for(auto k=successors.offsets[current];k<successors.offsets[current+1];++k)release(successors.targets[k]);
+    });
+    if (!acyclic) {
       AddDiagnostic(diagnostics, DiagnosticClass::kInvalidInput,
                     DiagnosticCode::kCyclicSourceGraph,
                     "the union of source dependency edges contains a cycle");
@@ -985,14 +966,14 @@ std::vector<Diagnostic> Check(const SourceProgram& program, bool by_runs) {
 // a table whose contents do not depend on that order. So the column runs decide validity, and
 // only a program with diagnostics is checked again record by record, which reports them in record
 // order. O(runs) reconstructions + O(n) for a valid program.
-Result<ValidatedSource, std::vector<Diagnostic>> SourceValidator::Validate(
+Result<ValidatedSource, std::vector<Diagnostic>> SourceValidator::validate(
     const SourceProgram& program) const {
   if (Check(program, true).empty())
-    return Result<ValidatedSource, std::vector<Diagnostic>>::Success(ValidatedSource(program));
+    return ValidatedSource(program);
   auto diagnostics = Check(program, false);
   if (diagnostics.empty())
     throw std::logic_error("source validation by runs and by records disagree");
-  return Result<ValidatedSource, std::vector<Diagnostic>>::Failure(std::move(diagnostics));
+  return Fail(std::move(diagnostics));
 }
 
 }  // namespace sentryward::algorithm

@@ -4,11 +4,11 @@
   "assumptions": [
     {
       "category": "analysis assumption",
-      "enabled": true,
+      "enabled": false,
       "key": "duplicate_tma_store_benign",
       "label": "Duplicate TMA stores",
       "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
-      "triggered": null
+      "triggered": false
     },
     {
       "category": "analysis assumption",
@@ -44,7 +44,7 @@
     },
     {
       "category": "analysis assumption",
-      "enabled": false,
+      "enabled": true,
       "key": "order_independent_atomics",
       "label": "Order-independent atomics",
       "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
@@ -546,27 +546,6 @@
               "memory": "not_run",
               "synchronization": "failed"
             },
-            "prerequisite_diagnostics": [
-              {
-                "code": "previous_phase_not_ordered_before_issue",
-                "details": {
-                  "issue": 150325,
-                  "phase": {
-                    "barrier": 3,
-                    "generation": 0
-                  },
-                  "required_events": {
-                    "events": [
-                      308701
-                    ],
-                    "total": 1,
-                    "truncated": false
-                  }
-                },
-                "message": "Wait check failed: previous_phase_not_ordered_before_issue.",
-                "stage": "synchronization_check"
-              }
-            ],
             "prerequisite_result": "not_wellsynced"
           },
           "stage": "equivalence_check"
@@ -574,227 +553,27 @@
       ]
     },
     "frontend": {
-      "address_value_bridge": {
-        "diagnostics": [],
-        "first_unavailable_reason": "",
-        "queries": 0,
-        "resolved": 0,
-        "source": "value_lowering",
-        "unavailable": 0,
-        "value_view_complete": true
-      },
-      "class_table_atoms": {
-        "attempt": "restart"
-      },
       "cluster_completion_joins": 0,
       "cta_count": 148,
-      "dependency_compression": {
-        "tcgen_commit": {
-          "consumers": 4,
-          "emitted_references": 15,
-          "original_references": 20,
-          "prefix_effects": 4
-        },
-        "tcgen_load_wait": {
-          "consumers": 8192,
-          "emitted_references": 8192,
-          "original_references": 135168,
-          "prefix_effects": 0
-        }
-      },
       "diagnostic_sample_count": 0,
-      "discharged_codes": [
-        "mma_memory_effect_refinement",
-        "tcgen_pipeline_effect_refinement",
-        "tcgen_commit_notification_order_refinement"
-      ],
       "executed_records": 6489472,
-      "frontend_assumptions": {
-        "assertion_failure_forms": [
-          "trap",
-          "__assertfail"
-        ],
-        "assertion_uses": 4736,
-        "atomic_uses": 0,
-        "bounded_loop_uses": 0,
-        "clc_failure": true,
-        "clc_uses": 0,
-        "data_branch_decisions": [],
-        "election_policy": {
-          "fallback": "lowest_member",
-          "preferred_lane": 0,
-          "strategy": "preferred_member"
-        },
-        "election_uses": 10496,
-        "fixed_election": true,
-        "isolated_launch": true,
-        "noalias_unbounded": false,
-        "opaque_compute_regions": [],
-        "pointer_contract": {
-          "aliasing": "distinct_objects_noalias",
-          "extent_bytes": "unbounded"
-        },
-        "representative_branch_uses": 0,
-        "shape_input_contract": {
-          "kind": "fixed_read_only",
-          "origin": "shape_arrays",
-          "regions": [
-            {
-              "allocation": "cu_seq_len_k_start",
-              "byte_offset": 0,
-              "bytes": 512,
-              "resource": "input.arg3.0"
-            },
-            {
-              "allocation": "cu_seq_len_k_end",
-              "byte_offset": 0,
-              "bytes": 512,
-              "resource": "input.arg4.0"
-            }
-          ],
-          "text": "Configured shape bytes retain their supplied values and are not written during the analyzed execution."
-        },
-        "trap_only_equality_assertions_hold": true
-      },
       "implementation": "cpp",
-      "input_objects": [
-        {
-          "bytes": 8,
-          "object": "cu_seq_len_k_start",
-          "offset": 0,
-          "parameter": "_ZN9deep_gemm16sm100_mqa_logitsILj8ELj64ELb0ELb0ELj16ELj256ELj3ELj5ELj148ELj128ELj256EN7cutlass12float_e4m3_tENS1_10bfloat16_tEfLj2EEEvjjjPKjS5_PT11_14CUtensorMap_stS8_S8_S8_S8__param_3",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "cu_seq_len_k_end",
-          "offset": 0,
-          "parameter": "_ZN9deep_gemm16sm100_mqa_logitsILj8ELj64ELb0ELb0ELj16ELj256ELj3ELj5ELj148ELj128ELj256EN7cutlass12float_e4m3_tENS1_10bfloat16_tEfLj2EEEvjjjPKjS5_PT11_14CUtensorMap_stS8_S8_S8_S8__param_4",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "logits",
-          "offset": 0,
-          "parameter": "_ZN9deep_gemm16sm100_mqa_logitsILj8ELj64ELb0ELb0ELj16ELj256ELj3ELj5ELj148ELj128ELj256EN7cutlass12float_e4m3_tENS1_10bfloat16_tEfLj2EEEvjjjPKjS5_PT11_14CUtensorMap_stS8_S8_S8_S8__param_5",
-          "source": "declaration"
-        }
-      ],
       "lowered_instruction_count": 87952,
-      "mma_refinement": {
-        "blocked": [],
-        "discharged": 8
-      },
-      "reached_opcodes": {
-        "abs.f32": 524288,
-        "add.f32": 65536,
-        "add.rn.f32x2": 327680,
-        "add.s32": 448484,
-        "add.s64": 151552,
-        "and.b32": 5696,
-        "bar.sync": 94720,
-        "bar.warp.sync": 62592,
-        "bra": 228420,
-        "bra.uni": 52864,
-        "cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint": 48,
-        "cvt.rn.bf16.f32": 65536,
-        "cvt.u64.u32": 275648,
-        "cvta.param.u64": 24208,
-        "cvta.to.global.u64": 115712,
-        "elect.sync": 10496,
-        "fence.mbarrier_init.release.cluster": 148,
-        "fma.rn.f32x2": 262144,
-        "griddepcontrol.wait": 56832,
-        "ld.global.b32": 81920,
-        "ld.param.b32": 170496,
-        "ld.param.b64": 170496,
-        "ld.shared.f32": 266240,
-        "ld.shared.u32": 4736,
-        "mad.lo.s32": 2368,
-        "max.u32": 38400,
-        "mbarrier.arrive.expect_tx.shared::cta.b64": 24,
-        "mbarrier.arrive.shared::cta.b64": 10496,
-        "mbarrier.init.shared::cta.b64": 3256,
-        "mbarrier.try_wait.parity.shared::cta.b64": 11064,
-        "min.u32": 173056,
-        "mov.b32": 185692,
-        "mov.b64": 1009176,
-        "mov.s32": 10824,
-        "mov.u32": 170496,
-        "mul.f32": 131072,
-        "mul.wide.u32": 47104,
-        "neg.s32": 2048,
-        "not.pred": 256,
-        "or.b32": 99840,
-        "or.b64": 576,
-        "prefetch.tensormap": 23680,
-        "ret": 56832,
-        "selp.b32": 29296,
-        "setmaxnreg.dec.sync.aligned.u32": 18944,
-        "setmaxnreg.inc.sync.aligned.u32": 37888,
-        "setp.eq.b32": 176768,
-        "setp.ge.u32": 47764,
-        "setp.gt.s32": 56832,
-        "setp.gt.u32": 51000,
-        "setp.lt.u32": 10248,
-        "setp.ne.b32": 151488,
-        "shfl.sync.idx.b32": 56832,
-        "shl.b32": 61816,
-        "shl.b64": 4096,
-        "shr.s32": 4096,
-        "shr.u32": 109524,
-        "st.global.b16": 65536,
-        "sub.s32": 4608,
-        "tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32": 4736,
-        "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64": 32,
-        "tcgen05.dealloc.cta_group::1.sync.aligned.b32": 4736,
-        "tcgen05.fence::after_thread_sync": 4128,
-        "tcgen05.fence::before_thread_sync": 4096,
-        "tcgen05.ld.sync.aligned.32x32b.x8.b32": 65536,
-        "tcgen05.mma.cta_group::1.kind::f8f6f4": 64,
-        "tcgen05.wait::ld.sync.aligned": 65536,
-        "xor.b32": 11120
-      },
-      "shared_constant_propagation": {
-        "read_from_dependencies": 0,
-        "representation": "sparse_known_bytes",
-        "validation": "pending_backend"
-      },
-      "source_binding_storage": {
-        "binding_templates": 19,
-        "generated_address_rows": 0,
-        "generated_body_rows": 0,
-        "generated_memory_instances": 0,
-        "logical_instructions": 87952,
-        "stored_bindings": 1978
-      },
-      "source_edge_storage": {
-        "binding_templates": 1284,
-        "logical_edges": 87184,
-        "stored_bindings": 1284
-      },
-      "tcgen_history_refinement": {
-        "blocked": [],
-        "notifications": 4,
-        "operations": 8
-      },
-      "thread_count": 56832,
-      "unsupported_occurrence_counts": {},
-      "user_branch_decisions": []
+      "thread_count": 56832
     },
     "implementation": "cpp",
     "memory_analysis_complete": false,
     "mma_operand_ordering": {},
     "mode": "verify",
-    "peak_footprint_mib": 287.90234375,
+    "peak_footprint_mib": 270.4140625,
     "required_order_domains": 7434,
     "required_orders": 237888,
     "semantic_assumptions": {
       "bounded_computation_loops": false,
       "clc_always_fails": true,
-      "duplicate_tma_store_benign": true,
+      "duplicate_tma_store_benign": false,
       "floating_values_in_range": true,
-      "order_independent_atomics": false,
+      "order_independent_atomics": true,
       "representative_branches": false,
       "representative_election": true
     },
@@ -853,27 +632,6 @@
               "memory": "not_run",
               "synchronization": "failed"
             },
-            "prerequisite_diagnostics": [
-              {
-                "code": "previous_phase_not_ordered_before_issue",
-                "details": {
-                  "issue": 150325,
-                  "phase": {
-                    "barrier": 3,
-                    "generation": 0
-                  },
-                  "required_events": {
-                    "events": [
-                      308701
-                    ],
-                    "total": 1,
-                    "truncated": false
-                  }
-                },
-                "message": "Wait check failed: previous_phase_not_ordered_before_issue.",
-                "stage": "synchronization_check"
-              }
-            ],
             "prerequisite_result": "not_wellsynced",
             "prerequisite_status": "not_wellsynced"
           },
@@ -881,22 +639,14 @@
         }
       ],
       "equivalence_check": "blocked",
-      "prerequisite_status": "not_wellsynced",
-      "scalar_fold": {
-        "diagnostics": [
-          {
-            "code": "memory_elimination_not_completed",
-            "stage": "pipeline"
-          }
-        ]
-      }
+      "prerequisite_status": "not_wellsynced"
     },
     "value_ir_instance_count": 1009380,
     "value_ir_node_count": 10913,
     "value_view_complete": true
   },
-  "peak_rss_mib": 295.34375,
-  "pipeline_elapsed_seconds": 1.632405019,
+  "peak_rss_mib": 301.4765625,
+  "pipeline_elapsed_seconds": 1.526533137,
   "result": "not_wellsynced",
   "rss_limit_mib": 85274,
   "schema": "spverify.native-result/v1",
@@ -905,6 +655,6 @@
   },
   "verification_limitations": [],
   "warnings": [],
-  "wellsync_timeout_seconds": 1000.0,
-  "whole_pipeline_timeout_seconds": 998.551
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.53
 }

@@ -4,19 +4,89 @@
 namespace sentryward::value_analysis {
 namespace {
 
+// The builder operation of a reduction operator (ReducedContents::operation) on `element`: integer
+// add (modulo 2^w), min, max, and, or, xor are exact; floating add is the ideal-real Add (order-free);
+// floating min and max (the float extremum emulation, atomic_patterns.h) are the ideal-real Minimum
+// and Maximum (exact). Anything else refuses. O(1).
+inline auto ScalarFoldLowering::reductionOperation(const ReducedContents& contents) -> std::string {
+  const bool floating=contents.element.kind()==v::ElementKind::Floating;
+  const auto& op=contents.operation;
+  const std::string name=op=="add"?"Add":op=="min"?"Minimum":op=="max"?"Maximum":
+      !floating && op=="and"?"BitAnd":!floating && op=="or"?"BitOr":!floating && op=="xor"?"BitXor":"";
+  if(name.empty())fail("scalar_fold_operation_unsupported","unsupported reduction operator");
+  return name;
+}
+
+// prior (op) next for a reduced element (reductionOperation): floating operations ideal-real
+// (real_expressions, marked synthesized), integer ones exact. O(1).
+inline auto ScalarFoldLowering::reductionStep(const std::string& name,const ReducedContents& contents,const s::Ref& prior,
+    const s::Ref& next) -> s::Ref {
+  const auto type=contents.element.toString();
+  if(contents.element.kind()!=v::ElementKind::Floating)return emitOperation(name,type,{prior,next});
+  auto combined=real_expressions.operation(name,type,{prior,next},"ideal_arithmetic",domains.size());
+  if(!(combined==prior) && !(combined==next))result.graph.markInstruction(combined,s::instruction_mode::synthesized);
+  return combined;
+}
+
 // A reduced element (ReducedContents): base (op) contribution_1 (op) ..., one output
 // element. The base is the prior stored value or, absent, the initial cell at the element.
-// Floating add is ideal-real (order-free); integer add, min and max are exact. O(contributions).
-inline auto Lower::reducedOutput(const OutputWrite& output) -> void {
+// Floating add is ideal-real (order-free); integer add, min, max, and, or, xor and the float
+// extremum are exact (reductionOperation). O(contributions).
+inline auto ScalarFoldLowering::reducedOutput(const OutputWrite& output) -> void {
   const auto& contents=*output.reduced;
   const auto width=contents.element.width()/8;
   if(!width || contents.element.width()%8 || output.region.bytes!=width)
     fail("scalar_fold_prerequisite","invalid reduced output extent");
-  const bool floating=contents.element.kind()==v::ElementKind::Floating;
-  const std::string name=contents.operation=="add"?"Add":contents.operation=="min"?"Minimum":
-      contents.operation=="max"?"Maximum":"";
-  if(name.empty() || (floating && name!="Add"))fail("scalar_fold_operation_unsupported","unsupported reduction operator");
+  const auto name=reductionOperation(contents);
   const auto type=contents.element.toString();
+  // In class mode a global reduced element may also receive contributions from member units, which
+  // the representatives' contents do not hold. The output is then the partial kReducedPartial(P,
+  // base): P combines one unit's contributions only and base is the element's initial cell;
+  // consolidation (liftReducedOutput) combines base with every contributing unit's P, or refuses
+  // lifting. A base that is a prior store (not the initial contents) refuses lifting: each unit would
+  // hold its own prior store, which the fold over members cannot place.
+  //
+  // The class-mode graph holds every class's representative unit, so one element may hold the
+  // contributions of several representatives (several classes adding into it). Each partial holds
+  // one unit's contributions only, attributed to that unit (its writer: the unit whose reduction
+  // store made the contribution), one partial per unit in unit order; the consolidation lifts each
+  // with its own class and merges partials of one element family (mergeReducedClasses). A
+  // contribution without a known unit refuses lifting. O(contributions log units).
+  if(options.unit_lifting) {
+    if(contents.base)liftRefuse("a reduced output element over a prior store");
+    if(contents.writers.size()!=contents.contributions.size())
+      liftRefuse("a reduced output's contributions have no recorded stores");
+    std::map<CtaCoordinates,std::pair<CtaCoordinates,std::vector<std::size_t>>> units;
+    for(std::size_t k=0;k<contents.contributions.size();++k) {
+      const auto& writer=contents.writers[k];
+      const auto cta=input.node(writer.node).instanceOrigin(writer.instance).cta_coordinates;
+      if(!cta)liftRefuse("a reduced output's contribution has no unit");
+      auto& slot=units[unitOrigin(*cta)];
+      if(slot.second.empty())slot.first=*cta;
+      slot.second.push_back(k);
+    }
+    const auto saved=output_cta;
+    for(const auto& [unit,group]:units) {
+      const auto& [cta,members]=group;
+      output_cta.value=cta;output_cta.writer=cta;
+      emitOutputDomain(output.region,OutputDomain(1),Offset(0),[&](const Offset& at) {
+        const auto base=repAbsoluteCell(output.region.allocation,offsetValue(plus(Offset(integer(output.region.offset)),at)),type);
+        PinnedRoot pinned_base(*this,base);
+        std::optional<PinnedRoot> sum;
+        for(const auto k:members) {
+          const auto& [value,offset]=contents.contributions[k];
+          auto next=project(value,plus(Offset(integer(offset)),at),contents.element);
+          if(!sum)sum.emplace(*this,std::move(next));
+          else sum->value()=reductionStep(name,contents,sum->value(),next);
+        }
+        if(!sum)fail("scalar_fold_prerequisite","a reduced output without contributions");
+        return result.graph.operation(std::string(kReducedPartial),type,{sum->value(),pinned_base.value()},name);
+      });
+    }
+    output_cta=saved;
+    if(options.collection_interval)collectCompletedOutputs();
+    return;
+  }
   emitOutputDomain(output.region,OutputDomain(1),Offset(0),[&](const Offset& at) {
     // A projection may collect the graph: the running result is pinned, so it stays current.
     PinnedRoot sum(*this,contents.base?
@@ -24,15 +94,47 @@ inline auto Lower::reducedOutput(const OutputWrite& output) -> void {
         repAbsoluteCell(output.region.allocation,offsetValue(plus(Offset(integer(output.region.offset)),at)),type));
     for(const auto& [value,offset]:contents.contributions) {
       auto next=project(value,plus(Offset(integer(offset)),at),contents.element);
-      auto combined=floating?
-          real_expressions.operation(name,type,{sum.value(),next},"ideal_arithmetic",domains.size()):
-          emitOperation(name,type,{sum.value(),next});
-      if(floating && !(combined==sum.value()) && !(combined==next))
-        result.graph.markInstruction(combined,s::instruction_mode::synthesized);
-      sum.value()=std::move(combined);
+      sum.value()=reductionStep(name,contents,sum.value(),next);
     }
     return sum.value();
   });
+  if(options.collection_interval)collectCompletedOutputs();
+}
+
+// A cell that symbolic stores over constant cells may overwrite (OutputWrite::scatter):
+// Select(atom_k == a_k, payload_k, ... Select(atom_1 == a_1, payload_1, contents)) over the listed stores
+// in store order, `contents` the cell's earlier contents (the record's value). Exact: store k writes this
+// cell exactly when its atom (atomCell, the element of the read-only input object, which lifting moves by
+// the member's δ like every read of it) equals a_k; memory elimination proved that stores of different
+// segments never take one cell for the same input (disjoint segments), and later stores of one segment (the
+// same atom element) are outer arms, so a later store replaces an earlier one as in memory. Every payload
+// is projected at the cell's element type (the bytes it stores), as the earlier contents are. In class
+// mode a cell's stores are this unit's own (the census sees the unit's actions; a store that could reach
+// another unit's cell is refused there as uncovered), so the body lifts like any other output; a store
+// whose object has a table-valued δ refuses lifting, as a symbolic output position does. O(listed stores).
+inline auto ScalarFoldLowering::scatteredOutput(const OutputWrite& output) -> void {
+  const auto& writes=*output.scatter;
+  const auto& type=input.type(output.value);
+  const auto element=output.element_type.value_or(type.element());
+  const auto width=element.width()/8;
+  if(element.isParameterized() || !width || element.width()%8 || output.region.bytes!=width)
+    fail("scalar_fold_prerequisite","invalid scattered output extent");
+  for(const auto& write:writes)
+    if(liftShiftedBase(output.region.allocation,std::span(&write.term,1)))
+      liftRefuse("symbolic store over constant cells with a table-valued lifting δ");
+  emitOutputDomain(output.region,OutputDomain(1),Offset(0),[&](const Offset& at) {
+    // A projection may collect the graph: the running body and each payload are pinned.
+    PinnedRoot body(*this,project(output.value,plus(Offset(integer(output.value_byte_offset)),at),element));
+    for(const auto& write:writes) {
+      PinnedRoot payload(*this,project(write.value,plus(Offset(integer(write.value_byte_offset)),at),element));
+      const auto atom=result.graph.convert(atomCell(write.term),"s64","Convert");
+      const auto hit=emitOperation("Compare","pred",{atom,result.graph.constant("s64",std::to_string(write.atom_value))},
+          "predicate=eq");
+      body.value()=emitOperation("Select",element.toString(),{hit,payload.value(),body.value()});
+    }
+    return body.value();
+  });
+  ++result.scattered_outputs;
   if(options.collection_interval)collectCompletedOutputs();
 }
 
@@ -40,7 +142,7 @@ inline auto Lower::reducedOutput(const OutputWrite& output) -> void {
 // `width` bytes each, are compared entirely, not at all or in part. The hull
 // first, O(axes); a hull that crosses uncompared bytes visits each row of
 // contiguous elements, O(rows * axes), only for such hulls.
-inline auto Lower::comparedIn(const std::string& allocation,std::uint64_t offset,std::uint64_t width,
+inline auto ScalarFoldLowering::comparedIn(const std::string& allocation,std::uint64_t offset,std::uint64_t width,
                     const std::vector<std::uint64_t>& shape,const std::vector<std::uint64_t>& strides) const -> Compared {
   const auto found=compared_bytes.find(allocation);
   if(found==compared_bytes.end() || !width || shape.size()!=strides.size() ||
@@ -74,7 +176,7 @@ inline auto Lower::comparedIn(const std::string& allocation,std::uint64_t offset
   return all?Compared::All:Compared::None;
 }
 
-inline auto Lower::comparedIn(const OutputWriteFamily& family) const -> Compared {
+inline auto ScalarFoldLowering::comparedIn(const OutputWriteFamily& family) const -> Compared {
   const auto step=family.byte_stride<0?-static_cast<__int128>(family.byte_stride):family.byte_stride;
   const auto low=static_cast<__int128>(family.region.offset)-(family.byte_stride<0?step*(family.count-1):0);
   if(!family.count || low<0 || step>UINT64_MAX)return Compared::All;
@@ -87,7 +189,7 @@ inline auto Lower::comparedIn(const OutputWriteFamily& family) const -> Compared
 // aligned power-of-two bit slices of at most 8 bytes elsewhere, each an
 // output family. Exact: every compared byte is projected once, no other
 // byte is. O(compared pieces) families.
-inline auto Lower::projectComparedBytes(const OutputWrite& output,const v::ElementType& element) -> void {
+inline auto ScalarFoldLowering::projectComparedBytes(const OutputWrite& output,const v::ElementType& element) -> void {
   const auto width=element.width()/8;
   if(!width)fail("scalar_fold_subbyte_value","sub-byte output requires bit projection");
   const auto& region=output.region;
@@ -107,14 +209,9 @@ inline auto Lower::projectComparedBytes(const OutputWrite& output,const v::Eleme
   });
 }
 
-inline auto Lower::outputFamily(const OutputWrite& output,std::uint64_t begin,std::uint64_t count,
+inline auto ScalarFoldLowering::outputFamily(const OutputWrite& output,std::uint64_t begin,std::uint64_t count,
                   const v::ElementType& type,std::uint64_t bytes) -> void {
-  SENTRYWARD_AUDIT(audit->add(AuditCounter::output_elements_requested,count));
-  if(result.outputs.size()>=options.max_outputs) {
-    collectCompletedOutputs(true);
-    if(result.outputs.size()>=options.max_outputs)
-      fail("output_family_limit_exceeded","output family budget exceeded");
-  }
+  ensureOutputCapacity();
     Offset offset(integer(output.value_byte_offset+begin));
     if(count>1)offset.terms[0]=integer(bytes);
     auto region=output.region;region.offset+=begin;region.bytes=count*bytes;
@@ -126,7 +223,7 @@ inline auto Lower::outputFamily(const OutputWrite& output,std::uint64_t begin,st
     return;
 }
 
-inline auto Lower::spatialOutput(std::span<const OutputWrite> outputs) -> bool {
+inline auto ScalarFoldLowering::spatialOutput(std::span<const OutputWrite> outputs) -> bool {
   if(outputs.empty())return false;
   std::vector<v::Value> values;values.reserve(outputs.size());
   for(const auto& output:outputs)values.push_back(output.value);
@@ -149,9 +246,6 @@ inline auto Lower::spatialOutput(std::span<const OutputWrite> outputs) -> bool {
       plan=std::move(shared);shared_plan=true;
     }
   }
-#if defined(SENTRYWARD_DEVELOPMENT_DIAGNOSTICS) || defined(SENTRYWARD_ENABLE_COMPRESSION_AUDIT)
-#include "sentryward/development/blocks/scalar_fold_lowering_trace_3.inc"
-#endif
   // Validate addresses of the existing records, never synthesize members.
   // The resulting output stride and source-member stride are independent.
   for(const auto& domain:plan) {
@@ -203,8 +297,6 @@ inline auto Lower::spatialOutput(std::span<const OutputWrite> outputs) -> bool {
     }
     if(!extended){open.insert_or_assign(key,grids.size());grids.push_back({i});}
   }
-  SENTRYWARD_AUDIT((void)audit;if(sentryward::debug::environment("SENTRYWARD_OUTPUT_DOMAIN_WITNESS"))
-    SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_51));
   // If a strided family is refined all the way to individual records,
   // continuing whole columns separates reuse of row-local subexpressions.
   // The records already exist: after observing that refinement, project
@@ -261,7 +353,7 @@ inline auto Lower::spatialOutput(std::span<const OutputWrite> outputs) -> bool {
   return true;
 }
 
-inline auto Lower::spatialStoreFamily(const OutputWriteFamily& family) -> bool {
+inline auto ScalarFoldLowering::spatialStoreFamily(const OutputWriteFamily& family) -> bool {
   if(!options.compact_output_families || family.count<2 ||
      !family.region.bytes || family.count>UINT64_MAX/family.region.bytes ||
      family.region.offset>UINT64_MAX-family.count*family.region.bytes ||
@@ -305,19 +397,15 @@ inline auto Lower::spatialStoreFamily(const OutputWriteFamily& family) -> bool {
 
 // A store family whose compared members are all compared entirely: one spatial family, else
 // the spatial domains recovered from its members, else one output per member.
-inline auto Lower::storeFamily(const OutputWriteFamily& family) -> void {
+inline auto ScalarFoldLowering::storeFamily(const OutputWriteFamily& family) -> void {
   if(spatialStoreFamily(family))return;
   if(options.unit_lifting)setOutputCta(family.at(input,0));
   if(options.compact_output_families && family.count>1 && family.byte_stride>=0 &&
      std::uint64_t(family.byte_stride)==family.region.bytes) {
     std::vector<OutputWrite> outputs;outputs.reserve(family.count);
-    SENTRYWARD_AUDIT(audit->event("INSTANCE_ENUMERATION","output_family_materialized_for_spatial_recovery",
-      family.count,1,family.first.node,true));
     for(std::size_t i=0;i<family.count;++i)outputs.push_back(family.at(input,i));
     if(spatialOutput(outputs))return;
   }
-  SENTRYWARD_AUDIT(if(family.count>1)audit->event("INSTANCE_ENUMERATION","output_family_scalar_fallback",
-    family.count,1,family.first.node,true));
   for(std::size_t i=0;i<family.count;++i) {
     const auto output=family.at(input,i);
     const auto& type=input.type(output.value);
@@ -335,7 +423,7 @@ inline auto Lower::storeFamily(const OutputWriteFamily& family) -> void {
 // pieces join one run (possible only when members have gaps between them: the byte that
 // separates two pieces otherwise lies in a member). O(compared pieces of the family's hull
 // + runs), never per member.
-inline auto Lower::comparedStoreFamily(const OutputWriteFamily& family) -> void {
+inline auto ScalarFoldLowering::comparedStoreFamily(const OutputWriteFamily& family) -> void {
   const auto width=family.region.bytes,count=std::uint64_t(family.count);
   const auto magnitude=family.byte_stride<0?0-std::uint64_t(family.byte_stride):
       std::uint64_t(family.byte_stride);
@@ -379,7 +467,7 @@ inline auto Lower::comparedStoreFamily(const OutputWriteFamily& family) -> void 
   }
 }
 
-inline auto Lower::validateRadixPartition(const PartitionedRead& split) -> void {
+inline auto ScalarFoldLowering::validateRadixPartition(const PartitionedRead& split) -> void {
   // First reduce coverage-only adjacent axes to a progression of intervals.
   // This does not alter the retained member/payload maps. Mixed row strides
   // need not share a radix (e.g. a missing source at one row breaks an AP).

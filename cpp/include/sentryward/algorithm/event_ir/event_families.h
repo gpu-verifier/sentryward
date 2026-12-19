@@ -79,6 +79,24 @@ class EventFamilies final {
     }
   }
   [[nodiscard]] std::size_t eventCount() const { return count_; }
+  // Consecutive stride-1 families after the stored events, of the given sizes, in order: one band
+  // of width 1 holds them all. locate and intersect answer as with one band per family (a width-1
+  // band has period 1 and finds its families by binary search). O(families), no record or map
+  // node per family.
+  void appendConsecutive(const std::vector<std::uint32_t>& counts) {
+    if(counts.empty())return;
+    std::size_t total=0;
+    for(auto count:counts) {
+      if(!count)throw std::invalid_argument("empty appended event family");
+      total+=count;
+    }
+    if(count_+total-1>UINT32_MAX)throw std::length_error("appended event families exceed event identities");
+    Band band{1,total,{families_.size(),families_.size()+counts.size()}};
+    families_.reserve(families_.size()+counts.size());
+    auto id=count_;
+    for(auto count:counts){families_.push_back({EventId(static_cast<std::uint32_t>(id)),1,count});id+=count;}
+    bands_.emplace(count_,std::move(band));count_+=total;
+  }
   // HB construction only appends derived completion nodes to the frozen base.
   void appendSingletons(std::size_t count) {
     if(count<count_)throw std::logic_error("event family prefix was removed");

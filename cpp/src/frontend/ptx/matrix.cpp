@@ -1,6 +1,6 @@
-#include "sentryward/frontend/ptx/matrix.h"
+#include "matrix.h"
 
-#include "sentryward/frontend/ptx/layouts.h"
+#include "layouts.h"
 
 #include <algorithm>
 

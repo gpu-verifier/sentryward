@@ -1,18 +1,17 @@
 #pragma once
-#include "sentryward/algorithm/diagnostics/development_trace.h"
-#include "sentryward/frontend/ptx/lowering.h"
+#include "lowering.h"
 #include "sentryward/algorithm/diagnostics/performance_profile.h"
 #include "sentryward/algorithm/source_ir/builder.h"
 #include "sentryward/algorithm/base/affine_index.h"
 #include "sentryward/algorithm/checker/unit_quotient.h"
-#include "sentryward/frontend/ptx/dependency_history.h"
-#include "sentryward/frontend/ptx/group2_lifetime.h"
-#include "sentryward/frontend/ptx/layouts.h"
-#include "sentryward/frontend/ptx/look_ahead.h"
-#include "sentryward/frontend/ptx/matrix.h"
-#include "sentryward/frontend/ptx/refinement.h"
-#include "sentryward/frontend/ptx/resources.h"
-#include "sentryward/frontend/ptx/tmem_lifetime.h"
+#include "dependency_history.h"
+#include "group2_lifetime.h"
+#include "layouts.h"
+#include "look_ahead.h"
+#include "matrix.h"
+#include "refinement.h"
+#include "resources.h"
+#include "tmem_lifetime.h"
 #include <algorithm>
 #include <array>
 #include <iostream>
@@ -44,8 +43,10 @@ namespace {
 // immediate memory path).
 bool OrdinaryMemory(const Instruction& i) {
   const auto& s=i.semantics;
+  // st.bulk also reads its size and initval operands (StoreBulk).
   return s.category=="memory" && s.modeled && !s.atomic_add && (s.memory_mode=="read" || s.memory_mode=="write") &&
-         !i.address_lanes && s.memory_space!="param" && s.memory_space!="const";
+         !i.address_lanes && s.memory_space!="param" && s.memory_space!="const" &&
+         !(i.opcode=="st" && Has(i,"bulk"));
 }
 bool IsWarpDataCollective(const Instruction& instruction) {
   return Has(instruction,"sync") &&
@@ -164,8 +165,18 @@ struct Thread {
   // per thread until the matching tcgen05.wait, which orders everything anyway.
   std::vector<InstId> tmem_loads_since_store;
   std::optional<InstId> tmem_last_store;
+  // Stores that are also "last" before the next tcgen05.ld/st: the skipping path's last store
+  // after a merged one-armed diamond whose arm stored as well (both paths' last stores precede
+  // the next pipelined access in issue order). Cleared by the next store and by tcgen05.wait::st.
+  std::vector<InstId> tmem_join_stores;
   // (branch, join) instruction ids of the merged one-armed diamond this lane is in.
   std::optional<std::pair<std::uint32_t, std::uint32_t>> merged_arm;
+  // The tcgen05 pipeline state at that branch (the skipping path's state at the join).
+  struct MergedPipeline {
+    std::optional<InstId> last_store;
+    std::vector<InstId> join_stores, loads_since_store;
+  };
+  std::optional<MergedPipeline> merged_pipeline;
   TcgenHistory history;
   std::map<std::string, InstId> pipeline;
   std::map<std::tuple<unsigned,std::string,std::string>, MmaOperandReads> mma_operand_reads;
@@ -274,9 +285,7 @@ struct LaneIds {
   void ApplyPrototype(SourceOp &op) const {
     std::visit([&](auto &o) {
       using T = std::decay_t<decltype(o)>;
-      if constexpr (std::is_same_v<T, AsyncLoad> || std::is_same_v<T, AsyncStore>) {
-        if (o.completion) o.completion->barrier = (*this)(o.completion->barrier);
-      } else if constexpr (std::is_same_v<T, AsyncOp>) {
+      if constexpr (std::is_same_v<T, AsyncOp>) {
         for (auto &effect : o.effects)
           if (effect.completion)
             std::visit([&](auto &action) { action.barrier = (*this)(action.barrier); }, *effect.completion);
@@ -352,6 +361,8 @@ SourceRecordCodec::Binding LaneIds::Apply(const SourceRecordCodec::Binding &bind
 struct ModelLowerer::Impl {
   bool retain_matrix_layout = false;
   bool atomics = false;  // order_independent_atomics
+  // ExactlyCommutativeAtomics(function), computed at the first atomic read-modify-write.
+  std::optional<std::vector<bool>> exact_atomics;
   std::size_t generated_memory_instances=0,generated_address_rows=0,generated_body_rows=0;
   std::vector<MmaValueLayout> mma_layouts;
   const Module &module;
@@ -385,7 +396,7 @@ struct ModelLowerer::Impl {
   // Per merged branch: does its arm wait for loads, and which registers does it read
   // before writing them (upward-exposed reads).
   struct MergedArmFacts {
-    bool wait_load = false;
+    bool wait_load = false, wait_store = false;
     std::vector<std::string> exposed;
   };
   std::map<std::uint32_t, MergedArmFacts> merged_arm_facts;
@@ -414,6 +425,9 @@ struct ModelLowerer::Impl {
   std::map<BarrierLifetimeId, CtaWideBarrier> cta_wide_barriers;
   // Per thread of the current CTA, the await standing for its exit (Terminal).
   std::map<ActorId, InstId> terminals;
+  // Cluster launches: every thread's exit await (CtaExitJoin), kept past its CTA for the cluster
+  // barrier phases that complete over exited threads (Finish).
+  std::map<ActorId, InstId> exit_terminals;
   // Distributed shared memory lifetimes (CtaExitJoin; cluster launches only): each lowered CTA's
   // coordinates by linear index, the allocation of its shared memory, and the join of its
   // threads' exits (absent when no thread ends at ret/exit).
@@ -624,6 +638,31 @@ struct ModelLowerer::Impl {
                        std::string_view field, std::uint64_t max = UINT64_MAX) {
     return Unsigned(resources->ScalarValue(e, s, field), field, max);
   }
+  // st.bulk{.weak}{.shared::cta} [a], size, initval (PTX ISA, st.bulk): a weak store of `size`
+  // bytes of the value initval at a, in shared memory (generic addressing without .shared::cta;
+  // an address outside the .shared::cta window is undefined behavior, which the shared-space
+  // binding of the address decides as for other shared stores). initval must be 0, and a size
+  // that is not a multiple of 8 is undefined behavior. One immediate store of the region, like
+  // st.shared of the same bytes. O(1).
+  void StoreBulk(Thread &t, const RecordView &e, const std::vector<std::string> &ops,
+                 const Json &contract, const std::string &space) {
+    auto brackets = Brackets(ops);
+    if (ops.size() != 3 || brackets.size() != 1)
+      throw SemanticError("missing_memory_operand", "st.bulk needs [address], size, initval");
+    if (Scalar(e, ops[2], "st.bulk initval") != 0)
+      throw SemanticError("st_bulk_initval", "st.bulk initval must be 0");
+    const auto size = Scalar(e, ops[1], "st.bulk size");
+    if (size % 8)
+      throw SemanticError("st_bulk_size", "st.bulk size is not a multiple of 8 (undefined behavior)",
+                          {{"size", size}, {"isa_section", "st.bulk"}});
+    if (!size) { Emit(t, e, Await{}); return; }
+    if (size > UINT32_MAX)
+      throw SemanticError("st_bulk_size_unsupported", "st.bulk size above 2^32-1 bytes is not modeled");
+    auto [a, n] = resources->Memory(e, MemoryRequest(brackets[0], contract, size, space));
+    if (n != size)
+      throw SemanticError("immediate_access_size", "footprint extent disagrees with st.bulk size");
+    Emit(t, e, ImmediateStore{a, static_cast<std::uint32_t>(*n)});
+  }
   // cp.async.bulk's size operand. PTX ISA cp.async.bulk: "size must be a multiple of 16. If
   // the value is not a multiple of 16, then the behavior is undefined" (a known size that is
   // not one is undefined behavior, LoweringUndefinedBehavior). A zero-byte transfer is a
@@ -722,6 +761,7 @@ struct ModelLowerer::Impl {
   void CtaWideExits(const CtaFacts &, std::size_t actor_begin);
   void CtaExitJoin(const CtaFacts &, std::size_t actor_begin);
   void DistributedSharedLifetimes();
+  void BarrierEpochs();
   void LifetimeOrders();
   void CollectGroup2();
   void Matrix(Thread &, const RecordView &, bool);

@@ -1,5 +1,5 @@
 #pragma once
-#include "sentryward/algorithm/base/analysis_scope.h"
+#include "sentryward/support/analysis_scope.h"
 #include "sentryward/value_ir/graph.h"
 
 #include <algorithm>
@@ -23,7 +23,7 @@ inline Instance makeInstance(SourceOrigin origin, std::vector<Value> operands, c
 }
 
 inline std::uint64_t nextIdentity() {
-  return algorithm::AnalysisScope::Current().Next(algorithm::AnalysisScope::Ids::kValueGraph);
+  return AnalysisScope::Current().Next(AnalysisScope::Ids::kValueGraph);
 }
 
 inline bool hasOccurrence(const SourceOrigin& origin) {

@@ -6,7 +6,7 @@
 #include <string>
 #include <utility>
 #include <vector>
-#include "sentryward/algorithm/base/shared_string.h"
+#include "sentryward/support/shared_string.h"
 
 namespace sentryward::value_ir {
 
@@ -23,13 +23,13 @@ struct SourceOrigin final {
   std::vector<std::pair<std::uint64_t, std::uint64_t>> unroll_context;
   std::optional<std::array<std::uint64_t, 3>> thread_coordinates;
   std::optional<std::uint64_t> coordinate_value;
-  std::optional<algorithm::SharedString> function;
-  std::optional<algorithm::SharedString> source_file;
+  std::optional<SharedString> function;
+  std::optional<SharedString> source_file;
   std::optional<std::uint64_t> source_line;
   std::optional<std::uint64_t> effect_identity;
-  std::optional<algorithm::SharedString> source_text;
-  std::optional<algorithm::SharedString> scope;
-  std::optional<algorithm::SharedString> predicate;
+  std::optional<SharedString> source_text;
+  std::optional<SharedString> scope;
+  std::optional<SharedString> predicate;
   std::optional<bool> executed;
 
   friend bool operator==(const SourceOrigin&, const SourceOrigin&) = default;

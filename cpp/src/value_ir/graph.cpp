@@ -192,8 +192,7 @@ const Instance& LocalRewriteMatch::instance(Value value) {
   if(count_>1 && rebind_ && (!source_varies || !source.rebind_operands_))
     for(auto operand:record.operands) {
       const auto& child=graph_.definingNode(operand);
-      const bool annotated=operand.conversion() || !operand.indices().empty() ||
-          operand.threadSelector() || operand.pointer();
+      const bool annotated=!operand.isBare() || operand.pointer();
       const bool same_thread=child.origin().cta==root_node.origin().cta &&
           !child.instanceThreads().empty() &&
           child.instanceThreads().at(operand.instanceIndex())==root_node.origin().thread;
@@ -386,18 +385,18 @@ ThreadTemplate Graph::makeThreadTemplate(std::vector<SourceOrigin> threads,
 void Graph::activateThreadTemplate(ThreadTemplate& state) {
   if (!storage_ || !storage_->template_threads.empty() || state.threads.empty())
     throw std::logic_error("invalid template activation");
-  storage_->template_threads.swap(state.threads);
-  std::swap(storage_->template_instance_members,state.instances);
-  std::swap(storage_->template_members,state.members);
-  std::swap(storage_->template_cursor,state.cursor);
+  swapThreadTemplate(*storage_,state);
 }
 void Graph::suspendThreadTemplate(ThreadTemplate& state) {
   if (!storage_ || storage_->template_threads.empty() || !state.threads.empty())
     throw std::logic_error("invalid template suspension");
-  storage_->template_threads.swap(state.threads);
-  std::swap(storage_->template_instance_members,state.instances);
-  std::swap(storage_->template_members,state.members);
-  std::swap(storage_->template_cursor,state.cursor);
+  swapThreadTemplate(*storage_,state);
+}
+void Graph::swapThreadTemplate(Storage& storage,ThreadTemplate& state) {
+  storage.template_threads.swap(state.threads);
+  std::swap(storage.template_instance_members,state.instances);
+  std::swap(storage.template_members,state.members);
+  std::swap(storage.template_cursor,state.cursor);
 }
 void Graph::finishThreadTemplate(const ThreadTemplate& state) {
   if (!storage_ || !state.cursor || state.threads.empty())
@@ -754,7 +753,7 @@ std::optional<Graph::ThreadBindingMap> Graph::threadBindingMap(Value value,Value
   }
   // Annotated handles can carry several independent domains. Do not assign
   // one producer map to their selectors, indices or conversion sources.
-  if(value.pointer() || !value.indices().empty() || value.threadSelector() || value.conversion())return {};
+  if(value.pointer() || !value.isBare())return {};
   const auto& producer=definingNode(value);const auto& consumer=definingNode(context);
   const auto& p=producer.instanceThreads();const auto& c=consumer.instanceThreads();
   if(!consumer.hasUniformThreadTemplate() || !producer.hasUniformThreadTemplate() ||
@@ -901,23 +900,21 @@ Value Graph::bitcast(Value source, ValueType target) const {
   BitcastOp op(target);
   const std::vector types{type(source)};
   op.validateOperands(types);
-  auto result = source;
-  auto spec = std::make_shared<const TypeConversionSpec>(TypeConversionSpec{
-      TypeConversionKind::Bitcast, target, ValueType::scalar(target.element()), {}});
-  result.conversion_ = std::make_shared<const TypeConversion>(TypeConversion{source, std::move(spec)});
-  result.indices_.clear();
-  result.thread_selector_.reset();
-  return result;
+  return withTypeEdge(std::move(source),
+      TypeConversionSpec{TypeConversionKind::Bitcast, target, ValueType::scalar(target.element()), {}});
 }
 Value Graph::convert(Value source, ValueType target, ConversionAttributes attributes) const {
   source = resolve(source);
   ConvertOp op(target, attributes);
   const std::vector types{type(source)};
   op.validateOperands(types);
+  return withTypeEdge(std::move(source),
+      TypeConversionSpec{TypeConversionKind::Convert, target, ValueType::scalar(target.element()), attributes});
+}
+Value Graph::withTypeEdge(Value source, TypeConversionSpec spec) {
   auto result = source;
-  auto spec = std::make_shared<const TypeConversionSpec>(TypeConversionSpec{
-      TypeConversionKind::Convert, target, ValueType::scalar(target.element()), attributes});
-  result.conversion_ = std::make_shared<const TypeConversion>(TypeConversion{source, std::move(spec)});
+  auto shared = std::make_shared<const TypeConversionSpec>(std::move(spec));
+  result.conversion_ = std::make_shared<const TypeConversion>(TypeConversion{std::move(source), std::move(shared)});
   result.indices_.clear();
   result.thread_selector_.reset();
   return result;

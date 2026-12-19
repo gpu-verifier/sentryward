@@ -6,7 +6,7 @@
 #include <span>
 #include <vector>
 
-#include "sentryward/algorithm/base/result.h"
+#include "sentryward/support/result.h"
 #include "sentryward/algorithm/event_ir/program.h"
 #include "sentryward/algorithm/semantics/reference_trace.h"
 
@@ -70,7 +70,7 @@ GetPhaseEffectWeights(const Event& event);
 
 class PhaseDatabase final {
  public:
-  [[nodiscard]] static Result<PhaseDatabase, PhaseDatabaseError> Build(
+  [[nodiscard]] static Result<PhaseDatabase, PhaseDatabaseError> build(
       const LoweredProgram& program, const ReferenceTrace& trace);
 
   [[nodiscard]] const PhaseInfo* find(PhaseKey phase) const noexcept;

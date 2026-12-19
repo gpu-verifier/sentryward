@@ -21,8 +21,8 @@ permitted launch inputs for its scenario; it need not determine values later
 loaded from device arrays. Parser success alone is not completion. Distinguish
 unfinished derivation, unavailable launch information, and an input-interface
 limitation from a fully configured kernel with dynamic device behavior.
-Do not run specialization, frontend extraction, or verification. Config generation
-does not promise that the current development frontend supports this kernel.
+Do not run the verifier. A complete input does not mean the verifier supports
+this kernel.
 
 Typical requests:
 
@@ -42,15 +42,17 @@ recover parameter-pack types, offsets, launch and descriptor construction.
 Use the current public parser as the field reference:
 
 - `cpp/src/frontend/ptx/public_input_parse.cpp` and
-  `cpp/include/sentryward/frontend/ptx/public_input.h`;
+  `cpp/src/frontend/ptx/public_input.h`;
 - `skills/prepare-kernel-input/scripts/input_audit/input/parse.py` and `tma.py` for the static audit's
-  Python representation, not a production frontend.
+  Python representation.
 
 The public input has `schema`, optional `entry`, `launch`, typed `arguments`,
 optional `declarations`, `shape_arrays`, `tma_descriptors`, `branch_decisions`, and `assumptions`.
-Do not confuse it with internal frontend configs or native source-program JSON.
-Confirm accepted fields and types against this checkout rather than importing
-historical internal fields from an example.
+`allocation_alignments` states an allocator's base-alignment guarantee for an input object
+(for example 256 bytes for PyTorch tensors); record its source in `note` and add it only when the
+caller's allocator guarantees it.
+Confirm accepted fields and types against this checkout and
+[input.json](../../docs/input-json.md) rather than copying fields from an example.
 
 ## Select a scenario
 
@@ -80,6 +82,23 @@ conflict and ask for a valid choice instead of silently changing the user's inpu
 - Optional ABI declarations describe parameter types, field locations, and object
   identities. Recover offsets from evidence; unknown necessary fields require a
   question, not guessed bytes or a fabricated all-zero parameter pack.
+- A pointer declaration may carry `"compare": false` (on every pointer declaration
+  of that object) when the kernel writes the object but the reference has no
+  counterpart output for it: a workspace, scratch buffer or cache the reference
+  does not return. The equivalence check then leaves that object's final contents
+  out of the output comparison and lists it in the report; the race, lifecycle and
+  memory checks still cover it. Declaring an object the binding maps as an output,
+  or one the kernel does not write, is an input error. Never use it to hide an
+  output the reference returns.
+- Part of a compared output can be left out element by element in the reference
+  binding (not the input): a `dense_tensor` output may carry `"uncompared": [{"start":
+  [...], "stop": [...]}, ...]`, boxes in the tensor's own coordinates (one entry per
+  axis, `start < stop <= shape`). Elements inside a box are not compared on either
+  side and the kernel's stores to them are not analysed as outputs; every other
+  element is compared, and an uninitialized value that reaches a compared
+  element still blocks. Use it only with evidence that the source's own test leaves
+  those elements out (e.g. it compares `S[:, :, :num_blocks]` of a padded output),
+  and record that evidence in the binding's provenance notes.
 - Numerical tensor contents, page-table entries, register results, and per-
   instruction execution contracts are not user input. Shape arrays describe
   shapes only; supplying `shape_arrays` opts into fixed, read-only configured
@@ -114,7 +133,7 @@ suballocations, or device-updated tensor maps, read
 When source is available, deriving descriptor values is part of this task.
 Do not omit a descriptor merely because it has not yet been reviewed, because
 its construction is in a helper, or because template/layout evaluation requires
-more work. Do not replace a batch derivation with removal of historical values.
+more work.
 
 Follow the selected entry's concrete instantiation from its type arguments or
 compilation recipe to the host tensor-map constructor. Substitute the selected
@@ -154,7 +173,7 @@ omit it when the public schema permits;
 otherwise omit the incomplete descriptor. Missing-information diagnostics belong
 to the verifier frontend when analysis needs those fields; the skill does not
 emit a verifier status or simulate that diagnostic. Do not fill
-gaps from historical configs, guess defaults, or tune footprints to remove races.
+gaps from other configs, guess defaults, or tune footprints to remove races.
 Keep this explanation outside the JSON unless a supported note field applies.
 
 At handoff, give a compact source reference and derivation for each supplied
@@ -178,7 +197,7 @@ for defaults, and `docs/assumptions.md` for meanings. Include effective Boolean 
 in the generated JSON's `assumptions` object, applying user overrides. The public
 interface also permits omitted keys, which use repository defaults.
 CLI `--assume` / `--no-assume` overrides JSON. Do not change repository defaults,
-copy historical choices, or automatically enable assumptions to bypass unsupported
+copy choices from other inputs, or automatically enable assumptions to bypass unsupported
 results. Briefly identify effective choices at handoff; do not run analysis.
 
 Run the input-only audit from the repository root using Python 3.10 or newer.

@@ -5,23 +5,13 @@ namespace sentryward::equivalence {
 namespace {
 
 inline auto Engine::freeze(std::span<const Class> roots) -> FrozenIndex {
-  FrozenIndex result;result.finite.resize(nodes_.size());
+  FrozenIndex result;
   for(auto root:roots)result.imported_roots.push_back(find(root));
-  for(Class id=0;id<nodes_.size();++id)result.finite[find(id)]=finite_[find(id)];
-  for(Class id=0;id<nodes_.size();++id) {
-    auto key=nodes_[id];for(auto& child:key.children)child=find(child);
-    canonicalizeCommutative(key);
-    if(idealOperation(key))key.attributes="ideal_arithmetic";
-    result.memo.emplace(std::move(key),find(id));
-  }
   return result;
 }
 
-inline auto Engine::import(const s::Graph& graph, std::span<const s::Ref> roots,
-                          std::vector<unsigned char>* storage_roots,
-                          std::span<const s::Ref> witnesses,std::vector<Class>* witness_outputs,
-                          bool captured_coordinate) -> std::vector<Class> {
-  graph.validateRoots(roots,captured_coordinate?1:options_.outer_binders);
+inline auto Engine::import(const s::Graph& graph, std::span<const s::Ref> roots) -> std::vector<Class> {
+  graph.validateRoots(roots,options_.outer_binders);
   const auto normalizeUse = [&](s::Ref ref) {
     for(;;) {
       poll();
@@ -49,29 +39,6 @@ inline auto Engine::import(const s::Graph& graph, std::span<const s::Ref> roots,
     for (const auto& operand : graph.node(id).operands) pending.push_back(normalizeUse(operand).node);
   }
   std::sort(order.begin(), order.end());
-  const bool certify_storage=storage_roots && options_.storage_output_bytes &&
-      options_.storage_output_bytes<=8;
-  std::vector<unsigned char> storage_nodes(certify_storage?graph.size():0);
-  const auto storageUse=[&](const s::Ref& ref) {
-    if(!certify_storage || !storage_nodes.at(ref.node) || !ref.pointer_provenance.empty())return false;
-    const auto expected=8*options_.storage_output_bytes;
-    auto current=graph.node(ref).type;
-    if(bitWidth(current)!=expected)return false;
-    // Inspect the original edge, before ideal/numeric canonicalization.
-    // Only exact, same-width bitcasts may carry a bit-copy certificate.
-    for(std::size_t position=0;position<ref.conversion.size();) {
-      poll();const auto end=ref.conversion.find("; ",position);
-      const auto step=ref.conversion.substr(position,end==std::string::npos?end:end-position);
-      const auto arrow=step.find(" -> ");
-      if(!step.starts_with("Bitcast(") || arrow==std::string::npos || step.back()!=')')return false;
-      const auto from=step.substr(8,arrow-8),to=step.substr(arrow+4,step.size()-arrow-5);
-      if(from!=current || bitWidth(from)!=expected || bitWidth(to)!=expected)return false;
-      current=to;
-      if(end==std::string::npos)break;
-      position=end+2;
-    }
-    return current==graph.type(ref);
-  };
   struct FoldPrefix { std::uint64_t count; Class initial, imported_body; };
   std::unordered_map<s::Id, FoldPrefix> prefixes;
   std::unordered_map<s::Id, Class> mapping;
@@ -85,11 +52,11 @@ inline auto Engine::import(const s::Graph& graph, std::span<const s::Ref> roots,
   const auto use = [&](s::Ref ref) {
     ref=normalizeUse(std::move(ref));
     if(auto value=knownUse(ref)) {
-      Key constant;constant.kind=static_cast<int>(s::Kind::Constant);
+      Key constant;constant.kind=KeyKind::Constant;
       constant.type=value->type;constant.name=value->literal;return intern(std::move(constant));
     }
     Class base = mapping.at(ref.node);
-    if(ref.pointer_provenance.empty() && graph.node(ref).kind==s::Kind::InitialCell) {
+    if(ref.pointer_provenance.empty() && graph.node(ref).kind==s::Kind::InputValue) {
       if(auto cast=leadingBitcast(graph.node(ref).type,ref.conversion)) {
         auto read=nodes_[base];read.type=cast->target;
         base=intern(std::move(read));ref.conversion=cast->remainder;
@@ -102,14 +69,14 @@ inline auto Engine::import(const s::Graph& graph, std::span<const s::Ref> roots,
         const auto end=text.find("; ");const auto step=text.substr(0,end);
         const auto arrow=step.find(" -> ");
         if(arrow==std::string::npos || step.back()!=')')throw std::invalid_argument("invalid_conversion_chain");
-        Key k;k.kind=6;k.name=step;k.type=step.substr(arrow+4,step.size()-arrow-5);k.children={base};
+        Key k;k.kind=KeyKind::Conversion;k.name=step;k.type=step.substr(arrow+4,step.size()-arrow-5);k.children={base};
         base=intern(std::move(k));
         if(end==std::string::npos)break;text.erase(0,end+2);
       }
       return base;
     }
     Key k;
-    k.kind = 6;
+    k.kind = KeyKind::Conversion;
     k.type = graph.type(ref);
     k.name = ref.conversion;
     k.provenance = ref.pointer_provenance;
@@ -120,25 +87,8 @@ inline auto Engine::import(const s::Graph& graph, std::span<const s::Ref> roots,
   for (auto id : order) {
     poll();
     const auto& node = graph.node(id);
-    if(certify_storage) {
-      bool copy=node.kind==s::Kind::InitialCell && !node.name.empty() &&
-          node.attributes.empty() && !node.fold && node.operands.size()==1 &&
-          node.operands[0].pointer_provenance.empty() && graph.type(node.operands[0])=="u64" &&
-          bitWidth(node.type)==8*options_.storage_output_bytes;
-      if(node.kind==s::Kind::Operation && node.name=="Select" && !node.fold && node.operands.size()==3 &&
-          (node.attributes.empty() || node.attributes=="ideal_arithmetic") &&
-          graph.type(node.operands[0])=="pred" && node.operands[0].conversion.empty() &&
-          node.operands[0].pointer_provenance.empty() &&
-          graph.type(node.operands[1])==node.type && graph.type(node.operands[2])==node.type)
-        copy=storageUse(node.operands[1]) && storageUse(node.operands[2]);
-      storage_nodes[id]=copy;
-    }
-    Key k{static_cast<int>(node.kind), node.type, node.name, node.attributes, {},
+    Key k{kindOf(node.kind), node.type, node.name, node.attributes, {},
           node.fold, node.index_level, {}};
-    if(captured_coordinate && node.kind==s::Kind::Index) {
-      if(node.index_level)throw std::invalid_argument("captured_coordinate_rank");
-      k.index_level=branch_fact_binder;
-    }
     for (const auto& operand : node.operands) k.children.push_back(use(operand));
     std::optional<ConstantValue> evaluated;
     if(node.kind==s::Kind::Constant)evaluated=constantValue(node.type,node.name);
@@ -152,7 +102,7 @@ inline auto Engine::import(const s::Graph& graph, std::span<const s::Ref> roots,
     }
     constants.emplace(id,evaluated);
     if(evaluated) {
-      k=Key{};k.kind=static_cast<int>(s::Kind::Constant);
+      k=Key{};k.kind=KeyKind::Constant;
       k.type=evaluated->type;k.name=evaluated->literal;
     }
     if(node.kind==s::Kind::Constant && !evaluated && k.type!="real" && realType(k.type) && k.attributes.empty() &&
@@ -176,20 +126,20 @@ inline auto Engine::import(const s::Graph& graph, std::span<const s::Ref> roots,
     if(form) {
       index_affines.emplace(id,*form);
       const auto constant=[&](std::uint64_t value) {
-        Key key;key.kind=static_cast<int>(s::Kind::Constant);key.type="u64";
+        Key key;key.kind=KeyKind::Constant;key.type="u64";
         key.name=std::to_string(value);return intern(std::move(key));
       };
       std::optional<Class> canonical;
       if(form->constant || form->coefficients.empty())canonical=constant(form->constant);
       for(auto [level,coefficient]:form->coefficients) {
-        Key index;index.kind=static_cast<int>(s::Kind::Index);index.type="u64";index.index_level=level;
+        Key index;index.kind=KeyKind::Index;index.type="u64";index.index_level=level;
         auto term=intern(std::move(index));
         if(coefficient!=1) {
-          Key scale;scale.kind=static_cast<int>(s::Kind::Operation);scale.type="u64";
+          Key scale;scale.kind=KeyKind::Operation;scale.type="u64";
           scale.name="Multiply";scale.children={term,constant(coefficient)};term=intern(std::move(scale));
         }
         if(canonical) {
-          Key sum;sum.kind=static_cast<int>(s::Kind::Operation);sum.type="u64";
+          Key sum;sum.kind=KeyKind::Operation;sum.type="u64";
           sum.name="Add";sum.children={*canonical,term};canonical=intern(std::move(sum));
         } else canonical=term;
       }
@@ -197,9 +147,9 @@ inline auto Engine::import(const s::Graph& graph, std::span<const s::Ref> roots,
     }
     // Type validation is independent of whether typed arithmetic permits
     // dropping rounding/FTZ. Numeric projection must not repair invalid IR.
-    const auto legacy_primitive=node.operands.size()==1?
-        legacyIdealPrimitive(k,graph.type(node.operands[0])):std::nullopt;
-    if (idealOperation(k,true) || legacy_primitive)
+    const auto ptx_primitive=node.operands.size()==1?
+        ptxPrimitiveIdealName(k,graph.type(node.operands[0])):std::nullopt;
+    if (idealOperation(k,true) || ptx_primitive)
       for (const auto& operand : node.operands)
         if (graph.type(operand) != k.type)
           throw std::invalid_argument("arithmetic operand/result types differ");
@@ -233,17 +183,6 @@ inline auto Engine::import(const s::Graph& graph, std::span<const s::Ref> roots,
   std::vector<Class> result;
   result.reserve(roots.size());
   for (const auto& root : roots) { poll(); result.push_back(use(root)); }
-  if(storage_roots) {
-    storage_roots->clear();storage_roots->reserve(roots.size());
-    for(const auto& root:roots) {poll();storage_roots->push_back(storageUse(root));}
-  }
-  if(witness_outputs) {
-    witness_outputs->clear();witness_outputs->reserve(witnesses.size());
-    for(const auto& ref:witnesses) {
-      poll();if(ref.node>=live.size() || !live[ref.node])throw std::invalid_argument("scoped_witness_not_reachable");
-      witness_outputs->push_back(use(ref));
-    }
-  }
   return result;
 }
 

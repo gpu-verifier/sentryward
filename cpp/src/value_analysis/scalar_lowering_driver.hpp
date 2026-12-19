@@ -4,24 +4,13 @@
 namespace sentryward::value_analysis {
 namespace {
 
-inline auto Lower::run() -> ScalarFoldResult {
-  SENTRYWARD_AUDIT_STAGE("scalar_fold");
-  SENTRYWARD_AUDIT(audit->add(AuditCounter::input_output_records,memory.outputs.size());
-    audit->add(AuditCounter::input_output_families,memory.output_families.size());
-    audit->event("INPUT_REPRESENTATION","scalar_fold_output_sources",
-      memory.outputCount(),memory.output_families.size()));
+inline auto ScalarFoldLowering::run() -> ScalarFoldResult {
   result.source_outputs=memory.outputCount();
-  SENTRYWARD_AUDIT({(void)audit;if(sentryward::debug::environment("SENTRYWARD_OUTPUT_DOMAIN_WITNESS"))
-    for(std::size_t i=0;i<std::min<std::size_t>(8,memory.outputs.size());++i) {
-      const auto& x=memory.outputs[i];
-      SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_52);
-    }
-  });
   auto& stop=result.failure_site; // first-item rule bookkeeping (phases: ScalarFoldResult)
   try{
-    stop.phase='a';
+    stop.phase=ScalarFoldPhase::Prerequisites;
     if(!memory.complete || !memory.views_normalized)fail("scalar_fold_prerequisite","complete memory elimination and normalized views are required");
-    stop.phase='b';
+    stop.phase=ScalarFoldPhase::NormalizedReads;
     for(const auto& [key,read]:memory.normalized_reads) {
       (void)key;
       if(const auto* split=std::get_if<PartitionedRead>(&read)) {
@@ -33,10 +22,6 @@ inline auto Lower::run() -> ScalarFoldResult {
                   (!r.view.blocks[0].axes.empty() && r.view.blocks[0].axes.back().result_stride!=outer));
             })) {
             try {validateRadixPartition(*split);}catch(const Failure&) {
-              SENTRYWARD_AUDIT((void)audit;SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_53);
-                for(const auto& r:split->regions) {SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_54);
-                  for(const auto& axis:r.view.blocks[0].axes)SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_55);
-                  SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_56);});
               throw;
             }
             continue;
@@ -109,14 +94,14 @@ inline auto Lower::run() -> ScalarFoldResult {
         if(cursor!=split->type.bitSize()/8)fail("compact_view_unsupported","incomplete read-result domains");
       }
     }
-    stop.phase='c';
+    stop.phase=ScalarFoldPhase::Budgets;
     if(!options.max_nodes || !options.max_outputs || !options.max_recursion || !options.max_pending_projections)fail("invalid_analysis_budget","scalar/Fold budgets must be positive");
     next_collection=std::min(options.construction_collection_interval,
                              std::max<std::size_t>(1,options.max_nodes/4));
     next_completed_collection=next_collection;
     // Reachable undefined behavior precedes every output (and every value failure).
     checkSparseMetadata();
-    stop.phase='d';stop.output_families=!memory.output_families.empty();
+    stop.phase=ScalarFoldPhase::OutputFamilies;stop.output_families=!memory.output_families.empty();
     for(const auto& family:memory.output_families) {
       const auto coverage=comparedIn(family);
       if(coverage==Compared::None)continue;
@@ -124,7 +109,7 @@ inline auto Lower::run() -> ScalarFoldResult {
       else storeFamily(family);
     }
     std::size_t spatial_failed_end=0,wide_failed_end=0;
-    stop.phase='e';
+    stop.phase=ScalarFoldPhase::OutputRecords;
     if((!memory.normalized_output_groups.empty() || !memory.normalized_output_members.empty()) &&
        memory.normalized_output_members.size()!=memory.outputs.size())
       fail("scalar_fold_prerequisite","invalid normalized output membership");
@@ -150,15 +135,10 @@ inline auto Lower::run() -> ScalarFoldResult {
             if(coverage==Compared::Some)
               fail("output_comparison_partial_view","a numerical output view stores bytes the binding compares "
                    "and bytes it does not compare; only whole stored records are projected at compared bytes");
-            if(result.outputs.size()>=options.max_outputs) {
-              collectCompletedOutputs(true);
-              if(result.outputs.size()>=options.max_outputs)
-                fail("output_family_limit_exceeded","output family budget exceeded");
-            }
+            ensureOutputCapacity();
             const auto count=output.region.bytes/width;
             OutputDomain layout(output.shape,output.strides_bytes);
             if(layout.count!=count)fail("scalar_fold_prerequisite","output view shape does not cover payload");
-            SENTRYWARD_AUDIT(audit->add(AuditCounter::output_elements_requested,count));
             domains=output.shape;Offset offset(integer(output.source_byte_offset));
             std::uint64_t step=width;
             for(std::size_t axis=domains.size();axis-->0;) {
@@ -167,7 +147,7 @@ inline auto Lower::run() -> ScalarFoldResult {
               step*=domains[axis];
             }
             emitOutputDomain(output.region,std::move(layout),offset,
-                [&](const Offset& at){return view(output.view,at,output.element_type);});
+                [&](const Offset& at){return projectView(output.view,at,output.element_type);});
             ++result.spatial_families_projected;result.spatial_outputs_projected+=count;
             // A template can cover thousands of outputs. Poll the O(1)
             // node-growth guard per completed template, not per 128 templates.
@@ -183,6 +163,7 @@ inline auto Lower::run() -> ScalarFoldResult {
       beginItem(output_index);
       output_base=output.base;
       if(output.reduced){setOutputCta(output);reducedOutput(output);continue;}
+      if(output.scatter){setOutputCta(output);scatteredOutput(output);continue;}
       const auto& type=input.type(output.value);
       const auto element=output.element_type.value_or(type.element());
       if(element.isParameterized())fail("scalar_fold_parameterized_type","output element type is unresolved");
@@ -215,7 +196,7 @@ inline auto Lower::run() -> ScalarFoldResult {
              offset!=next.region.offset || input.type(next.value)!=type ||
              next.element_type.value_or(type.element())!=element ||
              next.value_byte_offset!=output.value_byte_offset || input.instanceOrigin(next.value).cta!=cta ||
-             next.base!=output.base || next.reduced ||
+             next.base!=output.base || next.reduced || next.scatter ||
              comparedIn(next.region.allocation,next.region.offset,next.region.bytes)!=Compared::All)break;
           ++end;
         }
@@ -251,11 +232,16 @@ inline auto Lower::run() -> ScalarFoldResult {
       }
     }
     // Lifting: every body for its unit, then the output tail the unlifted lowering runs.
-    stop.phase='f';
+    stop.phase=ScalarFoldPhase::Instantiation;
     collectBeforeFinalLifting();
+    // The lifting and the canonical forms below build beside the bodies they replace until the
+    // collection after them: until then their nodes count against the budget on their own
+    // (lift_base), and the kept graph against the budget itself (keptLiftBudget).
+    const bool lifted=options.unit_lifting && instantiated_end<result.outputs.size();
+    if(lifted)lift_base=result.graph.size();
     instantiatePending();
     if(output_domains.empty())coalesceFragments(result.graph,result.outputs);
-    else canonicalizeOutputs(familyOutputs(),s::CanonicalForms::Bf16Fields); // as at every consolidation
+    else canonicalizeOutputs(familyOutputs(),CanonicalForms::Bf16Fields); // as at every consolidation
     std::vector<s::Ref> roots;for(const auto& out:result.outputs)roots.push_back(out.value);
     std::map<std::size_t,std::vector<s::Ref>> validation_roots;
     for(std::size_t i=0;i<roots.size();++i) {
@@ -267,6 +253,8 @@ inline auto Lower::run() -> ScalarFoldResult {
     result.nodes_before_final_collection=result.graph.size();
     result.nodes_reclaimed+=result.graph.collect(roots);
     for(std::size_t i=0;i<roots.size();++i)result.outputs[i].value=roots[i];
+    lift_base=0;lift_discarded=0;
+    if(lifted)keptLiftBudget();
     if(!output_domains.empty()) {
       std::vector<ScalarFoldOutput> scalars;
       for(std::size_t i=0;i<result.outputs.size();++i) {
@@ -285,7 +273,7 @@ inline auto Lower::run() -> ScalarFoldResult {
       // Outside class mode, rows of one output tensor become one family over an outer row binder
       // (consolidateOutputs, strided rows), as class mode's member families already are: one
       // body, every row checked against it. Class mode keeps its own member-family merge.
-      result.output_families_merged+=s::consolidateOutputs(artifact,false,{},options.unit_lifting==nullptr);
+      result.output_families_merged+=s::consolidateOutputs(artifact,{.strided_rows=options.unit_lifting==nullptr});
       if(before>artifact.graph.size())result.nodes_reclaimed+=before-artifact.graph.size();
       result.graph=std::move(artifact.graph);
       result.output_families=std::move(artifact.output_families);
@@ -298,7 +286,9 @@ inline auto Lower::run() -> ScalarFoldResult {
     if(e.code=="sparse_metadata_invalid")result.diagnostic->undefined_behavior=std::move(sparse_metadata_witness);
   }
    catch(const IndexedSourceLimit& e){result.diagnostic=ScalarFoldDiagnostic{e.code,e.what(),current};}
-   catch(const frontend::ptx::LayoutError& e){result.diagnostic=ScalarFoldDiagnostic{"scalar_fold_mma_descriptor",e.what(),current};}
+   catch(const value_ir::LayoutError& e){result.diagnostic=ScalarFoldDiagnostic{"scalar_fold_mma_descriptor",e.what(),current};}
+  result.native_fragment_reuses=output_source_matcher.sliceDomainReuses();
+  result.native_fragment_proof_reuses=output_source_matcher.sliceProofReuses();
   if(result.diagnostic)stop.completed_outputs=result.outputs.size();
   if(options.unit_lifting) {
     const auto sites=UnitSiteCounts();
@@ -323,12 +313,6 @@ inline auto Lower::run() -> ScalarFoldResult {
       if(result.diagnostic || numeric)result.lifting.refused=true;
     }
   }
-  if(sentryward::debug::environment("SENTRYWARD_SCALAR_NODE_HISTOGRAM")) {
-#if defined(SENTRYWARD_DEVELOPMENT_DIAGNOSTICS) || defined(SENTRYWARD_ENABLE_COMPRESSION_AUDIT)
-#include "sentryward/development/blocks/scalar_fold_lowering_trace_4.inc"
-#endif
-}
-  SENTRYWARD_LEDGER(ledger->snapshot(result.graph,keys.size(),result.outputs.size()));
   return std::move(result);
 }
 

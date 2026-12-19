@@ -33,7 +33,7 @@ ValueAddressIndex::ValueAddressIndex(const v::Graph& graph, const CtaFacts& fact
 ValueAddressIndex::~ValueAddressIndex() = default;
 std::size_t ValueAddressIndex::queries() const { return impl_->queries; }
 std::size_t ValueAddressIndex::resolved() const { return impl_->resolved; }
-std::string ValueAddressIndex::firstUnavailableReason() const { return impl_->first_unavailable; }
+std::string ValueAddressIndex::FirstUnavailableReason() const { return impl_->first_unavailable; }
 std::optional<nlohmann::json> ValueAddressIndex::Extract(LaneRef lane,
     const RecordView& record, std::string_view text) {
   const FactSource::ConsumerScope consumer(impl_->facts, {Consumer::AddressIndex, 0});
@@ -224,7 +224,7 @@ ValueTemplateExtractor& AddressValueExtractor::Impl::Get(LaneRef lane) {
       if (peer == peers.end() || active_queries >= 128) return {};
       // A shared recorded path establishes occurrence alignment. Divergent
       // peer paths need an explicit collective-occurrence mapping.
-      if (!facts.LegacyPeerAligned(token, peer->second)) return {};
+      if (!facts.PeerPathAligned(token, peer->second)) return {};
       const auto record = definition(peer->second,key);
       if (!record || record->predicate_value() == false) return {};
       ++active_queries;
@@ -259,6 +259,7 @@ void ValueIrExtractor::AddCta(const CtaFacts &facts) {
   std::map<ValueTemplateExtractor::ShuffleKey, Expression> shuffle;
   std::map<ValueTemplateExtractor::ShuffleKey, ValueTemplateExtractor::MatrixAddressState> matrix_addresses;
   std::map<ValueTemplateExtractor::ShuffleKey,ValueTemplateExtractor::WarpMmaState> warp_mma_inputs;
+  std::map<std::uint32_t,std::pair<bool,std::array<v::Value,32>>> warp_mma_selectors;
   const auto &function = facts.function();
   if (partition_specs_.function!=&function) partition_specs_={&function,{}};
   const auto &launch = facts.launch();
@@ -321,6 +322,7 @@ void ValueIrExtractor::AddCta(const CtaFacts &facts) {
       extractor->shuffle_values=&shuffle;
       extractor->matrix_addresses=&matrix_addresses;
       extractor->warp_mma_inputs=&warp_mma_inputs;
+      extractor->warp_mma_selectors=&warp_mma_selectors;
       extractor->partition_specs=&partition_specs_;
       // TMA descriptors come from the executor's resolution, as in lowering: the
       // program's maps and those it published at run time (one version per location).

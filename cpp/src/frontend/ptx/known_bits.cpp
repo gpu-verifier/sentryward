@@ -1,4 +1,4 @@
-#include "sentryward/frontend/ptx/resources.h"
+#include "resources.h"
 #include <algorithm>
 #include <sstream>
 

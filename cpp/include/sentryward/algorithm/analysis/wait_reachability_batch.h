@@ -54,7 +54,7 @@ class WaitReachabilityBatch final {
   // The family relations are answered through the family indexes that
   // `reachability` (an oracle of the same graph) has built; Build builds only
   // the ones it lacks, and releases those before it returns.
-  [[nodiscard]] static WaitReachabilityBatch Build(
+  [[nodiscard]] static WaitReachabilityBatch build(
       const HappensBeforeGraph& graph, std::span<const PhaseInfo> phases,
       std::span<const WaitReachabilityQuery> queries,
       WaitReachabilityBatchOptions options = {},

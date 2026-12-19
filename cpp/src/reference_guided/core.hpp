@@ -4,13 +4,17 @@
 #include <bit>
 #include "rational.hpp"
 #include "sentryward/equivalence/ieee_bits.h"
+#include "sentryward/algorithm/base/work_bounds.h"
 #include <chrono>
 #include <climits>
 #include <cmath>
+#include <compare>
 #include <deque>
 #include <fstream>
 #include <functional>
+#include <iterator>
 #include <map>
+#include <memory>
 #include <nlohmann/json.hpp>
 #include <numeric>
 #include <optional>
@@ -21,34 +25,11 @@
 #include <string_view>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
+#include "sentryward/reference_guided/base.h"
 namespace rg {
-using J = nlohmann::json;
 using Q = Rational; // Z and Rational come from rational.hpp
-using Id = uint32_t;
-constexpr Id invalid = UINT32_MAX;
-// String/literal equality for all of namespace rg: libstdc++'s own
-// operator==(const string&, const char*) formula, forced inline so that a
-// literal's length folds; GCC otherwise calls one out-of-line copy (plus
-// strlen) from large functions. As a non-template it is preferred over std's
-// template for every rg string == literal, its reversed form and rewritten !=.
-[[nodiscard, gnu::always_inline]] inline constexpr bool operator==(const std::string &lhs,
-                                                                   const char *rhs) {
-  return lhs.size() == std::char_traits<char>::length(rhs) &&
-         !std::char_traits<char>::compare(lhs.data(), rhs, lhs.size());
-}
-// A null operand stays ill-formed (std's template cannot deduce from it).
-bool operator==(const std::string &, std::nullptr_t) = delete;
-struct Unsupported : std::runtime_error {
-  std::string code = "expression_form_unsupported";
-  J details = J::object();
-  using runtime_error::runtime_error;
-  Unsupported(std::string message, std::string diagnostic_code, J evidence)
-      : runtime_error(std::move(message)), code(std::move(diagnostic_code)), details(std::move(evidence)) {}
-};
-struct Timeout : std::runtime_error {
-  Timeout() : runtime_error("wall clock deadline") {};
-};
 // One-limb operands take one hardware divide or gcd; each result equals the
 // cpp_int formula below it.
 inline Z floorz(const Z &n, const Z &d) {
@@ -78,6 +59,59 @@ inline Z floorq(const Q &q) { return floorz(q.numerator(), q.denominator()); }
 inline Z pow2(unsigned w) {
   return w < rational_detail::limb_bits ? Z(rational_detail::Limb(1) << w) : Z(Z(1) << w);
 }
+// 2^k for an integer k of either sign.
+inline Q pow2_signed(long k) { return k >= 0 ? Q(pow2(unsigned(k))) : Q(Z(1), pow2(unsigned(-k))); }
+// The binade of a positive rational m: the e with 2^e <= m < 2^(e + 1). O(digits).
+inline long binade(const Q &m) {
+  long e = long(boost::multiprecision::msb(m.numerator())) - long(boost::multiprecision::msb(m.denominator()));
+  if (m < pow2_signed(e)) --e;
+  return e;
+}
+// The spacing at the positive rational m of a binary grid of `precision` significant bits with smallest normal
+// exponent `emin`: 2^(e + 1 - precision) at binade e >= emin, the subnormal spacing below. O(digits).
+inline Q grid_spacing(const Q &m, unsigned precision, long emin) {
+  return pow2_signed(std::max(binade(m), emin) + 1 - long(precision));
+}
+// A nonnegative magnitude rounded to that grid in the IEEE direction `mode` of a value of sign `negative`: 'n'
+// nearest-even, 'a' nearest ties away, 'z' toward zero, 'm' toward -inf, 'p' toward +inf (the directions of 'm'
+// and 'p' depend on the sign). Exact rational arithmetic. O(digits).
+inline Q round_magnitude_to_grid(const Q &magnitude, unsigned precision, long emin, char mode, bool negative) {
+  if (magnitude == 0) return Q(0);
+  const Q spacing = grid_spacing(magnitude, precision, emin);
+  const Q steps = magnitude / spacing;
+  Z whole = floorq(steps);
+  const Q fraction = steps - Q(whole);
+  bool up = false;
+  if (fraction != 0) switch (mode) {
+    case 'n': up = fraction > Q(1, 2) || (fraction == Q(1, 2) && (whole & 1) != 0); break;
+    case 'a': up = fraction >= Q(1, 2); break;
+    case 'z': up = false; break;
+    case 'm': up = negative; break;
+    case 'p': up = !negative; break;
+  }
+  if (up) whole += 1;
+  return Q(whole) * spacing;
+}
+// A binary floating-point storage format: bit width, significand precision (the hidden bit included), and the
+// smallest normal and largest finite exponents.
+struct FloatFormat { unsigned width, precision; long emin, emax; };
+// The formats f16, bf16, f32, f64, e4m3 (no infinity) and e5m2 by type name; nothing for other names.
+inline std::optional<FloatFormat> float_format(std::string_view t) {
+  if (t == "f16") return FloatFormat{16, 11, -14, 15};
+  if (t == "bf16") return FloatFormat{16, 8, -126, 127};
+  if (t == "f32") return FloatFormat{32, 24, -126, 127};
+  if (t == "f64") return FloatFormat{64, 53, -1022, 1023};
+  if (t == "e4m3") return FloatFormat{8, 4, -6, 8};
+  if (t == "e5m2") return FloatFormat{8, 3, -14, 15};
+  return std::nullopt;
+}
+// The largest finite magnitude (2^p - 1) 2^(emax + 1 - p); 448 for e4m3, whose S.1111.111 is NaN.
+inline Q largest_finite(const FloatFormat &f) {
+  if (f.width == 8 && f.precision == 4) return Q(448);
+  return Q(Z((pow2(f.precision) - 1) * pow2(unsigned(f.emax + 1 - long(f.precision)))));
+}
+// k with 2^-k the least positive (subnormal) value: precision - 1 - emin.
+inline unsigned least_subnormal_exponent(const FloatFormat &f) { return unsigned(long(f.precision) - 1 - f.emin); }
 // gcd(|x|, |y|) with a one-limb fast path.
 inline Z gcdz(const Z &x, const Z &y) {
   rational_detail::Limb a, b;
@@ -147,12 +181,104 @@ inline Q ieee_value(uint64_t bits, unsigned width, unsigned fraction) {
   return value.negative ? -magnitude : magnitude;
 }
 using Bounds = std::optional<std::pair<Q, Q>>;
+// What a positivity proof (Checker::variance_positivity, VarianceDefinedness) showed of a value.
+enum class Positivity : int { unknown = 0, nonnegative = 1, positive = 2 };
 struct Facts {
   bool finite = false, pos = false, nn = false;
   // A value is either a finite real or negative infinity. This is not a
   // branch/path set: unknown, NaN, positive infinity and undefined are excluded.
   bool finite_or_neginf = false;
   bool finite_or_negative_infinity() const { return finite || finite_or_neginf; }
+};
+// The Arena's counters (Arena::stats): a std::map from counter name to count, used as that map
+// everywhere (iteration for the counters report, find, contains, string keys). An increment through a
+// string literal (stats["name"]) avoids operator[]'s std::string construction (a heap allocation for
+// names over 15 characters) and O(log n) name comparisons: a literal's entry is looked up in the map
+// once, the first time that literal is used, and its address is kept under the literal's address
+// (string literals have static storage and fixed contents; only arguments of array type, i.e.
+// literals, take this path; a `const char *` or std::string key goes to the map's operator[]).
+// std::map entries never move, and stats is never erased (as the Hot counters below already rely
+// on); clear, erase, extract, swap and assignment drop the kept addresses anyway. The map's contents
+// (keys, values, order, the point where an entry is created) are exactly those of
+// std::map::operator[]. O(1) per increment: a pointer hash and a probe of a table of a few thousand
+// words; O(distinct literals) memory.
+class StatMap : public std::map<std::string, uint64_t> {
+public:
+  using Base = std::map<std::string, uint64_t>;
+  StatMap() = default;
+  StatMap(const StatMap &other) : Base(other) {}
+  StatMap(StatMap &&other) noexcept : Base(std::move(other)) { other.forget(); }
+  StatMap &operator=(const StatMap &other) {
+    forget();
+    Base::operator=(other);
+    return *this;
+  }
+  StatMap &operator=(StatMap &&other) noexcept {
+    forget();
+    Base::operator=(std::move(other));
+    other.forget();
+    return *this;
+  }
+  using Base::operator[];
+  template <size_t N> uint64_t &operator[](const char (&key)[N]) {
+    const char *const literal = key;
+    if (literal_used * 2 >= literal_slots.size()) grow_literals();
+    const size_t mask = literal_slots.size() - 1;
+    for (size_t i = literal_home(literal, mask);; i = (i + 1) & mask) {
+      auto &slot = literal_slots[i];
+      if (slot.key == literal) return *slot.value;
+      if (!slot.key) {
+        uint64_t &value = Base::operator[](std::string(literal));
+        slot = {literal, &value};
+        ++literal_used;
+        return value;
+      }
+    }
+  }
+  void clear() noexcept {
+    forget();
+    Base::clear();
+  }
+  template <class... Args> auto erase(Args &&...args) {
+    forget();
+    return Base::erase(std::forward<Args>(args)...);
+  }
+  template <class... Args> auto extract(Args &&...args) {
+    forget();
+    return Base::extract(std::forward<Args>(args)...);
+  }
+  void swap(StatMap &other) noexcept {
+    forget();
+    other.forget();
+    Base::swap(other);
+  }
+
+private:
+  struct LiteralSlot {
+    const char *key = nullptr;
+    uint64_t *value = nullptr;
+  };
+  std::vector<LiteralSlot> literal_slots;
+  size_t literal_used = 0;
+  static size_t literal_home(const char *key, size_t mask) {
+    return size_t((uint64_t(reinterpret_cast<uintptr_t>(key)) * 0x9E3779B97F4A7C15ULL) >> 32) & mask;
+  }
+  void grow_literals() {
+    std::vector<LiteralSlot> grown(literal_slots.empty() ? 1024 : 2 * literal_slots.size());
+    const size_t mask = grown.size() - 1;
+    for (const auto &slot : literal_slots)
+      if (slot.key)
+        for (size_t i = literal_home(slot.key, mask);; i = (i + 1) & mask)
+          if (!grown[i].key) {
+            grown[i] = slot;
+            break;
+          }
+    literal_slots.swap(grown);
+  }
+  void forget() noexcept {
+    literal_slots.clear();
+    literal_used = 0;
+  }
 };
 struct Node {
   std::string op, tag;
@@ -161,6 +287,118 @@ struct Node {
   Facts facts;
   Bounds bounds;
   std::vector<Id> free;
+};
+// The Arena's node records (Arena::nodes), indexed by Id. Fixed chunks of 2^12 Nodes in one block
+// each, found through a vector of chunk addresses: nodes[id] is chunks[id >> 12][id & 4095].
+// Records never move (appending adds a chunk; it never relocates one), so a `const Node &` stays
+// valid across later appends, as in a std::deque<Node>. Unlike libstdc++'s deque, which holds one
+// Node (304 bytes > 512/2) per block, the chunk table has one pointer per 4,096 nodes and stays in
+// cache, and an append allocates once per 4,096 nodes. Accessed by index, size, at, back, push_back
+// and emplace_back, and iterated in id order (begin/end). Destroys its records in id order.
+// Cost: O(1) per access and per append; memory: the records plus one pointer per chunk, with
+// at most one partly used chunk (1.19 MiB of address space, touched only as it fills).
+class NodeStore {
+public:
+  static constexpr unsigned chunk_shift = 12;
+  static constexpr size_t chunk_size = size_t(1) << chunk_shift, chunk_mask = chunk_size - 1;
+  NodeStore() = default;
+  NodeStore(const NodeStore &) = delete;
+  NodeStore &operator=(const NodeStore &) = delete;
+  NodeStore(NodeStore &&other) noexcept
+      : chunks(std::move(other.chunks)), count(std::exchange(other.count, 0)) {
+    other.chunks.clear();
+  }
+  NodeStore &operator=(NodeStore &&other) noexcept {
+    if (this != &other) {
+      release();
+      chunks = std::move(other.chunks);
+      count = std::exchange(other.count, 0);
+      other.chunks.clear();
+    }
+    return *this;
+  }
+  ~NodeStore() { release(); }
+  size_t size() const noexcept { return count; }
+  bool empty() const noexcept { return count == 0; }
+  Node &operator[](size_t i) noexcept { return chunks[i >> chunk_shift][i & chunk_mask]; }
+  const Node &operator[](size_t i) const noexcept { return chunks[i >> chunk_shift][i & chunk_mask]; }
+  // The deque's range check and message (libstdc++ deque::_M_range_check).
+  Node &at(size_t i) {
+    range_check(i);
+    return (*this)[i];
+  }
+  const Node &at(size_t i) const {
+    range_check(i);
+    return (*this)[i];
+  }
+  Node &back() noexcept { return (*this)[count - 1]; }
+  const Node &back() const noexcept { return (*this)[count - 1]; }
+  void push_back(Node &&n) { emplace_back(std::move(n)); }
+  void push_back(const Node &n) { emplace_back(n); }
+  // Strong guarantee: a failed chunk allocation or Node construction leaves size() unchanged.
+  template <class... Args> Node &emplace_back(Args &&...args) {
+    if ((count >> chunk_shift) == chunks.size()) {
+      chunks.reserve(chunks.size() + 1);
+      chunks.push_back(std::allocator<Node>().allocate(chunk_size));  // cannot throw after reserve
+    }
+    Node *slot = &(*this)[count];
+    ::new (static_cast<void *>(slot)) Node(std::forward<Args>(args)...);
+    ++count;
+    return *slot;
+  }
+  template <bool Const> class Iter {
+  public:
+    using iterator_category = std::random_access_iterator_tag;
+    using value_type = Node;
+    using difference_type = std::ptrdiff_t;
+    using pointer = std::conditional_t<Const, const Node *, Node *>;
+    using reference = std::conditional_t<Const, const Node &, Node &>;
+    using Store = std::conditional_t<Const, const NodeStore, NodeStore>;
+    Iter() = default;
+    Iter(Store *s, size_t i) : store(s), index(i) {}
+    reference operator*() const { return (*store)[index]; }
+    pointer operator->() const { return &(*store)[index]; }
+    reference operator[](difference_type d) const { return (*store)[size_t(difference_type(index) + d)]; }
+    Iter &operator++() { ++index; return *this; }
+    Iter operator++(int) { Iter t = *this; ++index; return t; }
+    Iter &operator--() { --index; return *this; }
+    Iter operator--(int) { Iter t = *this; --index; return t; }
+    Iter &operator+=(difference_type d) { index = size_t(difference_type(index) + d); return *this; }
+    Iter &operator-=(difference_type d) { index = size_t(difference_type(index) - d); return *this; }
+    friend Iter operator+(Iter it, difference_type d) { return it += d; }
+    friend Iter operator+(difference_type d, Iter it) { return it += d; }
+    friend Iter operator-(Iter it, difference_type d) { return it -= d; }
+    friend difference_type operator-(const Iter &a, const Iter &b) {
+      return difference_type(a.index) - difference_type(b.index);
+    }
+    friend bool operator==(const Iter &a, const Iter &b) { return a.index == b.index; }
+    friend auto operator<=>(const Iter &a, const Iter &b) { return a.index <=> b.index; }
+
+  private:
+    Store *store = nullptr;
+    size_t index = 0;
+  };
+  using iterator = Iter<false>;
+  using const_iterator = Iter<true>;
+  iterator begin() noexcept { return {this, 0}; }
+  iterator end() noexcept { return {this, count}; }
+  const_iterator begin() const noexcept { return {this, 0}; }
+  const_iterator end() const noexcept { return {this, count}; }
+
+private:
+  std::vector<Node *> chunks;
+  size_t count = 0;
+  void range_check(size_t i) const {
+    if (i >= count)
+      throw std::out_of_range("deque::_M_range_check: __n (which is " + std::to_string(i) +
+                              ")>= this->size() (which is " + std::to_string(count) + ")");
+  }
+  void release() noexcept {
+    for (size_t i = 0; i < count; ++i) (*this)[i].~Node();
+    for (Node *chunk : chunks) std::allocator<Node>().deallocate(chunk, chunk_size);
+    chunks.clear();
+    count = 0;
+  }
 };
 struct Arena {
   // Immutable node-local facts, modulo 2^256. Unknown bits are not zero bits.
@@ -174,6 +412,15 @@ struct Arena {
   // Installed by an importer for the duration of its import (Importer::import): rewrites an eq/ne
   // predicate on a raw 32-bit input word to the same predicate on the typed element, or declines.
   std::function<std::optional<Id>(const std::string &, Id, Id)> word_predicate;
+  // Installed by InjectiveSelectChains for one comparison segment when the input contract declares
+  // an injective object: the value of an eq/ne predicate between two elements of that object at
+  // provably distinct coordinates (InjectiveSelectChains::distinct_elements), else nullopt.
+  // Consulted by Checker::instantiate_body only.
+  std::function<std::optional<bool>(Id)> injective_predicate;
+  // Installed by the comparison's Checker for its lifetime (Checker::call_instances): the instances of a
+  // sum reduction Call at every index of its axis, at most `limit` of them. Used by
+  // InjectiveSelectChains::one_hot_chain only.
+  std::function<std::optional<std::vector<Id>>(Id, size_t)> call_instances;
   bool raw_word32(Id x) const {
     const auto &n = nodes[x];
     return n.op == "readbits" && n.args.size() == 1 && n.data.size() == 1 && n.data[0] == 32;
@@ -188,7 +435,7 @@ struct Arena {
   // The exact constant ln 2 = log(2) once created (natural_log2), else invalid. While it is invalid no
   // node carries ln 2 or 1/ln 2, so the base-change and cancellation rules have nothing to do.
   Id exact_ln2 = invalid;
-  std::deque<Node> nodes;
+  NodeStore nodes;  // stable records, as a std::deque (NodeStore above)
   // Flat intern index: one (key hash, id) slot per node, linear probing over a
   // power-of-two table at load <= 3/4. Nodes are never erased and an equal key
   // is never inserted twice, so a probe finds at most one match. A probe tests
@@ -199,7 +446,7 @@ struct Arena {
   };
   std::vector<IndexSlot> intern_index;
   unsigned intern_index_shift = 64;
-  std::map<std::string, uint64_t> stats;
+  StatMap stats;
   // Hot counters keep a pointer to their own stats entry, created by the first
   // increment exactly where stats[key] would create it. stats is never erased
   // and an Arena is neither copied nor moved, so the pointers stay valid and
@@ -208,13 +455,17 @@ struct Arena {
     intern_requests, add_term_visits, pattern_node_visits, imported_context_nodes,
     canonical_node_visits, normalization_node_visits, local_pattern_candidates,
     ep_body_pattern_anchor_cache_hits, ep_body_target_anchor_cache_hits,
-    ep_body_read_anchor_rejections, count
+    ep_body_read_anchor_rejections, ep_body_required_call_cache_hits, fold_alpha_root_cache_hits,
+    byte_case_no_leaf_rejections, ep_equal_memo_hits, ep_equal_memo_bound_hits, ep_equal_memo_depth_hits, count
   };
   static constexpr std::array<const char *, size_t(Hot::count)> hot_keys{
       "intern_requests", "add_term_visits", "pattern_node_visits",
       "imported_context_nodes", "canonical_node_visits", "normalization_node_visits",
       "local_pattern_candidates", "ep_body_pattern_anchor_cache_hits",
-      "ep_body_target_anchor_cache_hits", "ep_body_read_anchor_rejections"};
+      "ep_body_target_anchor_cache_hits", "ep_body_read_anchor_rejections",
+      "ep_body_required_call_cache_hits", "fold_alpha_root_cache_hits",
+      "byte_case_no_leaf_rejections", "ep_equal_memo_hits",
+      "ep_equal_memo_bound_hits", "ep_equal_memo_depth_hits"};
   std::array<uint64_t *, size_t(Hot::count)> hot_slots{};
   std::chrono::steady_clock::time_point deadline;
   Id zero, one;
@@ -297,6 +548,14 @@ struct Arena {
   }
   std::vector<std::pair<Id, Q>> terms(Id n);
   Id add(std::vector<Id> xs);
+  Id add_terms(std::vector<Id> xs, std::vector<std::pair<Id, Q>> direct);
+  // The rule blocks of add_terms over its merged terms (arena_arithmetic.hpp), in this order.
+  void remainder_normal_forms(std::map<Id, Q> &ts);
+  void nested_ceiling_quotients(std::map<Id, Q> &ts);
+  void merge_adjacent_bit_fields(std::map<Id, Q> &ts);
+  void recombine_remainders(std::map<Id, Q> &ts);
+  Id add_scaled(const std::vector<Id> &args, const std::vector<Q> &coefficients, const Q &scale);
+  Id add_node(std::vector<Id> as, std::vector<Q> ds);
   Id neg(Id n) { return mul({constant(-1), n}); }
   Id sub(Id a, Id b) { return add({a, neg(b)}); }
   Id mul(std::vector<Id> xs);
@@ -347,6 +606,13 @@ struct Arena {
   int guarded_reciprocal(const Node &c, Id arm, bool on_true) const;
   Id select(Id p, Id a, Id b, bool infer_bounds = false);
   Id clamp(Id x, Q lo, Q hi);
+  // Rule (saturating split remainder, arena_comparison.hpp): an interval for x = c (z - clamp(z, l, h)), the scaled
+  // remainder of one stage of a saturating split of a finite z, from z's own range. No node is built.
+  // split_stage_clamps: clamp requests whose argument is a sum holding a clamp term (Arena::clamp).
+  uint64_t split_stage_clamps = 0;
+  static constexpr unsigned split_remainder_depth = 8;
+  static constexpr size_t split_remainder_terms = 64;
+  std::optional<std::pair<Q,Q>> split_remainder_range(Id x, unsigned depth = 0) const;
   Id first_argmax(std::vector<std::pair<Q,Id>> members);
   std::set<Id> max_leaves(Id value) const;
   std::vector<std::pair<Q,Id>> tournament_members(Id arm,Id compared);
@@ -359,8 +625,21 @@ struct Arena {
   struct MaskedLeaf { Id argmax=invalid; Q index, mask; Id payload=invalid; };
   std::optional<MaskedLeaf> masked_leaf(Id w);
   std::optional<Id> payload_tournament_select(Id p,Id a,Id b);
+  // Tournaments with several masks (arena_masked_tournament.hpp).
+  struct MultiMaskedLeaf { Q index; std::vector<Id> argmaxes; Id payload=invalid; };
+  static constexpr unsigned multi_mask_limit = 64;
+  std::optional<MultiMaskedLeaf> multi_masked_leaf(Id w);
+  bool carries_nonnegative_maximum(Id payload, Id compared, unsigned depth = 0);
+  std::optional<Id> multi_mask_payload_tournament_select(Id p,Id a,Id b);
+  std::optional<std::pair<bool,bool>> multi_masked_maximum_sign(const std::set<Id> &leaves);
   std::optional<Id> tournament_select(Id p,Id a,Id b,bool leaf);
   Id maximum(std::vector<Id> xs);
+  // Interval of the values a floating value can take as a finite element of its storage type,
+  // from typed input reads (nan and infinity inputs are outside the ideal-real model) through
+  // max, Max folds, selections and constant scalings. Either end may be unknown. O(depth-bounded).
+  std::pair<std::optional<Q>,std::optional<Q>> storage_range(Id x,unsigned depth=0) const;
+  // Memo of storage_range per node (a pure function of immutable node data).
+  mutable std::unordered_map<Id,std::pair<std::optional<Q>,std::optional<Q>>> storage_range_cache;
   Id bitxor(Id x, Id y);
   Id absolute(Id x);
   Id natural_log2();
@@ -396,10 +675,13 @@ struct Arena {
   Id word_shl(Id source, Id shift, unsigned width);
   Id signed_word(Id source,unsigned width);
   std::optional<Id> signed_arm(Id x,unsigned width);
+  // A finite value proved to be 0 or 1: integer known bits and bounds within [0, 1]. O(known_bits).
   bool boolean_node(Id q) {
     const auto &b=nodes[q].bounds;
     return nodes[q].facts.finite && b && b->first>=0 && b->second<=1 && known_bits(q).integer;
   }
+  // A product of Booleans (op mul, a 0/1 integer): what Arena::select returns for select(b, 1, 0).
+  bool boolean_product(Id q) { return nodes[q].op=="mul" && boolean_node(q); }
   bool boolean_implies(Id c,Id q);
   std::optional<Id> sentinel_clamp(Id p, Id yes, Id no);
   Id neginf_max_comparison(Id c) const;
@@ -408,8 +690,10 @@ struct Arena {
   // finite leaf would make m finite; no leaf may be +inf or undefined: each is checked to be finite
   // or -inf). A leaf select(q, -inf, h) with h finite is -inf exactly when q != 0, and so is a raw sum
   // c * select(q, -inf, h) + (finite terms) with c > 0. So m = -inf forces q != 0 for each such leaf.
-  // Leaves of any other form force nothing. At most 1024 visited nodes (else no conditions). Memoized
-  // per m. O(visited nodes).
+  // Leaves of any other form force nothing. At most neginf_max_visit_limit visited nodes (else no
+  // conditions): a running maximum over n masked scores has about 2n nodes. Memoized per m.
+  // O(visited nodes).
+  static constexpr size_t neginf_max_visit_limit = size_t(1) << 15;
   std::unordered_map<Id, std::vector<Id>> neginf_max_cache;
   const std::vector<Id> &neginf_max_conditions(Id m) {
     if (auto it = neginf_max_cache.find(m); it != neginf_max_cache.end()) return it->second;
@@ -423,7 +707,7 @@ struct Arena {
       return invalid;
     };
     while (!todo.empty()) {
-      if (++visits > 1024) { conditions.clear(); break; }
+      if (++visits > neginf_max_visit_limit) { conditions.clear(); break; }
       const Id id = todo.back(); todo.pop_back();
       const auto &n = nodes[id];
       if (!n.facts.finite_or_negative_infinity()) { conditions.clear(); break; }
@@ -450,8 +734,39 @@ struct Arena {
   bool neginf_forces_zero(Id c, Id x);
   std::optional<Id> neginf_sum_condition(Id s);
   std::optional<Id> neginf_guarded_arm(Id p, Id arm);
+  bool zero_preserving(Id s, Id g, unsigned depth = 0) const;
+  std::optional<Id> zero_guarded_quotient_arm(Id p, Id arm);
+  // Rule (same-condition selection inside an arm, arena_nonfinite.hpp): the conditions of every Select built so far (a
+  // Select on a condition no Select has used cannot occur in an arm).
+  std::unordered_set<Id> select_conditions;
+  static constexpr unsigned same_condition_depth_limit = 6;
+  static constexpr size_t same_condition_visit_limit = 64;
+  std::optional<Id> same_condition_arm(Id p, Id arm, bool truth);
+  std::optional<Id> rewrite_arm(Id arm, const std::function<std::optional<Id>(Id)> &replace, bool integer_ops);
+  // The rules of arena_thresholds.hpp: real regions of a compared value, threshold chains as
+  // indicator sums, comparisons decided on an arm's region, the boundary point of a one-sided guard, the
+  // canonical indicator of a sum term, and the least nonzero magnitude of a value built from typed reads.
+  struct RealRegion { std::optional<Q> lo, hi; bool lo_open = false, hi_open = false; };
+  std::optional<std::pair<Id, Q>> compared_with_constant(Id q) const;
+  std::optional<RealRegion> comparison_region(Id q, bool holds) const;
+  std::optional<bool> decide_on_region(Id q, Id x, const RealRegion &r) const;
+  std::optional<std::pair<Id, RealRegion>> chain_region(Id p, bool holds) const;
+  struct DecidedIndicator { Id q; Q z0, z1; bool holds, canonical; };
+  std::optional<DecidedIndicator> decided_indicator(Id t, Id x, const RealRegion &r);
+  Id indicator_select(Id q);
+  std::unordered_map<Id, Id> indicator_select_cache;
+  std::optional<std::pair<Id, Id>> region_decided_arms(Id p, Id a, Id b);
+  std::optional<Id> boundary_point_select(Id p, Id a, Id b);
+  std::optional<std::pair<Id, Q>> indicator_term(Id n);
+  // Number of comparison nodes of a value with a constant (counted when the node is created): the gate of
+  // region_decided_arms (a value compared once has no other comparison inside an arm to decide).
+  std::unordered_map<Id, unsigned> constant_comparisons;
+  std::optional<Q> least_nonzero_magnitude(Id x, unsigned depth = 0) const;
+  mutable std::unordered_map<Id, std::optional<Q>> least_nonzero_magnitude_cache;
+  std::optional<Id> nested_boolean_select(Id p, Id a, Id b);
   Id bit_slice(Id source,unsigned lo,unsigned count);
   Id compute_bit_slice(Id source,unsigned lo,unsigned count);
+  std::optional<Id> masked_field_slice(Id source,unsigned lo,unsigned count);
   // One bit of a word built from symbolic left shifts, with what it says about a shift count when it
   // comes from one word_shl leaf alone: [count == rhs] (equal) or [count > rhs] (above).
   struct ShiftedBit {
@@ -496,6 +811,8 @@ struct Arena {
   static Z common_factor(const std::vector<std::pair<Id, Q>> &ts, Z d);
   Id idiv(Id n, Z d);
   Id imod(Id n, Z d);
+  Id floor_quotient(Id x, Id y);
+  bool proved_positive_integer(Id y);
   Id read(std::string alloc, std::vector<Id> coords, std::string type,
           Bounds b = {});
   std::string render(Id id, int depth = 4) const;
@@ -507,9 +824,11 @@ struct Arena {
 #include "arena_arithmetic.hpp"
 #include "arena_comparison.hpp"
 #include "arena_maximum.hpp"
+#include "arena_masked_tournament.hpp"
 #include "arena_scalar_functions.hpp"
 #include "arena_words.hpp"
 #include "arena_nonfinite.hpp"
+#include "arena_thresholds.hpp"
 #include "arena_bit_analysis.hpp"
 #include "arena_integer.hpp"
 #include "arena_render.hpp"

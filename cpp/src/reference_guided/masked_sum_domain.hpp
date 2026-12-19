@@ -19,7 +19,7 @@ inline AffineRange scale(AffineRange value, const Q &factor) {
 }
 
 class AffineRangeReader {
-  Arena &a;
+  Arena &arena;
   Id axis;
   std::unordered_map<Id, std::optional<AffineRange>> memo;
   size_t work = 0, edges = 0;
@@ -44,26 +44,26 @@ class AffineRangeReader {
   }
 
 public:
-  AffineRangeReader(Arena &arena, Id variable) : a(arena), axis(variable) {}
+  AffineRangeReader(Arena &arena, Id variable) : arena(arena), axis(variable) {}
 
   std::optional<AffineRange> read(Id root) {
-    if (exhausted || root >= a.nodes.size()) return {};
+    if (exhausted || root >= arena.nodes.size()) return {};
     if (auto it = memo.find(root); it != memo.end()) return it->second;
     std::vector<std::pair<Id, bool>> todo{{root, false}};
     while (!todo.empty()) {
-      a.check();
+      arena.check();
       if (++work > maximum_work || memo.size() >= maximum_nodes) {
         exhausted = true; return {};
       }
       auto [id, ready] = todo.back(); todo.pop_back();
       if (memo.contains(id)) continue;
-      if (id >= a.nodes.size()) { exhausted = true; return {}; }
-      if (!ready) ++a.stats["masked_sum_predicate_nodes"];
-      const auto &node = a.nodes[id];
+      if (id >= arena.nodes.size()) { exhausted = true; return {}; }
+      if (!ready) ++arena.stats["masked_sum_predicate_nodes"];
+      const auto &node = arena.nodes[id];
       if (!node.facts.finite) { memo.emplace(id, std::nullopt); continue; }
       if (id == axis) { memo.emplace(id, AffineRange{1, 0, 0}); continue; }
       // depends() reads the immutable cached free-variable set, not ancestors.
-      if (!a.depends(id, axis)) {
+      if (!arena.depends(id, axis)) {
         if (node.bounds && node.bounds->first <= node.bounds->second)
           memo.emplace(id, AffineRange{0, node.bounds->first, node.bounds->second});
         else memo.emplace(id, std::nullopt);
@@ -80,7 +80,7 @@ public:
           exhausted = true; return {};
         }
         edges += node.args.size();
-        a.stats["masked_sum_predicate_edges"] += node.args.size();
+        arena.stats["masked_sum_predicate_edges"] += node.args.size();
         todo.emplace_back(id, true);
         for (Id child : node.args)
           if (!memo.contains(child)) todo.emplace_back(child, false);
@@ -183,14 +183,19 @@ inline Z masked_sum_prefix(Arena &a, Id body, Id axis, const Z &count) {
   if (body == a.zero) return Z(0);
   const auto &node = a.nodes[body];
   if (!node.facts.finite) return count;
+  // Rule (comparison factors are masks): a comparison is the 0/1 value of its predicate, so a factor
+  // compare(p) is select(p, 1, 0): at an index where p is false the product is 0. The prefix bound
+  // below treats it as a select whose false arm is zero (the dense-matrix spelling of a triangular
+  // mask, e.g. dc @ (s <= t).float()).
   std::vector<Id> candidates;
-  if (node.op == "select") candidates.push_back(body);
+  if (node.op == "select" || node.op == "compare") candidates.push_back(body);
   else if (node.op == "mul" && node.data.size() == 1 && node.args.size() <= 8) {
     if (std::any_of(node.args.begin(), node.args.end(),
                     [&](Id child) { return !a.nodes[child].facts.finite; })) return count;
     if (node.data[0] == 0 || std::find(node.args.begin(), node.args.end(), a.zero) != node.args.end())
       return Z(0);
-    for (Id child : node.args) if (a.nodes[child].op == "select") candidates.push_back(child);
+    for (Id child : node.args)
+      if (a.nodes[child].op == "select" || a.nodes[child].op == "compare") candidates.push_back(child);
   } else return count;
 
   masked_sum_detail::AffineRangeReader reader(a, axis);
@@ -198,6 +203,12 @@ inline Z masked_sum_prefix(Arena &a, Id body, Id axis, const Z &count) {
   for (Id candidate : candidates) {
     a.check();
     const auto &mask = a.nodes[candidate];
+    if (mask.op == "compare") {
+      if (mask.args.size() != 2 || !mask.data.empty()) continue;
+      result = std::min(result, masked_sum_detail::mask_prefix(reader, mask, mask.tag, count));
+      if (result == 0) break;
+      continue;
+    }
     if (mask.args.size() != 3) continue;
     const bool zero_true = mask.args[1] == a.zero, zero_false = mask.args[2] == a.zero;
     if (zero_true && zero_false) return Z(0);

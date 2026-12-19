@@ -1,4 +1,4 @@
-#include "sentryward/frontend/ptx/address_expression.h"
+#include "address_expression.h"
 #include "sentryward/value_ir/operations.h"
 #include "sentryward/value_ir/type_conversion.h"
 

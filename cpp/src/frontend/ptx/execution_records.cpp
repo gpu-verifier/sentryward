@@ -1,4 +1,5 @@
-#include "sentryward/frontend/ptx/execution.h"
+#include "execution.h"
+#include "sentryward/algorithm/base/template_records.h"
 
 #include <algorithm>
 #include <stdexcept>
@@ -18,7 +19,7 @@ class RecordHash {
 public:
   std::size_t value = 0;
   void Mix(std::size_t part) {
-    value ^= part + std::size_t{0x9e3779b9} + (value << 6) + (value >> 2);
+    HashCombine(value, part);
   }
   template <typename T> void Add(const T &part) { Mix(std::hash<T>{}(part)); }
   void Add(const Integer &part) {
@@ -65,6 +66,16 @@ public:
     Add(part.source_bit);
     Add(part.width);
     Add(part.destination_bit);
+  }
+  void Add(const ExactReal &part) {
+    for (const auto *q : {&part.lower, &part.upper}) {
+      Add(Integer(boost::multiprecision::numerator(*q)));
+      Add(Integer(boost::multiprecision::denominator(*q)));
+    }
+  }
+  void Add(const LowBitsInteger &part) {
+    Add(part.value);
+    Add(part.bits);
   }
   void Add(const DescriptorFragment &part) {
     Add(part.descriptor);
@@ -151,6 +162,8 @@ std::uint64_t PointerStorage(const PointerValue &value) {
       return StringStorage(pointer.region) + IntegerStorage(pointer.offset);
     else if constexpr (std::is_same_v<T, AllocationPointer>)
       return StringStorage(pointer.resource) + IntegerStorage(pointer.offset);
+    else if constexpr (std::is_same_v<T, BoundedAllocationPointer>)
+      return pointer.value ? sizeof(*pointer.value) : 0;
     else
       return IntegerStorage(pointer.local_address);
   }, value);
@@ -168,6 +181,12 @@ std::uint64_t ScalarStorage(const Scalar &value) {
     else if constexpr (std::is_same_v<T, PointerBits>)
       return part.pointer ? sizeof(PointerValue) + PointerStorage(*part.pointer) : 0;
     else if constexpr (std::is_same_v<T, DescriptorFragment>) return StringStorage(part.descriptor);
+    else if constexpr (std::is_same_v<T, LowBitsInteger>) return IntegerStorage(part.value);
+    else if constexpr (std::is_same_v<T, ExactReal>)
+      return IntegerStorage(Integer(boost::multiprecision::numerator(part.lower))) +
+             IntegerStorage(Integer(boost::multiprecision::denominator(part.lower))) +
+             IntegerStorage(Integer(boost::multiprecision::numerator(part.upper))) +
+             IntegerStorage(Integer(boost::multiprecision::denominator(part.upper)));
     else if constexpr (std::is_same_v<T, BoundedInteger> || std::is_same_v<T, BoundedAllocationPointer>)
       return part.value ? sizeof(*part.value) : 0;
     else return 0;
@@ -204,11 +223,11 @@ std::uint64_t BindingsStorage(const ExecutionBindings &value) {
 
 ExecutedInstruction::ExecutedInstruction()
     : metadata_(EmptyMetadata()), bindings_(EmptyBindings()) {}
-ExecutionMetadata &ExecutedInstruction::mutableMetadata() {
+ExecutionMetadata &ExecutedInstruction::MutableMetadata() {
   if (metadata_.use_count() != 1) metadata_ = std::make_shared<ExecutionMetadata>(*metadata_);
   return *metadata_;
 }
-ExecutionBindings &ExecutedInstruction::mutableKnownRegisters() {
+ExecutionBindings &ExecutedInstruction::MutableKnownRegisters() {
   if (bindings_.use_count() != 1) bindings_ = std::make_shared<ExecutionBindings>(*bindings_);
   return *bindings_;
 }

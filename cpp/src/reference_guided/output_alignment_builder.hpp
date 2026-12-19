@@ -6,6 +6,10 @@ struct OutputAlignmentBuilder {
   Document doc;
   std::unordered_map<std::string,Id> intern;
   std::map<std::string,std::unordered_map<Id,Edge>> contexts;
+  // While a compared box of a tensor with per-element uncompared boxes is partitioned (alignOutputs): the box's
+  // first coordinates in the whole tensor, which emitPiece adds to the reference coordinates it binds. Empty
+  // otherwise.
+  std::vector<uint64_t> coordinate_origin;
   OutputAlignmentBuilder(){doc.meta={{"format","spverify.scalar-fold.v2"},{"numerical_semantics","ideal_real"},{"outputs",J::array()},{"output_families",J::array()}};}
   Edge add(RawNode n) {
     // Key includes immediate operands only, never recursively hashes a DAG.

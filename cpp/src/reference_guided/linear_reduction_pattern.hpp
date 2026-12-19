@@ -3,6 +3,7 @@
 #include <functional>
 #include <set>
 #include "whole_expression_templates.hpp"
+#include "linear_reduction_case_analysis.hpp"
 #include <memory>
 #include <algorithm>
 #include <iterator>
@@ -21,14 +22,29 @@ struct LinearReductionBudget {
   size_t instantiated_members = 8;
 };
 struct LinearReductionProof { Id replacement = invalid; J receipt; };
+// The default budget scaled by the comparison's budget_scale (Checker): every count bound times
+// the factor. The default when the factor is 1.
+inline LinearReductionBudget scaled_budget(uint64_t scale, size_t targets = LinearReductionBudget{}.targets) {
+  LinearReductionBudget b;
+  b.targets = targets;
+  if (scale > 1) {
+    b.nodes *= scale; b.pieces *= scale; b.groups *= scale; b.targets *= scale;
+    b.factor_choices *= scale; b.polynomial_terms *= scale; b.distributed_terms *= scale;
+    b.polynomial_work *= scale;
+  }
+  // Route bounds (work_bounds): every count bound at the comparison round's scale.
+  for (auto *bound : {&b.nodes, &b.pieces, &b.polynomial_work}) *bound = sentryward::work_bounds::RouteBound(*bound);
+  for (auto *bound : {&b.groups, &b.targets, &b.factor_choices, &b.polynomial_terms, &b.polynomial_degree,
+                      &b.distributed_terms, &b.instantiated_members})
+    *bound = sentryward::work_bounds::RouteBound(*bound);
+  return b;
+}
 
 // A single exact decomposition, not a collection of competing explanations:
 // value = residual + sum(group.coefficient * target(group.coverage)).
 // Every group also retains its actual value as a persistent witness. A partial
 // match (including the output's g_j) therefore remains part of the expression.
-class LinearReductionPattern {
-  Checker &checker;
-  Arena &a;
+class LinearReductionPattern : public CaseAnalysis {
   LinearReductionBudget budget;
   struct Miss { const char *reason; };
   uint64_t visits = 0, piece_count = 0, scalar_work = 0, choices = 0;
@@ -82,11 +98,11 @@ class LinearReductionPattern {
   std::set<size_t> completed_targets;
   bool shared_targets_skipped = false;
 
-  void tick() { a.check(); if (++visits > budget.nodes) throw Miss{"node_budget"}; }
+  void tick() { arena.check(); if (++visits > budget.nodes) { sentryward::work_bounds::Hit(); throw Miss{"node_budget"}; } }
   LinearReductionBudget remaining_budget() const;
   void charge(const LinearReductionPattern &child);
   void scalar_tick() {
-    a.check(); if (++scalar_work > budget.polynomial_work) throw Miss{"polynomial_budget"};
+    arena.check(); if (++scalar_work > budget.polynomial_work) { sentryward::work_bounds::Hit(); throw Miss{"polynomial_budget"}; }
   }
   Id witness(Witness n) {
     tick(); witnesses.push_back(std::move(n)); return Id(witnesses.size() - 1);
@@ -98,8 +114,8 @@ class LinearReductionPattern {
     return witness({Witness::Add, x, y});
   }
   Id scale_witness(Id x, Id coefficient) {
-    if (x == invalid || coefficient == a.zero) return invalid;
-    if (coefficient == a.one) return x;
+    if (x == invalid || coefficient == arena.zero) return invalid;
+    if (coefficient == arena.one) return x;
     return witness({Witness::Scale, x, invalid, coefficient});
   }
   Id bind_witness(Id x, Id variable, const Z &count) {
@@ -107,7 +123,7 @@ class LinearReductionPattern {
     return witness({Witness::Bind, x, invalid, invalid, variable, count});
   }
   void piece_tick() {
-    tick(); if (++piece_count > budget.pieces) throw Miss{"piece_budget"};
+    tick(); if (++piece_count > budget.pieces) { sentryward::work_bounds::Hit(); throw Miss{"piece_budget"}; }
   }
   Id leaf(Id index) { piece_tick(); return checker.leaf(index); }
   Id concat(Id x, Id y) { piece_tick(); return checker.concat(x, y); }
@@ -122,89 +138,6 @@ class LinearReductionPattern {
   Id reference_guard(const Target &target, Id index);
 
 public:
-  // ---- Exact case analysis over Select conditions -------------------------------------------------
-  // A case fixes the truth of some (rebuilt) condition nodes. resolve() rebuilds a value under a
-  // case: a Select whose rebuilt condition is a constant, a fixed condition, or the complement of a
-  // fixed comparison becomes the chosen arm (only that arm is rebuilt); any other Select is kept and
-  // its rebuilt condition is reported as open. Folds and Calls are not entered: a condition under a
-  // binder is not one value. Each rebuilt node is the Arena's own constructor applied to rebuilt
-  // operands (Checker::reapply), so resolve(x) equals x on every input whose conditions have the
-  // fixed truths. Work is bounded by case_rebuild_limit nodes per case.
-  static constexpr size_t case_variable_limit = 6, case_rebuild_limit = 20000;
-  struct CaseMiss {};
-  // A case of a chain lemma (finite_cases) that no input satisfies: a value it fixes finite resolves to
-  // -inf, or a fixed condition resolves to the constant of the opposite truth. All of its cases hold.
-  struct EmptyCase {};
-  using CaseFix = std::vector<std::pair<Id, bool>>;
-  int case_truth(Id c, const CaseFix &fixed);
-  Id log2_of(Id x);
-  bool positive_multiple(Id x, Id y);
-  bool alias_conditions_only(const CaseFix &fixed);
-  Id resolve(Id x, const CaseFix &fixed, std::unordered_map<Id, Id> &memo, std::vector<Id> &open,
-             size_t &work);
-  // ---- Finiteness in a case (the chain lemmas of merge_by_finiteness_chain only) ---------------------
-  // Set only while a chain lemma is decided (FlagScope); every other case analysis is unchanged.
-  bool finite_cases = false;
-  // The nodes the current case fixes finite; recomputed from the fixed truths by all_cases.
-  std::unordered_set<Id> case_finite;
-  void collect_case_finite(const CaseFix &fixed);
-  Id finite_view(Id v);
-  Id nearest_open(const std::vector<Id> &roots, const std::vector<Id> &open);
-  // Whether `holds` accepts every case of the conditions met while resolving `roots`: the roots are
-  // resolved under the current case; when `holds` rejects and an open condition remains, the first
-  // one met (operands before their Select, so one with no open Select inside) is fixed both ways.
-  // At most case_variable_limit splits, so at most 2^case_variable_limit cases. Exact: every input
-  // falls into one case, and in that case each root equals its resolved value.
-  // Roots listed in `conditions` are themselves split candidates (before the Selects' conditions)
-  // while their truth is open.
-  // In the chain lemmas (finite_cases) the values the case fixes finite are their finite views
-  // (collect_case_finite, resolve), and after the open roots of `conditions` the open condition nearest
-  // to a resolved root is split first (nearest_open); exact for any choice of the split condition.
-  template <class Holds>
-  bool all_cases(const std::vector<Id> &roots, Holds &&holds, CaseFix &fixed, size_t &cases,
-                 const std::vector<size_t> &conditions = {}) {
-    if (++cases > (size_t(1) << (case_variable_limit + 1))) throw CaseMiss{};
-    if (finite_cases) collect_case_finite(fixed);
-    std::unordered_map<Id, Id> memo; std::vector<Id> open; size_t work = 0;
-    std::vector<Id> resolved;
-    try {
-      for (Id r : roots) resolved.push_back(resolve(r, fixed, memo, open, work));
-      if (finite_cases)
-        for (const auto &[c, truth] : fixed) {
-          std::vector<Id> ignored;
-          if (const auto v = a.value(resolve(c, fixed, memo, ignored, work)); v && (*v != 0) != truth) throw EmptyCase{};
-        }
-      if (holds(resolved, fixed)) return true;
-    } catch (const EmptyCase &) {
-      ++a.stats["linear_reduction_chain_empty_cases"];
-      return true;
-    }
-    size_t open_roots = 0;
-    for (auto it = conditions.rbegin(); it != conditions.rend(); ++it)
-      if (case_truth(resolved[*it], fixed) < 0 && std::find(open.begin(), open.end(), resolved[*it]) == open.end()) {
-        open.insert(open.begin(), resolved[*it]); ++open_roots;
-      }
-    if (open.empty() || fixed.size() >= case_variable_limit) return false;
-    const Id variable = finite_cases && open_roots == 0 ? nearest_open(resolved, open) : open.front();
-    for (const bool truth : {true, false}) {
-      fixed.emplace_back(variable, truth);
-      const bool ok = all_cases(roots, holds, fixed, cases, conditions);
-      fixed.pop_back();
-      if (!ok) return false;
-    }
-    return true;
-  }
-  bool raw_exponents_at_most_zero(const std::vector<Id> &exponents, const CaseFix &fixed);
-  // x <= 1 on every input, by R's own Select tree: select(c, A, B) is A where c holds and B where it
-  // fails, so x <= 1 everywhere when A <= 1 under the path's truths plus (c, true) and B <= 1 under
-  // them plus (c, false); a non-Select leaf is decided by at_most_one under the path's truths (each
-  // of them holds on every input that reaches the leaf). The conditions inside a leaf (inside an
-  // exponent, say) are not split. Exact. At most vote_arm_depth levels, so at most 2^vote_arm_depth
-  // leaves.
-  static constexpr size_t vote_arm_depth = 6;
-  bool at_most_one_by_arms(Id x, CaseFix &path, size_t &leaves);
-  bool maximum_dominates(Id upper, Id lower);
-  bool at_most_one(Id x, const CaseFix &fixed);
 
   bool finite_in_case(Id x, const CaseFix &fixed);
   bool case_equal(Id x, Id y, Id guard);
@@ -219,6 +152,19 @@ public:
   static constexpr size_t merge_form_limit = size_t(1) << 16;
   size_t local_form_merges = 0;  // groups merged by equal local forms in the attempt in progress
   void merge_case_equal_groups(Form &form);
+  // ---- Groups whose coefficients differ only in their rational scalar --------------------------------
+  // Rule (rescaled coefficients): groups g and b of one target with c_g = q_g * K and c_b = q_b * K (the
+  // same non-constant factors K, rational scalars q_g, q_b; K may be 1). Then
+  //   c_g * S_g = c_b * S_g + (q_g - q_b) * K * S_g = c_b * S_g + (1 - q_b / q_g) * W_g,
+  // where S_g is the sum of g's members and W_g = c_g * S_g its witness (q_g != 0: a group with a zero
+  // coefficient is never formed). So g's members join b and the explicit (1 - q_b / q_g) * W_g joins the
+  // residual. This is the flat linear form x_j - (1/n) * sum_i x_i that a compiler merges into
+  // (1 - 1/n) * x_j - (1/n) * sum_{i != j} x_i. Exact over the reals; applied only where the joined
+  // group is then complete (otherwise the form is unchanged). O(groups) plus one coverage check.
+  static std::pair<Q, std::vector<Id>> scalar_split(const Arena &arena, Id coefficient);
+  bool rebase_scaled_groups(Form &form, size_t target, const Key &base, std::map<Id, Id> *premise,
+                            const std::map<Id, Id> *guard_before);
+  void rebase_all_scaled_groups(Form &form);
   // Support of a target whose groups all joined one group: predicates P_1..P_m such that the target's
   // Sum T is 0 wherever every P_i is 0. Each group g of the decomposition contributes its own guard
   // (before any merge), or, if it joined through a chain walk, the walk's last predicate F_last (its
@@ -246,7 +192,8 @@ public:
   // one entry and at most (groups - 2) steps; every case analysis within case_variable_limit and
   // case_rebuild_limit. Proved lemmas are kept in Checker::proved_chain_lemmas (they are properties of
   // the nodes alone), declines per pattern.
-  static constexpr size_t chain_predicate_limit = 4, chain_predicate_depth = 8;
+  // The comparison's bounds (Checker::chain_predicate_limit, chain_predicate_depth; default 4 and 8).
+  const size_t chain_predicate_limit = checker.chain_predicate_limit, chain_predicate_depth = checker.chain_predicate_depth;
   std::set<std::tuple<int, Id, Id, Id>> declined_chain_lemmas;
   // kind 0: u = v wherever w != 0 (case_equal with guard w); kind 1: v holds (is nonzero) wherever u
   // does, by the case analysis of v and u in which u is split first: in every case u resolves to 0 or
@@ -271,9 +218,7 @@ public:
   void merge_by_finiteness_chain(Form &form, const std::vector<Key> &keys, const Key &base, std::map<Id, Id> &premise);
 
   // ---- Output equality in the chain mode ----------------------------------------------------------
-  // (X, v): wherever the proved Sum X of an alias (X = C * T) is nonzero, v is finite: T != 0 makes some
-  // premise P_i of T's support hold (support_premises), and every P_i gives [v != -inf] (chain_lemma).
-  std::vector<std::pair<Id, Id>> support_finite;
+  // support_finite (CaseAnalysis) is filled by prepare_support_finite.
   std::vector<Id> extended_values(const std::vector<Id> &roots);
   void prepare_support_finite(const std::vector<Id> &roots);
   bool chain_case_equal(Id x, Id y);
@@ -287,17 +232,10 @@ public:
   // in the optimized value (an identity). Memoized per (X, T); at most atom_limit atoms and
   // budget.targets targets, each decomposition charged to this pattern's budget.
   static constexpr size_t atom_limit = 8;
-  // A reference Call T and an optimized Sum X proved equal to C * T with C finite and positive:
-  // comparisons of T (or of a positive multiple of T) with 0 have the truth of X's comparison.
-  // Each entry: Call -> (X, C) with X = C * Call.
-  std::unordered_map<Id, std::pair<Id, Id>> atom_aliases;
-  // Light case mode: the second exact attempt of an output check after the ordinary one declined
-  // (light_attempt). It decides comparisons of aliased Calls, their positive multiples and their proved
-  // Sums by each other's truth, decides [x <= 0] and [x > 0] of a finite nonnegative x by [x == 0], keeps
-  // a finite unbounded value Max as an atom, uses a proved Sum unrebuilt where only alias conditions are
-  // fixed, and admits reduction atoms with a finite residual (residual_atoms). The ordinary attempt
-  // runs exactly as before; the light one has the same budgets.
-  bool light_cases = false, residual_atoms = false;
+  // atom_aliases (CaseAnalysis): Call -> (X, C) with X = C * Call.
+  // Light case mode (light_cases, CaseAnalysis) also admits reduction atoms with a finite residual
+  // (residual_atoms).
+  bool residual_atoms = false;
   // (value, residual_atoms mode, target spec, target parameters) -> atom or invalid.
   std::map<std::tuple<Id, bool, Id, std::vector<Id>>, Id> atom_cache;
   // The support (support_premises) of each residual-free atom's single target, under atom_cache's key;
@@ -305,56 +243,29 @@ public:
   std::map<std::tuple<Id, bool, Id, std::vector<Id>>, std::vector<Id>> atom_support_cache;
   std::unordered_map<Id, std::vector<Id>> atom_supports;
   Id reduction_atom(Id x, const Target &target);
-  bool light_attempt(Id reference, Id optimized);
-  bool shares_reference_call(Id reference, Id optimized);
+  bool light_attempt(Id reference, Id kernel);
+  bool shares_reference_call(Id reference, Id kernel);
   // with_products: also products with a Sum factor (see below). atom_products records whether the
   // last scan met one, so a caller repeats a declined proof with them only where they exist.
   bool atom_products = false;
-  Id substitute_reduction_atoms(Id reference, Id optimized, bool with_products = false);
+  Id substitute_reduction_atoms(Id reference, Id kernel, bool with_products = false);
+  // The candidate scans and the rebuild of substitute_reduction_atoms are single passes over the two
+  // compared values (each node once). They are bounded here, apart from the decomposition budget
+  // (budget.nodes), which they would otherwise exhaust in proportion to the size of a large value
+  // before any proof work: at most atom_scan_limit nodes per attempt, else Miss{"atom_scan_budget"}.
+  // The atoms' own decompositions are still charged to budget.nodes.
+  static constexpr uint64_t atom_scan_limit = 4000000;
+  uint64_t scan_visits = 0;
+  void scan_tick() { arena.check(); if (sentryward::work_bounds::Over(++scan_visits, atom_scan_limit)) throw Miss{"atom_scan_budget"}; }
 
-  // ---- Any-of votes read through 0/1 values -----------------------------------------------------
-  // The scalar fold gives vote.sync.any as Fold(Max, initial = own, body = the k-th lane's
-  // predicate) over the lane index, possibly as a chain of pieces through the initial (a single lane
-  // m as BitOr(acc, p_m), imported as 1 - (1 - acc)(1 - p_m)); the issuing lane's own predicate is
-  // the innermost initial. The readers below collect the comparisons [x < 1] that a vote's value
-  // forces false, without reading any Fold body. Every value they accept is a 0/1 value (finite,
-  // bounds within [0, 1], integer known bits: zero_one), so each of its forms below is exact:
-  //   zero_forces(v): v = 0 makes every collected comparison false.
-  //     - a comparison c: c = 0 is c false; [x < 1] adds x (no other comparison adds anything);
-  //       [w != 0], [w > 0] and [w >= 1] of a 0/1 value w are w itself (c = 0 is w = 0);
-  //     - 1 - u: v = 0 is u = 1 (one_forces(u));
-  //     - a Max fold max(s, e(0), ..., e(n-1)): v >= s >= 0 for every n >= 0, so v = 0 gives s = 0
-  //       (zero_forces(s)); the body e is not read.
-  //   one_forces(u): u = 1 makes every collected comparison false.
-  //     - a product 1 * f_1 * ... * f_k of 0/1 factors: it is 1 only when every f_j is 1
-  //       (one_forces(f_j));
-  //     - 1 - v: u = 1 is v = 0 (zero_forces(v));
-  //     - [w == 0], [w <= 0] and [w < 1] of a 0/1 value w: u = 1 is w = 0 (zero_forces(w)).
-  // At most vote_read_limit nodes per reading; beyond it the reading declines.
-  static constexpr size_t vote_read_limit = 4096;
-  bool zero_one(Id x) {
-    const auto &n = a.nodes[x];
-    return n.facts.finite && n.bounds && n.bounds->first >= 0 && n.bounds->second <= 1 &&
-           a.known_bits(x).integer;
-  }
-  Id complement_of(Id x) const;
-  Id boolean_comparison_operand(Id x, bool &negated);
-  bool zero_forces(Id v, std::vector<Id> &members, size_t &work);
-  bool one_forces(Id u, std::vector<Id> &members, size_t &work);
-  bool zero_forces_value(Id v, std::vector<Id> &members, size_t &work);
-  bool one_forces_value(Id u, std::vector<Id> &members, size_t &work);
-  Id vote_rescale_arm(Id node);
-  std::optional<std::pair<size_t, std::vector<Id>>> chain_vote(Id p);
-  Id vote_rescale_reading(const std::vector<Id> &args, size_t quiet, const std::vector<Id> &members,
-                          bool zero_one_reading);
 
 private:
   bool target_call(Id node, const Target &target) const {
-    const auto &n = a.nodes[node];
+    const auto &n = arena.nodes[node];
     return n.op == "call" && n.data == std::vector<Q>{Q(target.sid)} &&
            n.args == target.parameters;
   }
-  bool collect_targets(Id reference, Id optimized, bool reuse_existing);
+  bool collect_targets(Id reference, Id kernel, bool reuse_existing);
   struct Candidate {
     size_t target, specificity; Id index, coefficient;
   };
@@ -369,6 +280,11 @@ private:
   // S closes as exactly one complete group of C at those arguments (masked
   // gaps included).
   bool nested_mode = false;
+  // Rule (nested closures at binder-dependent indices; the last route of prove()): in nested mode, a term
+  // inside an enclosing Sum Fold whose capture gives the target's reduction index as an expression of that
+  // Fold's binder (not a constant) is matched as body_t(index) on the same conditions, so the enclosing
+  // Folds bind it as every ordinary match and the coverage check decides the domain. Off in every base route.
+  bool nested_symbolic_index = false;
   // Bounds the presence bitmap of a nested-gap completion (one byte per index).
   static constexpr size_t max_nested_count = 65536;
   struct NestedBody { Id call = invalid; std::vector<Id> rest; };
@@ -385,16 +301,76 @@ private:
   // root-free variables only therefore keeps each scaled coefficient
   // independent of every crossed binder. Cost O(|free(weight)| log |free(root)|).
   bool outside_binders(Id weight, Id root) const {
-    const auto &free = a.nodes[root].free;
-    return std::all_of(a.nodes[weight].free.begin(), a.nodes[weight].free.end(),
+    const auto &free = arena.nodes[root].free;
+    return std::all_of(arena.nodes[weight].free.begin(), arena.nodes[weight].free.end(),
                        [&](Id v) { return std::binary_search(free.begin(), free.end(), v); });
   }
   Form decompose(Id root);
   bool zero_on_interval(const Target &target, const Z &lo, const Z &hi);
-  Id instantiated_target(const Target &target);
+  // The bound of instantiated_target for a target no term matched (its `unmatched` rule): the bound
+  // of the other finite enumerations of this matcher (max_case_values).
+  static constexpr size_t max_unmatched_members = 64;
+  Id instantiated_target(const Target &target, bool unmatched = false);
+  bool masked_out(const Target &target, const Z &k);
   Id expand_targets(Id root, const std::map<size_t, Id> &members);
+  Id expand_calls(Id root, const std::unordered_map<Id, Id> &sums);
+  Id expand_small_calls(Id root);
+  static constexpr size_t max_unrolled_instances = 512;
+  Id unroll_small_folds(Id root);
+  // The extensions of prove_attempt's target instantiation (linear_reduction_proof.hpp): the zero-factor member
+  // count, the padded-member gate, and the nested small-Sum unroll with its rule scope and gate.
+  uint64_t zero_factor_members() const;
+  bool padded_members_seen() const { return zero_factor_members() > 0; }
+  bool padded_target(const Target &target);
+  bool dot_leaf(Id body) const;
+  Id unroll_nested_folds(Id root);
+  bool nested_dot_shape(Id root, std::optional<bool> &memo);
+  bool small_calls_close(Id expanded, Id kernel_value, bool instantiated);
+  bool atoms_close(Id expanded, Id kernel_value, Id substituted);
+  // ---- Residue classes of a Sum Fold's domain ------------------------------------------------------
+  // Rule (residue split): a Sum Fold init + sum_{v < n} f(v) whose body reads its binder through a
+  // remainder imod(e(v), m) by small constants m (an interleaved layout: the real and imaginary parts of
+  // complex elements, the channel lanes of an im2col row) is init + sum_{r < M} sum_{u < n_r} f(M u + r),
+  // with M the least common multiple of those m (at most max_residue_modulus) and n_r = ceil((n - r) / M):
+  // v -> (v mod M, v div M) maps [0, n) one to one onto the classes. Each class is a Sum Fold over a fresh
+  // binder u in [0, n_r) (a class of one or two members is its explicit sum) whose body is f at M u + r
+  // (instance_at, the Arena's own constructors), so its
+  // remainders are constants and every index is affine in u: a class whose body matches one reference
+  // summand is one range of that target (a box of stride M in its coverage). Used only where an attempt
+  // declined on incomplete targets (attempt); exact (a reindexing of one finite sum). Work: one scan of
+  // each Fold body plus M body instantiations per split Fold, at most max_residue_instances in all.
+  static constexpr size_t max_residue_modulus = 8, max_residue_instances = 4096;
+  Id split_residue_folds(Id root);
+  // Whether the last prove_attempt's decomposition formed any group (some term matched a target). The
+  // residue split is retried only then: a work bound (an interleaved Fold leaves the other members of its
+  // targets matched; where no term matched at all, the retry would rebuild every Fold of the kernel value on
+  // the decline path of every family, memory that is never released). It decides no verdict.
+  bool attempt_matched_terms = false;
+  // Whether attempt() ran the residue split since prove() began (the last route of prove() below).
+  bool residue_split_tried = false;
+  // Rule (residue split of a value no term matched, the last route of prove()): where every route above
+  // declined, no attempt ran the residue split (no term matched), and the reference holds at least two Calls
+  // of one spec at different arguments (the parts of a concatenated source, convolution taps), the ordinary
+  // route once more on split_residue_folds(optimized): a Fold whose body selects its part by idiv(b, m) and
+  // imod(b, m) of its binder then has constant part arguments in each class. The gate on the reference bounds
+  // the rebuild to such references (the work bound of attempt_matched_terms above).
+  bool repeated_spec_targets(Id reference);
+  Id instance_at(Id root, Id var, Id value);
   bool complete_with_zero_gaps(std::vector<Box> boxes, const Target &target);
   bool complete(const Key &key, const Group &group);
+  bool covers(std::vector<Box> boxes, const Key &key, const Group &group);
+  // Bound of one complete_by_coordinate_cases decision (its own work counter: walked pieces, scanned free
+  // variables and rebuilt index nodes over all points).
+  static constexpr uint64_t coordinate_case_work = uint64_t(1) << 20;
+  bool complete_by_coordinate_cases(const Key &key, const Group &group);
+  // At most this many members of a target written out explicitly instead of covered (explicit_gap_members).
+  static constexpr size_t max_explicit_gaps = 8;
+  Id explicit_gap_members(const Key &key, const Group &group, size_t written);
+  // Members met zero times or twice (multiplicity_correction): on only in the rewritten-reference routes
+  // (product_domain_attempt, summand_split_attempt); at most this many units of correction per group.
+  bool multiplicity_closures = false;
+  static constexpr size_t max_multiplicity_corrections = 4;
+  Id multiplicity_correction(const Key &key, const Group &group);
   bool complete_with_zero_edge(std::vector<Box> boxes, const Target &target, const Z &covered);
 
   // Bounded ring normalization only after reduction closure. Calls, reads and
@@ -409,7 +385,7 @@ private:
     while (!todo.empty()) {
       scalar_tick(); auto [id, ready] = todo.back(); todo.pop_back();
       if (scalar_cache.contains(id)) continue;
-      const auto &n = a.nodes[id];
+      const auto &n = arena.nodes[id];
       if (!n.facts.finite) throw Miss{"nonfinite_scalar"};
       if (!ready && (n.op == "add" || n.op == "add_raw" || n.op == "mul")) {
         todo.emplace_back(id, true);
@@ -417,7 +393,7 @@ private:
         continue;
       }
       Polynomial result;
-      if (auto constant = a.value(id)) { if (*constant != 0) result[{}] = *constant; }
+      if (auto constant = arena.value(id)) { if (*constant != 0) result[{}] = *constant; }
       else if (n.op == "add" || n.op == "add_raw") {
         for (size_t j = 0; j < n.args.size(); ++j) add_polynomial(result, scalar_cache.at(n.args[j]), n.data[j]);
       } else if (n.op == "mul") {
@@ -433,7 +409,7 @@ private:
   std::unordered_map<Id, Id> materialized;
   Id materialize(Id root);
   const Polynomial &witness_polynomial(Id root) {
-    if (root == invalid) return polynomial(a.zero);
+    if (root == invalid) return polynomial(arena.zero);
     if (auto it = witness_cache.find(root); it != witness_cache.end()) return it->second;
     // Aggregate path weights over the shared forest, then add each leaf once.
     // This avoids copying a growing polynomial at every Add-prefix node, while
@@ -476,24 +452,26 @@ public:
   std::string last_failure;
   // The last row-parametric attempt's families and work (also on a decline).
   J parametric_report = J::object();
-  explicit LinearReductionPattern(Checker &owner, LinearReductionBudget limits = {})
-      : checker(owner), a(owner.a), budget(limits) {}
+  explicit LinearReductionPattern(Checker &owner)
+      : CaseAnalysis(owner), budget(scaled_budget(owner.budget_scale, owner.reduction_targets)) {}
+  LinearReductionPattern(Checker &owner, LinearReductionBudget limits)
+      : CaseAnalysis(owner), budget(limits) {}
   // Makes this pattern a closure query's (owned_closure; public for its unit test).
   void mark_closure_query() { closure_query = true; }
   static std::optional<Id> owned_closure(Checker &checker, Id value, Id sid, const std::vector<Id> &parameters);
   std::optional<Id> close_target(Id value, Id sid, const std::vector<Id> &parameters);
 private:
-  std::optional<LinearReductionProof> prove_attempt(Id reference, Id optimized,
+  std::optional<LinearReductionProof> prove_attempt(Id reference, Id kernel,
                                                    bool reuse_existing);
-  std::optional<LinearReductionProof> attempt(Id reference, Id optimized, bool reuse_existing);
-  std::optional<LinearReductionProof> direct(Id reference, Id optimized);
+  std::optional<LinearReductionProof> attempt(Id reference, Id kernel, bool reuse_existing);
+  std::optional<LinearReductionProof> direct(Id reference, Id kernel);
   // Each arm pair is one bounded sub-proof with this pattern's own budgets:
   // one direct() proof, i.e. at most two attempt() calls of at most two
   // budgeted prove_attempt() passes each. This bounds their number per root
   // pair (a select chain over a state-pool slot table has one pair per slot),
   // so select_arms does at most max_select_arm_pairs * 4 budgeted passes.
   static constexpr size_t max_select_arm_pairs = 1024;
-  std::optional<LinearReductionProof> select_arms(Id reference, Id optimized);
+  std::optional<LinearReductionProof> select_arms(Id reference, Id kernel);
   bool nested_targets(Id reference);
   // Fused reductions. When every monomial of the reference holds at most one
   // target call, R = r0 + Sum_t alpha_t call_t, and the targets in that form
@@ -512,6 +490,7 @@ private:
   // occur as a product factor below the root, referenced at least twice, are
   // candidates; the scan visits stored add/mul shells once.
   size_t inner_closures = 0;
+  bool closure_in_folds = false;  // close_shared_sums also enters Sum Fold bodies (inner_target_rewrite)
   Id closed_rewrite = invalid;
   // Closure targets also include eligible reference calls below nonlinear
   // nodes (e.g. a norm inside rsqrt): an inner closure needs the call itself,
@@ -531,7 +510,14 @@ private:
   static constexpr size_t max_case_values = 64;
   bool complete_by_cases(const Key &key, const Group &group);
   Id close_shared_sums(Id root);
-  std::optional<LinearReductionProof> fused_attempt(Id reference, Id optimized);
+  // Rule (sums inside a target's summand): the Calls nested in a target's own summand whose arguments do
+  // not depend on its reduction coordinate (the row mean inside a variance (x_k - mean)^2) are closure
+  // targets too: close_shared_sums then closes the optimized value's shared inner sums (each flat form
+  // of x_k - mean) against them. The rewrite is an identity (value = residual + coefficient * call, the
+  // certificate's own identity); the caller proves the rewritten value as usual. invalid when there is
+  // no such Call or the rewrite changes nothing.
+  Id inner_target_rewrite(Id reference, Id kernel);
+  std::optional<LinearReductionProof> fused_attempt(Id reference, Id kernel);
   // ---- Row-parametric closures ---------------------------------------------
   // A reference reduction R whose body holds a nested Call C(args(r)) with
   // arguments that depend on R's own coordinate r (a norm over rows,
@@ -562,6 +548,7 @@ private:
     Id closed = invalid;        // C(A)
     bool failed = false;
     size_t attempts = 0, instances = 0, declines = 0;
+    size_t pass_attempts = 0;   // attempts in the current pass (the limit is per pass)
   };
   static constexpr size_t max_families = 8, max_family_depth = 3, max_family_attempts = 4;
   static constexpr size_t max_discovery_terms = 4;
@@ -570,20 +557,26 @@ private:
   // node budget, which keeps bounding every decomposition, factor choice
   // and body match. One unit per visited or rebuilt node.
   static constexpr uint64_t max_structure_nodes = uint64_t(1) << 20;
+  // The bound of one attempt: max_structure_nodes or structure_per_scanned_node times the nodes of the
+  // optimized value its scan visits, whichever is larger (parametric_attempt).
+  static constexpr uint64_t structure_per_scanned_node = 24;
+  uint64_t structure_limit = uint64_t(1) << 20;
   uint64_t structure = 0;
   std::vector<Family> families;
   std::map<std::pair<size_t, Id>, std::optional<Id>> row_coordinates;
   void structure_tick(uint64_t units = 1) {
-    a.check();
+    arena.check();
     structure += units;
-    if (structure > max_structure_nodes) throw Miss{"structure_budget"};
+    if (structure > structure_limit) { sentryward::work_bounds::Hit(); throw Miss{"structure_budget"}; }
   }
   bool family_spec(Id sid, size_t arguments);
   void collect_families();
   bool row_value(Id value, Id axis);
   std::optional<Id> row_coordinate(size_t index, Id value);
+  Checker::CaptureRefinement row_refinement(const Family &f, const Spec &spec, const std::vector<size_t> &dependent);
   void prove_family(Family &f, std::vector<std::pair<Id, Id>> &samples);
   std::optional<Id> close_row(Id value, bool &proved_new);
+  Id close_root_rows(Id root);  // linear_reduction_row_instances.hpp
   std::optional<Id> close_ordinary(Id value);
   // Candidates as in close_shared_sums: sums that are product factors used
   // at least twice or arguments of unary numeric nodes. Computed once on the
@@ -608,9 +601,59 @@ private:
   std::unordered_map<Id, Id> equal_call_pairs(const std::vector<Id> &expected, const std::vector<Id> &actual,
                                               unsigned depth);
   bool equal_calls(Id x, Id y, unsigned depth);
-  std::optional<LinearReductionProof> parametric_attempt(Id reference, Id optimized);
+  std::optional<LinearReductionProof> parametric_attempt(Id reference, Id kernel);
+  // ---- Rewritten reference targets (linear_reduction_product_domain.hpp; the last two routes of prove()) ----
+  std::vector<Id> linear_reference_calls(Id reference);
+  Id replace_calls(Id root, const std::map<Id, Id> &replacement);
+  // Flattened product domain: T = Sum_{j<J} C(a(j)) as one Sum over K = I j + i in [0, J I).
+  struct ProductDomain {
+    Id outer_sid = invalid, inner_sid = invalid, call_pattern = invalid;
+    std::vector<Id> outer_parameters;
+    Z outer_count = 0, inner_count = 0;
+  };
+  // The flattened spec of each rewritten target -> its product domain; set only during that route's attempt.
+  std::map<Id, ProductDomain> product_domains;
+  std::optional<ProductDomain> product_domain(Id call);
+  Id product_domain_call(const ProductDomain &d);
+  Id product_domain_pattern(const ProductDomain &d);
+  std::optional<Candidate> product_domain_match(Id value);
+  static constexpr size_t max_product_anchors = 8;
+  std::vector<Id> product_domain_anchors(const ProductDomain &d, Id value);
+  std::vector<Id> product_domain_indices(const ProductDomain &d, Id value, const std::vector<Id> &parameters);
+  std::optional<LinearReductionProof> product_domain_attempt(Id reference, Id kernel);
+  // Split of a summand select(m, 0, c (sum_k d_k u_k) E) into at most split_terms Sum Calls.
+  static constexpr size_t split_terms = 4;
+  Id summand_split_call(Id call);
+  std::optional<LinearReductionProof> summand_split_attempt(Id reference, Id kernel);
+  // ---- Complete instance sets of a reference Call (linear_reduction_instance_sets.hpp; the last route) ----
+  // A target's instances b(s), s < count: the instance nodes, and each nonzero one's term node -> (s, scale).
+  struct InstanceSet {
+    Target target;
+    std::vector<Id> instances;
+    std::unordered_map<Id, std::pair<size_t, Q>> index;
+    size_t zeros = 0, count = 0;
+    Id probe = invalid;            // the term of the first nonzero instance
+    bool built = false, failed = false;
+  };
+  // Rule-scope limits (what the rule recognizes): targets per attempt and instances off the common coefficient.
+  static constexpr size_t max_instance_targets = 8, max_instance_remainders = 4, max_instance_probes = 16;
+  // Route bounds: the count of a target, and the work of one attempt (scans, instantiations, operand lookups).
+  static constexpr size_t max_instance_count = 65536;
+  static constexpr uint64_t max_instance_work = uint64_t(1) << 28;
+  uint64_t instance_work = 0;
+  void instance_tick() {
+    if ((instance_work & 4095) == 0) arena.check();
+    if (++instance_work > sentryward::work_bounds::RouteBound(max_instance_work)) {
+      sentryward::work_bounds::Hit(); throw Miss{"instance_budget"};
+    }
+  }
+  std::vector<InstanceSet> instance_set_targets(Id reference, size_t arity);
+  bool instance_set_build(InstanceSet &set, size_t arity);
+  Id instance_set_sum(Id sum, InstanceSet &set, size_t arity);
+  Id instance_set_rewrite(Id root, std::vector<InstanceSet> &sets, size_t arity);
+  std::optional<LinearReductionProof> instance_set_attempt(Id reference, Id kernel);
 public:
-  std::optional<LinearReductionProof> prove(Id reference, Id optimized);
+  std::optional<LinearReductionProof> prove(Id reference, Id kernel);
 };
 } // namespace rg
 
@@ -623,3 +666,6 @@ public:
 #include "linear_reduction_proof.hpp"
 #include "linear_reduction_fusion.hpp"
 #include "linear_reduction_parametric.hpp"
+#include "linear_reduction_row_instances.hpp"
+#include "linear_reduction_product_domain.hpp"
+#include "linear_reduction_instance_sets.hpp"

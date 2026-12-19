@@ -5,7 +5,7 @@
 #include "sentryward/algorithm/analysis/phase_database.h"
 #include "sentryward/algorithm/analysis/happens_before_graph.h"
 #include "sentryward/algorithm/analysis/reachability.h"
-#include "sentryward/algorithm/base/result.h"
+#include "sentryward/support/result.h"
 
 namespace sentryward::algorithm {
 
@@ -42,6 +42,21 @@ enum class LifecycleCheckErrorCode {
   kMissingSuccessfulWaitHandoff,
 };
 
+// The name of `code` in the JSON report.
+[[nodiscard]] inline const char* ToString(LifecycleCheckErrorCode code) {
+  switch (code) {
+    case LifecycleCheckErrorCode::kMissingPreviousPhase:
+      return "missing_previous_phase";
+    case LifecycleCheckErrorCode::kPreviousPhaseIncomplete:
+      return "previous_phase_incomplete";
+    case LifecycleCheckErrorCode::kInvalidPositiveArrival:
+      return "invalid_positive_arrival";
+    case LifecycleCheckErrorCode::kMissingSuccessfulWaitHandoff:
+      return "missing_successful_wait_handoff";
+  }
+  return "unknown";
+}
+
 struct LifecycleCheckError final {
   LifecycleCheckErrorCode code =
       LifecycleCheckErrorCode::kMissingSuccessfulWaitHandoff;
@@ -50,7 +65,7 @@ struct LifecycleCheckError final {
 
 class LifecycleChecker final {
  public:
-  [[nodiscard]] Result<LifecycleCertificate, LifecycleCheckError> Check(
+  [[nodiscard]] Result<LifecycleCertificate, LifecycleCheckError> check(
       const PhaseDatabase& phases, const HappensBeforeGraph& proof,
       ReachabilityOracle& reachability) const;
 };

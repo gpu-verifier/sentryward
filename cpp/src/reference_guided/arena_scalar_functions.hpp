@@ -20,6 +20,28 @@ inline auto Arena::bitxor(Id x, Id y) -> Id {
     return y;
   if (y == zero)
     return x;
+  // Rule (sign fold): for a w-bit word X and s = signed(X, w), the sign mask
+  // M = word(floor(s / 2^(w-1)), w) (x >>s (w-1) as w bits) is 0 for s >= 0 and 2^w - 1 for s < 0, so X ^ M is
+  // X = s or 2^w - 1 - X = -1 - s: X ^ M = select([s < 0], -1 - s, s), the value ~x for negative x (the integer
+  // read of a uniform's bits), built by the same compare/select calls as the where(s < 0, -s - 1, s) spelling.
+  // Exact for every X. O(1).
+  for (const bool swapped : {false, true}) {
+    const Id mask = swapped ? x : y, other = swapped ? y : x;
+    const auto &m = nodes[mask];
+    if (m.op != "word" || m.args.size() != 1 || m.data.size() != 1 || m.data[0].denominator() != 1) continue;
+    const auto &q = nodes[m.args[0]];
+    if (q.op != "idiv" || q.args.size() != 1 || q.data.size() != 1) continue;
+    const auto &s = nodes[q.args[0]];
+    if (s.op != "signed" || s.args.size() != 1 || s.data != m.data || s.args[0] != other) continue;
+    const unsigned w = m.data[0].numerator().convert_to<unsigned>();
+    const auto &ob = nodes[other].bounds;
+    if (w < 2 || w > 256 || q.data[0] != Q(pow2(w - 1)) || !nodes[other].facts.finite || !ob || ob->first < 0 ||
+        ob->second >= Q(pow2(w)) || !known_bits(other).integer)
+      continue;
+    const Id signed_value = q.args[0];
+    ++stats["sign_fold_xors"];
+    return select(compare("lt", signed_value, zero), sub(constant(Q(-1)), signed_value), signed_value, true);
+  }
   if (xv) {
     std::swap(x, y);
     std::swap(xv, yv);
@@ -219,7 +241,37 @@ inline auto Arena::logarithm(Id x, bool base2) -> Id {
   // makes it positive (nonnegative), e.g. log(2) > 0.
   const auto &b = nodes[x].bounds;
   bool positive = finite && b && b->first > 1, nonnegative = finite && b && b->first >= 1;
-  return intern(base2 ? "log2" : "log", {x}, {}, "", {finite, positive, nonnegative});
+  // Rule (logarithm of one plus nonnegative terms): x = c0 + sum c_i t_i with a constant
+  // c0 >= 1 and every other term c_i > 0 times a nonnegative t_i is at least c0 >= 1, so log x >= 0;
+  // log x > 0 when c0 > 1 or some such term is positive (e.g. log(1 + exp(y)), softplus). Exact. O(terms).
+  if (finite && !nonnegative && nodes[x].op == "add" && nodes[x].args.size() == nodes[x].data.size()) {
+    const auto &sum = nodes[x];
+    Q offset = 0;
+    bool others_nn = true, some_positive = false;
+    for (size_t i = 0; i < sum.args.size(); ++i) {
+      if (sum.args[i] == one) { offset += sum.data[i]; continue; }
+      const auto &term = nodes[sum.args[i]];
+      if (sum.data[i] <= 0 || !term.facts.finite || !term.facts.nn) { others_nn = false; break; }
+      some_positive = some_positive || term.facts.pos;
+    }
+    if (others_nn && offset >= 1) {
+      nonnegative = true;
+      positive = offset > 1 || some_positive;
+      ++stats["logarithm_unit_offset_signs"];
+    }
+  }
+  // Rule (logarithm bounds): for x in [lo, hi] with lo > 0, 1 - 1/x <= ln x <= x - 1 (for every
+  // x > 0) gives ln x in [1 - 1/lo, hi - 1]; log2 x = ln x / ln 2 with 1/2 < ln 2 < 1 scales these ends by at most 2
+  // (a negative end by 2, a positive end by 1 for the lower bound; the reverse for the upper). So log u <= 0 for
+  // u <= 1, and the Box-Muller sqrt(-2 log u) of a uniform u in (0, 1) is defined. Rational, valid, not tight.
+  // Exact (an interval that contains the value). O(1).
+  Bounds range;
+  if (finite && b && b->first > 0 && b->first <= b->second) {
+    const Q low = Q(1) - Q(1) / b->first, high = b->second - Q(1);
+    range = base2 ? std::pair(low < 0 ? low * 2 : low, high > 0 ? high * 2 : high) : std::pair(low, high);
+    ++stats["logarithm_interval_bounds"];
+  }
+  return intern(base2 ? "log2" : "log", {x}, {}, "", {finite, positive, nonnegative}, range);
 }
 
 inline auto Arena::power(Id base, Id exponent) -> Id {
@@ -324,6 +376,32 @@ inline auto Arena::product(Factors f, const std::map<Id, int> &remove) -> Id {
 inline auto Arena::divide(Id x, Id y) -> Id {
   if (x == y && nonzero(y))
     return one;
+  // Rule (tanh spelled through exp): c (e - 1) / (e + 1) with e = exp(v) (or exp2(v)) of a finite
+  // v is c (2 / (1 + exp(-v)) - 1), the logistic form of c tanh(v / 2) that ideal_tanh builds: (e - 1) / (e + 1)
+  // = 1 - 2 / (1 + e) and 1 / (1 + e) = 1 - 1 / (1 + exp(-v)). Both denominators are positive. Exact. O(terms).
+  if (nodes[y].op == "add" && nodes[y].args.size() == 2 && nodes[y].args.size() == nodes[y].data.size()) {
+    const auto ys = nodes[y].args;
+    const auto yd = nodes[y].data;
+    const size_t j = ys[0] == one ? 1 : 0;
+    const Id e = ys[j];
+    if (ys[1 - j] == one && yd[0] == 1 && yd[1] == 1 && (nodes[e].op == "exp" || nodes[e].op == "exp2") &&
+        nodes[e].args.size() == 1 && nodes[nodes[e].args[0]].facts.finite) {
+      const auto xs = terms(x);
+      Q c = 0, k = 0;
+      bool shape = xs.size() == 2;
+      for (const auto &[t, q] : xs) {
+        if (t == e) c = q;
+        else if (t == one) k = q;
+        else shape = false;
+      }
+      if (shape && c != 0 && k == -c) {
+        const bool base2 = nodes[e].op == "exp2";
+        const Id reflected = exponential(neg(nodes[e].args[0]), base2);
+        ++stats["exp_tanh_quotients"];
+        return mul({constant(c), sub(divide(constant(2), add({one, reflected})), one)});
+      }
+    }
+  }
   auto af = factors(x), bf = factors(y);
   auto c = common(af.first, bf.first);
   for (auto it = c.begin(); it != c.end();)

@@ -8,7 +8,7 @@ namespace {
 // when a comparison failed; otherwise undecided, with the reason the value stage
 // stopped. A write's checked access is that of the first run of `writes` holding
 // it: O(runs).
-std::optional<alg::SameValueFailure> SameValueOutcome(
+std::optional<sentryward::pipeline::SameValueFailure> SameValueOutcome(
     const std::optional<sentryward::value_analysis::MemoryEliminationResult> &eliminated,
     const Json &value_analysis, const std::vector<ptx::SameValueWriteRun> &writes) {
   if (eliminated && eliminated->unproven_same_value_write) {
@@ -20,13 +20,13 @@ std::optional<alg::SameValueFailure> SameValueOutcome(
         break;
       }
     if (access)
-      return alg::SameValueFailure{"same_value_writes_unproven",
+      return sentryward::pipeline::SameValueFailure{"same_value_writes_unproven",
           "Unordered writes cover the same bytes, and the value analysis could not prove that they "
           "store equal values.", access};
   }
   if (eliminated && eliminated->pending_same_value_writes == 0) return std::nullopt;
   const auto reason = value_analysis.value("reason", std::string("value_analysis_incomplete"));
-  return alg::SameValueFailure{"same_value_writes_unchecked",
+  return sentryward::pipeline::SameValueFailure{"same_value_writes_unchecked",
       "Unordered writes cover the same bytes and are not races only if they store equal values; "
       "the value analysis stopped before proving this (" + reason + ").", std::nullopt};
 }
@@ -54,9 +54,19 @@ std::string TableAtomsJson(const ptx::FrontendConfig &config) {
 // Cross-CTA value lifting in class mode: the class tables the scalar fold
 // instantiates members from. A unit is named by its origin (rank 0's
 // coordinates); δ is keyed as ConstantRegion::allocation (AllocationIdentity);
-// CTA ids are linear, renamed rank by rank. An allocation with a piecewise δ has no entry: such a
-// quotient exists only when no value stage lifts (UnitClasses::AdmitPiecewise).
-// O(units x unit size + δ entries).
+// CTA ids are linear, renamed rank by rank. An allocation with a piecewise δ (Class::pieces): a
+// member whose pieces all give it one δ has that δ (each of its sites moves the allocation alike,
+// as a one-δ member's); otherwise, when the class footprint is complete and disjoint
+// (PiecewiseDelta::footprint), the member gets its per-iteration offset (UnitLifting::PieceDelta:
+// its δ per piece over the representative's bytes of each piece), which the lowering applies per
+// cell, output region and slot constant whose bytes meet pieces of one δ; otherwise it has no entry
+// and the lowering refuses lifting at any cell, slot constant or output region of it (deltaIn), so
+// the class lifts only when its values touch none of that allocation's bytes. Both forms need the
+// allocation's placement to be its plain offsets (the footprint's completeness: no table-atom
+// valued offset of it, whose exact δ could differ from the forms' δ). The other allocations move by
+// the member's exact offsets (Class::lift_delta). The class-invariant axes (UnitLifting::
+// invariant_axes): the block axes on which every member's origin equals its representative's.
+// O(units x unit size + δ entries + footprint intervals).
 sentryward::value_analysis::UnitLifting ClassLifting(const alg::UnitQuotient &q) {
   namespace va = sentryward::value_analysis;
   va::UnitLifting lifting;
@@ -72,19 +82,56 @@ sentryward::value_analysis::UnitLifting ClassLifting(const alg::UnitQuotient &q)
     if (c.units.size() < 2) continue;
     const auto &rep = q.units.at(c.units.front());
     auto &members = lifting.members[origin(c.units.front())];
+    // The class footprints of its piecewise allocations (shared by its members).
+    std::map<std::string, std::shared_ptr<const va::UnitLifting::PieceFootprint>> footprints;
+    for (const auto &[object, pieces] : c.pieces) {
+      if (!pieces.footprint) continue;
+      auto footprint = std::make_shared<va::UnitLifting::PieceFootprint>();
+      footprint->begin = pieces.footprint_begin;
+      footprint->end = pieces.footprint_end;
+      footprint->piece = pieces.footprint_piece;
+      footprints.emplace(object, std::move(footprint));
+    }
+    const auto rep_origin = origin(c.units.front());
     for (std::size_t i = 1; i < c.units.size(); ++i) {
       va::UnitLifting::Member member;
       member.origin = origin(c.units[i]);
+      for (unsigned axis = 0; axis < 3; ++axis)
+        if (member.origin[axis] != rep_origin[axis]) lifting.invariant_axes &= std::uint8_t(~(1u << axis));
       for (const auto &[object, d] : c.delta.at(i))
         member.delta.emplace(sentryward::value_analysis::AllocationIdentity("global", object), d);
-      // The valued δ (the member's exact offsets) where table atoms made it differ from the forms' δ.
+      // The valued δ (the member's exact offsets) where table atoms made it differ from the forms' δ;
+      // for a member with a piecewise δ, its other allocations' exact offsets (Class::lift_delta).
       if (i < c.valued_delta.size()) {
-        if (!c.valued_delta[i]) {
-          // A member with a piecewise δ: its class is refused lifting as piecewise_unit_delta.
+        const auto &valued = c.valued_delta[i] ? c.valued_delta[i]
+                             : i < c.lift_delta.size() ? c.lift_delta[i] : c.valued_delta[i];
+        if (!valued) {
+          // A member with a piecewise δ and no lifting δ: refused as piecewise_unit_delta.
           if (c.pieces.empty()) lifting.valued_unliftable = true;
         } else
-          for (const auto &[object, d] : *c.valued_delta[i])
-            member.delta[sentryward::value_analysis::AllocationIdentity("global", object)] = d;
+          for (const auto &[object, d] : *valued) {
+            const auto key = sentryward::value_analysis::AllocationIdentity("global", object);
+            // The forms' δ (already in member.delta) and the valued δ differ: table atoms changed it.
+            if (const auto form = member.delta.find(key); form == member.delta.end() || form->second != d)
+              lifting.valued_shifted.insert(key);
+            member.delta[key] = d;
+          }
+      }
+      for (const auto &[object, pieces] : c.pieces) {
+        const auto key = sentryward::value_analysis::AllocationIdentity("global", object);
+        // The member's exact offsets move the allocation by one δ (its valued δ: every slot's plain
+        // offsets and table-atom exact offsets of it against the representative's, one δ): lifted by
+        // that δ as a table-atom valued δ (valued_shifted, set above: the forms' δ is not one δ), as
+        // for a member whose forms' δ is one δ.
+        if (i < c.valued_delta.size() && c.valued_delta[i] && c.valued_delta[i]->contains(object)) continue;
+        member.delta.erase(key);
+        if (!pieces.footprint || pieces.delta.empty()) continue;
+        std::vector<std::int64_t> deltas;
+        deltas.reserve(pieces.delta.size());
+        for (const auto &row : pieces.delta) deltas.push_back(row.at(i));
+        if (std::all_of(deltas.begin(), deltas.end(), [&](std::int64_t d) { return d == deltas.front(); }))
+          member.delta[key] = deltas.front();
+        else member.pieces[key] = {footprints.at(object), std::move(deltas)};
       }
       const auto &unit = q.units.at(c.units[i]);
       for (std::size_t rank = 0; rank < unit.ctas.size(); ++rank)
@@ -94,21 +141,40 @@ sentryward::value_analysis::UnitLifting ClassLifting(const alg::UnitQuotient &q)
   }
   return lifting;
 }
+// Whether some class with a piecewise δ has a member without a lifting δ (Class::lift_delta): its
+// values cannot be lifted (piecewise_unit_delta). O(classes x members).
+bool PiecewiseUnliftable(const alg::UnitQuotient &q) {
+  for (const auto &c : q.classes) {
+    if (c.pieces.empty()) continue;
+    for (std::size_t i = 1; i < c.units.size(); ++i)
+      if (!(i < c.valued_delta.size() && c.valued_delta[i]) && !(i < c.lift_delta.size() && c.lift_delta[i]))
+        return true;
+  }
+  return false;
+}
 // After value analysis: every member's δ of an allocation where a row map was
 // anchored must be a multiple of each audited row width R of that allocation,
 // i.e. of their lcm (no fixed floor; admission checks no modulus). The audited
 // row widths are the only moduli value analysis applies to absolute global
 // offsets. Returns whether some allocation violates it. O(row-map allocations x members x widths).
 bool RowModulusViolation(const sentryward::value_analysis::UnitLifting &lifting) {
+  const auto violates = [](const std::set<std::uint64_t> &rows, std::int64_t delta) {
+    if (!delta) return false;
+    for (const auto row : rows) {
+      if (!row || row > (std::uint64_t(1) << 40)) return true;
+      if (delta % static_cast<std::int64_t>(row)) return true;
+    }
+    return false;
+  };
   for (const auto &[allocation, rows] : sentryward::value_analysis::UnitRowModuli())
     for (const auto &[rep, members] : lifting.members)
       for (const auto &member : members) {
-        const auto found = member.delta.find(allocation);
-        if (found == member.delta.end() || !found->second) continue;
-        for (const auto row : rows) {
-          if (!row || row > (std::uint64_t(1) << 40)) return true;
-          if (found->second % static_cast<std::int64_t>(row)) return true;
-        }
+        if (const auto found = member.delta.find(allocation); found != member.delta.end() && violates(rows, found->second))
+          return true;
+        // A per-iteration offset: every piece's δ (each moves some of the allocation's cells).
+        if (const auto pieces = member.pieces.find(allocation); pieces != member.pieces.end())
+          for (const auto delta : pieces->second.delta)
+            if (violates(rows, delta)) return true;
       }
   return false;
 }
@@ -133,7 +199,7 @@ bool FirstFailureMatchesPerUnit(const sentryward::value_ir::Graph &values,
   const auto &stop = folded.failure_site;
   if (!folded.diagnostic) return false;
   if (folded.lifting.parameters || folded.lifting.declined) return false; // a lifting-specific choice
-  if (stop.phase != 'e') return false;                                     // not the output-record phase
+  if (stop.phase != va::ScalarFoldPhase::OutputRecords) return false;     // not the output-record phase
   if (stop.output_families) return false;
   if (stop.items != 1 || !stop.record || *stop.record >= records.outputs.size()) return false;
   if (stop.completed_outputs) return false;
@@ -262,36 +328,20 @@ bool KeepsVerdict(const alg::MemoryRaceResult &memory) {
          memory.duplicate_write_groups.empty() && memory.same_value_write_groups.empty() &&
          memory.warning_count == 0 && memory.duplicate_tma_store_warnings.empty();
 }
-// The class-mode diagnostic at which a value stage refused lifting, when it names one.
-struct LiftingStop {
-  std::string code, message;
-};
-template <class Diagnostic>
-std::optional<LiftingStop> LiftingStopOf(const std::optional<Diagnostic> &diagnostic) {
-  if (!diagnostic) return std::nullopt;
-  return LiftingStop{diagnostic->code, diagnostic->message};
-}
-// The per-unit re-run's value view, estimated from the class-mode one: its value instances
-// scaled from the analysed units to all units of the launch (members of one class have equal
-// shapes, so equal instance counts). Above kPerUnitRestartValueInstances the re-run is not
-// started: the refusing stage ends with the budget refusal unit_restart_limit_exceeded, which
-// names the class-mode stop. O(value nodes).
-// The limit is a fixed algorithm budget, not a share of the memory budget, so that whether a launch
-// re-runs does not depend on the host. The re-run holds the value view of every unit at once, and
-// its value passes, memory elimination and scalar fold keep state per value instance; about 2^26
-// instances is where that state outgrows the memory of a large analysis host, so a re-run above it
-// would more likely end late at the memory budget than finish.
-constexpr std::uint64_t kPerUnitRestartValueInstances = std::uint64_t(1) << 26;
 // The value view's logical instances. O(value nodes).
 std::uint64_t ValueInstances(const sentryward::value_ir::Graph& values) {
   std::uint64_t instances = 0;
   for (const auto& node : values.nodes()) instances += node.instanceCount();
   return instances;
 }
-// `value_instances`: ValueInstances of the class-mode value view (counted before it was released).
-std::optional<Json> PerUnitRestartBudget(std::uint64_t value_instances,
-    const sentryward::value_analysis::UnitLifting& lifting, std::string_view stage,
-    const std::optional<LiftingStop>& stop) {
+// The per-unit re-run's value instances, estimated from the class-mode view's `value_instances`
+// (scaled from the units with a value view to every unit of the launch), with the launch's units,
+// the members and the viewed units; nullopt when they cannot be counted. O(classes).
+struct PerUnitEstimate {
+  unsigned __int128 estimate = 0, units = 0, members = 0, viewed = 0;
+};
+std::optional<PerUnitEstimate> EstimatePerUnit(std::uint64_t value_instances,
+                                               const sentryward::value_analysis::UnitLifting& lifting) {
   unsigned __int128 units = 1, members = 0, instances = value_instances;
   for (unsigned axis = 0; axis < 3; ++axis) {
     if (!lifting.unit_shape[axis] || lifting.grid[axis] % lifting.unit_shape[axis]) return std::nullopt;
@@ -307,43 +357,90 @@ std::optional<Json> PerUnitRestartBudget(std::uint64_t value_instances,
     viewed = std::min<unsigned __int128>(viewed, *lifting.value_view_ctas / size);
     if (!viewed) return std::nullopt;
   }
-  const auto estimate = instances * units / viewed;
-  if (estimate <= kPerUnitRestartValueInstances) return std::nullopt;
-  const auto clamp = [](unsigned __int128 x) { return x > UINT64_MAX ? UINT64_MAX : std::uint64_t(x); };
-  std::string message = "The class-mode " + std::string(stage) + " refused lifting";
-  Json report = {{"status", "analysis_budget_exceeded"}};
-  if (stop) {
-    message += " at " + stop->code + " (" + stop->message + ")";
-    report["class_mode_diagnostic"] = {{"code", stop->code}, {"message", stop->message}};
-  }
-  message += "; the per-unit re-run would build about " +
-      std::to_string(clamp(estimate)) + " value instances (" + std::to_string(clamp(units)) + " units from " +
-      std::to_string(clamp(units - members)) + " analysed" +
-      (viewed != units - members ? ", scaled from the " + std::to_string(clamp(viewed)) + " with a value view" : std::string()) +
-      "), above the limit " +
-      std::to_string(kPerUnitRestartValueInstances) + ".";
-  report["diagnostic"] = {{"code", "unit_restart_limit_exceeded"}, {"message", message}};
-  report["resource"] = {{"origin", "algorithm_budget"}, {"kind", "per_unit_value_instances"},
-      {"limit", kPerUnitRestartValueInstances}, {"estimate", clamp(estimate)}};
-  return report;
+  return PerUnitEstimate{instances * units / viewed, units, members, viewed};
 }
-// Class mode: whether the per-unit value analysis, estimated as PerUnitRestartBudget does from the
-// value views of the `viewed` units built so far, is over kPerUnitRestartValueInstances (`units`:
-// the launch's). O(value nodes).
-bool PerUnitValuesOverBudget(const sentryward::value_ir::Graph& values, std::uint64_t units, std::uint64_t viewed) {
+// Class mode: whether the per-unit value analysis, estimated as EstimatePerUnit does from the value
+// views of the `viewed` units built so far, is over `limit` (`units`: the launch's). O(value nodes).
+bool PerUnitValuesOverBudget(const sentryward::value_ir::Graph& values, std::uint64_t limit, std::uint64_t units,
+                             std::uint64_t viewed) {
   if (!viewed) return false;
-  return static_cast<unsigned __int128>(ValueInstances(values)) * units / viewed > kPerUnitRestartValueInstances;
+  return static_cast<unsigned __int128>(ValueInstances(values)) * units / viewed > limit;
 }
 // A value stage of the class-mode attempt whose result cannot stand for the members refuses
-// lifting; every such refusal (UnitClassRestart "value_lifting") comes here. It throws for the
-// per-unit re-run, or, above the re-run's budget (PerUnitRestartBudget), returns the budget
-// refusal, which the refusing stage reports as its result. `stage` names that stage.
-// `value_instances`: ValueInstances of the class-mode value view.
-Json RefuseLifting(std::uint64_t value_instances, const sentryward::value_analysis::UnitLifting& lifting,
-                   std::string_view stage, const std::optional<LiftingStop>& stop = std::nullopt) {
-  if (auto refused = PerUnitRestartBudget(value_instances, lifting, stage, stop)) return std::move(*refused);
-  throw alg::UnitClassRestart{"value_lifting"};
+// lifting; every such refusal comes here and restarts the launch per unit (UnitClassRestart
+// "value_lifting"). The per-unit re-run has no stopping budget (a terminal bound, work_bounds.h).
+[[noreturn]] void RefuseLifting() { throw alg::UnitClassRestart{"value_lifting"}; }
+// The route of class-invariant coordinates (unit_lifting.h, InvariantBlockAxes). Monotone: it is
+// tried only where the base route has failed. The base route lifts with every block coordinate a
+// unit parameter, and a numeric block-coordinate read refuses lifting (value passes, fold), after
+// which the launch re-runs per unit. The route is available only where that per-unit re-run's
+// estimate is over the per-unit value threshold `limit` (options.per_unit_restart_value_instances,
+// 2^26 by default), i.e. where it is not expected to complete in memory, and only for the
+// invariant axes of the classes. Then:
+// - SelectInvariantCoordinates (before the value passes): the value passes note their numeric
+//   reads on the invariant axes as InvariantRead instead of a lifting hazard (the values they
+//   compute are the same either way: such a read was always the representative's literal).
+// - KeepInvariantCoordinates (after them): the route stays on for the fold only when some pass
+//   made such a read (the base route would have refused there); otherwise it is switched off and
+//   the fold lowers as on the base route.
+// - RetryFoldWithInvariantCoordinates (after a fold that refused lifting with a lifting-specific
+//   choice: a unit parameter or a declined block coordinate): the fold runs once more with the
+//   invariant axes read as literals.
+// Each step O(classes) or O(1).
+void SetInvariantCoordinates(const sentryward::value_analysis::UnitLifting& lifting, bool on) {
+  lifting.invariant_enabled = on;
+  sentryward::value_analysis::CurrentUnitLiftingState().invariant_axes.store(on ? lifting.invariant_axes : 0,
+                                                                             std::memory_order_relaxed);
 }
-// `lifting`: cross-CTA value lifting mode (unit_lifting.h), else null; a
-// refusal throws UnitClassRestart, unless the per-unit re-run exceeds its budget.
+// Rule (axes of grid extent 1): below the budget the route is still available for the axes on
+// which the launch grid has extent 1. Every CTA has coordinate 0 there, the representative
+// included, so a numeric read of that coordinate is every member's literal (exactly what the
+// invariant route assumes for its axes, here by the launch shape alone); the route then covers
+// those axes only. O(1).
+void SelectInvariantCoordinates(sentryward::value_analysis::UnitLifting& lifting, std::uint64_t value_instances,
+                                std::uint64_t limit) {
+  const auto per_unit = EstimatePerUnit(value_instances, lifting);
+  lifting.invariant_estimate =
+      !per_unit ? 0 : per_unit->estimate > UINT64_MAX ? UINT64_MAX : std::uint64_t(per_unit->estimate);
+  lifting.invariant_available = lifting.invariant_axes != 0 && per_unit && per_unit->estimate > limit;
+  if (!lifting.invariant_available) {
+    std::uint8_t unit_extent = 0;
+    for (unsigned axis = 0; axis < 3; ++axis)
+      if (lifting.grid[axis] == 1) unit_extent |= std::uint8_t(1u << axis);
+    if (const std::uint8_t axes = std::uint8_t(lifting.invariant_axes & unit_extent)) {
+      lifting.invariant_axes = axes;
+      lifting.invariant_available = true;
+    }
+  }
+  SetInvariantCoordinates(lifting, lifting.invariant_available);
+}
+// `sites_before`: the unit-site counts before the value passes. Records the route in the
+// value-analysis report: the class-invariant axes, whether the route was available and kept for the
+// fold, the per-unit estimate the selector compared and the passes' invariant reads.
+void KeepInvariantCoordinates(Json& value_analysis, const sentryward::value_analysis::UnitLifting& lifting,
+                              const std::array<std::uint64_t, sentryward::value_analysis::kUnitSiteCount>& sites_before) {
+  namespace va = sentryward::value_analysis;
+  const auto at = std::size_t(va::UnitSite::InvariantRead);
+  const auto invariant_reads = va::UnitSiteCounts()[at] - sites_before[at];
+  if (!invariant_reads) SetInvariantCoordinates(lifting, false);
+  std::string axes;
+  for (unsigned axis = 0; axis < 3; ++axis)
+    if ((lifting.invariant_axes >> axis) & 1u) axes += "xyz"[axis];
+  value_analysis["class_invariant_coordinates"] = {{"axes", axes}, {"available", lifting.invariant_available},
+      {"kept", lifting.invariant_enabled}, {"per_unit_estimate", lifting.invariant_estimate},
+      {"invariant_reads", invariant_reads}};
+}
+// Whether to run the class-mode fold once more with the invariant axes as literals: it refused
+// lifting after a lifting-specific choice (unit parameters, declined block coordinates), the route
+// is available and was off. Switches it on. O(1).
+bool RetryFoldWithInvariantCoordinates(const sentryward::value_analysis::UnitLifting& lifting,
+                                       const sentryward::value_analysis::ScalarFoldResult& folded) {
+  if (!folded.lifting.refused || !lifting.invariant_available || lifting.invariant_enabled ||
+      lifting.invariant_fold_retry)
+    return false;
+  if (!folded.lifting.parameters && !folded.lifting.declined) return false;
+  lifting.invariant_fold_retry = true;
+  SetInvariantCoordinates(lifting, true);
+  return true;
+}
 } // namespace

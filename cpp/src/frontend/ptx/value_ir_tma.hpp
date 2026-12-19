@@ -19,6 +19,10 @@ v::Value ValueTemplateExtractor::SlotAddressValue(const algorithm::ConstantAddre
 void ValueTemplateExtractor::Tma() {
   if (ResolvedTma()) return;
   const auto& i = *instruction_;
+  if (Has(i, "reduce")) {
+    Fail("tma_reduce_values_unsupported", "a TMA tensor reduction whose transfer is not resolved is not modeled");
+    Invalidate(); return;
+  }
   // Only constant byte copies model a gather; the descriptor-shaped native load
   // below would describe one map box, not the four gathered rows.
   if (Has(i, "tile::gather4")) {
@@ -172,7 +176,8 @@ bool ValueTemplateExtractor::ResolvedTma() {
     const auto coordinates = expression.is_object() ? expression.value("coordinates", nlohmann::json()) : nlohmann::json();
     // A gather4 region is one row {column, row}: the row of the first abstract pair.
     const auto row = std::find_if(transfer.pairs.begin(), transfer.pairs.end(), [](const auto& p) { return p.place; });
-    const bool gather = Has(*instruction_, "tile::gather4") && row != transfer.pairs.end() && tokens.size() == 5;
+    const bool gather = (Has(*instruction_, "tile::gather4") || Has(*instruction_, "tile::scatter4")) &&
+        row != transfer.pairs.end() && tokens.size() == 5;
     std::string dynamic;
     if (coordinates.is_array() && coordinates.size() == (gather ? 2 : tokens.size()))
       for (std::size_t k = 0; k < coordinates.size(); ++k)
@@ -191,6 +196,49 @@ bool ValueTemplateExtractor::ResolvedTma() {
   const auto address = [&](const Fragment& fragment) {
     return SlotAddressValue(resources->Binding(fragment.first));
   };
+  // Rule (TMA tensor reduction, cp.reduce.async.bulk.tensor.<rank>d.global.shared::cta.<op>): each
+  // element of the box combines into the tensor element it is placed at (PTX ISA, element-wise
+  // reduction), of the tensor map's element type (TmaAccesses::reduction_element). Value: one Load
+  // of the payload (the pairs' shared fragments in pair order, elements of that type) and one
+  // reduction Store of it (MemoryAttributes::reduction, as cp.reduce.async.bulk's BulkReduce); the
+  // memory link binds the shared fragments and the destination segments in pair order (the bulk
+  // reduction rule), and memory elimination combines each element of a segment into its cell. Exact
+  // for the operations that are exact or ideal-real (value_ir_compute.hpp's order-free rule): add on
+  // u32 / s32 / u64 / f32 / f64, min / max on integers. A destination at an abstract region, a
+  // row-strided place, a pair without both endpoints or of unequal extents, another operation or
+  // type, refuses. O(pairs).
+  if (Has(*instruction_, "reduce")) {
+    const auto refuse = [&](const std::string& why) {
+      Fail("tma_reduce_values_unsupported", "TMA tensor reduction values: " + why);
+      Invalidate(); return true;
+    };
+    std::optional<std::string> operation;
+    for (const auto& mod : instruction_->modifiers)
+      if (In(mod, {"add", "min", "max", "and", "or", "xor", "inc", "dec"})) operation = mod;
+    const auto& element = transfer.reduction_element;
+    const auto type = PtxType(element);
+    if (!operation || !type || type->elements != 1) return refuse("unknown operation or element type");
+    if (transfer.descriptor) return refuse("a runtime-written tensor map");
+    const bool floating = element.starts_with('f') || element.starts_with("bf");
+    if (!In(*operation, {"add", "min", "max"}) || (floating && *operation != "add") ||
+        (*operation == "add" && element == "s64") || In(element, {"f16", "bf16"}))
+      return refuse("operation " + *operation + " on " + element);
+    std::uint64_t total = 0;
+    for (const auto& pair : transfer.pairs) {
+      if (!pair.source || !pair.destination || !pair.source->second || pair.source->second != pair.destination->second ||
+          pair.place || !resources->Binding(pair.destination->first).expression.empty())
+        return refuse("a segment without a concrete source and destination of one extent");
+      total += *pair.source->second;
+    }
+    const auto width = type->bits / 8;
+    if (transfer.pairs.empty() || !width || total % width) return refuse("a payload of partial elements");
+    const auto payload = v::ValueType::matrix(type->value.element(), {total / width});
+    const auto data = Add(std::make_unique<v::LoadOp>(payload), {address(*transfer.pairs.front().source)}, origin_).result();
+    v::MemoryAttributes attributes;
+    attributes.reduction = v::MemoryAttributes::Reduction{*operation, type->value.element()};
+    Add(std::make_unique<v::StoreOp>(std::move(attributes)), {address(*transfer.pairs.front().destination), data}, origin_);
+    return true;
+  }
   // The read of a runtime-written tensor map (the descriptor itself comes from its resolution).
   if (transfer.descriptor)
     Add(std::make_unique<v::LoadOp>(v::ValueType::matrix(v::ElementType::bit(8), {*transfer.descriptor->second})),
@@ -232,6 +280,7 @@ bool ValueTemplateExtractor::ResolvedTma() {
     // initial reads form the affine initial-read families that source templates rely on.
     for (const auto& pair : transfer.pairs)
       if (!pair.source || !pair.destination || !pair.source->second || pair.source->second != pair.destination->second ||
+          (pair.place && pair.place->rows) ||
           !abstract_endpoint(pair, pair.source) ||
           !keys.insert({pair.source->first, pair.source->second, pair.logical_offset}).second) { rows = false; break; }
     const auto continues = [&](const TmaPair& a, const TmaPair& b) {
@@ -281,6 +330,45 @@ bool ValueTemplateExtractor::ResolvedTma() {
   for (const auto& pair : transfer.pairs) {
     const bool abstract_source = abstract_endpoint(pair, pair.source);
     const bool abstract_destination = abstract_endpoint(pair, pair.destination);
+    // Rule (row-strided place): an abstract endpoint whose bytes are whole box rows that are not
+    // contiguous in the tensor (TmaRegionPlace::rows: row r at first + r * stride in the region,
+    // logical bytes [r * bytes, (r + 1) * bytes)) is one Load and one Store per row: the row's
+    // tensor bytes at its own place, and the row's bytes of the other (contiguous) endpoint at its
+    // logical offset. Exact: PTX ISA cp.async.bulk.tensor copies box element e from the tensor
+    // position of e to the shared position of e; within one row both are contiguous and in the
+    // same order, and the region is proven inside the tensor (no zero fill). The memory link binds
+    // the rows in order to the pair's one read and one write fragment at their byte offsets (the
+    // fragments' bytes are the rows' bytes in logical order); the synchronization model keeps the
+    // one abstract fragment. O(rows) nodes per transfer.
+    if (pair.place && pair.place->rows && (abstract_source || abstract_destination)) {
+      const auto& rows = *pair.place->rows;
+      if (!pair.source || !pair.destination || !pair.source->second || !pair.destination->second ||
+          *pair.source->second != *pair.destination->second || *pair.source->second != rows.bytes * rows.count ||
+          origins.at(pair.place->region)->guard || (abstract_source && abstract_destination))
+        throw std::invalid_argument("Row-strided TMA fragment extents differ from its rows");
+      const auto type = v::ValueType::matrix(v::ElementType::bit(8), {rows.bytes});
+      // The contiguous endpoint's bytes of row r: its binding moved by r * bytes.
+      const auto shifted = [&](const Fragment& fragment, std::uint64_t row) {
+        auto binding = resources->Binding(fragment.first);
+        binding.offset += row * rows.bytes;
+        return SlotAddressValue(binding);
+      };
+      for (std::uint64_t row = 0; row < rows.count; ++row) {
+        const TmaRegionPlace place{pair.place->region, rows.first + row * rows.stride, pair.place->in_bounds};
+        v::Value data;
+        if (abstract_source) {
+          v::MemoryAttributes attributes;
+          const auto source = placed(*pair.source, place, attributes);
+          data = Add(std::make_unique<v::LoadOp>(type, std::move(attributes)), {source}, origin_).result();
+        } else data = Add(std::make_unique<v::LoadOp>(type), {shifted(*pair.source, row)}, origin_).result();
+        if (abstract_destination) {
+          v::MemoryAttributes attributes;
+          const auto destination = placed(*pair.destination, place, attributes);
+          Add(std::make_unique<v::StoreOp>(std::move(attributes)), {destination, data}, origin_);
+        } else Add(std::make_unique<v::StoreOp>(), {shifted(*pair.destination, row), data}, origin_);
+      }
+      continue;
+    }
     std::optional<v::Value> data;
     if (pair.source) {
       const auto key = std::tuple{pair.source->first, pair.source->second, pair.logical_offset};
@@ -315,7 +403,11 @@ bool ValueTemplateExtractor::ResolvedTma() {
 std::optional<std::vector<std::optional<ValueTemplateExtractor::TmaRegionOrigin>>>
 ValueTemplateExtractor::TmaRegionOrigins(const TmaAccesses& transfer, const nlohmann::json& descriptor) {
   const auto& i = *instruction_;
-  const bool gather = Has(i, "tile::gather4"), load = !Has(i, "bulk_group");
+  // tile::scatter4 is gather4's store (PTX ISA cp.async.bulk.tensor, .tile::scatter4): the same
+  // four one-row regions {column, row_r}, written instead of read (slot_resolver.cpp decodes both
+  // alike). A scatter4 row not proven inside the tensor keeps the refusal below (a store has no
+  // zero fill to model).
+  const bool gather = Has(i, "tile::gather4") || Has(i, "tile::scatter4"), load = !Has(i, "bulk_group");
   const auto strides = descriptor.value("coordinate_strides_bytes", nlohmann::json());
   const auto base = descriptor.value("base_byte_offset", nlohmann::json(0));
   const auto global = descriptor.value("global_shape", nlohmann::json());
@@ -344,7 +436,10 @@ ValueTemplateExtractor::TmaRegionOrigins(const TmaAccesses& transfer, const nloh
         return std::nullopt;
     if (!pair.place) continue;
     const auto& place = *pair.place;
-    if (!place.offset || place.region >= origins.size()) return std::nullopt;
+    // A row-strided place (TmaRegionPlace::rows) only as the transfer's one pair (its rows are
+    // bound in order to that pair's two fragments).
+    if ((!place.offset && !(place.rows && transfer.pairs.size() == 1)) || place.region >= origins.size())
+      return std::nullopt;
     // A region not proven inside the tensor: only a zero-filled gather4 row (its column is
     // inside, or it has no offset).
     const bool guarded = !place.in_bounds;

@@ -8,7 +8,7 @@ namespace {
 // One worklist over this index DAG, not over matrix/math ancestors or member
 // values. Every arithmetic/conversion step must preserve its exact value on
 // the current domain; bit operations are accepted only with proven bounds.
-inline auto Lower::componentOffset(s::Ref root) -> Offset {
+inline auto ScalarFoldLowering::componentOffset(s::Ref root) -> Offset {
   std::unordered_map<s::Ref,Offset,s::RefHash> done;
   struct Frame {s::Ref ref;std::size_t child=0;};
   std::vector<Frame> work{{root}};
@@ -80,7 +80,7 @@ inline auto Lower::componentOffset(s::Ref root) -> Offset {
 // So a constant byte slice inside the result is the same-width slice of the source at the same
 // (resp. +k) offset. `conversion_source` replaces a value conversion's source (its use child).
 // O(1).
-inline auto Lower::sliceStep(const v::Value& value,const Offset& offset,const v::ElementType& desired,
+inline auto ScalarFoldLowering::sliceStep(const v::Value& value,const Offset& offset,const v::ElementType& desired,
     std::optional<v::Value> conversion_source) const -> std::optional<SliceStep> {
   if(value.threadSelector() || value.pointer() || !value.indices().empty())return {};
   const auto& type=input.type(value);
@@ -124,7 +124,7 @@ inline auto Lower::sliceStep(const v::Value& value,const Offset& offset,const v:
 // Whether slice steps from `x` reach a loaded scalar (possibly a component of a vector load,
 // ld.v2.b64 {a, b}). Only reads can assemble their bytes from several stores or leave some
 // unwritten; any other narrowing keeps its Convert/ExtractBits form. O(1): at most 6 steps.
-inline auto Lower::reachesLoad(v::Value x) const -> bool {
+inline auto ScalarFoldLowering::reachesLoad(v::Value x) const -> bool {
   for(unsigned depth=0;depth<6;++depth) {
     if(x.threadSelector() || x.pointer())return false;
     if(!x.conversion() && dynamic_cast<const v::LoadOp*>(&input.definingNode(x).operation()))return true;
@@ -139,7 +139,7 @@ inline auto Lower::reachesLoad(v::Value x) const -> bool {
 // Projects a byte slice through one slice step whose chain reaches a load, keeping the source's
 // use: plain, a Conversion use's child, or an Operands use's operand child. Neither the shifted
 // out nor the truncated bytes of the source are requested.
-inline auto Lower::projectSlice(const v::Value& value,const Offset& offset,const v::ElementType& desired) -> std::optional<s::Ref> {
+inline auto ScalarFoldLowering::projectSlice(const v::Value& value,const Offset& offset,const v::ElementType& desired) -> std::optional<s::Ref> {
   std::shared_ptr<const IndexedSourceUse> child;
   std::optional<v::Value> conversion_source;
   const bool indexed=bool(indexed_context);
@@ -162,13 +162,14 @@ inline auto Lower::projectSlice(const v::Value& value,const Offset& offset,const
   return inUse(child,[&]{return project(step->source,step->offset,desired);});
 }
 
-inline auto Lower::projectImpl(v::Value value,Offset offset,const v::ElementType& desired) -> s::Ref {
+inline auto ScalarFoldLowering::projectImpl(v::Value value,Offset offset,const v::ElementType& desired) -> s::Ref {
   if(indexed_context && indexed_context->use) {
     const auto use=indexed_context->use;
     if(use->prototype!=input.canonicalInterpretation(value))
       fail("scalar_fold_prerequisite","indexed projection lost its use-position binding");
     if(use->kind==IndexedSourceUse::Kind::MemberTemplate)
       return projectMemberTemplate(value,offset,desired);
+    if(use->kind==IndexedSourceUse::Kind::SiblingMember)return projectSiblings(value,offset,desired);
     if(use->kind==IndexedSourceUse::Kind::Component) {
       const auto matrix=use->children.at(0);
       const auto& shape=input.type(matrix->prototype).shape();
@@ -225,7 +226,7 @@ inline auto Lower::projectImpl(v::Value value,Offset offset,const v::ElementType
       }
       auto predicate=emitOperation("Compare","pred",
           {test,result.graph.constant(test_type,"0")},
-          attributes(v::CompareOp(v::ComparePredicate::NotEqual,
+          v::operationAttributes(v::CompareOp(v::ComparePredicate::NotEqual,
               v::ValueType::scalar(v::ElementType::predicate()))));
       return cast(emitOperation("Select",type.element().toString(),{predicate,yes,no}),desired);
     }
@@ -278,7 +279,7 @@ inline auto Lower::projectImpl(v::Value value,Offset offset,const v::ElementType
           fail("scalar_fold_prerequisite","induction binding lost its base");
         const auto base=inUse(children[0],[&]{return this->scalar(children[0]->prototype);});
         const auto sum=emitOperation("Add",t.element().toString(),{base,integerValue(position,t.element())},
-            attributes(v::BinaryOp(v::BinaryOpcode::Add,t)));
+            v::operationAttributes(v::BinaryOp(v::BinaryOpcode::Add,t)));
         if(lo==0 && hi==0 && desired.width()==t.element().width())return cast(sum,desired);
         return emitOperation("ExtractBits",desired.toString(),{sum,offsetValue(times(offset,8))},
             "width="+std::to_string(desired.width()));
@@ -316,7 +317,7 @@ inline auto Lower::projectImpl(v::Value value,Offset offset,const v::ElementType
   // selector under the conversion's map confuses two different use sites.
   const bool mapped_conversion=value.conversion() && indexed_context && indexed_context->use &&
       indexed_context->use->kind==IndexedSourceUse::Kind::Conversion;
-  if(!mapped_conversion)value=selected(value);
+  if(!mapped_conversion)value=resolveThreadSelector(value);
   const auto& type=input.type(value);
   if(type.element().isParameterized() || !type.hasStaticShape())
     fail("scalar_fold_parameterized_type","value type or shape depends on an unresolved descriptor");
@@ -356,12 +357,12 @@ inline auto Lower::projectImpl(v::Value value,Offset offset,const v::ElementType
     const auto operands=input.instanceOperands(value);
     if(operands.size()!=3 || !input.type(operands[0]).isScalar())return std::nullopt;
     // Under an indexed operand use (the matrix rule below), each operand keeps its member
-    // mapping, as pure() projects it.
+    // mapping, as projectPureOperation() projects it.
     const auto within=[&](std::size_t k,auto&& fn) {
       return indexed_context?inUse(indexed_context->use->children.at(k),fn):fn();
     };
     auto condition=within(0,[&]{return scalar(operands[0]);});
-    // In the unspecified cone, the selection-context rule of pure(): an arm the context
+    // In the unspecified cone, the selection-context rule of projectPureOperation(): an arm the context
     // or a constant rules out is not lowered; each lowered arm gets its literals.
     const bool cone=!spatial_count && inUnspecifiedCone(value);
     if(cone)if(const auto runs=decidedPredicate(condition))
@@ -373,7 +374,7 @@ inline auto Lower::projectImpl(v::Value value,Offset offset,const v::ElementType
     auto yes=arm(1);
     auto no=arm(2);
     return emitOperation("Select",desired.toString(),{std::move(condition),std::move(yes),std::move(no)},
-        attributes(op));
+        v::operationAttributes(op));
   };
   if(!indexed_context && type.isScalar() && desired.width()%8==0 && desired.width()<type.element().width() &&
      value.indices().empty()) {
@@ -413,7 +414,7 @@ inline auto Lower::projectImpl(v::Value value,Offset offset,const v::ElementType
     const auto child=indexed_context && indexed_context->use?indexed_context->use->children.at(0):nullptr;
     auto base=inUse(child,[&]{return scalar(child?child->prototype:c.source);});
     std::string step=c.spec->kind==v::TypeConversionKind::Bitcast?"Bitcast":"Convert";
-    if(c.spec->kind==v::TypeConversionKind::Convert)step+=" "+attributes(v::ConvertOp(c.spec->target,c.spec->attributes));
+    if(c.spec->kind==v::TypeConversionKind::Convert)step+=" "+v::operationAttributes(v::ConvertOp(c.spec->target,c.spec->attributes));
     // e2m1 reads its four storage bits as b4 (as the MMA operand path does); a u4 value
     // reinterpreted as e2m1 holds the same four bits.
     if(step=="Bitcast" && type.element().kind()==v::ElementKind::Floating && type.element().width()==4 &&
@@ -441,7 +442,7 @@ inline auto Lower::projectImpl(v::Value value,Offset offset,const v::ElementType
     return project(base,plus(times(index,integer(type.element().width()/8)),offset),desired);
   }
   const auto& op=input.definingNode(value).operation();
-  if(dynamic_cast<const v::LoadOp*>(&op))return read(value,offset,desired);
+  if(dynamic_cast<const v::LoadOp*>(&op))return projectRead(value,offset,desired);
   if(const auto* copy=dynamic_cast<const v::NativeMatrixOp*>(&op);
       copy && copy->opcode()==v::NativeMatrixOpcode::TcgenCopyValue && type.hasStaticShape()) {
     const auto source=input.instanceOperands(value).at(0);
@@ -464,48 +465,27 @@ inline auto Lower::projectImpl(v::Value value,Offset offset,const v::ElementType
     "width="+std::to_string(desired.width()));
 }
 
-inline auto Lower::evaluateProjection(Projection& task) -> s::Ref {
-  SENTRYWARD_LEDGER(ledger->evaluate(keys.text(task.key)));
+inline auto ScalarFoldLowering::evaluateProjection(Projection& task) -> s::Ref {
   // A task owns its direct requested results, not every request made by
   // inlined descendants. A completed child's value already retains its
   // semantic operands. Rooting the child's temporary construction history
   // prevents Fold replacement from releasing concrete intermediate terms.
-  struct RestoreRequests {
-    KeySet*& target;
-    KeySet* saved;
-    ~RestoreRequests(){target=saved;}
-  } restore_requests{requested,requested};
+  const ScopedAssign restore_requests(requested);
   // Explicitly suspended child results remain roots until this task has
   // completed. Clearing them on retry can repeatedly collect the very child
   // that the worklist just finished before an inline parent consumes it.
   requested=&task.dependencies;
-  struct RestoreTask {
-    const Projection*& current;const Projection* saved;
-    ~RestoreTask(){current=saved;}
-  } restore_task{active_projection,active_projection};
+  const ScopedAssign restore_task(active_projection);
   active_projection=&task;
-  struct RestoreFold {
-    Lower& owner;std::shared_ptr<const FoldOwner> saved;
-    ~RestoreFold(){owner.fold_owner=std::move(saved);}
-  } restore_fold{*this,fold_owner};
+  const ScopedAssign restore_fold(fold_owner);
   fold_owner=task.fold;
-  SENTRYWARD_AUDIT(audit->add(AuditCounter::projection_evaluations);
-    audit->maximum(AuditCounter::max_projection_depth,projection_depth));
-  struct Restore {
-    std::shared_ptr<const IndexedContext>& target;
-    std::shared_ptr<const IndexedContext> saved;
-    ~Restore(){target=std::move(saved);}
-  } restore{indexed_context,indexed_context};
-  struct RestoreKey {
-    const ProjectionKey*& target;
-    const ProjectionKey* saved;
-    ~RestoreKey(){target=saved;}
-  } restore_key{projection_key,projection_key};
+  const ScopedAssign restore(indexed_context);
+  const ScopedAssign restore_key(projection_key);
   SelectScope restore_select{*this,task.select_context};
   projection_key=&task.key;
   indexed_context=task.indexed;
   current=MemoryInstance{task.value.nodeId(),task.value.instanceIndex()};
-  limit();
+  checkBudget();
   auto r=projectImpl(task.value,task.offset,task.type);
   const auto& op=input.definingNode(task.value).operation();
   const auto* pointer=task.value.pointer().get();
@@ -514,22 +494,16 @@ inline auto Lower::evaluateProjection(Projection& task) -> s::Ref {
     else if(const auto* p=dynamic_cast<const v::InputParameterOp*>(&op);p && p->pointer())pointer=&*p->pointer();
   }
   if(pointer)r=result.graph.withPointer(std::move(r),pointerLabel(*pointer));
-  limit();
+  checkBudget();
   keys.emplace(task.key,r);
-  SENTRYWARD_LEDGER(ledger->complete(keys.text(task.key)));
   finishReduction(task.key);
   return r;
 }
 
-inline auto Lower::project(v::Value value,Offset offset,const v::ElementType& type) -> s::Ref {
-  SENTRYWARD_AUDIT(audit->add(AuditCounter::projection_requests));
+inline auto ScalarFoldLowering::project(v::Value value,Offset offset,const v::ElementType& type) -> s::Ref {
   offset=specializeSingletons(std::move(offset));
   value=input.canonicalInterpretation(value);
-  struct RestoreContext {
-    std::shared_ptr<const IndexedContext>& target;
-    std::shared_ptr<const IndexedContext> saved;
-    ~RestoreContext(){target=std::move(saved);}
-  } restore_context{indexed_context,indexed_context};
+  const ScopedAssign restore_context(indexed_context);
   // Coordinate maps change the query, not the value. Compose them before
   // cache lookup/worklist insertion; equivalent mapped uses share one task.
   while(indexed_context && indexed_context->use &&
@@ -551,8 +525,8 @@ inline auto Lower::project(v::Value value,Offset offset,const v::ElementType& ty
       offset.base>=0 && type.width() && type.width()%8==0) {
     if(auto field=pure_source_templates.storageSlice(value,std::uint64_t(offset.base),type.width()/8)) {
       // The direct storage-slice path already canonicalizes a normalized
-      // read to its source. Count a subsequent cache hit as view reuse too;
-      // do not require the old Load spelling to survive that optimization.
+      // read to its source. Count a subsequent cache hit as view reuse too,
+      // although the key then names the source, not the Load.
       if(dynamic_cast<const v::LoadOp*>(&input.definingNode(value).operation()))
         shared_view=memory.normalizedRead({value.nodeId(),value.instanceIndex()}).has_value();
       value=field->value;offset=Offset(integer(field->offset));
@@ -565,7 +539,7 @@ inline auto Lower::project(v::Value value,Offset offset,const v::ElementType& ty
   text.clear();
   if(spatial_count){text+="spatial:";appendDecimal(text,spatial_serial);text+=':';}
   bool view=false;
-  if(!value.pointer() && !value.conversion() && value.indices().empty() && !value.threadSelector() &&
+  if(!value.pointer() && value.isBare() &&
      dynamic_cast<const v::LoadOp*>(&input.definingNode(value).operation())) {
     auto read=memory.canonicalRead({value.nodeId(),value.instanceIndex()});
     if(const auto alias=memory.normalized_read_aliases.find(read);alias!=memory.normalized_read_aliases.end())
@@ -586,7 +560,7 @@ inline auto Lower::project(v::Value value,Offset offset,const v::ElementType& ty
   }
   // A projection depends on its selected Value/use and index bindings, not
   // the extents of unrelated enclosing Folds. Keep binder positions/rank
-  // (inner Fold levels rely on them), and all used extents. Spatial legacy
+  // (inner Fold levels rely on them), and all used extents. Spatial
   // bindings retain their full environment. No operand ancestors are read.
   for(std::size_t i=0;i<domains.size();++i)
     if(spatial_count || i>=64 || (used&(std::uint64_t{1}<<i))){appendDecimal(text,domains[i]);text+=',';}
@@ -596,18 +570,11 @@ inline auto Lower::project(v::Value value,Offset offset,const v::ElementType& ty
   const auto context=select_context && !spatial_count && inUnspecifiedCone(value)?select_context:0;
   if(context){text+="select:";appendDecimal(text,context);}
   const auto key=keys.intern(text);
-  SENTRYWARD_LEDGER(ledger->request(keys.text(key),projection_key?&keys.text(*projection_key):nullptr,
-      std::string(input.definingNode(value).operation().name())+(indexed_context?"/indexed":"/plain"));
-    if(ledger->checkpoint())ledger->snapshot(result.graph,keys.size(),result.outputs.size()));
-  SENTRYWARD_AUDIT(if(requested) {
-    audit->add(AuditCounter::dependency_requests);
-  });
   // Retain cache hits too: an unfinished parent needs these roots across GC.
   // One probe of the interned key serves the retention and the memo test.
   if(requested)requested->insert(key);
   if(const auto* hit=keys.find(key)){
-    SENTRYWARD_LEDGER(ledger->hit(keys.text(key)));
-    SENTRYWARD_AUDIT(audit->add(AuditCounter::projection_cache_hits));
+    keys.markReused(key);
     if(shared_view)++result.shared_view_projection_hits;
     return *hit;
   }
@@ -620,9 +587,6 @@ inline auto Lower::project(v::Value value,Offset offset,const v::ElementType& ty
     if(projection_depth>=options.max_pending_projections)
       fail("projection_worklist_limit_exceeded","projection worklist budget exceeded");
     if(inline_projection_depth>=32) {
-      SENTRYWARD_LEDGER(ledger->add("dependency_suspensions"));
-      SENTRYWARD_AUDIT(audit->event("DEPENDENCY_SUSPEND","projection_exception_worklist",
-        projection_depth,inline_projection_depth,request.value.nodeId()));
       // One unwind to the driver. While it unwinds, every inline ancestor's
       // InlineFrame moves its request into suspended_projections; no handler
       // in between may catch Projection or `...` (the driver checks the
@@ -636,7 +600,7 @@ inline auto Lower::project(v::Value value,Offset offset,const v::ElementType& ty
     if(!visiting.insert(request.key))fail("scalar_fold_cycle","cyclic value or read substitution; requested="+
         keys.text(request.key)+"; parent="+(active_projection?keys.text(active_projection->key):"none"));
     struct InlineFrame {
-      Lower& owner;
+      ScalarFoldLowering& owner;
       Projection& request;
       std::vector<std::uint64_t> saved_domains;
       std::optional<MemoryInstance> saved_current;
@@ -668,11 +632,6 @@ inline auto Lower::project(v::Value value,Offset offset,const v::ElementType& ty
   try {
     while(!work.empty()) {
       auto& task=work.back();
-      SENTRYWARD_AUDIT(if(task.audit_attempts++) {
-        audit->add(AuditCounter::parent_restarts);
-        audit->event("DEPENDENCY_REWALK","parent_restarts_after_dependency",
-          task.audit_attempts,task.dependencies.size(),task.value.nodeId());
-      });
       requested=&task.dependencies;
       domains=task.domains;
       projection_depth=work.size();
@@ -685,18 +644,22 @@ inline auto Lower::project(v::Value value,Offset offset,const v::ElementType& ty
         if(options.construction_collection_interval && result.graph.size()>=next_collection)
           collectFrontier(work,key);
       } catch(const CollectProjectionFrontier&) {
-        SENTRYWARD_LEDGER(ledger->add("node_pressure_retries"));
         requested=nullptr;
         collectFrontier(work,key);
         const auto live=result.graph.size();
         // A task that cannot advance after reclaiming the same frontier
         // cannot be retried indefinitely under this construction budget.
         if(live>=options.max_nodes || (pressure_retry &&
-            pressure_retry->first==task.key && live>=pressure_retry->second))
-          fail("expression_node_limit_exceeded","scalar graph node limit exceeded");
+            pressure_retry->first==task.key && live>=pressure_retry->second)) {
+          if(!options.unbounded_nodes)fail("expression_node_limit_exceeded","scalar graph node limit exceeded");
+          // Unbounded nodes: the ceiling doubles (from at least the live graph) on every stuck retry,
+          // so a task that needs more nodes than the ceiling leaves advances after O(log) retries.
+          node_ceiling=2*std::max(node_ceiling,live);
+          scheduleCollection();
+        }
         pressure_retry=std::pair{task.key,live};
       } catch(const RetryFoldDomain& retry) {
-        SENTRYWARD_LEDGER(ledger->add("fold_domain_retries"));
+        ++result.fold_domain_retries;
         // Only the current, uncommitted Fold piece changed. Accumulators
         // retain completed pieces; cached completed projections remain valid.
         KeySet keep;
@@ -734,7 +697,7 @@ inline auto Lower::project(v::Value value,Offset offset,const v::ElementType& ty
           work.push_back(std::move(next));
         };
         // Parent-before-child stack order. Each suspended frame is retried
-        // only after its direct child completes; it no longer reconstructs
+        // only after its direct child completes; it does not reconstruct
         // every discarded inline ancestor. These records contain no scalar
         // graph refs, and collectFrontier roots/remaps their cached results.
         for(auto i=suspended_projections.rbegin();i!=suspended_projections.rend();++i)

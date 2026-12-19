@@ -1,4 +1,5 @@
 #pragma once
+#include <string_view>
 
 #include <cstddef>
 #include <cstdint>
@@ -14,8 +15,7 @@ namespace sentryward::scalar_fold {
 
 using Id = std::size_t;
 
-enum class Kind { Constant, InputParameter, InputValue, Index, Operation, Fold,
-                  Parameter = InputParameter, InitialCell = InputValue }; // legacy C++ aliases
+enum class Kind { Constant, InputParameter, InputValue, Index, Operation, Fold };
 enum class Reducer { Sum, Product, Max, Min };
 
 // A numerical conversion belongs to this use of a scalar, not to its producer.
@@ -47,6 +47,14 @@ inline constexpr std::uint8_t contractible = 1, nearest = 2, toward_zero = 4, to
 inline bool instruction(std::uint8_t modes) { return modes && !(modes & synthesized); }
 // A node generalizing two nodes (one per use) is an instruction image only when both are.
 inline std::uint8_t common(std::uint8_t a, std::uint8_t b) { return a && b ? std::uint8_t(a | b) : 0; }
+// Whether node `name` with marks `modes` is the image of a PTX .approx operation: an
+// instruction image with only an .ftz mark, no rounding, on an Exp2 (ex2.approx), a Reciprocal
+// (rcp.approx, or div.approx's) or a Multiply (div.approx's x * Reciprocal(y)). Such a node is the
+// exact real operation.
+inline bool approximate(std::string_view name, std::uint8_t modes) {
+  return (name == "Exp2" || name == "Reciprocal" || name == "Multiply") && instruction(modes) &&
+         !(modes & (contractible | nearest | toward_zero | toward_negative | toward_positive));
+}
 }
 
 struct FoldInfo {
@@ -67,6 +75,22 @@ struct Node {
   bool operator==(const Node&) const = default;
 };
 
+// A use without conversion, converted type or pointer provenance.
+inline bool plainUse(const Ref& ref) {
+  return ref.conversion.empty() && ref.converted_type.empty() && ref.pointer_provenance.empty();
+}
+// Equal use annotations (conversion, converted type, pointer provenance); the owner is not compared.
+inline bool sameAnnotations(const Ref& a, const Ref& b) {
+  return a.conversion == b.conversion && a.converted_type == b.converted_type &&
+      a.pointer_provenance == b.pointer_provenance;
+}
+// Equal node headers: every field but the operand edges, plus the operand count.
+inline bool sameHeader(const Node& a, const Node& b) {
+  return a.kind == b.kind && a.type == b.type && a.name == b.name &&
+      a.attributes == b.attributes && a.fold == b.fold && a.index_level == b.index_level &&
+      a.operands.size() == b.operands.size();
+}
+
 // Nodes are immutable and scalar-valued. Fold iterates [0,count) at unit stride.
 // Index levels are absolute lexical depths; a fold binds its body, not its initial.
 class Graph {
@@ -79,13 +103,7 @@ class Graph {
 
   Ref constant(std::string type, std::string literal);
   Ref inputParameter(std::string type, std::string symbol);
-  Ref parameter(std::string type, std::string symbol) {
-    return inputParameter(std::move(type),std::move(symbol));
-  }
   Ref inputValue(std::string allocation, Ref byte_offset, std::string type);
-  Ref initialCell(std::string allocation, Ref byte_offset, std::string type) {
-    return inputValue(std::move(allocation),std::move(byte_offset),std::move(type));
-  }
   Ref index(std::uint32_t level);
   Ref operation(std::string name, std::string type,
                 std::vector<Ref> operands, std::string attributes = {});
@@ -96,6 +114,11 @@ class Graph {
   // (instruction_mode bits) to an Operation node; any other node is left unmarked.
   void markInstruction(const Ref&, std::uint8_t modes);
   std::uint8_t instructionModes(Id id) const { return id < instructions_.size() ? instructions_[id] : 0; }
+  // A count of the markInstruction calls that added bits to a node below the watermark (the
+  // largest `below` passed to watchMarks): a cache of results that read existing nodes' modes
+  // (ReductionBuilder's shared match memo) stays valid while this count is unchanged.
+  std::uint64_t markChanges() const { return mark_changes_; }
+  void watchMarks(Id below) { if (below > mark_watch_) mark_watch_ = below; }
   Ref withPointer(Ref, std::string provenance);
   Ref ref(Id) const;
 
@@ -134,9 +157,14 @@ class Graph {
   void indexNode(IndexSlot) noexcept;
   std::uint64_t owner_;
   std::vector<Node> nodes_;
+  // Per node, the hash of its strings and edge use strings (graph.cpp fieldHash), kept so that a
+  // collection rehashes only the renumbered operand IDs of a retained node. One entry per node.
+  std::vector<std::size_t> field_hashes_;
   std::vector<IndexSlot> index_;
   // instruction_mode bits per node ID; shorter than nodes_ when the tail is unmarked.
   std::vector<std::uint8_t> instructions_;
+  Id mark_watch_ = 0;
+  std::uint64_t mark_changes_ = 0;
 };
 
 struct Statistics {

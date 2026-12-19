@@ -1,6 +1,6 @@
-#include "sentryward/frontend/ptx/public_input.h"
-#include "sentryward/frontend/ptx/execution.h"
-#include "sentryward/frontend/ptx/operands.h"
+#include "public_input.h"
+#include "execution.h"
+#include "operands.h"
 
 #include <algorithm>
 #include <functional>

@@ -1,4 +1,5 @@
 #include "sentryward/algorithm/event_ir/lowering.h"
+#include "sentryward/support/overloaded.h"
 
 #include <algorithm>
 #include <limits>
@@ -17,14 +18,6 @@
 namespace sentryward::algorithm {
 
 namespace {
-
-template <typename... Visitors>
-struct Overloaded : Visitors... {
-  using Visitors::operator()...;
-};
-
-template <typename... Visitors>
-Overloaded(Visitors...) -> Overloaded<Visitors...>;
 
 struct LoweredInstruction final {
   Milestones milestones;
@@ -58,14 +51,6 @@ void addRequiredEdge(
   if (!graph.addEdge(from, to, reason, std::move(source_edge))) {
     throw std::logic_error("lowering edge references a missing event");
   }
-}
-
-std::optional<CompleteTxEffect> lowerCompletion(
-    const std::optional<MBarrierCompletion>& completion) {
-  if (!completion.has_value()) {
-    return std::nullopt;
-  }
-  return CompleteTxEffect{completion->barrier, completion->bytes};
 }
 
 // The key is the whole record, so equivalent edges are equal values; Lowerer::Run sorts
@@ -103,19 +88,17 @@ bool lessDiagnostic(const Diagnostic& left, const Diagnostic& right) {
 
 }  // namespace
 
-Result<LoweredProgram, Diagnostic> Lowerer::Run(
-    const SourceProgram& source, bool synchronization_only) const {
-  const auto validated = SourceValidator().Validate(source);
+Result<LoweredProgram, Diagnostic> Lowerer::run(const SourceProgram& source) const {
+  const auto validated = SourceValidator().validate(source);
   if (!validated) {
     const auto& diagnostics = validated.error();
-    return Result<LoweredProgram, Diagnostic>::Failure(*std::min_element(
+    return Fail(*std::min_element(
         diagnostics.begin(), diagnostics.end(), lessDiagnostic));
   }
-  return Run(validated.value(), synchronization_only);
+  return run(validated.value());
 }
 
-Result<LoweredProgram, Diagnostic> Lowerer::Run(
-    const ValidatedSource& validated, bool synchronization_only) const {
+Result<LoweredProgram, Diagnostic> Lowerer::run(const ValidatedSource& validated) const {
   const SourceProgram& source = validated.program();
   std::vector<std::size_t> reordered_instructions;
   bool sorted=true;
@@ -139,25 +122,23 @@ Result<LoweredProgram, Diagnostic> Lowerer::Run(
   // Project at construction; event IDs and all dependency edges are unchanged.
   const auto emit = [&](EventDagBuilder& builder, const SourceInstruction& instruction,
                         EventPayload payload) {
-    if (synchronization_only) {
-      payload = std::visit(Overloaded{
-          [](const ImmediateMemoryIssueEvent&) -> EventPayload { return OperationIssueEvent{}; },
-          [](const ImmediateMemoryExecEvent&) -> EventPayload { return OperationCompleteEvent{}; },
-          [](const AsyncMemoryIssueEvent& op) -> EventPayload {
-            return GenericAsyncIssueEvent{op.async_id, {}};
-          },
-          [](const AsyncMemoryExecEvent& op) -> EventPayload {
-            std::optional<CompletionAction> completion;
-            if (op.completion) completion = *op.completion;
-            return GenericAsyncEffectEvent{op.async_id, 0, {}, completion, true, false, 2, true};
-          },
-          [](GenericAsyncEffectEvent op) -> EventPayload {
-            op.detached_access_count = op.accesses.size();
-            op.accesses = {}; op.detached_accesses = true; return op;
-          },
-          [](auto op) -> EventPayload { return op; }
-      }, std::move(payload));
-    }
+    payload = std::visit(Overloaded{
+        [](const ImmediateMemoryIssueEvent&) -> EventPayload { return OperationIssueEvent{}; },
+        [](const ImmediateMemoryExecEvent&) -> EventPayload { return OperationCompleteEvent{}; },
+        [](const AsyncMemoryIssueEvent& op) -> EventPayload {
+          return GenericAsyncIssueEvent{op.async_id, {}};
+        },
+        [](const AsyncMemoryExecEvent& op) -> EventPayload {
+          std::optional<CompletionAction> completion;
+          if (op.completion) completion = *op.completion;
+          return GenericAsyncEffectEvent{op.async_id, 0, {}, completion, true, false, 2, true};
+        },
+        [](GenericAsyncEffectEvent op) -> EventPayload {
+          op.detached_access_count = op.accesses.size();
+          op.accesses = {}; op.detached_accesses = true; return op;
+        },
+        [](auto op) -> EventPayload { return op; }
+    }, std::move(payload));
     return addNormalEvent(builder, instruction, std::move(payload));
   };
   graph.reserve(std::min<std::size_t>(256,source.instructions.storedBindingCount()),
@@ -211,11 +192,11 @@ Result<LoweredProgram, Diagnostic> Lowerer::Run(
       previous_site=site;
     }
   };
-  static const auto kImmediateLoad=SourceOp(std::in_place_type<ImmediateLoad>).index();
-  static const auto kImmediateStore=SourceOp(std::in_place_type<ImmediateStore>).index();
+  static constexpr auto kImmediateLoad=static_cast<std::size_t>(SourceOpTag::kImmediateLoad);
+  static constexpr auto kImmediateStore=static_cast<std::size_t>(SourceOpTag::kImmediateStore);
   for (auto position : instructions) {
     const auto step=next_step++;
-    if(synchronization_only) {
+    {
       // An immediate access lowers to an issue and a completion event, which emit projects to
       // their operation kinds: the record's header (ID, actor, PTX site) determines them.
       const auto header=HeaderOf(source.instructions,position);
@@ -229,12 +210,11 @@ Result<LoweredProgram, Diagnostic> Lowerer::Run(
         continue;
       }
     }
-    // Synchronization-only lowering reads every field of a record but where its accesses point:
-    // emit drops access arrays (keeping their sizes), and access modes are prototype fields.
+    // The lowering reads every field of a record but where its accesses point: emit drops
+    // access arrays (keeping their sizes), and access modes are prototype fields.
     // at() returns a const value; the cast lets the view move it instead of copying it.
-    const auto instruction_view=synchronization_only
-        ? SourceInstructions::Iterator::Arrow{SourceInstruction(source.instructions.at(position,SourceRecordCodec::bindExceptAccessEndpoints)),nullptr}
-        : source.instructions.view(position);
+    const auto instruction_view=SourceInstructions::Iterator::Arrow{
+        SourceInstruction(source.instructions.at(position,SourceRecordCodec::bindExceptAccessEndpoints)),nullptr};
     const auto& snapshot=*instruction_view;
     const auto* instruction=&snapshot;
     enter(step,position,instruction->actor,
@@ -267,34 +247,6 @@ Result<LoweredProgram, Diagnostic> Lowerer::Run(
               addRequiredEdge(graph, issue, done,
                               EventEdgeReason::kInternalIssueToDone);
               return LoweredInstruction{{issue, done}, true};
-            },
-            [&](const AsyncLoad& op) {
-              const EventId issue = emit(
-                  graph, *instruction,
-                  AsyncMemoryIssueEvent{MemoryDirection::kLoad, op.async_id,
-                                        op.source, op.destination, op.bytes});
-              const EventId done = emit(
-                  graph, *instruction,
-                  AsyncMemoryExecEvent{MemoryDirection::kLoad, op.async_id,
-                                       op.source, op.destination, op.bytes,
-                                       lowerCompletion(op.completion)});
-              addRequiredEdge(graph, issue, done,
-                              EventEdgeReason::kInternalIssueToDone);
-              return LoweredInstruction{{issue, done}, false};
-            },
-            [&](const AsyncStore& op) {
-              const EventId issue = emit(
-                  graph, *instruction,
-                  AsyncMemoryIssueEvent{MemoryDirection::kStore, op.async_id,
-                                        op.source, op.destination, op.bytes});
-              const EventId done = emit(
-                  graph, *instruction,
-                  AsyncMemoryExecEvent{MemoryDirection::kStore, op.async_id,
-                                       op.source, op.destination, op.bytes,
-                                       lowerCompletion(op.completion)});
-              addRequiredEdge(graph, issue, done,
-                              EventEdgeReason::kInternalIssueToDone);
-              return LoweredInstruction{{issue, done}, false};
             },
             [&](const AsyncOp& op) {
               std::vector<BarrierLifetimeId> barriers;
@@ -497,7 +449,7 @@ Result<LoweredProgram, Diagnostic> Lowerer::Run(
         instruction->op);
 
     if (lowering_error.has_value()) {
-      return Result<LoweredProgram, Diagnostic>::Failure(
+      return Fail(
           std::move(*lowering_error));
     }
     if (!origins.record(instruction->id, lowered.milestones)) {
@@ -634,7 +586,7 @@ Result<LoweredProgram, Diagnostic> Lowerer::Run(
   for (const CollectiveSpec* spec : collective_specs) {
     const auto found_calls = collective_calls.find(spec->sync_id);
     if (found_calls == collective_calls.end() || found_calls->second.empty()) {
-      return Result<LoweredProgram, Diagnostic>::Failure(Diagnostic{
+      return Fail(Diagnostic{
           DiagnosticClass::kInvalidInput,
           DiagnosticCode::kCollectiveParticipantMismatch,
           "collective has no participant calls", std::nullopt, std::nullopt, {}});
@@ -649,7 +601,7 @@ Result<LoweredProgram, Diagnostic> Lowerer::Run(
               });
     const CollectiveKind kind = calls.front().kind;
     if (std::any_of(calls.begin(), calls.end(), [&](const auto& call) { return call.kind != kind; }))
-      return Result<LoweredProgram, Diagnostic>::Failure(Diagnostic{
+      return Fail(Diagnostic{
           DiagnosticClass::kInvalidInput, DiagnosticCode::kCollectiveParticipantMismatch,
           "collective participants disagree on memory-ordering semantics", std::nullopt, std::nullopt, {}});
     const EventId completion = graph.addEvent(
@@ -685,17 +637,17 @@ Result<LoweredProgram, Diagnostic> Lowerer::Run(
   EventDag lowered_graph = std::move(graph).freeze();
   origins.reserveEvents(lowered_graph.eventCount());
   if (!lowered_graph.isAcyclic()) {
-    return Result<LoweredProgram, Diagnostic>::Failure(Diagnostic{
+    return Fail(Diagnostic{
         DiagnosticClass::kInvalidInput, DiagnosticCode::kCyclicSourceGraph,
         "source lowering produced a cyclic event graph", std::nullopt,
         std::nullopt, {}});
   }
 
   execution_only_edges.shrink_to_fit();
-  return Result<LoweredProgram, Diagnostic>::Success(LoweredProgram(
+  return LoweredProgram(
       std::move(lowered_graph), std::move(origins), std::move(state_defs),
       std::move(barrier_initializations), std::move(collectives), source.actors,
-      std::move(execution_only_edges)));
+      std::move(execution_only_edges));
 }
 
 }  // namespace sentryward::algorithm

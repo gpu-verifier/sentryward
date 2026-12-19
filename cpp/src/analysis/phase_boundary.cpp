@@ -1,14 +1,16 @@
 #include "sentryward/algorithm/diagnostics/performance_profile.h"
+#include "sentryward/support/hash.h"
 #include "sentryward/algorithm/analysis/phase_boundary.h"
 
 #include <algorithm>
 #include <iterator>
 #include <limits>
 #include <unordered_map>
+#include <type_traits>
 #include <utility>
 
 #include "sentryward/algorithm/analysis/happens_before_graph.h"
-#include "sentryward/algorithm/base/checked_int.h"
+#include "sentryward/support/checked_int.h"
 
 namespace sentryward::algorithm {
 namespace {
@@ -90,7 +92,7 @@ class FrontierPool final {
     if (values.empty()) return 0;
     std::size_t hash = values.size();
     for (IdealVertex value : values)
-      hash ^= value + std::size_t{0x9e3779b9} + (hash << 6) + (hash >> 2);
+      HashCombine(hash, value);
     const auto [first, last] = fingerprints_.equal_range(hash);
     for (auto found = first; found != last; ++found)
       if (frontiers_[found->second] == values) return found->second;
@@ -138,6 +140,20 @@ template <typename Graph>
     if (!singleton) return false;
     frontier_of[phase.effects[local].value()] = *singleton;
   }
+  // An event ranked below every effect in the trace order (a linear extension of every edge) has no
+  // effect among its ancestors: its frontier is empty (0, merge's identity) without a walk.
+  const TraceOrder* order = nullptr;
+  if constexpr (std::is_same_v<Graph, HappensBeforeGraph>) order = graph.traceOrder();
+  std::size_t floor = 0;
+  if (order) {
+    floor = std::numeric_limits<std::size_t>::max();
+    for (EventId effect : phase.effects) floor = std::min(floor, order->rank(effect));
+  }
+  const auto below = [&](EventId event) {
+    if (!order || order->rank(event) >= floor) return false;
+    frontier_of[event.value()] = 0;
+    return true;
+  };
   struct Frame final {
     EventId event;
     FrontierPool::Id frontier = 0;
@@ -145,7 +161,7 @@ template <typename Graph>
   };
   std::vector<Frame> pending;
   const auto resolve = [&](EventId root) -> bool {
-    if (frontier_of[root.value()] != kNotRetained) return true;
+    if (frontier_of[root.value()] != kNotRetained || below(root)) return true;
     pending.push_back({root});
     while (!pending.empty()) {
       Frame& frame = pending.back();
@@ -157,7 +173,7 @@ template <typename Graph>
         continue;
       }
       const EventId predecessor = predecessors[frame.next_predecessor];
-      if (frontier_of[predecessor.value()] == kNotRetained) {
+      if (frontier_of[predecessor.value()] == kNotRetained && !below(predecessor)) {
         pending.push_back({predecessor});
         continue;
       }
@@ -223,7 +239,7 @@ template <typename Graph>
   SignedAccumulator transaction_total;
   for (EventId event_id : phase.effects) {
     if (!graph.contains(event_id)) {
-      return Result<PreparedPhase, PhaseBoundaryError>::Failure(
+      return Fail(
           SimpleError(PhaseBoundaryErrorCode::kInvalidEffect));
     }
     auto decoded = GetPhaseEffectWeights(graph.event(event_id));
@@ -234,7 +250,7 @@ template <typename Graph>
                           PhaseDatabaseErrorCode::kArithmeticOverflow
               ? PhaseBoundaryErrorCode::kTransactionArithmeticOverflow
               : PhaseBoundaryErrorCode::kInvalidEffect;
-      return Result<PreparedPhase, PhaseBoundaryError>::Failure(
+      return Fail(
           SimpleError(code));
     }
     const PhaseEffectWeights effect = *decoded.value();
@@ -242,7 +258,7 @@ template <typename Graph>
         event_id.value(), static_cast<IdealVertex>(prepared.weights.size()));
     (void)local;
     if (!inserted) {
-      return Result<PreparedPhase, PhaseBoundaryError>::Failure(
+      return Fail(
           SimpleError(PhaseBoundaryErrorCode::kInvalidEffect));
     }
     prepared.weights.push_back(effect.transaction_weight);
@@ -250,7 +266,7 @@ template <typename Graph>
     auto next_arrival = CheckedAdd(
         arrival_total, static_cast<std::uint64_t>(effect.arrival_weight));
     if (!next_arrival) {
-      return Result<PreparedPhase, PhaseBoundaryError>::Failure(
+      return Fail(
           SimpleError(PhaseBoundaryErrorCode::kArrivalArithmeticOverflow));
     }
     arrival_total = next_arrival.value();
@@ -258,12 +274,12 @@ template <typename Graph>
         CheckedAdd(prepared.arrival_increment_total,
                    static_cast<std::uint64_t>(effect.arrival_increment));
     if (!next_increment) {
-      return Result<PreparedPhase, PhaseBoundaryError>::Failure(
+      return Fail(
           SimpleError(PhaseBoundaryErrorCode::kArrivalArithmeticOverflow));
     }
     prepared.arrival_increment_total = next_increment.value();
     if (!Accumulate(transaction_total, effect.transaction_weight)) {
-      return Result<PreparedPhase, PhaseBoundaryError>::Failure(
+      return Fail(
           SimpleError(PhaseBoundaryErrorCode::kTransactionArithmeticOverflow));
     }
     if (effect.arrival_weight == 0) {
@@ -275,14 +291,14 @@ template <typename Graph>
       static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max());
   if (transaction_total.positive > kMaximumTransaction ||
       transaction_total.negative > kMaximumTransaction) {
-    return Result<PreparedPhase, PhaseBoundaryError>::Failure(
+    return Fail(
         SimpleError(PhaseBoundaryErrorCode::kTransactionArithmeticOverflow));
   }
 
   const std::optional<std::int64_t> transaction_value =
       Value(transaction_total);
   if (!transaction_value.has_value()) {
-    return Result<PreparedPhase, PhaseBoundaryError>::Failure(
+    return Fail(
         SimpleError(PhaseBoundaryErrorCode::kTransactionArithmeticOverflow));
   }
   prepared.arrival_total = arrival_total;
@@ -290,13 +306,12 @@ template <typename Graph>
   for (EventId arrival : phase.positive_arrivals) {
     if (!graph.contains(arrival) ||
         !prepared.local_index.contains(arrival.value())) {
-      return Result<PreparedPhase, PhaseBoundaryError>::Failure(
+      return Fail(
           SimpleError(PhaseBoundaryErrorCode::kInvalidEffect));
     }
   }
   prepared.projected.vertex_count = phase.effects.size();
-  return Result<PreparedPhase, PhaseBoundaryError>::Success(
-      std::move(prepared));
+  return prepared;
 }
 
 // Projection is deliberately lazy: arithmetic certificates and some open
@@ -353,7 +368,7 @@ template <typename Graph>
           arrival_total,
           static_cast<std::uint64_t>(prepared.effects[index].arrival_weight));
       if (!next_arrival) {
-        return Result<PhaseIdealWitness, PhaseBoundaryError>::Failure(
+        return Fail(
             SimpleError(PhaseBoundaryErrorCode::kArrivalArithmeticOverflow));
       }
       arrival_total = next_arrival.value();
@@ -361,13 +376,13 @@ template <typename Graph>
           increment_total, static_cast<std::uint64_t>(
                                prepared.effects[index].arrival_increment));
       if (!next_increment) {
-        return Result<PhaseIdealWitness, PhaseBoundaryError>::Failure(
+        return Fail(
             SimpleError(PhaseBoundaryErrorCode::kArrivalArithmeticOverflow));
       }
       increment_total = next_increment.value();
       if (!Accumulate(transaction_total,
                       prepared.effects[index].transaction_weight)) {
-        return Result<PhaseIdealWitness, PhaseBoundaryError>::Failure(
+        return Fail(
             SimpleError(
                 PhaseBoundaryErrorCode::kTransactionArithmeticOverflow));
       }
@@ -376,7 +391,7 @@ template <typename Graph>
   const std::optional<std::int64_t> transaction_value =
       Value(transaction_total);
   if (!transaction_value.has_value()) {
-    return Result<PhaseIdealWitness, PhaseBoundaryError>::Failure(
+    return Fail(
         SimpleError(PhaseBoundaryErrorCode::kTransactionArithmeticOverflow));
   }
 
@@ -385,7 +400,7 @@ template <typename Graph>
   if (build_schedule) {
     const auto topological = graph.topologicalOrder();
     if (!topological.has_value()) {
-      return Result<PhaseIdealWitness, PhaseBoundaryError>::Failure(
+      return Fail(
           SimpleError(PhaseBoundaryErrorCode::kInvalidGraph));
     }
     schedule.reserve(global_ideal.count());
@@ -396,10 +411,9 @@ template <typename Graph>
     }
   }
 
-  return Result<PhaseIdealWitness, PhaseBoundaryError>::Success(
-      PhaseIdealWitness{phase.key(), std::move(global_ideal), std::move(schedule),
+  return PhaseIdealWitness{phase.key(), std::move(global_ideal), std::move(schedule),
                         arrival_total, *transaction_value, omitted_effect,
-                        increment_total});
+                        increment_total};
 }
 
 [[nodiscard]] PhaseBoundaryError SolverError(PhaseKey phase,
@@ -450,17 +464,17 @@ template <typename Certificate, typename Graph>
       continue;
     }
     if (!result.ok() || !result.feasible) {
-      return Result<Certificate, PhaseBoundaryError>::Failure(
+      return Fail(
           SolverError(phase.key(), result.status));
     }
     if (result.minimum_weight <= 0) {
       auto witness = MakeIdealWitness(graph, phase, prepared, result, omitted,
                                       build_witness_schedule);
       if (!witness) {
-        return Result<Certificate, PhaseBoundaryError>::Failure(
+        return Fail(
             witness.error());
       }
-      return Result<Certificate, PhaseBoundaryError>::Failure(
+      return Fail(
           PhaseBoundaryError{PhaseBoundaryErrorCode::kPrematurePhaseCompletion,
                              std::move(witness).value()});
     }
@@ -468,8 +482,7 @@ template <typename Certificate, typename Graph>
         MissingEventBound{omitted, true, result.minimum_weight,
             LiftIdeal(graph, phase, result.ideal, certificate.successful_ideals_retained)});
   }
-  return Result<Certificate, PhaseBoundaryError>::Success(
-      std::move(certificate));
+  return std::move(certificate);
 }
 
 template <typename Certificate, typename Graph>
@@ -611,27 +624,27 @@ CheckCompletedPhase(const MinimumWeightIdealSolver& solver, const Graph& graph,
   ProfileScope profile("phase.boundary");
   const PhaseInfo* phase = phases.find(key);
   if (phase == nullptr) {
-    return Result<PhaseCertificate, PhaseBoundaryError>::Failure(
+    return Fail(
         SimpleError(PhaseBoundaryErrorCode::kUnknownPhase));
   }
   if (!phase->completed) {
-    return Result<PhaseCertificate, PhaseBoundaryError>::Failure(
+    return Fail(
         SimpleError(PhaseBoundaryErrorCode::kWrongPhaseKind));
   }
   if (!graph.isAcyclic()) {
-    return Result<PhaseCertificate, PhaseBoundaryError>::Failure(
+    return Fail(
         SimpleError(PhaseBoundaryErrorCode::kInvalidGraph));
   }
 
   auto prepared_result = Prepare(graph, *phase);
   if (!prepared_result) {
-    return Result<PhaseCertificate, PhaseBoundaryError>::Failure(
+    return Fail(
         prepared_result.error());
   }
   PreparedPhase prepared = std::move(prepared_result).value();
   const auto expected = phases.expectedArrivals(key);
   if (!expected.has_value()) {
-    return Result<PhaseCertificate, PhaseBoundaryError>::Failure(
+    return Fail(
         SimpleError(PhaseBoundaryErrorCode::kUnknownPhase));
   }
 
@@ -644,14 +657,14 @@ CheckCompletedPhase(const MinimumWeightIdealSolver& solver, const Graph& graph,
   }
 
   if (prepared.arrival_total != *expected) {
-    return Result<PhaseCertificate, PhaseBoundaryError>::Failure(
+    return Fail(
         PhaseBoundaryError{
             PhaseBoundaryErrorCode::kArrivalBalanceMismatch,
             PhaseBalanceWitness{key, *expected, prepared.arrival_total,
                                 prepared.transaction_total}});
   }
   if (prepared.transaction_total != 0) {
-    return Result<PhaseCertificate, PhaseBoundaryError>::Failure(
+    return Fail(
         PhaseBoundaryError{
             PhaseBoundaryErrorCode::kTransactionBalanceMismatch,
             PhaseBalanceWitness{key, *expected, prepared.arrival_total,
@@ -675,7 +688,7 @@ CheckCompletedPhase(const MinimumWeightIdealSolver& solver, const Graph& graph,
     } else {
       certificate.algebraic_bounds = AlgebraicPhaseBounds{0, {}};
     }
-    return Result<PhaseCertificate, PhaseBoundaryError>::Success(std::move(certificate));
+    return certificate;
   }
 
   if (!retain_successful_ideals) {
@@ -701,8 +714,7 @@ CheckCompletedPhase(const MinimumWeightIdealSolver& solver, const Graph& graph,
           ? TransactionBoundDomain::kAllPrefixes
           : TransactionBoundDomain::kZeroPendingPrefixes;
       certificate.algebraic_bounds = std::move(bounds);
-      return Result<PhaseCertificate, PhaseBoundaryError>::Success(
-          std::move(certificate));
+      return certificate;
     }
   }
 
@@ -712,17 +724,17 @@ CheckCompletedPhase(const MinimumWeightIdealSolver& solver, const Graph& graph,
                           TransactionBoundQuery(prepared, *phase,
                                                 reject_negative_tx));
   if (!minimum.ok() || !minimum.feasible) {
-    return Result<PhaseCertificate, PhaseBoundaryError>::Failure(
+    return Fail(
         SolverError(key, minimum.status));
   }
   if (minimum.minimum_weight < 0) {
     auto witness = MakeIdealWitness(graph, *phase, prepared, minimum,
                                     std::nullopt, build_witness_schedule);
     if (!witness) {
-      return Result<PhaseCertificate, PhaseBoundaryError>::Failure(
+      return Fail(
           witness.error());
     }
-    return Result<PhaseCertificate, PhaseBoundaryError>::Failure(
+    return Fail(
         PhaseBoundaryError{PhaseBoundaryErrorCode::kNegativeTransactionPrefix,
                            std::move(witness).value()});
   }
@@ -751,27 +763,27 @@ CheckOpenPhase(const MinimumWeightIdealSolver& solver, const Graph& graph,
   ProfileScope profile("phase.boundary");
   const PhaseInfo* phase = phases.find(key);
   if (phase == nullptr) {
-    return Result<OpenPhaseCertificate, PhaseBoundaryError>::Failure(
+    return Fail(
         SimpleError(PhaseBoundaryErrorCode::kUnknownPhase));
   }
   if (phase->completed) {
-    return Result<OpenPhaseCertificate, PhaseBoundaryError>::Failure(
+    return Fail(
         SimpleError(PhaseBoundaryErrorCode::kWrongPhaseKind));
   }
   if (!graph.isAcyclic()) {
-    return Result<OpenPhaseCertificate, PhaseBoundaryError>::Failure(
+    return Fail(
         SimpleError(PhaseBoundaryErrorCode::kInvalidGraph));
   }
 
   auto prepared_result = Prepare(graph, *phase);
   if (!prepared_result) {
-    return Result<OpenPhaseCertificate, PhaseBoundaryError>::Failure(
+    return Fail(
         prepared_result.error());
   }
   PreparedPhase prepared = std::move(prepared_result).value();
   const auto expected = phases.expectedArrivals(key);
   if (!expected.has_value()) {
-    return Result<OpenPhaseCertificate, PhaseBoundaryError>::Failure(
+    return Fail(
         SimpleError(PhaseBoundaryErrorCode::kUnknownPhase));
   }
 
@@ -790,15 +802,14 @@ CheckOpenPhase(const MinimumWeightIdealSolver& solver, const Graph& graph,
     certificate.successful_ideals_retained = retain_successful_ideals;
     certificate.transaction_bound_domain =
         TransactionBoundDomain::kNoZeroPendingPrefix;
-    return Result<OpenPhaseCertificate, PhaseBoundaryError>::Success(
-        std::move(certificate));
+    return certificate;
   }
 
   if (std::all_of(prepared.weights.begin(), prepared.weights.end(),
                   [](auto weight) { return weight == 0; })) {
     ProfileScope arrival_profile("boundary.open_arrival_only");
     if (prepared.arrival_total >= *expected)
-      return Result<OpenPhaseCertificate, PhaseBoundaryError>::Failure(
+      return Fail(
           PhaseBoundaryError{
               prepared.arrival_total > *expected
                   ? PhaseBoundaryErrorCode::kOpenPhaseArrivalOverflow
@@ -807,7 +818,7 @@ CheckOpenPhase(const MinimumWeightIdealSolver& solver, const Graph& graph,
     OpenPhaseCertificate certificate{key, prepared.arrival_total, 0, 0,
         retain_successful_ideals ? DynamicBitset(graph.eventCount()) : DynamicBitset{}, {}};
     certificate.successful_ideals_retained = retain_successful_ideals;
-    return Result<OpenPhaseCertificate, PhaseBoundaryError>::Success(std::move(certificate));
+    return certificate;
   }
 
   PrepareProjection(graph, *phase, prepared);
@@ -816,23 +827,23 @@ CheckOpenPhase(const MinimumWeightIdealSolver& solver, const Graph& graph,
                           TransactionBoundQuery(prepared, *phase,
                                                 reject_negative_tx));
   if (!minimum.ok() || !minimum.feasible) {
-    return Result<OpenPhaseCertificate, PhaseBoundaryError>::Failure(
+    return Fail(
         SolverError(key, minimum.status));
   }
   if (minimum.minimum_weight < 0) {
     auto witness = MakeIdealWitness(graph, *phase, prepared, minimum,
                                     std::nullopt, build_witness_schedule);
     if (!witness) {
-      return Result<OpenPhaseCertificate, PhaseBoundaryError>::Failure(
+      return Fail(
           witness.error());
     }
-    return Result<OpenPhaseCertificate, PhaseBoundaryError>::Failure(
+    return Fail(
         PhaseBoundaryError{PhaseBoundaryErrorCode::kNegativeTransactionPrefix,
                            std::move(witness).value()});
   }
 
   if (prepared.arrival_total > *expected) {
-    return Result<OpenPhaseCertificate, PhaseBoundaryError>::Failure(
+    return Fail(
         PhaseBoundaryError{
             PhaseBoundaryErrorCode::kOpenPhaseArrivalOverflow,
             PhaseBalanceWitness{key, *expected, prepared.arrival_total,
@@ -850,12 +861,11 @@ CheckOpenPhase(const MinimumWeightIdealSolver& solver, const Graph& graph,
       ? TransactionBoundDomain::kAllPrefixes
       : TransactionBoundDomain::kZeroPendingPrefixes;
   if (prepared.arrival_total < *expected) {
-    return Result<OpenPhaseCertificate, PhaseBoundaryError>::Success(
-        std::move(certificate));
+    return certificate;
   }
 
   if (prepared.transaction_total <= 0) {
-    return Result<OpenPhaseCertificate, PhaseBoundaryError>::Failure(
+    return Fail(
         PhaseBoundaryError{
             PhaseBoundaryErrorCode::kOpenPhaseNotStrictlyPositive,
             PhaseBalanceWitness{key, *expected, prepared.arrival_total,
@@ -869,7 +879,7 @@ CheckOpenPhase(const MinimumWeightIdealSolver& solver, const Graph& graph,
 }  // namespace
 
 Result<PhaseCertificate, PhaseBoundaryError>
-PhaseBoundaryChecker::CheckCompletedPhase(
+PhaseBoundaryChecker::checkCompletedPhase(
     const EventDag& graph, const PhaseDatabase& phases, PhaseKey key,
     bool build_witness_schedule, bool reject_negative_tx,
     bool retain_successful_ideals) const {
@@ -879,7 +889,7 @@ PhaseBoundaryChecker::CheckCompletedPhase(
 }
 
 Result<PhaseCertificate, PhaseBoundaryError>
-PhaseBoundaryChecker::CheckCompletedPhase(
+PhaseBoundaryChecker::checkCompletedPhase(
     const HappensBeforeGraph& graph, const PhaseDatabase& phases, PhaseKey key,
     bool build_witness_schedule, bool reject_negative_tx,
     bool retain_successful_ideals) const {
@@ -889,7 +899,7 @@ PhaseBoundaryChecker::CheckCompletedPhase(
 }
 
 Result<OpenPhaseCertificate, PhaseBoundaryError>
-PhaseBoundaryChecker::CheckOpenPhase(
+PhaseBoundaryChecker::checkOpenPhase(
     const EventDag& graph, const PhaseDatabase& phases, PhaseKey key,
     bool build_witness_schedule, bool reject_negative_tx,
     bool retain_successful_ideals) const {
@@ -899,7 +909,7 @@ PhaseBoundaryChecker::CheckOpenPhase(
 }
 
 Result<OpenPhaseCertificate, PhaseBoundaryError>
-PhaseBoundaryChecker::CheckOpenPhase(
+PhaseBoundaryChecker::checkOpenPhase(
     const HappensBeforeGraph& graph, const PhaseDatabase& phases, PhaseKey key,
     bool build_witness_schedule, bool reject_negative_tx,
     bool retain_successful_ideals) const {

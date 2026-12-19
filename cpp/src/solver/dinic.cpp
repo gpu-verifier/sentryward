@@ -18,7 +18,7 @@ Dinic::Dinic(std::size_t node_count) {
   next_edge_.resize(node_count);
 }
 
-std::size_t Dinic::node_count() const noexcept { return adjacency_.size(); }
+std::size_t Dinic::NodeCount() const noexcept { return adjacency_.size(); }
 
 FlowStatus Dinic::AddEdge(FlowNode from,
                           FlowNode to,

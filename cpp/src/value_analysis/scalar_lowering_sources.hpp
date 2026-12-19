@@ -4,7 +4,7 @@
 namespace sentryward::value_analysis {
 namespace {
 
-inline auto Lower::initialByteMap(std::size_t node,std::size_t first,std::size_t last) -> const InitialByteMap* {
+inline auto ScalarFoldLowering::initialByteMap(std::size_t node,std::size_t first,std::size_t last) -> const InitialByteMap* {
   auto [entry,inserted]=initial_byte_maps.try_emplace(node);
   if(inserted) {
     // Initial-symbol IDs describe retained read records, not different
@@ -80,7 +80,7 @@ inline auto Lower::initialByteMap(std::size_t node,std::size_t first,std::size_t
   return first<=last && last-it->first<it->count?&*it:nullptr;
 }
 
-inline auto Lower::periodicReadMap(std::size_t node,std::size_t first,
+inline auto ScalarFoldLowering::periodicReadMap(std::size_t node,std::size_t first,
     std::size_t last,std::uint64_t offset,std::uint64_t width) -> const PeriodicReadMap* {
   auto bucket=memory.read_slice_patterns.upper_bound({node,offset});
   if(bucket==memory.read_slice_patterns.begin())return nullptr;
@@ -125,7 +125,7 @@ inline auto Lower::periodicReadMap(std::size_t node,std::size_t first,
   return &map;
 }
 
-inline auto Lower::memberUse(v::Value value,
+inline auto ScalarFoldLowering::memberUse(v::Value value,
     std::int64_t base,std::int64_t stride) -> std::shared_ptr<const IndexedSourceUse> {
   value=input.canonicalInterpretation(value);
   auto key=std::tuple{valueKey(value),base,stride};
@@ -141,7 +141,7 @@ inline auto Lower::memberUse(v::Value value,
 // equivalent queries have different cache keys, and repeated coordinate
 // composition can overflow coefficients that contribute nothing at all.
 // Inspect only affected index sub-DAGs, never source/math ancestors.
-inline auto Lower::specializeSingletons(Offset x) const -> Offset {
+inline auto ScalarFoldLowering::specializeSingletons(Offset x) const -> Offset {
   std::uint64_t fixed=0;
   for(unsigned i=0;i<domains.size() && i<64;++i)
     if(domains[i]==1)fixed|=std::uint64_t{1}<<i;
@@ -170,7 +170,7 @@ inline auto Lower::specializeSingletons(Offset x) const -> Offset {
   return visit(visit,std::move(x));
 }
 
-inline auto Lower::indexedBinding(v::Value value) -> const IndexedValueBinding* {
+inline auto ScalarFoldLowering::indexedBinding(v::Value value) -> const IndexedValueBinding* {
   if(!indexed_context)return nullptr;
   const auto& use=indexed_context->use;
   if(use && use->kind==IndexedSourceUse::Kind::Binding &&
@@ -178,8 +178,13 @@ inline auto Lower::indexedBinding(v::Value value) -> const IndexedValueBinding* 
   return nullptr;
 }
 
-inline auto Lower::refineFold(unsigned axis,const std::vector<std::uint64_t>& cuts) -> void {
-  SENTRYWARD_LEDGER(ledger->add("fold_refinements");ledger->add("fold_refinement_cuts",cuts.size()));
+inline auto ScalarFoldLowering::refineFold(unsigned axis,const std::vector<std::uint64_t>& cuts) -> void {
+  // A planned piece (planFoldPieces): report its own axis's cuts; any other axis declines the plan
+  // (the projection then reaches the same refinement and takes it by retrying).
+  if(fold_plan_owner) {
+    if(fold_owner.get()!=fold_plan_owner || fold_plan_owner->axis!=axis)throw FoldPlanDeclined{};
+    throw PlannedFoldCuts{cuts};
+  }
   auto owner=fold_owner;while(owner && owner->axis!=axis)owner=owner->parent;
   if(!owner)fail("compact_view_unsupported","read partition requires an unowned reduction-domain split");
   auto& pieces=fold_pieces.at(owner->key);
@@ -200,7 +205,7 @@ inline auto Lower::refineFold(unsigned axis,const std::vector<std::uint64_t>& cu
   throw retry;
 }
 
-inline auto Lower::commitReduction(ReductionProgress& progress,std::uint64_t next,s::Ref accumulator) -> void {
+inline auto ScalarFoldLowering::commitReduction(ReductionProgress& progress,std::uint64_t next,s::Ref accumulator) -> void {
   if(next<=progress.next)throw std::logic_error("reduction continuation did not advance");
   keys.at(progress.accumulator_key)=accumulator;
   progress.next=next;
@@ -208,10 +213,9 @@ inline auto Lower::commitReduction(ReductionProgress& progress,std::uint64_t nex
   // The accumulator now contains the semantic dependencies. Operand cache
   // entries replaced by a Fold are no longer strong roots of this task.
   progress.pending.clear();
-  SENTRYWARD_AUDIT(audit->add(AuditCounter::reduction_domains_committed));
 }
 
-inline auto Lower::finishReduction(const ProjectionKey& key) -> void {
+inline auto ScalarFoldLowering::finishReduction(const ProjectionKey& key) -> void {
   if(auto found=reduction_progress.find(key);found!=reduction_progress.end()) {
     keys.erase(found->second.accumulator_key);reduction_progress.erase(found);
   }
@@ -219,7 +223,7 @@ inline auto Lower::finishReduction(const ProjectionKey& key) -> void {
   while(piece!=fold_pieces.end() && piece->first.first==key)piece=fold_pieces.erase(piece);
 }
 
-inline auto Lower::registerSpatialFamily(SpatialValues family) -> void {
+inline auto ScalarFoldLowering::registerSpatialFamily(SpatialValues family) -> void {
   const auto key=valueKey(family.base);
   if(auto found=spatial_values.find(key);found!=spatial_values.end()) {
     if(!found->second.equals(family))spatialReject();
@@ -229,10 +233,7 @@ inline auto Lower::registerSpatialFamily(SpatialValues family) -> void {
   spatial_values.emplace(key,std::move(family));
 }
 
-inline auto Lower::registerSpatial(std::vector<v::Value> values) -> void {
-  SENTRYWARD_AUDIT(audit->add(AuditCounter::spatial_members_enumerated,values.size());
-    if(values.size()>1)audit->event("INSTANCE_ENUMERATION","rediscover_spatial_template_from_members",
-        values.size(),1,values.front().nodeId(),true));
+inline auto ScalarFoldLowering::registerSpatial(std::vector<v::Value> values) -> void {
   if(values.size()!=spatial_count)spatialReject();
   for(auto& x:values)x=input.resolve(x);
   const auto& first=values.front();
@@ -261,7 +262,7 @@ inline auto Lower::registerSpatial(std::vector<v::Value> values) -> void {
   }
 }
 
-inline auto Lower::spatialOffsets(const std::vector<std::uint64_t>& offsets) -> Offset {
+inline auto ScalarFoldLowering::spatialOffsets(const std::vector<std::uint64_t>& offsets) -> Offset {
   if(offsets.size()!=spatial_count || offsets.front()>std::uint64_t(INT64_MAX))spatialReject();
   const auto step=static_cast<__int128>(offsets[1])-offsets[0];
   if(step<INT64_MIN || step>INT64_MAX)spatialReject();
@@ -272,12 +273,10 @@ inline auto Lower::spatialOffsets(const std::vector<std::uint64_t>& offsets) -> 
   return result;
 }
 
-inline auto Lower::prepareSpatial(v::Value value) -> void {
+inline auto ScalarFoldLowering::prepareSpatial(v::Value value) -> void {
   const auto& members=spatialValues(value);
   if(value.conversion()) {
     std::vector<v::Value> sources;
-    SENTRYWARD_AUDIT(if(members.count>1)audit->event("INSTANCE_ENUMERATION",
-      "spatial_conversion_sources",members.count,1,value.nodeId(),true));
     for(std::size_t i=0;i<members.count;++i)sources.push_back(members.at(i).conversion()->source);
     registerSpatial(std::move(sources));return;
   }
@@ -310,8 +309,6 @@ inline auto Lower::prepareSpatial(v::Value value) -> void {
     }
     const auto first=input.instanceOperands(value);
     std::vector<std::vector<v::Value>> operands(first.size());
-    SENTRYWARD_AUDIT(if(members.count>1)audit->event("INSTANCE_ENUMERATION",
-      "spatial_operand_fallback",members.count,1,value.nodeId(),true));
     for(std::size_t member=0;member<members.count;++member) {
       const auto item=input.instanceOperands(members.at(member));
       if(item.size()!=operands.size())spatialReject();

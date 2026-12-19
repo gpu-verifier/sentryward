@@ -1,6 +1,8 @@
-#include "sentryward/frontend/ptx/unit_classes.h"
+#include "unit_classes.h"
 
-#include "sentryward/frontend/ptx/unit_facts.h"
+#include "unit_facts.h"
+#include "atomic_patterns.h"
+#include "sentryward/support/text.h"
 
 #include <algorithm>
 #include <cstring>
@@ -11,11 +13,6 @@
 namespace sentryward::frontend::ptx {
 // ---- the unit-independence precondition -------------------------------------
 namespace {
-bool In(std::string_view value, std::initializer_list<std::string_view> set) noexcept {
-  for (const auto item : set)
-    if (value == item) return true;
-  return false;
-}
 // Helpers of the per-site scan rules (state space, semantics and scope).
 std::string_view SpaceOf(const std::vector<std::string> &mods) noexcept {
   for (const auto &p : mods) {
@@ -44,6 +41,13 @@ bool Wide(std::string_view scope) noexcept { return scope == "gpu" || scope == "
 PreconditionReport PreconditionScan(const Function &function) {
   PreconditionReport report;
   const auto violation = [&] { report.holds = false; };
+  // A strong access or memory fence wider than the unit: a violation only where executed.
+  const auto scope_site = [&](std::size_t index) { report.scope_sites.push_back(static_cast<std::uint32_t>(index)); };
+  // Global atomics admitted as one order-free reduction pattern (atomic_patterns.h): they pass no
+  // value between units, so they keep the units independent; the cross-unit race pass admits their
+  // pairs (CrossUnitPart::atomic) and the value stage combines or refuses their contributions.
+  const auto order_free = OrderFreeGlobalReductions(function);
+  report.order_free_reductions = std::count(order_free.begin(), order_free.end(), true);
   for (std::size_t index = 0; index < function.instructions.size(); ++index) {
     const auto &i = function.instructions[index];
     const auto &op = i.opcode;
@@ -52,14 +56,15 @@ PreconditionReport PreconditionScan(const Function &function) {
       if (!mods.empty() && mods[0] == "async") continue; // red.async: shared::cluster only
       const auto space = SpaceOf(mods);
       if (space != "global" && space != "generic") continue;
+      if (order_free[index]) continue; // an order-free global reduction
       report.atomic_sites.push_back(static_cast<std::uint32_t>(index)); // global atomic: every scope, where executed
     } else if (op == "ld" || op == "st") {
       if (!mods.empty() && (mods[0] == "async" || mods[0] == "bulk")) continue;
       const auto space = SpaceOf(mods);
       if (space != "global" && space != "generic") continue;
       const auto [sem, scope] = SemScopeOf(mods);
-      if (sem == "volatile" || sem == "mmio") violation(); // a system-scope strong access
-      else if (In(sem, {"relaxed", "acquire", "release"}) && Wide(scope)) violation(); // strong, wider than the unit
+      if (sem == "volatile" || sem == "mmio") scope_site(index); // a system-scope strong access
+      else if (In(sem, {"relaxed", "acquire", "release"}) && Wide(scope)) scope_site(index); // strong, wider than the unit
     } else if (op == "multimem") {
       violation(); // a multimem access
     } else if (op == "fence") {
@@ -67,14 +72,15 @@ PreconditionReport PreconditionScan(const Function &function) {
       if (!Wide(scope)) continue;
       // The proxy-fence exception: proxy fences only restrict base causality order; memory
       // fences (sc, acq_rel, acquire, release, mbarrier_init) stay rejected.
-      if (mods.empty() || mods[0] != "proxy") violation(); // a memory fence wider than the unit
+      if (mods.empty() || mods[0] != "proxy") scope_site(index); // a memory fence wider than the unit
     } else if (op == "membar") {
-      if (!mods.empty() && (mods[0] == "gl" || mods[0] == "sys")) violation(); // a memory fence wider than the unit
+      if (!mods.empty() && (mods[0] == "gl" || mods[0] == "sys")) scope_site(index); // a memory fence wider than the unit
     } else if (op == "tensormap" && !mods.empty() && mods[0] == "cp_fenceproxy") {
       // A copy fused with fence.proxy.tensormap::generic.release.<scope>: an admitted proxy fence,
       // checked by the tensormap locality rule.
       ++report.tensormap_copies;
     } else if (op == "cp" && mods.size() >= 3 && mods[0] == "reduce" && mods[1] == "async" && mods[2] == "bulk") {
+      if (order_free[index]) continue; // an order-free global bulk reduction
       for (std::size_t k = 3; k < mods.size(); ++k) {
         if (mods[k] == "global") {
           violation(); // a global bulk reduction

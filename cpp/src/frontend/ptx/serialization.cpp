@@ -1,13 +1,15 @@
-#include "sentryward/frontend/ptx/serialization.h"
-#include "sentryward/frontend/ptx/selector_patterns.h"
+#include "serialization.h"
+#include "selector_patterns.h"
 #include "sentryward/algorithm/base/affine_index.h"
-#include "sentryward/algorithm/semantics/affine_template_schedule.h"
+#include "sentryward/algorithm/event_ir/affine_template_schedule.h"
 #include "sentryward/algorithm/diagnostics/performance_profile.h"
 #include "sentryward/algorithm/memory/symbolic_address_model.h"
 #include "sentryward/algorithm/memory/table_valuation.h"
 #include "sentryward/value_ir/operations.h"
 #include <nlohmann/json.hpp>
+#include <algorithm>
 #include <deque>
+#include <functional>
 #include <map>
 #include <set>
 #include <unordered_map>
@@ -115,31 +117,82 @@ std::optional<AbstractAffinePosition> ParseAbstractAffine(const a::ConstantAddre
      base->value("identity",std::string())!=address.allocation)return {};
   return ParseAffineOffset(*offset);
 }
-// The footprint form of an offset (above).
+// The footprint form of an offset (above). A sum may nest sums (an address-value bridge offset adds
+// a displacement to such a form, {"add": [{"add": [c, k x gather]}, d]}): a sum of sums is the sum
+// of all their operands, so nested constants add and the terms are collected in order (equal atoms
+// then merge, as for a TMA region below). Depth-bounded; O(terms log terms).
 std::optional<AbstractAffinePosition> ParseAffineOffset(const nlohmann::json& offset) {
-  if(!offset.is_object() || offset.value("operator",std::string())!="add" || !offset.contains("operands"))return {};
   const auto integer=[](const nlohmann::json& x)->std::optional<std::int64_t> {
     if(x.is_number_integer() && (x.is_number_unsigned()?x.get<std::uint64_t>()<=std::uint64_t(INT64_MAX):true))
       return x.get<std::int64_t>();
     return {};
   };
-  const auto& operands=offset["operands"];
-  if(!operands.is_array() || operands.size()<2)return {};
-  AbstractAffinePosition result;
-  const auto constant=integer(operands[0]);if(!constant)return {};
-  result.constant=*constant;
-  for(std::size_t i=1;i<operands.size();++i) {
-    const auto& term=operands[i];
-    if(!term.is_object() || term.value("operator",std::string())!="mul" || !term.contains("operands") ||
-       !term["operands"].is_array() || term["operands"].size()!=2)return {};
-    const auto& gather=term["operands"][0];const auto coefficient=integer(term["operands"][1]);
-    if(!coefficient || !*coefficient || !gather.is_object() || gather.value("operator",std::string())!="gather" ||
-       !gather.contains("args") || !gather["args"].is_array() || gather["args"].size()!=1)return {};
-    const auto element=integer(gather["args"][0]);
-    auto symbol=a::ParseTensorPropertySymbol(gather.value("symbol",std::string()));
-    if(!element || !symbol)return {};
-    result.base.push_back({std::move(symbol->first),std::move(symbol->second),*element,*coefficient});
+  if(!offset.is_object() || offset.value("operator",std::string())!="add" || !offset.contains("operands"))return {};
+  {
+    const auto& operands=offset["operands"];
+    if(!operands.is_array() || operands.size()<2)return {};
   }
+  AbstractAffinePosition result;
+  std::int64_t constant=0;bool nested=false;
+  const std::function<bool(const nlohmann::json&,unsigned)> collect=[&](const nlohmann::json& sum,unsigned depth) {
+    const auto& operands=sum["operands"];
+    if(depth>16 || !operands.is_array() || operands.empty())return false;
+    for(const auto& term:operands) {
+      if(term.is_number_integer()) {
+        const auto c=integer(term);if(!c)return false;
+        if(__builtin_add_overflow(constant,*c,&constant))return false;
+        continue;
+      }
+      if(!term.is_object())return false;
+      if(term.value("operator",std::string())=="add" && term.contains("operands")) {
+        nested=true;
+        if(!collect(term,depth+1))return false;
+        continue;
+      }
+      if(term.value("operator",std::string())!="mul" || !term.contains("operands") ||
+         !term["operands"].is_array() || term["operands"].size()!=2)return false;
+      const auto& gather=term["operands"][0];const auto coefficient=integer(term["operands"][1]);
+      if(!coefficient || !*coefficient || !gather.is_object() || gather.value("operator",std::string())!="gather" ||
+         !gather.contains("args") || !gather["args"].is_array() || gather["args"].size()!=1)return false;
+      const auto element=integer(gather["args"][0]);
+      const auto text=gather.value("symbol",std::string());
+      if(!element)return false;
+      if(auto symbol=a::ParseTensorPropertySymbol(text)) {
+        result.base.push_back({std::move(symbol->first),std::move(symbol->second),*element,*coefficient});
+        continue;
+      }
+      // An element function's lookup (slot_resolver.cpp AffineOffsetJson) names its object and its
+      // bounds: the atom is that exact function of the element (SymbolicAddressTerm::function).
+      auto function=a::ParseTensorPropertyFunctionSymbol(text);
+      const auto lower=gather.contains("lower")?integer(gather["lower"]):std::nullopt;
+      const auto upper=gather.contains("upper")?integer(gather["upper"]):std::nullopt;
+      if(!function || !lower || !upper || *lower>*upper || gather.value("object",std::string())!=std::get<0>(*function) ||
+         !a::ParseElementFunction(std::get<2>(*function)))return false;
+      result.base.push_back({std::move(std::get<0>(*function)),std::move(std::get<1>(*function)),*element,*coefficient,
+          std::move(std::get<2>(*function)),*lower,*upper});
+    }
+    return true;
+  };
+  // The flat form keeps its own requirement: a leading integer constant.
+  if(!offset["operands"].is_array() || (!integer(offset["operands"][0]) && !offset["operands"][0].is_object()))return {};
+  if(!collect(offset,0))return {};
+  result.constant=constant;
+  if(nested) {
+    // Sorted by atom, equal atoms merged (their coefficients add; zero sums drop).
+    const auto atom=[](const va::SymbolicAddressTerm& t){return std::tie(t.object,t.element_type,t.element_offset,t.function);};
+    std::sort(result.base.begin(),result.base.end(),[&](const auto& x,const auto& y){return atom(x)<atom(y);});
+    std::vector<va::SymbolicAddressTerm> merged;
+    for(const auto& term:result.base) {
+      if(!merged.empty() && atom(merged.back())==atom(term)) {
+        if(__builtin_add_overflow(merged.back().coefficient,term.coefficient,&merged.back().coefficient))return {};
+        // One function atom stated twice: both bounds hold.
+        merged.back().lower=std::max(merged.back().lower,term.lower);merged.back().upper=std::min(merged.back().upper,term.upper);
+      } else merged.push_back(term);
+    }
+    std::erase_if(merged,[](const auto& t){return !t.coefficient;});
+    result.base=std::move(merged);
+  }
+  if(result.base.empty())return {};
   return result;
 }
 // The first byte of a TMA tile region (slot_resolver.cpp TmaBody: {"operator":"tma_region",
@@ -185,7 +238,7 @@ std::optional<AbstractAffinePosition> ParseTmaRegion(const nlohmann::json& regio
   if(constant<0 || constant>INT64_MAX)return {};
   result.constant=static_cast<std::int64_t>(constant);
   // Sorted by atom, equal atoms merged (their coefficients add; zero sums drop).
-  const auto atom=[](const va::SymbolicAddressTerm& t){return std::tie(t.object,t.element_type,t.element_offset);};
+  const auto atom=[](const va::SymbolicAddressTerm& t){return std::tie(t.object,t.element_type,t.element_offset,t.function);};
   std::sort(result.base.begin(),result.base.end(),[&](const auto& x,const auto& y){return atom(x)<atom(y);});
   std::vector<va::SymbolicAddressTerm> merged;
   for(const auto& term:result.base) {
@@ -193,6 +246,7 @@ std::optional<AbstractAffinePosition> ParseTmaRegion(const nlohmann::json& regio
       const auto sum=__int128(merged.back().coefficient)+term.coefficient;
       if(sum<INT64_MIN || sum>INT64_MAX)return {};
       merged.back().coefficient=static_cast<std::int64_t>(sum);
+      merged.back().lower=std::max(merged.back().lower,term.lower);merged.back().upper=std::min(merged.back().upper,term.upper);
     } else merged.push_back(term);
   }
   std::erase_if(merged,[](const auto& t){return !t.coefficient;});
@@ -242,10 +296,14 @@ class AddressIndex {
   AddressIndex(const std::vector<a::ConstantAddressBinding>& addresses,const a::TableValuation& tables) {
     for(const auto& original:addresses) {
       std::optional<a::ConstantAddressBinding> valued;
-      if(!original.expression.empty() && !tables.empty())
+      if(!original.expression.empty() && !tables.empty()) {
         if(const auto exact=tables.FootprintOffset(original.expression,original.address_space,original.allocation)) {
           valued=original;valued->expression.clear();valued->offset=*exact;
+        } else if(auto folded=tables.FoldTableLookups(original.expression,original.address_space,original.allocation)) {
+          // Table lookups folded, the other element lookups kept: a symbolic position (ParseAbstractAffine).
+          valued=original;valued->expression=std::move(*folded);
         }
+      }
       const auto& value=valued?*valued:original;
       if(!runs_.empty()) {
         auto& run=runs_.back();const auto& x=run.first;
@@ -266,7 +324,7 @@ class AddressIndex {
   // The column split into pieces of affine symbolic positions, in binding order; empty when
   // some binding's address has no abstract affine position, the column is not symbolic, or
   // its matches interleave. O(address runs met) per column.
-  std::vector<SymbolicPiece> symbolicPieces(const BindingColumn& binding) const {
+  std::vector<SymbolicPiece> SymbolicPieces(const BindingColumn& binding) const {
     std::vector<SymbolicPiece> pieces;
     if(binding.first.region || binding.delta[10] || binding.first.value_byte_offset)return pieces;
     std::vector<SymbolicPiece> matches;bool valid=true;std::size_t covered=0;
@@ -334,7 +392,12 @@ class Serializer {
   const a::MemoryRaceResult& race_;const a::MemoryAccessRecords& accesses_;
   CheckedMemoryActions& result_;
   const a::HappensBeforeGraph& certified_;
-  a::EventRecords events_;a::HappensBeforeEdges edges_;
+  // Events: the certified ones, then the families addFamily appends (their sizes, in order;
+  // stride 1, normal scheduling class). No record is stored per appended family.
+  std::size_t event_count_;std::vector<std::uint32_t> appended_families_;
+  // Dependency columns as the scheduler reads them, in order: what appending each column to a
+  // HappensBeforeEdges and iterating its affine columns would give (appendEdge), 32 bytes each.
+  std::vector<a::ScheduleEdge> edges_;
   std::vector<AccessColumn> access_columns_;
   std::map<AccessKey,a::AffineIndex> access_index_;
   std::vector<ActionColumn> actions_;
@@ -377,15 +440,25 @@ class Serializer {
     return it->second;
   }
   std::uint32_t addFamily(std::size_t count) {
-    Require(count && count<=UINT32_MAX-events_.size(),"serialization_size_limit","Event identities exceed their finite domain");
-    const auto first=std::uint32_t(events_.size());
-    events_.appendAffine(a::Event{a::EventId(first),a::EventSchedulingClass::kNormal,{}, {},a::OperationCompleteEvent{}},
-        a::EventRecordCodec::Delta{1,0,0,0,0,0,0},count);return first;
+    Require(count && count<=UINT32_MAX-event_count_,"serialization_size_limit","Event identities exceed their finite domain");
+    const auto first=std::uint32_t(event_count_);
+    appended_families_.push_back(std::uint32_t(count));event_count_+=count;return first;
+  }
+  // HappensBeforeEdges::appendAffine(value, delta, count) followed by its affine-column
+  // iteration, kept as the one column the scheduler reads: the same validation (the codec's
+  // finite range for all count members), no column when count is 0, and zero steps for a single
+  // edge. O(1).
+  void appendEdge(a::HappensBeforeEdge value,const a::HappensBeforeEdgeCodec::Delta& delta,std::size_t count) {
+    if(!count)return;
+    auto prototype=value;a::HappensBeforeEdgeCodec::Binding binding{};
+    if(!a::HappensBeforeEdgeCodec::split(prototype,binding) || !a::HappensBeforeEdgeCodec::translate(binding,delta,count-1))
+      throw std::invalid_argument("invalid affine record family");
+    edges_.push_back({value.from.value(),value.to.value(),count,count>1?delta[0]:0,count>1?delta[1]:0});
   }
   void edge(Domain from,Domain to) {
     Require(from.count==to.count,"invalid_template_dependency","Dependency domains differ");
     if(!from.count)return;
-    edges_.appendAffine(a::HappensBeforeEdge{a::EventId(std::uint32_t(from.first)),a::EventId(std::uint32_t(to.first)),
+    appendEdge(a::HappensBeforeEdge{a::EventId(std::uint32_t(from.first)),a::EventId(std::uint32_t(to.first)),
         a::HappensBeforeEdgeReason::kEndpointDependency,{},{}},
         a::HappensBeforeEdgeCodec::Delta{std::int64_t(from.step),std::int64_t(to.step),0,0},from.count);
   }
@@ -422,7 +495,7 @@ class Serializer {
         if(auto it=write_ends.find(family);it!=write_ends.end()) {
           e.from=a::EventId(it->second+m.right);d[0]=m.right_step;
         }
-        edges_.appendAffine(e,d,m.count);covered+=m.count;
+        appendEdge(e,d,m.count);covered+=m.count;
       });
       Require(covered==count,"invalid_template_dependency","Ordering endpoint is missing");
     });
@@ -477,7 +550,7 @@ class Serializer {
         Require(found!=access_index_.end(),"missing_checked_memory_mapping","Mapped effect is absent from the checked accesses");
         address_index.validate(b);
         const auto symbolic_region=address_index.symbolic(b);
-        const auto symbolic_pieces=symbolic_region?address_index.symbolicPieces(b):std::vector<SymbolicPiece>{};
+        const auto symbolic_pieces=symbolic_region?address_index.SymbolicPieces(b):std::vector<SymbolicPiece>{};
         std::size_t source_covered=0;
         source_index.intersect({b.first.source.instruction.value(),std::uint64_t(b.delta[0]),b.count},[&](auto id,auto match) {
           if(!b.delta[0]){match.count=b.count;match.left_step=1;match.right_step=0;}
@@ -526,10 +599,12 @@ class Serializer {
           }
           if(action.symbolic_region && !binding.value_byte_offset) {
             const auto& node=program_.values.node(binding.value.node);
-            if(dynamic_cast<const v::LoadOp*>(&node.operation())) {
+            if(const auto* symbolic_load=dynamic_cast<const v::LoadOp*>(&node.operation())) {
               const auto bits=program_.values.type(node.result(0,binding.value.instance)).bitSize();
+              // A shared window read (memory_elimination.h) covers its whole object, not its access.
               Require(bits && bits%8==0 && binding.component_offset<=binding.bytes &&
-                  bits/8<=binding.bytes-binding.component_offset,
+                  (bits/8<=binding.bytes-binding.component_offset ||
+                   va::sharedWindowReadModifiers(symbolic_load->attributes().native_modifiers)),
                   "invalid_symbolic_memory_payload","Symbolic Load component exceeds its source access");
               action.symbolic_region->bytes=bits/8;
               // Value lowering has already applied the component displacement
@@ -563,6 +638,16 @@ class Serializer {
               if(bits && bits%8==0)payload=bits/8;
             }
             if(load || store)region_offset=(load?load->attributes():store->attributes()).region_offset.value_or(0);
+            // A TMA region fragment's place (region_offset) is its whole position in the region; a value
+            // that covers a byte range of a larger fragment (a row of a row-strided place, bound at
+            // component offset k of the fragment's logical bytes) is placed by its own place, not by k
+            // (symbolicPieces adds k to the region's first byte).
+            if((load?load->attributes():store?store->attributes():v::MemoryAttributes{}).region_offset &&
+                binding.component_offset) {
+              Require(binding.component_offset<=region_offset,"invalid_symbolic_memory_payload",
+                  "A TMA row lies before its fragment's component offset");
+              region_offset-=binding.component_offset;
+            }
           }
           const auto emit=[&](va::OrderedMemoryAction part,const va::MemoryActionCodec::Delta& delta,
               std::size_t begin,std::size_t length) {
@@ -676,7 +761,7 @@ class Serializer {
       const auto selector=program_.values.resolve(*value.threadSelector());
       const auto& selector_node=program_.values.definingNode(selector);
       if(const auto* constant=dynamic_cast<const v::ConstantOp*>(&selector_node.operation());
-          constant && !selector.conversion() && selector.indices().empty() && !selector.threadSelector()) {
+          constant && selector.isBare()) {
         const auto thread=std::stoull(constant->literal());
         const auto member=producer.memberIndex(thread);
         Require(member.has_value(),"missing_value_member_mapping","Selected value thread is absent");
@@ -766,24 +851,51 @@ class Serializer {
     for(const auto& [id,columns]:writes_)for(const auto& column:columns)
       edge({value_events_.at(id)+column.instances.first,column.instances.step,column.instances.count},column.events);
   }
+  // The binding, endpoint and value-event indexes are not read after numericalDependencies; free
+  // them before the scheduler, the serializer's largest structure, is built.
+  void releaseBindingIndexes() {
+    std::vector<AccessColumn>().swap(access_columns_);access_index_.clear();
+    reads_.clear();writes_.clear();
+    std::unordered_map<std::size_t,std::uint32_t>().swap(value_events_);
+    std::unordered_map<std::size_t,std::uint32_t>().swap(load_inputs_);
+    std::unordered_map<const void*,std::vector<MembershipRun>>().swap(membership_);
+    selectors_.reset();duplicate_parts_.clear();duplicate_groups_.clear();
+  }
   void schedule() {
     a::ProfileScope profile("value_analysis.serialization.schedule");
-    a::AffineTemplateSchedule ready(events_,edges_);
+    releaseBindingIndexes();
+    auto layout=std::make_shared<a::EventFamilies>(certified_.events());
+    layout->appendConsecutive(appended_families_);
+    std::vector<std::uint32_t>().swap(appended_families_);
+    a::AffineTemplateSchedule ready(std::move(layout),certified_.events(),edges_);
+    std::vector<a::ScheduleEdge>().swap(edges_);
     result_.statistics.event_families=ready.familyCount();result_.statistics.relations=ready.relationCount();
-    std::vector<std::vector<std::size_t>> family_actions(ready.familyCount());
+    // Actions of family f: family_actions[action_begin[f] .. action_begin[f+1]), ascending (a
+    // counting sort by family).
+    Require(actions_.size()<=UINT32_MAX,"serialization_size_limit","Memory actions exceed their finite domain");
+    std::vector<std::uint32_t> action_family(actions_.size());
+    std::vector<std::size_t> action_begin(ready.familyCount()+1,0);
     for(std::size_t i=0;i<actions_.size();++i) {
       const auto& action=actions_[i];const auto [family,member]=ready.layout()->locate(a::EventId(action.events.first));
       const auto [last_family,last_member]=ready.layout()->locate(a::EventId(action.events.last()));
       (void)member;(void)last_member;
       Require(family==last_family,"action_family_split_required","Action binding crosses ordering family boundaries");
-      family_actions[family].push_back(i);
+      action_family[i]=std::uint32_t(family);++action_begin[family+1];
     }
+    for(std::size_t f=0;f<ready.familyCount();++f)action_begin[f+1]+=action_begin[f];
+    std::vector<std::uint32_t> family_actions(actions_.size());
+    {
+      auto cursor=action_begin;
+      for(std::size_t i=0;i<actions_.size();++i)family_actions[cursor[action_family[i]]++]=std::uint32_t(i);
+    }
+    std::vector<std::uint32_t>().swap(action_family);
     while(true) {
       auto batch=ready.next(true);if(!batch)batch=ready.next(false);if(!batch)break;
       ++result_.statistics.scheduled_batches;
       result_.statistics.singleton_batches+=batch->count==1;
       result_.statistics.largest_batch_members=std::max(result_.statistics.largest_batch_members,std::size_t(batch->count));
-      for(auto id:family_actions[batch->family]) {
+      for(auto k=action_begin[batch->family];k<action_begin[batch->family+1];++k) {
+        const auto id=family_actions[k];
         const auto& column=actions_[id];
         auto m=a::IntersectAffine(column.events,{batch->first.value(),batch->stride,batch->count});
         if(!m.count)continue;
@@ -796,7 +908,7 @@ class Serializer {
     }
     result_.statistics.domain_refinements=ready.domainRefinements();
     result_.statistics.logical_events=ready.executedCount();result_.statistics.logical_actions=result_.actions.size();
-    Require(ready.executedCount()==events_.size(),"incompatible_numerical_order",
+    Require(ready.executedCount()==event_count_,"incompatible_numerical_order",
         "Value dependencies and the certified execution order cannot be jointly serialized");
     Require(result_.actions.size()==program_.memory_bindings.size(),"unexecuted_mapped_memory","Serialization omitted memory bindings");
   }
@@ -804,7 +916,7 @@ class Serializer {
   Serializer(const SemanticProgram& program,const a::SourceArtifact& checked,const a::PassCertificate& certificate,
       const a::MemoryRaceResult& race,const a::MemoryAccessRecords& accesses,CheckedMemoryActions& result)
       :program_(program),checked_(checked),race_(race),accesses_(accesses),result_(result),
-       certified_(certificate.happensBeforeGraph),events_(certificate.happensBeforeGraph.events()){}
+       certified_(certificate.happens_before_graph),event_count_(certificate.happens_before_graph.events().size()){}
   void run() {
     for(std::size_t group=0;group<race_.duplicate_write_groups.size();++group) {
       const auto& members=race_.duplicate_write_groups[group];
@@ -869,6 +981,17 @@ class Serializer {
           fact.field_values.set(value.get<std::size_t>());
         }
       }
+      // injective_within_rows (normalized record "injective_rows"): row length and the
+      // distinct prefix, in elements.
+      if(const auto rows=record.find("injective_rows");rows!=record.end()) {
+        Require(rows->is_object() && rows->contains("row_elements") && rows->contains("distinct_elements") &&
+            (*rows)["row_elements"].is_number_unsigned() && (*rows)["distinct_elements"].is_number_unsigned() &&
+            (*rows)["row_elements"].get<std::uint64_t>()>0 &&
+            (*rows)["distinct_elements"].get<std::uint64_t>()<=(*rows)["row_elements"].get<std::uint64_t>(),
+            "invalid_tensor_properties","Tensor property row injectivity is malformed");
+        fact.row_elements=(*rows)["row_elements"].get<std::uint64_t>();
+        fact.distinct_elements=(*rows)["distinct_elements"].get<std::uint64_t>();
+      }
       result_.contract.tensor_properties.push_back(std::move(fact));
     }
   }
@@ -883,10 +1006,10 @@ CheckedMemoryActions SerializeCheckedMemory(const SemanticProgram& program,const
     Require(!(race.warning_count || !race.duplicate_tma_store_warnings.empty()) ||
         (race.duplicate_write_groups_complete && !race.duplicate_write_groups.empty()),
         "unordered_writes_accepted_by_assumption","Accepted unordered writes have no complete value-equality obligations");
-    if(!program.valuesComplete()) {
+    if(!program.ValuesComplete()) {
       const auto& d=program.value_diagnostics.front();throw SerializationError(d.code,d.message);
     }
-    if(!program.mappingComplete()) {
+    if(!program.MappingComplete()) {
       result.diagnostics.push_back(program.diagnostics.front());return result;
     }
     Require(program.source_complete && checked.verification_limitations.empty() && checked.source_violations.empty(),

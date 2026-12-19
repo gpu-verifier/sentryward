@@ -55,7 +55,7 @@ Executor::Assertion(const Instruction &branch, std::uint32_t target) const {
   if (terminal.control == "trap") {
     if (target != branch.id + 2) return {};
   } else if (terminal.control == "call" && !terminal.operands.empty() &&
-             TrimView(m_.view(terminal.operands[0])) == "__assertfail") {
+             TrimSpace(m_.view(terminal.operands[0])) == "__assertfail") {
     for (auto k = branch.id + 1; k + 1 < target; ++k) {
       const auto &i = *decoded_[k].instruction;
       if (!(In(i.opcode, {"mov", "cvta"}) || (i.opcode == "st" && Has(i, "param")))) return {};
@@ -123,7 +123,7 @@ void Executor::Prepare() {
     if (i.predicate)
       Intern(*i.predicate);
     for (auto range : i.operands) {
-      auto text = TrimView(m_.view(range));
+      auto text = TrimSpace(m_.view(range));
       for (auto r : RegistersIn(text))
         Intern(r);
       if (text.starts_with('[') && text.ends_with(']'))
@@ -174,7 +174,7 @@ void Executor::Prepare() {
       d.destinations.push_back(ids_.at(r));
     for (auto range : i.operands) {
       Operand o;
-      o.text = std::string(TrimView(m_.view(range)));
+      o.text = std::string(TrimSpace(m_.view(range)));
       for (const auto &r : RegistersIn(o.text))
         o.registers.push_back(ids_.at(r));
       if (o.text.starts_with('[') && o.text.ends_with(']'))
@@ -241,8 +241,126 @@ void Executor::Prepare() {
       d.destination_slots = d.destinations;
     d.wait_loop = WaitLoop(i);
     d.replay_wait_result = d.wait_loop && i.id+1<f_.instructions.size() &&
-        f_.instructions[i.id+1].opcode=="selp";
+        (f_.instructions[i.id+1].opcode=="selp" ||
+         (f_.instructions[i.id+1].opcode=="not" && d.wait_loop->second==i.id+3));
     decode.edges += d.operands.size();
+  }
+  if (convergence_)
+    for (std::uint32_t a = 0; a < decoded_.size(); ++a)
+      if (decoded_[a].instruction->opcode == "activemask")
+        if (const auto election = GroupElection(a)) {
+          decoded_[a].group_election = true;
+          decoded_[election->first].election_value = election->second;
+        }
+  // Multi-barrier wait loops (wait until every stage barrier is ready):
+  //   L: try_wait P1, [b1], t1; <P1 not ready -> q1>; ...; try_wait Pk, [bk], tk; <-> qk>;
+  //      or.pred chain over exactly q1..qk -> q; @q bra L
+  // with k in [2, 8], where <Pj not ready -> qj> is `selp.{b,u,s}32 r, 1, 0, Pj; setp.eq.{b,u,s}32
+  // qj, r, 0` or `not.pred qj, Pj` (the two forms WaitLoop accepts for one barrier), no other
+  // label inside the loop and no wait operand written inside it. The loop leaves only after one
+  // iteration in which every probe returned true, so after it every barrier's phase has
+  // completed and nothing in the loop touches memory: the ordering edges are those of the k
+  // blocking waits in sequence, as one collapsed wait each. Each try_wait is decoded as a wait
+  // whose result is replayed as satisfied (the lane executes the conversions, and the back edge
+  // falls through). wait_loop->second == the segment's own index + 1 marks a segment; the
+  // single-probe Fallback then refuses it (its exit chain does not reach a branch), and only
+  // FallbackAll accepts it. Cost: one pass over the instructions, O(k) per try_wait.
+  {
+    const auto size = f_.instructions.size();
+    const auto text = [&](const Instruction &inst, std::size_t k) {
+      return std::string(TrimSpace(m_.view(inst.operands.at(k))));
+    };
+    const auto integer32 = [&](const Instruction &inst) {
+      return Has(inst, "b32") || Has(inst, "u32") || Has(inst, "s32");
+    };
+    for (std::uint32_t head = 0; head < size; ++head) {
+      std::vector<std::uint32_t> segments;
+      std::vector<std::string> flags;
+      std::uint32_t pc = head;
+      while (pc < size) {
+        const auto &w = f_.instructions[pc];
+        if (!IsWait(w) || decoded_[pc].wait_loop || w.predicate || w.destinations.size() != 1)
+          break;
+        const auto &ready = w.destinations.front();
+        if (pc + 2 < size) {
+          const auto &a = f_.instructions[pc + 1], &b = f_.instructions[pc + 2];
+          if (a.opcode == "selp" && integer32(a) && !a.predicate && a.operands.size() == 4 &&
+              a.destinations.size() == 1 && text(a, 1) == "1" && text(a, 2) == "0" &&
+              text(a, 3) == ready && b.opcode == "setp" && Has(b, "eq") && integer32(b) &&
+              !b.predicate && b.operands.size() == 3 && b.destinations.size() == 1 &&
+              text(b, 1) == a.destinations.front() && text(b, 2) == "0") {
+            segments.push_back(pc);
+            flags.push_back(b.destinations.front());
+            pc += 3;
+            continue;
+          }
+        }
+        if (pc + 1 < size) {
+          const auto &a = f_.instructions[pc + 1];
+          if (a.opcode == "not" && Has(a, "pred") && !a.predicate && a.operands.size() == 2 &&
+              a.destinations.size() == 1 && text(a, 1) == ready) {
+            segments.push_back(pc);
+            flags.push_back(a.destinations.front());
+            pc += 2;
+            continue;
+          }
+        }
+        break;
+      }
+      if (segments.size() < 2 || segments.size() > 8)
+        continue;
+      std::set<std::string> pending(flags.begin(), flags.end());
+      if (pending.size() != flags.size())
+        continue;
+      std::string combined;
+      bool chain = true;
+      for (std::size_t k = 0; k + 1 < flags.size() && chain; ++k, ++pc) {
+        if (pc >= size) {
+          chain = false;
+          break;
+        }
+        const auto &o = f_.instructions[pc];
+        if (o.opcode != "or" || !Has(o, "pred") || o.predicate || o.operands.size() != 3 ||
+            o.destinations.size() != 1) {
+          chain = false;
+          break;
+        }
+        const auto x = text(o, 1), y = text(o, 2);
+        if (k == 0)
+          chain = pending.erase(x) && pending.erase(y);
+        else if (x == combined)
+          chain = pending.erase(y) > 0;
+        else if (y == combined)
+          chain = pending.erase(x) > 0;
+        else
+          chain = false;
+        combined = o.destinations.front();
+      }
+      if (!chain || !pending.empty() || pc >= size)
+        continue;
+      const auto &back = f_.instructions[pc];
+      if (back.control != "direct_branch" || !back.branch_target || *back.branch_target != head ||
+          !back.predicate || back.predicate_negated || *back.predicate != combined)
+        continue;
+      if (const auto entry = label_entries_.upper_bound(head);
+          entry != label_entries_.end() && *entry <= pc)
+        continue;
+      std::set<std::string> written;
+      for (auto k = head; k <= pc; ++k)
+        written.insert(f_.instructions[k].destinations.begin(), f_.instructions[k].destinations.end());
+      bool stable = true;
+      for (auto s : segments)
+        for (std::size_t k = 1; k < f_.instructions[s].operands.size(); ++k)
+          for (const auto &r : RegistersIn(text(f_.instructions[s], k)))
+            stable = stable && !written.contains(std::string(r));
+      if (!stable)
+        continue;
+      for (auto s : segments) {
+        decoded_[s].wait_loop = {{"pc:" + std::to_string(pc + 1), s + 1}};
+        decoded_[s].replay_wait_result = true;
+      }
+      head = pc;
+    }
   }
   decode.nodes = decoded_.size();
   decode.Stop();

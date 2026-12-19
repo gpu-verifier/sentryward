@@ -12,8 +12,9 @@ bool idealScalarOperation(std::string_view operation,std::size_t arity);
 // recognizer. Approximate Sin/Cos/Log2 require f32.approx[.ftz][.f32]. This is
 // an opt-in ideal-real vocabulary, not a floating-point error certificate;
 // callers require an explicit ideal numerical use, an Operation node, one
-// child, and no pointer provenance. Exact/bit/predicate uses remain exact.
-std::optional<std::string_view> legacyIdealPrimitive(
+// child, and no pointer provenance. Exact/bit uses remain exact; numeric
+// predicate uses are ideal too.
+std::optional<std::string_view> ptxPrimitiveIdealName(
     std::string_view operation,std::string_view type,
     std::string_view attributes,std::string_view operand_type);
 

@@ -37,7 +37,6 @@ Result literal(std::string_view type, std::string_view decimal);
 // from a validated output family. This helper does not infer Fold binder bounds,
 // traverse ancestors, or assume every use of an Index has the same domain.
 Result externalIndex(Type, std::uint64_t extent);
-Result externalIndex(std::string_view type, std::uint64_t extent);
 
 Result apply(Operation, const Interval&, const Interval&);
 Result divideByPositiveLiteral(const Interval&, std::int64_t divisor);

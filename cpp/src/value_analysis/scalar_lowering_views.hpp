@@ -8,7 +8,7 @@ namespace {
 // covers (a strided domain: the last element too) must stay in the signed
 // 64-bit offset domain the member's own lowering works in; otherwise
 // lifting refuses.
-inline auto Lower::shiftRegion(const ConstantRegion& region,const std::optional<OutputDomain>& domain,std::int64_t delta) -> std::uint64_t {
+inline auto ScalarFoldLowering::shiftRegion(const ConstantRegion& region,const std::optional<OutputDomain>& domain,std::int64_t delta) -> std::uint64_t {
   const auto refuse=[&]{liftRefuse("a member's output region leaves the signed 64-bit offset domain");};
   std::int64_t begin=0,end=0;
   if(region.offset>std::uint64_t(INT64_MAX) || region.bytes>std::uint64_t(INT64_MAX) ||
@@ -27,7 +27,7 @@ inline auto Lower::shiftRegion(const ConstantRegion& region,const std::optional<
   return static_cast<std::uint64_t>(begin);
 }
 
-inline auto Lower::knownAt(v::Value x,unsigned depth,const IndexedSourceUse* use) const -> std::optional<std::int64_t> {
+inline auto ScalarFoldLowering::knownAt(v::Value x,unsigned depth,const IndexedSourceUse* use) const -> std::optional<std::int64_t> {
   if(depth>32)return {};
   x=input.resolve(x);
   if(use && use->prototype!=input.canonicalInterpretation(x))return {};
@@ -37,7 +37,8 @@ inline auto Lower::knownAt(v::Value x,unsigned depth,const IndexedSourceUse* use
   if(use && (use->kind==IndexedSourceUse::Kind::BitTestSelect ||
              use->kind==IndexedSourceUse::Kind::MemberTemplate ||
              use->kind==IndexedSourceUse::Kind::Component ||
-             use->kind==IndexedSourceUse::Kind::CoordinateMap))return {};
+             use->kind==IndexedSourceUse::Kind::CoordinateMap ||
+             use->kind==IndexedSourceUse::Kind::SiblingMember))return {};
   if(use && use->binding) {
       const auto& binding=*use->binding;
       if(binding.fixed)return {};
@@ -90,7 +91,7 @@ inline auto Lower::knownAt(v::Value x,unsigned depth,const IndexedSourceUse* use
       operands.push_back({input.type(operand).element().toString(),std::to_string(*value)});
     }
     if(auto value=equivalence::constantOperation(std::string(n.operation().name()),
-        input.type(x).element().toString(),attributes(n.operation()),operands)) {
+        input.type(x).element().toString(),v::operationAttributes(n.operation()),operands)) {
       auto parsed=literal(value->literal);
       return parsed?knownInteger(*parsed,input.type(x).element()):std::nullopt;
     }
@@ -100,18 +101,18 @@ inline auto Lower::knownAt(v::Value x,unsigned depth,const IndexedSourceUse* use
 
 // A whole-byte matrix constant whose bits are all zero (the frontend's TMA
 // out-of-bounds zero fill): every byte of it reads as zero.
-inline auto Lower::zeroMatrixLiteral(const v::Value& value) const -> bool {
-  if(value.conversion() || !value.indices().empty() || value.threadSelector() || value.pointer())return false;
+inline auto ScalarFoldLowering::zeroMatrixLiteral(const v::Value& value) const -> bool {
+  if(!value.isBare() || value.pointer())return false;
   const auto& type=input.type(value);
   if(!type.isMatrix() || !type.hasStaticShape() || type.element().isParameterized() || type.bitSize()%8)return false;
   const auto* constant=dynamic_cast<const v::ConstantOp*>(&input.definingNode(value).operation());
   return constant && !constant->pointer() && constant->literal()=="0";
 }
 
-inline auto Lower::zeroRead(v::Value value,unsigned depth) -> bool {
+inline auto ScalarFoldLowering::zeroRead(v::Value value,unsigned depth) -> bool {
   value=input.canonicalInterpretation(value);
   if(zeroMatrixLiteral(value))return true;
-  if(depth>=8 || value.conversion() || !value.indices().empty() || value.threadSelector() || value.pointer() ||
+  if(depth>=8 || !value.isBare() || value.pointer() ||
      !dynamic_cast<const v::LoadOp*>(&input.definingNode(value).operation()))return false;
   const MemoryInstance key{value.nodeId(),value.instanceIndex()};
   if(const auto found=zero_reads.find(key);!depth && found!=zero_reads.end())return found->second;
@@ -145,7 +146,7 @@ inline auto Lower::zeroRead(v::Value value,unsigned depth) -> bool {
 // enable-input-d is a known nonzero (an unguarded D load), +0 when it is a
 // known zero. A guarded D load (unknown predicate) keeps the reduction path.
 // `cell` is the byte stride of D_in elements, as in each caller's reduction.
-inline auto Lower::zeroProductMma(const v::OperandsRef& args,bool accumulate,std::size_t accumulator,
+inline auto ScalarFoldLowering::zeroProductMma(const v::OperandsRef& args,bool accumulate,std::size_t accumulator,
     const Offset& index,std::int64_t cell,const v::ElementType& dtype,const v::ElementType& element) -> std::optional<s::Ref> {
   if(spatial_count || !(zeroRead(args.at(0)) || zeroRead(args.at(1))))return std::nullopt;
   if(!accumulate)return cast(result.graph.constant(dtype.toString(),"0"),element);
@@ -154,9 +155,25 @@ inline auto Lower::zeroProductMma(const v::OperandsRef& args,bool accumulate,std
   return cast(project(args.at(accumulator),times(index,cell),dtype),element);
 }
 
-inline auto Lower::selected(v::Value value) -> v::Value {
+// The thread a concrete selector instance names, through Select/Compare of coordinates and
+// constants (ScalarSpecialization::known); nullopt when it is not a fact or not a nonnegative
+// integer. Exact: the specialization reads no memory, tensor value or branch override.
+inline auto ScalarFoldLowering::selectionFact(v::Value selector) -> std::optional<std::int64_t> {
+  const auto fact=specialization.known(selector);
+  if(!fact || fact->type=="pred")return std::nullopt;
+  const auto parsed=literal(fact->literal);
+  if(!parsed || *parsed<0)return std::nullopt;
+  return parsed;
+}
+
+inline auto ScalarFoldLowering::resolveThreadSelector(v::Value value) -> v::Value {
   if(!value.threadSelector())return value;
-  const auto thread=known(selected(*value.threadSelector()));
+  auto thread=known(resolveThreadSelector(*value.threadSelector()));
+  // A selector that is a choice of known arms (shfl.sync.up/down/idx with a lane-dependent valid
+  // source: select(lane >= k, thread - k, thread)): the scalar specialization decides the choice from
+  // the instance's coordinates and constants. Only where the selector is a concrete instance (no
+  // member binding is in use), and only after the plain evaluation fails. O(selector DAG), cached.
+  if((!thread || *thread<0) && (!indexed_context || !indexed_context->use))thread=selectionFact(*value.threadSelector());
   if(!thread || *thread<0) {
     const auto selector=*value.threadSelector();
     const auto fixed=specialization.known(selector);
@@ -169,7 +186,7 @@ inline auto Lower::selected(v::Value value) -> v::Value {
   }
   if(value.conversion()) {
     const auto& conversion=*value.conversion();
-    auto source=selected(input.fromThread(conversion.source,*value.threadSelector()));
+    auto source=resolveThreadSelector(input.fromThread(conversion.source,*value.threadSelector()));
     auto result=conversion.spec->kind==v::TypeConversionKind::Bitcast
         ?input.bitcast(source,conversion.spec->target)
         :input.convert(source,conversion.spec->target,conversion.spec->attributes);
@@ -187,7 +204,7 @@ inline auto Lower::selected(v::Value value) -> v::Value {
       if(dynamic_cast<const v::ThreadForwardOp*>(&n.operation())) {
         if(!value.indices().empty() || value.pointer())
           fail("scalar_fold_thread_selector","a value forwarded from another thread carries component indices or a pointer annotation");
-        return selected(input.forwarded(result));
+        return resolveThreadSelector(input.forwarded(result));
       }
       if(!value.indices().empty())result=input.component(result,{value.indices().begin(),value.indices().end()});
       if(value.pointer())result=input.asPointer(result,*value.pointer());
@@ -200,7 +217,7 @@ inline auto Lower::selected(v::Value value) -> v::Value {
       ", members="+std::to_string(n.instanceCount()));
 }
 
-inline auto Lower::initial(const InitialMemorySymbol& x,const Offset& offset,const v::ElementType& type) -> s::Ref {
+inline auto ScalarFoldLowering::initialMemoryCell(const InitialMemorySymbol& x,const Offset& offset,const v::ElementType& type) -> s::Ref {
   auto [lo,hi]=bounds(offset);
   const auto bytes=type.width()/8;
   if(lo<0 || hi<0 || std::uint64_t(hi)>x.region.bytes || bytes>x.region.bytes-std::uint64_t(hi))
@@ -208,7 +225,7 @@ inline auto Lower::initial(const InitialMemorySymbol& x,const Offset& offset,con
   return repAbsoluteCell(x.region.allocation,offsetValue(plus(offset,Offset(integer(x.region.offset)))),type.toString());
 }
 
-inline auto Lower::intervalsFor(const MemoryView& view) -> const std::vector<ViewInterval>& {
+inline auto ScalarFoldLowering::intervalsFor(const MemoryView& view) -> const std::vector<ViewInterval>& {
   auto [entry,inserted]=view_intervals.try_emplace(&view);
   if(inserted) {
     for(std::size_t i=0;i<view.blocks.size();++i) {
@@ -228,7 +245,7 @@ inline auto Lower::intervalsFor(const MemoryView& view) -> const std::vector<Vie
   return entry->second;
 }
 
-inline auto Lower::coveringBlocks(const MemoryView& view,std::uint64_t begin,std::uint64_t end) -> std::vector<std::size_t> {
+inline auto ScalarFoldLowering::coveringBlocks(const MemoryView& view,std::uint64_t begin,std::uint64_t end) -> std::vector<std::size_t> {
   const auto& intervals=intervalsFor(view);
   std::vector<std::size_t> candidates;
   auto it=std::upper_bound(intervals.begin(),intervals.end(),begin,
@@ -243,24 +260,11 @@ inline auto Lower::coveringBlocks(const MemoryView& view,std::uint64_t begin,std
 }
 
 // Plan an affine read interval without constructing expression nodes.
-inline auto Lower::readSpan(v::Value value,const Offset& offset,std::uint64_t stride,
+inline auto ScalarFoldLowering::readSpan(v::Value value,const Offset& offset,std::uint64_t stride,
                        const v::ElementType& type,std::uint64_t count,unsigned depth) -> std::uint64_t {
-  SENTRYWARD_LEDGER(ledger->add("read_span_calls"));
-  SENTRYWARD_AUDIT(if(count>1 && (depth>=32 || spatial_count))
-    audit->event("SPAN_DEGRADED",spatial_count?"spatial_projection_disables_span":"read_span_depth_limit",
-        count,1,value.nodeId()));
-  if(count<=1 || depth>=32 || spatial_count)return 1;
+  if(count<=1 || depth>=kReadSpanDepth || spatial_count)return 1;
   value=input.canonicalInterpretation(value);
   const auto single=[&]([[maybe_unused]] const char* reason) {
-    SENTRYWARD_AUDIT(audit->event("SPAN_DEGRADED",reason,count,1,value.nodeId()));
-    SENTRYWARD_AUDIT({
-      (void)audit;
-      static thread_local std::set<std::string> reported;
-      const auto& op=input.definingNode(value).operation();
-      const auto label=std::string(reason)+":"+std::string(op.name());
-      if(reported.size()<16 && reported.insert(label).second)
-        SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_0);
-    });
     return std::uint64_t{1};
   };
   if(value.threadSelector() || !value.indices().empty())return single("read_span_value_selection");
@@ -375,7 +379,7 @@ inline auto Lower::readSpan(v::Value value,const Offset& offset,std::uint64_t st
       source_offset,stride,type,span,depth+1));
 }
 
-inline auto Lower::viewOffset(const ViewBlock& block,const Offset& offset,const v::ElementType& type) -> std::optional<Offset> {
+inline auto ScalarFoldLowering::viewOffset(const ViewBlock& block,const Offset& offset,const v::ElementType& type) -> std::optional<Offset> {
   auto pos=plus(offset,Offset(-integer(block.result_offset)));
   auto [lo,hi]=bounds(pos);if(lo<0 || hi<0)return {};
   auto src=Offset(integer(block.source_offset));
@@ -403,7 +407,7 @@ inline auto Lower::viewOffset(const ViewBlock& block,const Offset& offset,const 
   return plus(src,pos);
 }
 
-inline auto Lower::view(const MemoryView& view,const Offset& offset,const v::ElementType& type) -> s::Ref {
+inline auto ScalarFoldLowering::projectView(const MemoryView& view,const Offset& offset,const v::ElementType& type) -> s::Ref {
   if(view.sources.size()!=1 || view.blocks.size()!=1 || view.blocks[0].source!=0)
     fail("compact_view_unsupported","a view must contain one source rule; use disjoint result domains");
   if(view.indexed_source)return indexedView(view,offset,type);
@@ -418,7 +422,7 @@ inline auto Lower::view(const MemoryView& view,const Offset& offset,const v::Ele
   fail("compact_view_unsupported","read spans independent source domains or has unsupported alignment");
 }
 
-inline auto Lower::mappedCoordinate(const IndexedValueBinding& binding,const Offset& index) -> Offset {
+inline auto ScalarFoldLowering::mappedCoordinate(const IndexedValueBinding& binding,const Offset& index) -> Offset {
   auto position=Offset(binding.base);
   if(binding.period) {
     position=plus(position,times(remainder(index,binding.period),binding.stride));
@@ -457,7 +461,7 @@ inline auto Lower::mappedCoordinate(const IndexedValueBinding& binding,const Off
   return position;
 }
 
-inline auto Lower::indexedView(const MemoryView& view,const Offset& offset,const v::ElementType& type) -> s::Ref {
+inline auto ScalarFoldLowering::indexedView(const MemoryView& view,const Offset& offset,const v::ElementType& type) -> s::Ref {
   if(spatial_count)fail("compact_view_unsupported","simultaneous spatial and indexed-source binding is not supported");
   const auto& pattern=*view.indexed_source;
   const auto& block=view.blocks.at(0);
@@ -532,7 +536,7 @@ inline auto Lower::indexedView(const MemoryView& view,const Offset& offset,const
 }
 
 // The region of `split` holding every byte the query can read, if any.
-inline auto Lower::coveringRegion(const PartitionedRead& split,const Offset& offset,const v::ElementType& type) -> const ReadRegion* {
+inline auto ScalarFoldLowering::coveringRegion(const PartitionedRead& split,const Offset& offset,const v::ElementType& type) -> const ReadRegion* {
   const auto [lo,hi]=bounds(offset);
   if(lo>=0 && hi>=lo)for(const auto& region:split.regions)
     if(std::uint64_t(lo)>=region.begin && std::uint64_t(hi)<=region.begin+region.bytes &&

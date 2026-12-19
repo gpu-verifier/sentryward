@@ -9,11 +9,11 @@ inline auto Engine::indexSelectPatterns(const std::vector<Key>& snapshot,const s
   for(Class id=0;id<snapshot.size();++id) {
     if(!nonrecursive[id])continue;
     poll();const auto& k=snapshot[id];const auto root=find(id);
-    if(k.kind==static_cast<int>(s::Kind::Constant) && realType(k.type)) {
+    if(k.kind==KeyKind::Constant && realType(k.type)) {
       result.constants.insert(root);
       if(k.name=="1" && k.attributes.empty() && k.provenance.empty())result.ones.insert(root);
     }
-    if(k.kind==static_cast<int>(s::Kind::Constant) &&
+    if(k.kind==KeyKind::Constant &&
         (k.type=="u64" || k.type=="exact:u64") && k.attributes.empty() &&
         k.provenance.empty() && k.name.size()<=20) {
       std::uint64_t value=0;
@@ -28,7 +28,7 @@ inline auto Engine::indexSelectPatterns(const std::vector<Key>& snapshot,const s
   for(Class id=0;id<snapshot.size();++id) {
     if(!nonrecursive[id])continue;
     poll();const auto& k=snapshot[id];
-    if(k.kind==static_cast<int>(s::Kind::Operation) && k.name=="Add" &&
+    if(k.kind==KeyKind::Operation && k.name=="Add" &&
         (k.type=="u64" || k.type=="exact:u64") && k.children.size()==2 &&
         k.attributes.empty() && k.provenance.empty()) {
       const auto a=find(k.children[0]),b=find(k.children[1]);
@@ -71,7 +71,7 @@ inline auto Engine::indexSelectPatterns(const std::vector<Key>& snapshot,const s
 
 inline auto Engine::rewriteExactU64Add(Class id,const Key& k,const std::vector<Key>& snapshot,
                         const SelectIndex& index) -> void {
-  if(k.kind!=static_cast<int>(s::Kind::Operation) || k.name!="Add" ||
+  if(k.kind!=KeyKind::Operation || k.name!="Add" ||
       (k.type!="u64" && k.type!="exact:u64") || k.children.size()!=2 ||
       !k.attributes.empty() || !k.provenance.empty())return;
   const auto a=find(k.children[0]),b=find(k.children[1]);
@@ -82,7 +82,7 @@ inline auto Engine::rewriteExactU64Add(Class id,const Key& k,const std::vector<K
     return found->second.value;
   };
   const auto constant=[&](std::uint64_t value) {
-    Key result;result.kind=static_cast<int>(s::Kind::Constant);
+    Key result;result.kind=KeyKind::Constant;
     result.type=k.type;result.name=std::to_string(value);return intern(std::move(result));
   };
   const auto sum=[](std::uint64_t x,std::uint64_t y) {
@@ -104,7 +104,7 @@ inline auto Engine::rewriteExactU64Add(Class id,const Key& k,const std::vector<K
         find(head->second.source)==find(id) || value==find(id))continue;
     const auto folded=sum(*outer,head->second.constant);
     if(!folded){rewrite(id,value);return;}
-    Key result;result.kind=static_cast<int>(s::Kind::Operation);
+    Key result;result.kind=KeyKind::Operation;
     result.name="Add";result.type=k.type;result.children={value,constant(folded)};
     rewrite(id,intern(std::move(result)));return; // At most one replacement head.
   }
@@ -112,14 +112,14 @@ inline auto Engine::rewriteExactU64Add(Class id,const Key& k,const std::vector<K
 
 inline auto Engine::rewriteKnownPredicateSelect(Class id,const Key& k,
     const std::vector<Key>& snapshot) -> bool {
-  if(k.kind!=static_cast<int>(s::Kind::Operation) || k.name!="Select" ||
+  if(k.kind!=KeyKind::Operation || k.name!="Select" ||
       k.children.size()!=3 || !k.provenance.empty() ||
       (!k.attributes.empty() && k.attributes!="ideal_arithmetic"))return false;
   const auto p=find(k.children[0]),a=find(k.children[1]),b=find(k.children[2]);
   if(p>=snapshot.size() || a>=snapshot.size() || b>=snapshot.size() ||
       (snapshot[p].type!="pred" && snapshot[p].type!="exact:pred") ||
       snapshot[a].type!=k.type || snapshot[b].type!=k.type)return false;
-  // Existing three-valued proof: Unknown is never interpreted as False.
+  // Three-valued proof: Unknown is never interpreted as False.
   // Selection is exact for typed storage/integer/opaque arms too. No finite
   // fact, arithmetic interpretation, new head or alternative scan is needed.
   const auto known=predicate_[p];if(!known)return false;
@@ -144,7 +144,7 @@ inline auto Engine::rewriteFiniteCompareSelectExtremum(Class id,const Key& k,
   // comparison certificate also admits unordered_true on these finite inputs.
   // Exact/bit/opaque heads and unknown predicates retain their original form.
   const bool true_is_x=a==x,true_is_smaller=*predicate=="lt" || *predicate=="le";
-  Key extrema;extrema.kind=static_cast<int>(s::Kind::Operation);extrema.type=k.type;
+  Key extrema;extrema.kind=KeyKind::Operation;extrema.type=k.type;
   extrema.name=true_is_x==true_is_smaller?"Minimum":"Maximum";
   extrema.attributes="ideal_arithmetic";extrema.children={x,y};
   rewrite(id,intern(std::move(extrema)));return true; // At most one new head.
@@ -153,7 +153,7 @@ inline auto Engine::rewriteFiniteCompareSelectExtremum(Class id,const Key& k,
 inline auto Engine::rewriteSelectPatterns(Class id,const Key& k,const std::vector<Class>& original,
     const std::vector<Key>& snapshot,const SelectIndex& index) -> void {
   const auto make=[&](std::string name,std::vector<Class> children) {
-    Key operation;operation.kind=static_cast<int>(s::Kind::Operation);
+    Key operation;operation.kind=KeyKind::Operation;
     operation.type=k.type;operation.name=std::move(name);
     operation.attributes="ideal_arithmetic";operation.children=std::move(children);
     return intern(std::move(operation));
@@ -162,7 +162,7 @@ inline auto Engine::rewriteSelectPatterns(Class id,const Key& k,const std::vecto
     return make("Select",{find(p),find(a),find(b)});
   };
   const auto zero=[&] {
-    Key value;value.kind=static_cast<int>(s::Kind::Constant);value.type=k.type;value.name="0";
+    Key value;value.kind=KeyKind::Constant;value.type=k.type;value.name="0";
     return intern(std::move(value));
   };
   const auto finite=[&](Class a){return finite_[find(a)];};
@@ -282,29 +282,11 @@ inline auto Engine::compactImported(std::vector<Class>& a,std::vector<Class>& b)
   combined_exponentials_.clear();
   coalesced_forests_.clear();
   flattened_folds_.clear();
-  numeric_projection_.clear();exact_projection_.clear();predicate_projection_.clear();
-  if(projection_scopes_ && sentryward::debug::environment("SENTRYWARD_EGRAPH_TRACE")) {
-    std::size_t admitted=0;
-    for(const auto& entry:projection_sat_certificates_)admitted+=entry.second;
-    const auto scopes=projection_scopes_->statistics();
-    SENTRYWARD_DEBUG_PRINT(egraph_76);
-  }
-  projection_body_heads_.reset();projection_affine_cache_.clear();
   // All source IDs are reassigned below. No descriptor source slot or
   // borrowed metadata view can survive compaction; the next physical
   // planner bootstrap remints exact descriptors under a new generation.
   complete_headers_.reset();
   if(++complete_header_generation_==0)throw std::overflow_error("complete header epoch overflow");
-  projection_source_ids_.clear();projection_sat_sensitive_.clear();projection_branch_sensitive_.clear();
-  projection_integer_sensitive_.clear();
-  branch_candidates_.clear();
-  // A compaction epoch reassigns node IDs. Only newly certified wrappers
-  // may acquire a conditional predicate property in the new arena.
-  branch_proved_wrappers_.clear();
-  projection_max_samples_.clear();projection_max_membership_.clear();
-  projection_sat_certificates_.clear();projection_sample_count_=0;
-  projection_scopes_.reset();projection_root_scope_=lexical_scope::unknown;
-  projection_sat_remaining_=2000000;projection_sat_requests_=0;
   std::vector<Class> mapped(old.size());
   for(std::size_t id=0;id<old.size();++id)if(live[id]) {
     poll();auto key=std::move(old[id]);
@@ -313,9 +295,6 @@ inline auto Engine::compactImported(std::vector<Class>& a,std::vector<Class>& b)
   }
   for(auto& id:a)id=mapped[id];
   for(auto& id:b)id=mapped[id];
-  if(branch_fact_anchor_)branch_fact_anchor_=live[*branch_fact_anchor_]?
-      std::optional<Class>{mapped[*branch_fact_anchor_]}:std::nullopt;
-  branch_scope_ids_.clear(); // Catalog IDs are epoch-local; retained wrappers own their old records.
 }
 
 inline auto Engine::normalizeExponentialRatio(Class id,std::string_view base) -> Class {
@@ -328,17 +307,17 @@ inline auto Engine::normalizeExponentialRatio(Class id,std::string_view base) ->
   std::vector<Term> numerator,denominator;
   std::size_t budget=4096;
   const auto operation=[&](std::string name,std::vector<Class> children) {
-    Key key;key.kind=static_cast<int>(s::Kind::Operation);key.type=root.type;
+    Key key;key.kind=KeyKind::Operation;key.type=root.type;
     key.name=std::move(name);key.attributes="ideal_arithmetic";key.children=std::move(children);
     return intern(std::move(key));
   };
   const auto constant=[&](std::string text) {
-    Key key;key.kind=static_cast<int>(s::Kind::Constant);key.type=root.type;key.name=std::move(text);
+    Key key;key.kind=KeyKind::Constant;key.type=root.type;key.name=std::move(text);
     return intern(std::move(key));
   };
   const auto literal=[&](Class value,const char* text) {
     const auto& key=nodes_[value];
-    return key.kind==static_cast<int>(s::Kind::Constant) && key.type==root.type &&
+    return key.kind==KeyKind::Constant && key.type==root.type &&
         key.provenance.empty() && key.attributes.empty() && key.name==text;
   };
   const auto one=constant("1");
@@ -427,32 +406,6 @@ inline auto Engine::normalizeExponentialRatio(Class id,std::string_view base) ->
   };
   auto top=build(numerator),bottom=build(denominator);
   return operation("Divide",{top,bottom});
-}
-
-inline auto Engine::numericOutput(Class id) const -> bool {
-  const auto& k=nodes_[id];
-  if(!k.provenance.empty())return false;
-  if(realType(k.type))return true;
-  return k.kind==6 && k.provenance.empty() && k.children.size()==1 &&
-      idealNumericOutputConversion(nodes_[k.children[0]].type,k.type,k.name);
-}
-
-inline auto Engine::numericOutputProducer(Class id) const -> Class {
-  // Erase an approved conversion USE at the comparison root, not its e-class.
-  // A shared producer's internal/predicate/exact consumers still project from
-  // their original typed nodes. No global union or ancestor search is needed.
-  // Import represents the bounded annotation chain as successive use nodes.
-  // Only its outermost edge may be the same-width storage bitcast; never walk
-  // through an integer producer, a mathematical op, or an unrecognized cast.
-  std::size_t metadata=0;
-  for(unsigned step=0;step<16;++step) {
-    const auto& k=nodes_[id];
-    if(k.kind!=6 || !k.provenance.empty() || k.children.size()!=1 ||
-        (step && !realType(k.type)) || k.name.size()>128-metadata ||
-        !idealNumericOutputConversion(nodes_[k.children[0]].type,k.type,k.name))break;
-    metadata+=k.name.size();id=k.children[0];
-  }
-  return id;
 }
 
 } // namespace

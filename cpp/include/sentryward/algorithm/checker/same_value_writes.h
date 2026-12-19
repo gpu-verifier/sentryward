@@ -36,7 +36,7 @@ class SameValueWrites final {
                           const OverlapEvidence& overlap) const;
   // pair() without its distinct-event test: two eligible writes of one width whose overlap, of
   // `overlap_bytes`, is each footprint.
-  [[nodiscard]] bool sameBytes(const MemoryAccess& first, const MemoryAccess& second,
+  [[nodiscard]] bool SameBytes(const MemoryAccess& first, const MemoryAccess& second,
                                std::uint64_t overlap_bytes) const;
   // Warning sample: one per pair of write sites (source locations) and CTA, counted with the
   // weight of that CTA. The CTA is that of the write whose (site, CTA) is the lesser, so the count
@@ -49,7 +49,7 @@ class SameValueWrites final {
   // so one pair per CTA range decides every count. `evidence(x, y)` is the overlap of members x
   // and y of a kept sample. False, with nothing counted, when those ranges are not known
   // (ActorCtas::contiguous). O((member runs + CTA ranges) log members + CTA ranges log sites).
-  [[nodiscard]] bool sampleRelation(const MemoryAccessFamily& first, const MemoryAccessFamily& second,
+  [[nodiscard]] bool SampleRelation(const MemoryAccessFamily& first, const MemoryAccessFamily& second,
                                     const MemberRelation& relation,
                                     const std::function<OverlapEvidence(std::size_t, std::size_t)>& evidence,
                                     MemoryRaceResult& result);

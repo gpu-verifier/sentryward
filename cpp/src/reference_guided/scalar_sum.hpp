@@ -9,21 +9,21 @@ struct Affine {
 // This is a deliberately small expression recognizer, not a domain solver.
 // Both work and recursion depth depend on the expression, never the Fold count.
 struct AffineReader {
-  Arena &a;
+  Arena &arena;
   Id binder;
   size_t remaining = 128;
   std::unordered_map<Id, std::optional<Affine>> memo;
 
-  AffineReader(Arena &arena, Id variable) : a(arena), binder(variable) {}
+  AffineReader(Arena &arena, Id variable) : arena(arena), binder(variable) {}
 
   std::optional<Affine> read(Id id, unsigned depth = 0) {
     if (remaining == 0 || depth > 32)
       return {};
     --remaining;
-    a.check();
+    arena.check();
     if (auto it = memo.find(id); it != memo.end())
       return it->second;
-    const Node &n = a.nodes[id];
+    const Node &n = arena.nodes[id];
     std::optional<Affine> result;
     if (!n.facts.finite)
       return {};

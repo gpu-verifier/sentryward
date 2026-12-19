@@ -7,7 +7,7 @@ namespace {
 inline auto Engine::ScopedSumProof::plainFold(Class id) -> bool {
   if(id>=physical_nodes || !heads.charge(5))return false;
   const auto& k=heads.snapshot[id];
-  return k.kind==static_cast<int>(s::Kind::Fold) && k.fold &&
+  return k.kind==KeyKind::Fold && k.fold &&
       k.fold->reducer==s::Reducer::Sum && k.fold->count && k.type=="real" &&
       k.attributes.empty() && k.provenance.empty() && k.children.size()==2 &&
       k.children[0]<physical_nodes && k.children[1]<physical_nodes &&
@@ -22,21 +22,14 @@ inline auto Engine::ScopedSumProof::fold(Class cls,Scope parent) -> std::optiona
   if(heads.engine.unions_!=selection_epoch){heads.cap();return {};}
   cls=heads.owner(cls);
   if(!heads.charge(2))return {};
-  // This existing conservative OR property is eagerly true for every
+  // This conservative OR property is eagerly true for every
   // physical Fold and merged alias; a false value therefore excludes a
   // Fold witness without a new catalog. Adapter IDs are another namespace.
-  if(!heads.adapter && cls<heads.engine.has_fold_.size() && !heads.engine.has_fold_[cls]) {
-    if(trace_work)++fold_selection_no_fold;
-    return {};
-  }
+  if(!heads.adapter && cls<heads.engine.has_fold_.size() && !heads.engine.has_fold_[cls])return {};
   const auto selection_key=std::pair{cls,*rank};
   if(!heads.charge(3+std::bit_width(fold_selections.size()+1)))return {};
-  if(auto cached=fold_selections.find(selection_key);cached!=fold_selections.end()) {
-    if(trace_work)++fold_selection_hits;
-    return cached->second;
-  }
+  if(auto cached=fold_selections.find(selection_key);cached!=fold_selections.end())return cached->second;
   const auto* choices=heads.rootChoices(cls);if(!choices)return {};
-  if(trace_work)++fold_selection_scans;
   std::optional<Class> result;
   // ONE minimum actual witness at the original lexical depth. Certified
   // alpha aliases are not independently retried on proof failure.
@@ -55,7 +48,6 @@ inline auto Engine::ScopedSumProof::fold(Class cls,Scope parent) -> std::optiona
   if(!registry.contextCapacity(fold_selections.size(),"scoped_sum_fold_selection") ||
       !heads.charge(3+std::bit_width(fold_selections.size()+1)))return {};
   fold_selections.emplace(selection_key,result);
-  if(!result && trace_work)++fold_selection_absences;
   return result;
 }
 
@@ -65,7 +57,7 @@ inline auto Engine::ScopedSumProof::forest(Class cls) -> std::optional<Class> {
   const auto eligible=[&](Class id) {
     if(id>=physical_nodes || !heads.charge(4))return false;
     const auto& k=heads.snapshot[id];
-    return k.kind==static_cast<int>(s::Kind::Operation) && !k.fold &&
+    return k.kind==KeyKind::Operation && !k.fold &&
         k.children.size()==2 && k.type=="real" && k.provenance.empty() &&
         idealOperation(k) && (k.name=="Add" || k.name=="Subtract");
   };
@@ -165,7 +157,7 @@ inline auto Engine::ScopedSumProof::sameOwnerIdentity(Class cls,Geometry& geomet
   // Congruence of the SAME complete function at identity coordinates. This
   // is a completed task boundary, not an orientation/header hint and not
   // an inference that this function is injective. No inner Fold is rebound.
-  if(heads.engine.options_.certified_branch_scope || heads.adapter ||
+  if(heads.adapter ||
       heads.engine.unions_!=selection_epoch || !valid(geometry.assignment) ||
       lexical.size()>8 || r>=registry.scopes.size() || a>=registry.scopes.size() ||
       cls>=physical_nodes)return false;
@@ -190,7 +182,7 @@ inline auto Engine::ScopedSumProof::sameOwnerIdentity(Class cls,Geometry& geomet
     const auto rc=registry.count(r,x),ac=registry.count(a,y);
     if(x!=y || !rc || !*rc || rc!=ac)return false;
   }
-  // Existing whole-owner cached absence/capture guards include seeds.
+  // The whole-owner cached absence/capture guards include seeds.
   // All unmapped free coordinates retain exact occurrence tokens/counts;
   // nonidentity lexical bindings cannot capture a coordinate of this owner.
   if(!independent(cls,candidate,r,a,lexical))return false;
@@ -333,9 +325,7 @@ inline auto Engine::ScopedSumProof::merge(const Projection& projection,const Ass
 
 inline auto Engine::ScopedSumProof::qualify(Class witness,Class actual,Scope r,Scope a,
     const Assignment& active,const Environment& enclosing) -> std::optional<QualifiedKey> {
-  // Certified branch anchors have a separate proof-metadata namespace
-  // deliberately absent from free_indices_. Keep their old full-key path.
-  if(heads.engine.options_.certified_branch_scope || !valid(active) || active.axes.size()>=2 ||
+  if(!valid(active) || active.axes.size()>=2 ||
       r>=registry.scopes.size() || a>=registry.scopes.size() ||
       heads.engine.unions_!=selection_epoch ||
       !heads.charge(8+8*(active.axes.size()+enclosing.size())))return {};
@@ -508,7 +498,6 @@ inline auto Engine::ScopedSumProof::related(Class target,Class actual,Scope r,Sc
   }
   if(!registry.contextCapacity(records.size(),"scoped_sum_goal"))return false;
   auto [entry,inserted]=records.emplace(key,Record{});(void)inserted;++queries;
-  GoalTrace report(*this,*witness,heads.owner(actual),r,a,incoming.axes.size());
   // Every exit seals this exact goal as success or Unknown. No alternative
   // prototype, budget reset, or failed full-proof retry is attempted.
   struct Seal {Record& r;~Seal(){r.gray=false;}} seal{entry->second};
@@ -525,25 +514,19 @@ inline auto Engine::ScopedSumProof::related(Class target,Class actual,Scope r,Sc
       entry->second.result=rebound;
       entry->second.projected_result=found->second.record->projected_result;
       incoming=std::move(rebound);++qualified_hits;++completed;
-      if(report.enabled)report.success=true;
       return true;
     }
   }
   const auto& target_fold=heads.snapshot[*witness];
   auto rb=registry.insideFold(r,*witness);if(!rb)return false;
-  report.next(1);
   auto seed=summarize(heads.owner(target_fold.children[0]));
-  if(report.enabled && seed)report.seed_terms=seed->terms().size();
-  report.next(2);
   auto source=summarize(heads.owner(actual));
-  if(report.enabled && source)report.source_terms=source->terms().size();
   if(!seed || !source)return false;
-  report.next(3);
   if(nestedPointCoverage(*witness,r,a,enclosing,source,projection->local)) {
     // No enclosing nonidentity axis was inferred; preserve the complete
     // incoming assignment and the ordinary goal memo's cycle protection.
     entry->second.result=incoming;entry->second.projected_result=projection->local;
-    ++completed;if(report.enabled)report.success=true;return true;
+    ++completed;return true;
   }
   // Linear coefficients are exact constant rationals. Scalar backend
   // limb counts account for equality WITHOUT copying a bigint/record.
@@ -583,20 +566,16 @@ inline auto Engine::ScopedSumProof::related(Class target,Class actual,Scope r,Sc
     for(const auto& outer:local.assignment.axes)if(outer.reference==axis ||
         (actual_axis && outer.actual==actual_axis))return false;
     local.assignment.axes.push_back({*rb,ab,axis,actual_axis,target_fold.fold->count,count,{},{}});
-    PieceTrace piece_report(*this,target_fold.children[1],body,*rb,ab,count);
     if(!heads.engine.affineBodyMapWithHeads(target_fold.children[1],body,UINT32_MAX,
         heads.snapshot,false,heads.remaining,heads,UINT32_MAX,nullptr,nullptr,nullptr,this,
         &local.assignment,*rb,ab,&enclosing))return false;
-    if(piece_report.enabled)piece_report.complete=true;
     const auto image=local.assignment.axes.back();
     if(!image.stride || !image.offset)return false;
     pieces.push_back({*image.stride,*image.offset,count});
-    if(report.enabled)report.pieces=pieces.size();
     local.assignment.axes.pop_back();
     committed=std::move(local.assignment);
   }
   if(std::find(consumed.begin(),consumed.end(),false)!=consumed.end() || pieces.empty())return false;
-  report.next(4);
   // Finite lattice quotient, not Fold enumeration. At most64 residue
   // classes and1024 symbolic intervals retain exact additive multiplicity.
   std::uint64_t lattice=1;
@@ -624,20 +603,9 @@ inline auto Engine::ScopedSumProof::related(Class target,Class actual,Scope r,Sc
       left.push_back({begin,end,*one});
     }
     const auto equal=builder.intervalsEqual(left,right);synchronize();
-    if(!equal || !*equal) {
-      // Bounded TRACE sample of intervals already constructed by the proof;
-      // no new ancestor, member, or logical reduction traversal.
-      if(trace_work && lattice_failure_reports++<8) {
-        SENTRYWARD_DEBUG_PRINT(egraph_86);
-        for(std::size_t i=0;i<std::min<std::size_t>(left.size(),16);++i)
-          SENTRYWARD_DEBUG_PRINT(egraph_87);
-        SENTRYWARD_DEBUG_PRINT(egraph_88);
-      }
-      return false;
-    }
+    if(!equal || !*equal)return false;
     left.clear();right.clear();
   }
-  report.next(5);
   Assignment merged;
   if(!merge(*projection,committed,incoming,merged))return false;
   entry->second.result=merged;entry->second.projected_result=committed;
@@ -649,7 +617,6 @@ inline auto Engine::ScopedSumProof::related(Class target,Class actual,Scope r,Sc
   if(auto solved=qualify(*witness,actual,r,a,committed,enclosing))
     remember(std::move(*solved),entry->first,entry->second);
   incoming=std::move(merged);++completed;
-  if(report.enabled)report.success=true;
   return true;
 }
 

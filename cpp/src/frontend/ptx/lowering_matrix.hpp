@@ -39,6 +39,16 @@ void ModelLowerer::Impl::Mma(Thread &t, const RecordView &e,
   const bool nvfp4 = scaled && Has(i, "kind::mxf4nvf4");
   const bool mxf4 = scaled && Has(i, "kind::mxf4");
   const bool packed_fp4 = nvfp4 || mxf4;
+  // The parser keeps only the collector qualifiers that read the collector buffer
+  // (CanonicalQualifiers): ::use and ::lastuse read the operand "from the collector buffer",
+  // which "requires a previous fill to the collector buffer to be still valid" (PTX ISA,
+  // tcgen05.mma). The model does not track which fill a use reads or that its source memory
+  // is unchanged since, so such an MMA is refused rather than read from memory.
+  for (const auto &m : i.modifiers)
+    if (m.starts_with("collector::"))
+      throw SemanticError("tcgen_mma_collector_reuse",
+                          "MMA ." + m + " reads the operand from the collector buffer; matching it "
+                          "with its fill is not modeled");
   // PTX 9.2 .ws form: [d], a, b, idesc, enable-input-d {, zero-column-mask-desc}.
   const bool ws = Has(i, "ws");
   if ((ws ? (ops.size() != 5 && ops.size() != 6) || sparse || scaled || Has(i, "cta_group::2") ||
@@ -78,6 +88,9 @@ void ModelLowerer::Impl::Mma(Thread &t, const RecordView &e,
       value = tmem->provenance.Resolve(t.actor.warp.value(), e, token, t.actor.lane);
     if (auto pointer = std::get_if<TmemPointer>(&value))
       return Resources::KnownBits{pointer->encoded_offset & 0xc0000000U, 0xc0000000U};
+    // An exact value computed from TMEM pointer bits (TmemProvenanceIndex::derived_before).
+    if (auto integer = std::get_if<Integer>(&value); integer && *integer >= 0 && *integer <= UINT32_MAX)
+      return Resources::KnownBits{integer->convert_to<std::uint64_t>(), UINT32_MAX};
     return {};
   };
   const auto layout_mask = UINT32_MAX & ~((1U << 13) | (1U << 14) | (sparse ? 3U : 0U));
@@ -126,12 +139,13 @@ void ModelLowerer::Impl::Mma(Thread &t, const RecordView &e,
       mask.push_back((resources->ScalarValue(e, Trim(word), "MMA output mask") & Integer(UINT32_MAX)).convert_to<std::uint32_t>());
   }
   bool enabled = Scalar(e, ops[scaled ? descriptor_index + 3 : mask_index + has_mask], "MMA accumulator predicate", 1);
+  // A pair (cta_group::2) operand names the same TMEM address in both CTAs of the pair. In a
+  // 512-column allocation that is physical TMEM; in a smaller one it is the offset from the
+  // start of the allocation, and the peer's matched allocation (the same identity, checked by
+  // PairGroup2Lifetimes; one allocation of the same columns in both CTAs) gives the peer's
+  // cells the same offset. So every resolved operand has a peer placement.
   auto peer_placement = [&](const TmemAddress &address) {
-    if (address.columns == 512) return true;
-    return tmem && std::any_of(tmem->provenance.zero_based_allocations.begin(),
-        tmem->provenance.zero_based_allocations.end(), [&](const auto &id) {
-          return id.ResourceName() == address.resource;
-        });
+    return address.columns == 512 || !address.resource.empty();
   };
   std::vector<std::pair<std::string, std::vector<ByteInterval>>> scales;
   std::vector<TmemAddress> scale_addresses;
@@ -142,8 +156,8 @@ void ModelLowerer::Impl::Mma(Thread &t, const RecordView &e,
       // Use the same TMEM base as DecodeScaleFootprint, excluding selector bits.
       operand_address.address &= 0x3fffffff;
       scale_addresses.push_back(operand_address);
-      if (group == 2 && address.columns != 512)
-        throw SemanticError("tmem_group2_relative_peer_base", "scale peers require full allocation placement");
+      if (group == 2 && !peer_placement(address))
+        throw SemanticError("tmem_group2_relative_peer_base", "scale peers require matched allocation placement");
       scales.push_back({address.resource, DecodeScaleFootprint(address.address,
           (idesc >> (operand ? 4 : 29)) & 3, operand ? desc.n : desc.m / group,
           mxf4 ? 2 : nvfp4 ? 4 : 1, operand != 0, address.columns)});

@@ -2,6 +2,139 @@
 #include "lowering_impl.hpp"
 
 namespace sentryward::frontend::ptx {
+// PTX ISA mbarrier.inval: after invalidation the 8 bytes may be reused, also as a new mbarrier
+// (mbarrier.init). Triton persistent kernels re-initialize one barrier object per tile between
+// CTA-wide bar.sync's (`init; bar.sync; ...; bar.sync; inval` in the loop). Each init..inval is a
+// separate lifetime. An operation's lifetime (epoch) on such an object is decided by the CTA-wide
+// rendezvous it follows: a full-CTA bar.sync/barrier.sync (no thread count) is passed by every
+// thread of the CTA in the same order (checked: the same sequence of such barriers in every
+// thread), so with g(x) the number of them before x in its thread, an invalidation v by thread a
+// happens before an operation x of another thread when g(v) < g(x) and after it when g(v) > g(x).
+// The epoch of x is the number of invalidations of the object that happen before it: those of
+// other threads with g(v) < g(x) plus its own thread's earlier ones. An invalidation by another
+// thread with g(v) = g(x) leaves x unordered with it, and an operation of another CTA (a remote
+// arrive) is not covered: either keeps the object one lifetime (mbarrier_inval_lifetime). The
+// epoch-k operations then form lifetime k (BarrierTable::Epoch), which the check below requires to
+// have one initialization and to finish before its invalidation, so the assignment holds in
+// every execution. Only objects with more than one invalidation or initialization are touched.
+// O(instructions) for one pass, plus O(references x invalidations) per touched object.
+void ModelLowerer::Impl::BarrierEpochs() {
+  if (barrier_invalidations.empty()) return;
+  std::map<BarrierLifetimeId, unsigned> initializers;
+  std::map<std::uint64_t, BarrierLifetimeId> inval_of;
+  for (const auto &[barrier, invalidations] : barrier_invalidations)
+    for (const auto id : invalidations) inval_of.emplace(id.value(), barrier);
+  for (const auto &inst : source.program.instructions)
+    if (const auto *init = std::get_if<MBarrierInit>(&inst.op); init && barrier_invalidations.contains(init->barrier))
+      ++initializers[init->barrier];
+  std::set<BarrierLifetimeId> multi;
+  for (const auto &[barrier, invalidations] : barrier_invalidations)
+    if (invalidations.size() > 1 || initializers[barrier] > 1) multi.insert(barrier);
+  if (multi.empty()) return;
+  ProfileScope profile("frontend.model.barrier_epochs");
+  // A CTA's threads: its actors (a full-CTA barrier counts every one of them).
+  std::unordered_map<std::uint32_t, std::uint32_t> cta_threads;
+  for (const auto &actor : source.program.actors) ++cta_threads[actor.cta.value()];
+  struct Reference { InstId id; int effect; std::uint32_t actor, generation, own; };
+  struct Invalidation { InstId id; std::uint32_t actor, generation, own; };
+  std::map<BarrierLifetimeId, std::vector<Reference>> references;
+  std::map<BarrierLifetimeId, std::vector<Invalidation>> invalidations;
+  std::unordered_map<std::uint32_t, std::uint32_t> generation;
+  std::unordered_map<std::uint32_t, std::uint64_t> sequence;  // hash of the full barriers passed
+  std::map<std::pair<std::uint32_t, BarrierLifetimeId>, std::uint32_t> own;
+  for (const auto &inst : source.program.instructions) {
+    const auto actor = source.program.instructions.actor(inst.id.value()).value();
+    if (const auto *sync = std::get_if<NamedBarrierSync>(&inst.op);
+        sync && sync->expected_arrivals == cta_threads[source.program.actors.at(actor).cta.value()]) {
+      ++generation[actor];
+      auto &h = sequence[actor];
+      h = h * 1000003u + sync->barrier.value() + 1;
+      continue;
+    }
+    if (const auto found = inval_of.find(inst.id.value()); found != inval_of.end() && multi.contains(found->second)) {
+      auto &count = own[{actor, found->second}];
+      invalidations[found->second].push_back({inst.id, actor, generation[actor], count});
+      ++count;
+      continue;
+    }
+    const auto note = [&](BarrierLifetimeId barrier, int effect) {
+      if (multi.contains(barrier))
+        references[barrier].push_back({inst.id, effect, actor, generation[actor], own[{actor, barrier}]});
+    };
+    std::visit([&](const auto &op) {
+      using Op = std::decay_t<decltype(op)>;
+      if constexpr (requires { op.barrier; }) note(op.barrier, -1);
+      if constexpr (std::is_same_v<Op, AsyncOp>)
+        for (std::uint32_t index = 0; index < op.effects.size(); ++index)
+          if (op.effects[index].completion)
+            std::visit([&](const auto &action) { note(action.barrier, int(index)); }, *op.effects[index].completion);
+    }, inst.op);
+  }
+  // Every thread of a CTA passes the same full-CTA barriers in the same order.
+  std::map<std::uint32_t, std::pair<std::uint32_t, std::uint64_t>> cta_sequence;
+  std::set<std::uint32_t> inconsistent;
+  for (const auto &actor : source.program.actors) {
+    const auto a = actor.id.value(), cta = actor.cta.value();
+    const auto key = std::pair{generation[a], sequence[a]};
+    const auto [it, fresh] = cta_sequence.try_emplace(cta, key);
+    if (!fresh && it->second != key) inconsistent.insert(cta);
+  }
+  const auto cta_of = [&](std::uint32_t actor) { return source.program.actors.at(actor).cta.value(); };
+  for (const auto barrier : multi) {
+    const auto &invals = invalidations[barrier];
+    auto &refs = references[barrier];
+    if (invals.empty() || refs.empty()) continue;
+    const auto owner = cta_of(invals.front().actor);
+    bool ambiguous = inconsistent.contains(owner);
+    const auto epoch = [&](std::uint32_t actor, std::uint32_t g, std::uint32_t mine) -> std::optional<std::uint32_t> {
+      std::uint32_t k = mine;
+      for (const auto &v : invals) {
+        if (v.actor == actor) continue;
+        if (v.generation == g) return std::nullopt;
+        if (v.generation < g) ++k;
+      }
+      return k;
+    };
+    for (const auto &v : invals) ambiguous = ambiguous || cta_of(v.actor) != owner;
+    std::vector<std::uint32_t> epochs;
+    for (const auto &r : refs) {
+      const auto k = cta_of(r.actor) == owner ? epoch(r.actor, r.generation, r.own) : std::nullopt;
+      if (!k) { ambiguous = true; break; }
+      epochs.push_back(*k);
+    }
+    // Invalidation j ends lifetime j: the epochs of the invalidations are 0, 1, ... in order.
+    std::vector<std::optional<std::uint32_t>> ends(invals.size());
+    for (std::size_t j = 0; j < invals.size() && !ambiguous; ++j) {
+      ends[j] = epoch(invals[j].actor, invals[j].generation, invals[j].own);
+      ambiguous = !ends[j] || *ends[j] >= invals.size();
+    }
+    if (!ambiguous) {
+      std::set<std::uint32_t> distinct;
+      for (const auto &e : ends) distinct.insert(*e);
+      ambiguous = distinct.size() != invals.size();
+    }
+    if (ambiguous) continue;  // one lifetime: the check below reports mbarrier_inval_lifetime
+    std::vector<BarrierLifetimeId> ids(invals.size() + 1, barrier);
+    for (std::uint32_t k = 1; k <= invals.size(); ++k) ids[k] = barriers.Epoch(barrier, k);
+    for (std::size_t n = 0; n < refs.size(); ++n) {
+      const auto id = ids.at(epochs[n]);
+      if (id == barrier) continue;
+      auto &op = source.editInstruction(refs[n].id).op;
+      std::visit([&](auto &edited) {
+        using Op = std::decay_t<decltype(edited)>;
+        if (refs[n].effect == -1) {
+          if constexpr (requires { edited.barrier; }) edited.barrier = id;
+        } else if constexpr (std::is_same_v<Op, AsyncOp>) {
+          std::visit([&](auto &action) { action.barrier = id; }, *edited.effects.at(refs[n].effect).completion);
+        }
+      }, op);
+    }
+    if (barrier_invalidations.at(barrier).size() != invals.size())
+      throw std::logic_error("internal error: mbarrier invalidation bookkeeping (epochs)");
+    barrier_invalidations.erase(barrier);
+    for (std::size_t j = 0; j < invals.size(); ++j) barrier_invalidations[ids.at(*ends[j])].push_back(invals[j].id);
+  }
+}
 LoweringResult ModelLowerer::Impl::Finish() {
   ProfileScope profile("frontend.model.finalize");
   // Class mode: the class size of an occurrence's unit (by its actor's CTA, or by a CTA's coordinates).
@@ -55,6 +188,7 @@ LoweringResult ModelLowerer::Impl::Finish() {
   }
   DistributedSharedLifetimes();
   source.finishEdges();
+  BarrierEpochs();
   if (!barrier_invalidations.empty()) {
     std::map<BarrierLifetimeId,std::vector<MilestoneRef>> uses;
     std::map<BarrierLifetimeId,unsigned> initializers;
@@ -83,9 +217,48 @@ LoweringResult ModelLowerer::Impl::Finish() {
   }
   std::map<ClusterKey, InstId> gates;
   std::map<InstId, InstId> replacements;
+  // PTX ISA barrier.cluster.wait: "wait for all non-exited threads of the cluster to perform
+  // barrier.cluster.arrive". A phase with fewer arrivals than the cluster's threads completes
+  // when every missing thread exits: each missing thread must end at ret/exit (its terminal,
+  // CtaExitJoin) and must have made no arrival at this phase or a later one (its waits counted
+  // by cluster_phases stop before it). The phase's gate then joins the present arrivals only (an
+  // exit releases nothing), and each missing thread gets a cluster exit gate (ExitGate) whose
+  // scheduling obligation the well-synchronization checker discharges. Only when every CTA of the
+  // cluster was lowered (class mode: the representative cluster, whose gates stand for its class's
+  // clusters as its arrivals do). O(cluster threads) per incomplete phase.
+  std::map<Coordinates, std::vector<ActorId>> cluster_actors;
+  std::set<ClusterKey> exiting_phases;
+  if (cluster_launch)
+    for (const auto &actor : source.program.actors)
+      if (const auto found = cluster_ctas.find(actor.cta.value()); found != cluster_ctas.end()) {
+        const auto d = std::get<1>(cluster_waits.empty() ? ClusterKey{} : cluster_waits.front().key);
+        if (!d[0] || !d[1] || !d[2]) break;
+        Coordinates origin = found->second;
+        for (int axis = 0; axis < 3; ++axis) origin[axis] = origin[axis] / d[axis] * d[axis];
+        cluster_actors[origin].push_back(actor.id);
+      }
+  std::map<ClusterKey, std::vector<ActorId>> exiting;
   for (const auto &wait : cluster_waits) {
     auto &arrivals = cluster_arrivals[wait.key];
-    if (arrivals.size() != wait.expected) {
+    if (arrivals.size() >= wait.expected || exiting_phases.contains(wait.key) || arrivals.empty()) continue;
+    const auto members = cluster_actors.find(std::get<0>(wait.key));
+    if (members == cluster_actors.end() || members->second.size() != wait.expected) continue;
+    std::vector<ActorId> missing;
+    bool exits = true;
+    for (const auto actor : members->second) {
+      if (arrivals.contains(actor)) continue;
+      const auto phases = cluster_phases.find(actor);
+      exits = exits && exit_terminals.contains(actor) &&
+              (phases == cluster_phases.end() ? 0U : phases->second) <= std::get<2>(wait.key);
+      missing.push_back(actor);
+    }
+    if (!exits || arrivals.size() + missing.size() != wait.expected) continue;
+    exiting_phases.insert(wait.key);
+    exiting.emplace(wait.key, std::move(missing));
+  }
+  for (const auto &wait : cluster_waits) {
+    auto &arrivals = cluster_arrivals[wait.key];
+    if (arrivals.size() != wait.expected && !exiting_phases.contains(wait.key)) {
       Diagnostic("incomplete_cluster_collective",
                  "cluster phase lacks required thread arrivals", nullptr, nullptr, Json::object(),
                  instruction_weight(wait.id));
@@ -108,6 +281,10 @@ LoweringResult ModelLowerer::Impl::Finish() {
                           {}, false);
       gates.emplace(wait.key, gate);
       replacements.emplace(first, gate);
+      if (const auto found = exiting.find(wait.key); found != exiting.end())
+        for (const auto missing : found->second)
+          source.program.exit_gates.push_back(
+              {BarrierLifetimeId(0), std::get<2>(wait.key), exit_terminals.at(missing), gate});
     } else
       gate = gates.at(wait.key);
     UniquePush(std::get<Await>(source.editInstruction(wait.id).op).requirements,

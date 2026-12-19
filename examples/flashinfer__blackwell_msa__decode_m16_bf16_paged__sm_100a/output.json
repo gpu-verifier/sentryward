@@ -4,11 +4,11 @@
   "assumptions": [
     {
       "category": "analysis assumption",
-      "enabled": true,
+      "enabled": false,
       "key": "duplicate_tma_store_benign",
       "label": "Duplicate TMA stores",
       "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
-      "triggered": null
+      "triggered": false
     },
     {
       "category": "analysis assumption",
@@ -48,7 +48,7 @@
       "key": "order_independent_atomics",
       "label": "Order-independent atomics",
       "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
-      "triggered": true
+      "triggered": false
     },
     {
       "category": "analysis assumption",
@@ -818,7 +818,7 @@
       "__assertfail"
     ],
     "assertion_uses": 0,
-    "atomic_uses": 1024,
+    "atomic_uses": 0,
     "bounded_loop_uses": 0,
     "clc_failure": true,
     "clc_uses": 0,
@@ -947,13 +947,6 @@
               "memory": "not_run",
               "synchronization": "failed"
             },
-            "prerequisite_diagnostics": [
-              {
-                "code": "not_wellsynced",
-                "message": "The reference execution cannot advance; events remain blocked.",
-                "stage": "synchronization_check"
-              }
-            ],
             "prerequisite_result": "not_wellsynced"
           },
           "stage": "equivalence_check"
@@ -961,476 +954,25 @@
       ]
     },
     "frontend": {
-      "address_value_bridge": {
-        "diagnostics": [
-          {
-            "code": "tma_data_dependent_coordinate",
-            "details": {
-              "cta": 0,
-              "instruction": "cp.async.bulk.tensor.4d.shared::cta.global.mbarrier::complete_tx::bytes [%r1127], [%rd40, {%r1419, %r1419, %r1419, %r1128}], [%r1125];",
-              "instruction_index": 1597,
-              "location": {
-                "file": "corpus/flashinfer__blackwell_msa__decode_m16_bf16_paged__sm_100a.ptx",
-                "line": 2349
-              },
-              "occurrence": 0,
-              "thread": 448
-            },
-            "message": "TMA tile coordinate %r1128 is data-dependent (not a constant of the execution) and its range is not proven to keep the tile inside the tensor (0 <= c, c + box <= global), or a fragment is not contiguous in the tensor; the values of its tile region are not modeled",
-            "stage": "value_lowering"
-          }
-        ],
-        "first_unavailable_reason": "",
-        "queries": 0,
-        "resolved": 0,
-        "source": "value_lowering",
-        "unavailable": 0,
-        "value_view_complete": false
-      },
       "cluster_completion_joins": 0,
       "cta_count": 1,
-      "dependency_compression": {
-        "tcgen_commit": {
-          "consumers": 49,
-          "emitted_references": 353,
-          "original_references": 6408,
-          "prefix_effects": 49
-        },
-        "tcgen_store_wait": {
-          "consumers": 4096,
-          "emitted_references": 4096,
-          "original_references": 26624,
-          "prefix_effects": 0
-        }
-      },
       "diagnostic_sample_count": 0,
-      "discharged_codes": [
-        "mma_memory_effect_refinement",
-        "tcgen_pipeline_effect_refinement",
-        "tcgen_commit_notification_order_refinement"
-      ],
       "executed_records": 812611,
-      "frontend_assumptions": {
-        "assertion_failure_forms": [
-          "trap",
-          "__assertfail"
-        ],
-        "assertion_uses": 0,
-        "atomic_uses": 1024,
-        "bounded_loop_uses": 0,
-        "clc_failure": true,
-        "clc_uses": 0,
-        "data_branch_decisions": [],
-        "election_policy": {
-          "fallback": "lowest_member",
-          "preferred_lane": 0,
-          "strategy": "preferred_member"
-        },
-        "election_uses": 2688,
-        "fixed_election": true,
-        "isolated_launch": true,
-        "noalias_unbounded": false,
-        "opaque_compute_regions": [],
-        "pointer_contract": {
-          "aliasing": "distinct_objects_noalias",
-          "extent_bytes": "unbounded"
-        },
-        "representative_branch_uses": 0,
-        "shape_input_contract": {
-          "kind": "fixed_read_only",
-          "origin": "shape_arrays",
-          "regions": [
-            {
-              "allocation": "task_kv_head",
-              "byte_offset": 0,
-              "bytes": 4,
-              "resource": "input.arg20.0"
-            }
-          ],
-          "text": "Configured shape bytes retain their supplied values and are not written during the analyzed execution."
-        },
-        "tensor_properties": {
-          "kind": "fixed_read_only",
-          "origin": "tensor_properties",
-          "properties": [
-            {
-              "element_type": "s32",
-              "object": "task_kind",
-              "property": "lower_bound",
-              "value": 0
-            },
-            {
-              "element_type": "s32",
-              "object": "kv_indices",
-              "property": "lower_bound",
-              "value": 0
-            },
-            {
-              "element_type": "s32",
-              "object": "task_kind",
-              "property": "upper_bound",
-              "value": 63
-            },
-            {
-              "element_type": "s32",
-              "object": "task_kind",
-              "property": "injective"
-            },
-            {
-              "element_type": "s32",
-              "object": "kv_indices",
-              "property": "upper_bound",
-              "value": 63
-            },
-            {
-              "element_type": "s32",
-              "object": "kv_indices",
-              "property": "injective"
-            }
-          ],
-          "regions": [
-            {
-              "allocation": "kv_indices",
-              "byte_offset": 0,
-              "bytes": "whole_object",
-              "resource": "input.arg14.0"
-            },
-            {
-              "allocation": "task_kind",
-              "byte_offset": 0,
-              "bytes": "whole_object",
-              "resource": "input.arg18.0"
-            }
-          ],
-          "text": "Elements of these objects satisfy the stated bounds and injectivity (trusted, not checked); the objects are not written during the analyzed execution."
-        },
-        "tensor_property_decisions": [
-          {
-            "lines": [
-              2288,
-              2365,
-              2440,
-              2515,
-              2648
-            ],
-            "object": "task_kind"
-          }
-        ],
-        "trap_only_equality_assertions_hold": true
-      },
       "implementation": "cpp",
-      "input_objects": [
-        {
-          "bytes": 8,
-          "object": "Q_prefill_raw",
-          "offset": 0,
-          "parameter": "kernel_minimax_sparse_decode_m16_paged_sm100_param_2",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "O",
-          "offset": 0,
-          "parameter": "kernel_minimax_sparse_decode_m16_paged_sm100_param_8",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "partial_O",
-          "offset": 0,
-          "parameter": "kernel_minimax_sparse_decode_m16_paged_sm100_param_9",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "partial_M",
-          "offset": 0,
-          "parameter": "kernel_minimax_sparse_decode_m16_paged_sm100_param_10",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "partial_D",
-          "offset": 0,
-          "parameter": "kernel_minimax_sparse_decode_m16_paged_sm100_param_11",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "split_completion",
-          "offset": 0,
-          "parameter": "kernel_minimax_sparse_decode_m16_paged_sm100_param_12",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "msa_lse",
-          "offset": 0,
-          "parameter": "kernel_minimax_sparse_decode_m16_paged_sm100_param_13",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "kv_indices",
-          "offset": 0,
-          "parameter": "kernel_minimax_sparse_decode_m16_paged_sm100_param_14",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "qo_indptr",
-          "offset": 0,
-          "parameter": "kernel_minimax_sparse_decode_m16_paged_sm100_param_15",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "kv_indptr",
-          "offset": 0,
-          "parameter": "kernel_minimax_sparse_decode_m16_paged_sm100_param_16",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "kv_len_arr",
-          "offset": 0,
-          "parameter": "kernel_minimax_sparse_decode_m16_paged_sm100_param_17",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "task_kind",
-          "offset": 0,
-          "parameter": "kernel_minimax_sparse_decode_m16_paged_sm100_param_18",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "task_request",
-          "offset": 0,
-          "parameter": "kernel_minimax_sparse_decode_m16_paged_sm100_param_19",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "task_kv_head",
-          "offset": 0,
-          "parameter": "kernel_minimax_sparse_decode_m16_paged_sm100_param_20",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "task_q_tile",
-          "offset": 0,
-          "parameter": "kernel_minimax_sparse_decode_m16_paged_sm100_param_21",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "task_split",
-          "offset": 0,
-          "parameter": "kernel_minimax_sparse_decode_m16_paged_sm100_param_22",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "task_kv_tile_begin",
-          "offset": 0,
-          "parameter": "kernel_minimax_sparse_decode_m16_paged_sm100_param_23",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "task_kv_tile_end",
-          "offset": 0,
-          "parameter": "kernel_minimax_sparse_decode_m16_paged_sm100_param_24",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "task_qo_begin",
-          "offset": 0,
-          "parameter": "kernel_minimax_sparse_decode_m16_paged_sm100_param_25",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "task_qo_end",
-          "offset": 0,
-          "parameter": "kernel_minimax_sparse_decode_m16_paged_sm100_param_26",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "task_page_begin",
-          "offset": 0,
-          "parameter": "kernel_minimax_sparse_decode_m16_paged_sm100_param_27",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "task_page_end",
-          "offset": 0,
-          "parameter": "kernel_minimax_sparse_decode_m16_paged_sm100_param_28",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "status",
-          "offset": 0,
-          "parameter": "kernel_minimax_sparse_decode_m16_paged_sm100_param_29",
-          "source": "declaration"
-        }
-      ],
       "lowered_instruction_count": 694373,
-      "mma_refinement": {
-        "blocked": [],
-        "discharged": 256
-      },
-      "reached_opcodes": {
-        "add.f32": 49248,
-        "add.s16": 256,
-        "add.s32": 40337,
-        "add.s64": 1311,
-        "add.u32": 14336,
-        "and.b16": 512,
-        "and.b32": 6624,
-        "and.pred": 256,
-        "atom.shared.max.u32": 1024,
-        "bar.sync": 1024,
-        "bar.warp.sync": 512,
-        "barrier.sync": 4864,
-        "bra": 17336,
-        "bra.uni": 5664,
-        "cp.async.bulk.tensor.3d.shared::cta.global.mbarrier::complete_tx::bytes": 1,
-        "cp.async.bulk.tensor.4d.shared::cta.global.mbarrier::complete_tx::bytes": 128,
-        "cvt.rn.bf16.f32": 2048,
-        "cvt.rn.bf16x2.f32": 16384,
-        "cvt.s16.s8": 512,
-        "cvt.s64.s32": 525,
-        "cvt.u16.u32": 256,
-        "cvt.u32.u64": 4096,
-        "cvt.u64.u32": 256,
-        "cvta.param.u64": 18,
-        "cvta.shared.u64": 256,
-        "cvta.to.global.u64": 272,
-        "cvta.to.shared.u64": 4096,
-        "div.s32": 290,
-        "elect.sync": 2688,
-        "ex2.approx.ftz.f32": 45056,
-        "fence.mbarrier_init.release.cluster": 1,
-        "fence.proxy.async.shared::cta": 4112,
-        "fma.rn.f32": 12288,
-        "ld.global.nc.b32": 33,
-        "ld.param.b32": 6560,
-        "ld.param.b64": 272,
-        "ld.shared.b32": 10384,
-        "ld.shared.v2.b32": 4096,
-        "ld.volatile.shared.b32": 544,
-        "mad.lo.s32": 1042,
-        "max.f32": 51200,
-        "max.s32": 32,
-        "mbarrier.arrive.expect_tx.release.cta.shared::cta.b64": 33,
-        "mbarrier.arrive.release.cta.shared::cta.b64": 6784,
-        "mbarrier.init.shared::cta.b64": 39,
-        "mbarrier.try_wait.parity.acquire.cta.shared::cta.b64": 6144,
-        "min.s32": 16,
-        "mov.b32": 36202,
-        "mov.b64": 17920,
-        "mov.s32": 3,
-        "mov.u32": 3584,
-        "mul.f32": 92160,
-        "mul.lo.s32": 739,
-        "mul.wide.s16": 512,
-        "mul.wide.s32": 274,
-        "not.pred": 256,
-        "or.b32": 14528,
-        "or.pred": 288,
-        "rcp.approx.ftz.f32": 2048,
-        "ret": 512,
-        "selp.b32": 1456,
-        "selp.b64": 256,
-        "selp.f32": 55296,
-        "setmaxnreg.dec.sync.aligned.u32": 256,
-        "setmaxnreg.inc.sync.aligned.u32": 256,
-        "setp.eq.b32": 912,
-        "setp.eq.f32": 12288,
-        "setp.ge.s32": 288,
-        "setp.gt.f32": 2048,
-        "setp.gt.s32": 9088,
-        "setp.gt.u32": 2320,
-        "setp.leu.f32": 16,
-        "setp.lt.s32": 16192,
-        "setp.lt.u32": 256,
-        "setp.ne.b32": 10736,
-        "setp.ne.f32": 8192,
-        "shfl.sync.bfly.b32": 49152,
-        "shfl.sync.idx.b32": 43264,
-        "shl.b32": 7873,
-        "shl.b64": 12,
-        "shr.s16": 256,
-        "shr.s32": 1280,
-        "shr.u16": 256,
-        "shr.u32": 9856,
-        "st.global.b16": 2048,
-        "st.global.b32": 16,
-        "st.shared.b32": 368,
-        "st.shared.v2.b32": 64,
-        "stmatrix.sync.aligned.m8n8.x4.trans.shared.b16": 4096,
-        "sub.f32": 45056,
-        "sub.s16": 256,
-        "sub.s32": 433,
-        "sub.s64": 12,
-        "tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32": 32,
-        "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64": 49,
-        "tcgen05.dealloc.cta_group::1.sync.aligned.b32": 32,
-        "tcgen05.fence::after_thread_sync": 3200,
-        "tcgen05.ld.sync.aligned.16x256b.x2.b32": 4096,
-        "tcgen05.ld.sync.aligned.32x32b.x16.b32": 4352,
-        "tcgen05.mma.cta_group::1.kind::f16": 256,
-        "tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned": 32,
-        "tcgen05.st.sync.aligned.32x32b.x16.b32": 4096,
-        "tcgen05.wait::st.sync.aligned": 4096,
-        "xor.b32": 15424
-      },
-      "shared_constant_propagation": {
-        "read_from_dependencies": 0,
-        "representation": "sparse_known_bytes",
-        "validation": "pending_backend"
-      },
-      "source_binding_storage": {
-        "binding_templates": 18,
-        "generated_address_rows": 0,
-        "generated_body_rows": 0,
-        "generated_memory_instances": 0,
-        "logical_instructions": 694373,
-        "stored_bindings": 29203
-      },
-      "source_edge_storage": {
-        "binding_templates": 1554,
-        "logical_edges": 693861,
-        "stored_bindings": 1554
-      },
-      "tcgen_history_refinement": {
-        "blocked": [],
-        "notifications": 49,
-        "operations": 256
-      },
-      "thread_count": 512,
-      "unsupported_occurrence_counts": {},
-      "user_branch_decisions": []
+      "thread_count": 512
     },
     "implementation": "cpp",
     "memory_analysis_complete": false,
     "mma_operand_ordering": {},
     "mode": "verify",
-    "peak_footprint_mib": 731.08984375,
+    "peak_footprint_mib": 646.8125,
     "required_order_domains": 13183,
     "required_orders": 413920,
     "semantic_assumptions": {
       "bounded_computation_loops": false,
       "clc_always_fails": true,
-      "duplicate_tma_store_benign": true,
+      "duplicate_tma_store_benign": false,
       "floating_values_in_range": true,
       "order_independent_atomics": true,
       "representative_branches": false,
@@ -1453,7 +995,7 @@
       "synchronization_groups": 23261,
       "synchronization_groups_materialized": true,
       "synthetic_synchronization_nodes": 521,
-      "thread_prefix_groups": 5717,
+      "thread_prefix_groups": 5713,
       "value_diagnostic_count": 1,
       "value_diagnostics": [
         {
@@ -1475,12 +1017,12 @@
       "coordinate_bindings": 0,
       "logical_thread_steps": 833159,
       "path_entries": 31673,
-      "record_bindings": 69570,
+      "record_bindings": 57268,
       "record_nodes": 29149,
       "splits": 16,
       "template_steps": 29854,
       "thread_memberships": 512,
-      "value_nodes": 31790
+      "value_nodes": 27410
     },
     "thread_record_compression": {
       "completed_ctas": 1,
@@ -1502,13 +1044,6 @@
               "memory": "not_run",
               "synchronization": "failed"
             },
-            "prerequisite_diagnostics": [
-              {
-                "code": "not_wellsynced",
-                "message": "The reference execution cannot advance; events remain blocked.",
-                "stage": "synchronization_check"
-              }
-            ],
             "prerequisite_result": "not_wellsynced",
             "prerequisite_status": "not_wellsynced"
           },
@@ -1516,22 +1051,14 @@
         }
       ],
       "equivalence_check": "blocked",
-      "prerequisite_status": "not_wellsynced",
-      "scalar_fold": {
-        "diagnostics": [
-          {
-            "code": "memory_elimination_not_completed",
-            "stage": "pipeline"
-          }
-        ]
-      }
+      "prerequisite_status": "not_wellsynced"
     },
-    "value_ir_instance_count": 96970,
-    "value_ir_node_count": 3780,
+    "value_ir_instance_count": 96589,
+    "value_ir_node_count": 3777,
     "value_view_complete": false
   },
-  "peak_rss_mib": 735.13671875,
-  "pipeline_elapsed_seconds": 4.508566912,
+  "peak_rss_mib": 653.12109375,
+  "pipeline_elapsed_seconds": 4.579485086,
   "result": "not_wellsynced",
   "rss_limit_mib": 85274,
   "schema": "spverify.native-result/v1",
@@ -1540,6 +1067,6 @@
   },
   "verification_limitations": [],
   "warnings": [],
-  "wellsync_timeout_seconds": 1000.0,
-  "whole_pipeline_timeout_seconds": 998.46
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.47
 }

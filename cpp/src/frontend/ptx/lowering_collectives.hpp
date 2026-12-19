@@ -262,8 +262,10 @@ void ModelLowerer::Impl::CtaExitJoin(const CtaFacts &cta_facts, std::size_t acto
   shared_owners.emplace(frame.Format(AllocationKey::Shared(frame.self())).allocation, coordinates);
   std::vector<MilestoneRef> exits;
   for (std::size_t k = 0; k < cta_facts.LaneCount(); ++k)
-    if (const auto terminal = Terminal(cta_facts, k, source.program.actors[actor_begin + k]))
+    if (const auto terminal = Terminal(cta_facts, k, source.program.actors[actor_begin + k])) {
       exits.push_back(Ref(*terminal));
+      exit_terminals.emplace(source.program.actors[actor_begin + k].id, *terminal);
+    }
   if (exits.empty()) return;
   // Issued by the first such thread after its exit await (every instruction of a thread is in its program order);
   // its single effect waits for every exit.
@@ -357,11 +359,6 @@ void ModelLowerer::Impl::DistributedSharedLifetimes() {
         using T = std::decay_t<decltype(op)>;
         if constexpr (std::is_same_v<T, ImmediateLoad> || std::is_same_v<T, ImmediateStore>)
           note(address_owner(op.address), 0);
-        if constexpr (std::is_same_v<T, AsyncLoad> || std::is_same_v<T, AsyncStore>) {
-          note(address_owner(op.source), 0);
-          note(address_owner(op.destination), 0);
-          if (op.completion) note(barrier_owner(op.completion->barrier), 0);
-        }
         if constexpr (requires { op.barrier; }) note(barrier_owner(op.barrier), 0);
       }, inst.op);
     }

@@ -166,7 +166,7 @@
    "https://github.com/deepseek-ai/TileKernels/blob/c1cf914a82e6901c679445f872051ce44ac2cc63/tile_kernels/quant/per_token_cast_kernel.py"
   ],
   "scope": "tests/test-fused-norm-rope-attn-rope-cast.py first case (prefill, h_q=128, seed 0): get_q_b_weight(h_q=128, d_q=512, q_lora_rank=1536, scale_gran=32) -> permute_q_b_proj; grid (65536,1,1), 32 threads, 1536 B dynamic smem; q_b_proj and q_b_proj_permuted contiguous (stride(0)=1536 B); scale_factors and scale_factors_permuted [65536, 12] int32 with strides (1, 65536) elements (tile_kernels per_token_cast use_tma_aligned_col_major_sf + use_packed_ue8m0; FlashMLA allocate_scale_factor); the fp8 weight is compared as raw bytes (uint8 view), as the kernel moves it with cp.async.bulk",
-  "optimized_input_sha256": "84db85a3482d7d3875ba85f92bbfcc64278214f533f7a61aadb8d31cc0093a40",
+  "optimized_input_sha256": "3f66659b502707c4807fdad79bf9b2e1f66147203695a5976d6792cd364f233d",
   "ptx_sha256": "59616fe0aaea46108ea343f71117df2c60948d5582e9010fd65a257b4ee67e97"
  }
 }

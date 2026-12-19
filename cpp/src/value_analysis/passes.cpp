@@ -1,6 +1,5 @@
 #include "sentryward/value_analysis/passes.h"
 #include "sentryward/algorithm/diagnostics/performance_profile.h"
-#include "sentryward/algorithm/diagnostics/compression_audit.h"
 
 #include <algorithm>
 #include <charconv>
@@ -15,6 +14,8 @@
 
 namespace sentryward::value_analysis {
 namespace {
+// Operand nesting a rewrite rule's value inspection follows (uncast, computeMask, packingShifts).
+constexpr unsigned kRuleDepth = 32;
 namespace v = value_ir;
 using B = v::BinaryOpcode;
 using R = v::RoundingMode;
@@ -29,14 +30,14 @@ struct RuleGraph final {
 };
 
 bool scalar(const RuleGraph& g, v::Value x) {
-  return !x.conversion() && x.indices().empty() && !x.threadSelector() && !x.pointer() &&
+  return x.isBare() && !x.pointer() &&
       g.type(x).isScalar() && !g.type(x).element().isParameterized();
 }
 bool width(const RuleGraph& g, v::Value x, unsigned bits) {
   return scalar(g, x) && g.type(x).bitSize() == bits;
 }
 v::Value uncast(const RuleGraph& g, v::Value x) {
-  for (unsigned depth = 0; depth < 32 && scalar(g, x); ++depth) {
+  for (unsigned depth = 0; depth < kRuleDepth && scalar(g, x); ++depth) {
     if (!dynamic_cast<const v::BitcastOp*>(&g.definingNode(x).operation())) break;
     const auto source = g.instance(x).operands.at(0);
     if (!scalar(g, source) || g.type(source).bitSize() != g.type(x).bitSize()) break;
@@ -75,7 +76,7 @@ std::uint64_t computeMask(const RuleGraph& g, v::Value x, unsigned depth) {
   if (!type.isScalar() || type.element().isParameterized() ||
       type.bitSize() == 0 || type.bitSize() > 64) return ~std::uint64_t{0};
   const auto all = full(type.bitSize());
-  if (!scalar(g, x) || depth > 32) return all;
+  if (!scalar(g, x) || depth > kRuleDepth) return all;
   if (auto c = integer(g, x)) return *c & all;
   const auto& op = g.definingNode(x).operation();
   const auto& args = g.instance(x).operands;
@@ -106,7 +107,7 @@ std::uint64_t mask(const RuleGraph& g, v::Value x, unsigned depth) {
 }
 void packingShifts(const RuleGraph& g, v::Value x, std::set<std::size_t>& result,
                    std::vector<v::Value>& visited, unsigned depth = 0) {
-  if (depth > 32 || !scalar(g, x)) return;
+  if (depth > kRuleDepth || !scalar(g, x)) return;
   if(std::ranges::find(visited,x)!=visited.end())return;
   visited.push_back(x);
   const auto& op = g.definingNode(x).operation();
@@ -245,21 +246,14 @@ std::optional<v::Value> exp2Input(const RuleGraph& g, v::Value result) {
 }
 bool rewrite(v::Graph& graph,std::size_t id,std::unique_ptr<const v::Operation> operation,
              const v::Graph::LocalRewrite& match,ValuePassStatistics& stats) {
-  [[maybe_unused]] v::LocalRewriteStatistics local;
   v::LocalRewriteStatistics* observed=nullptr;
-  SENTRYWARD_AUDIT((void)audit; observed=&local);
   const bool changed=graph.rewritePure(id,std::move(operation),match,observed);
-  SENTRYWARD_AUDIT(audit->add(AuditCounter::rewrite_patterns,local.patterns);
-    audit->add(AuditCounter::rewrite_local_operand_reads,local.operand_reads);
-    audit->add(AuditCounter::rewrite_budget_rejections,local.budget_rejections);
-    audit->add(AuditCounter::rewrite_domain_rejections,local.domain_rejections));
   if(changed){++stats.nodes;stats.instances+=graph.node(id).instanceCount();}
   return changed;
 }
 }  // namespace
 
 ValuePassStatistics rewritePacking(v::Graph& graph) {
-  SENTRYWARD_AUDIT_STAGE("packing");
   ValuePassStatistics stats;
   std::set<std::size_t> shifts;
   for (const auto& node : graph.nodes()) {
@@ -311,7 +305,6 @@ ValuePassStatistics rewritePacking(v::Graph& graph) {
 }
 
 ValuePassStatistics abstractSoftwareExp2(v::Graph& graph) {
-  SENTRYWARD_AUDIT_STAGE("software_exp2");
   ValuePassStatistics stats;
   for (const auto& node : graph.nodes()) {
     const auto id = node.id();
@@ -331,7 +324,8 @@ ValuePassStatistics abstractSoftwareExp2(v::Graph& graph) {
 
 ValuePipelineResult runValuePasses(v::Graph& graph,
     MemoryActionRange actions, const CheckedOrderContract& contract,
-    const std::function<void(std::string_view)>& before_pass) {
+    const std::function<void(std::string_view)>& before_pass,
+    const UnitLifting* lifting) {
   if (!contract.permitsElimination())
     throw std::invalid_argument("Value passes require checked or explicit trusted-reference order");
   ValuePipelineResult result;
@@ -342,7 +336,7 @@ ValuePipelineResult runValuePasses(v::Graph& graph,
   if (before_pass) before_pass("type_edges");
   result.type_edges = algorithm::ProfileCall("value_analysis.type_edges",[&]{return graph.lowerTypeConversions();});
   if (before_pass) before_pass("memory_elimination");
-  result.memory = algorithm::ProfileCall("value_analysis.memory_elimination",[&]{return eliminateMemory(graph, actions, contract);});
+  result.memory = algorithm::ProfileCall("value_analysis.memory_elimination",[&]{return eliminateMemory(graph, actions, contract, lifting);});
   if (result.memory.complete) {
     if (before_pass) before_pass("view_normalization");
     result.views = algorithm::ProfileCall("value_analysis.view_normalization",[&]{return normalizeMemoryViews(graph, result.memory);});

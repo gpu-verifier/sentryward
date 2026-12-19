@@ -16,6 +16,8 @@ TemplateTask Executor::RunTemplateTask(SharedExecution* runtime) {
       !c_.instruction_contracts.empty()) co_return std::nullopt;
   const auto supports_template=[](const Decoded& d) {
     const auto &i=*d.instruction;
+    // Group-leader atomics run per lane (GroupElection).
+    if(d.group_election || d.election_value!=kMissing) return false;
     if (!In(i.control,{"none","direct_branch","indirect_branch","return","exit"})) return false;
     if(i.opcode=="vote" && (i.modifiers.size()!=3 || i.modifiers[0]!="sync" ||
         !In(i.modifiers[1],{"ballot","all","any","uni"}) || d.operands.size()!=3))return false;
@@ -74,6 +76,13 @@ TemplateTask Executor::RunTemplateTask(SharedExecution* runtime) {
     LocalSlots<std::size_t> local;
     // Whether the path executed an opaque region or merged arm, inside which members may diverge.
     bool approximate_control=false;
+    // The group last stopped at a shared-memory operation whose every blocked member raised
+    // SharedBlocked on one runtime object (SharedExecution::blocked_on): per object, its version when
+    // the first member blocked on it. Until one of these versions changes, a retry blocks every
+    // member again with no effect (see the dispatch below). Empty and false otherwise.
+    std::vector<std::pair<std::uint64_t,std::uint64_t>> barrier_watch;
+    std::vector<std::pair<std::string,std::uint64_t>> collective_watch;
+    bool watch_complete=false;
   };
   auto arena=std::make_shared<TemplateArena>(); arena->poll=poll_;
   arena->Constant(Scalar{});
@@ -83,6 +92,7 @@ TemplateTask Executor::RunTemplateTask(SharedExecution* runtime) {
     if (warp.entry_label) co_return std::nullopt;
     for (std::uint32_t lane=0;lane<c_.warp_size;++lane) {
       auto tid=warp.warp_id*c_.warp_size+lane;
+      if (!c_.ThreadExists(tid)) continue; // a nonexistent lane of a partial last warp
       if (c_.analysis_thread_range && (tid<c_.analysis_thread_range->first || tid>=c_.analysis_thread_range->second)) continue;
       members.push_back({warp.warp_id,lane});member_coordinates->push_back(tid);
     }
@@ -322,6 +332,22 @@ TemplateTask Executor::RunTemplateTask(SharedExecution* runtime) {
         pending=std::move(waiting);waiting.clear();
       }
       auto group=std::move(pending.front()); pending.pop_front();
+      // A group blocked at a shared-memory operation on runtime objects none of whose versions
+      // changed since its members blocked: every member's retry would raise SharedBlocked again
+      // before any effect (the retry re-reads the members' registers, re-expands their traces and
+      // re-evaluates the operation's operands: memoized, side-effect-free work), so it goes back to
+      // the waiting groups at the place the failed retry would put it, and the schedule is the
+      // same. Outside the stall mode only (split_collective_waits, where a retry may also split
+      // the group). O(watched objects) per dispatch instead of O(blocked members x operation).
+      if(runtime && group.watch_complete && !split_collective_waits &&
+          std::all_of(group.barrier_watch.begin(),group.barrier_watch.end(),
+              [&](const auto& w){return runtime->BarrierVersion(w.first)==w.second;}) &&
+          std::all_of(group.collective_watch.begin(),group.collective_watch.end(),
+              [&](const auto& w){return runtime->CollectiveVersion(w.first)==w.second;})) {
+        waiting.push_back(std::move(group));
+        continue;
+      }
+      group.watch_complete=false;group.barrier_watch.clear();group.collective_watch.clear();
       try {
       unsigned quantum=1;
       for (;;) {
@@ -411,7 +437,7 @@ TemplateTask Executor::RunTemplateTask(SharedExecution* runtime) {
                 fallback=std::move(candidate);
               }
               auto record=arena->records.at(record_index);
-              record.record.mutableMetadata().probe_fallback_key=DynamicKey{fallback->first,group.state.occurrences[fallback->first]};
+              record.record.MutableMetadata().probe_fallback_key=DynamicKey{fallback->first,group.state.occurrences[fallback->first]};
               group.path->at(path_index)=arena->records.size();arena->records.push_back(std::move(record));
               auto& join=group.probe_joins[*i.branch_target];
               for(auto reg:fallback->second) {
@@ -433,6 +459,9 @@ TemplateTask Executor::RunTemplateTask(SharedExecution* runtime) {
           // Members whose branch predicate is a data predicate (table atoms): an opaque region where
           // one is (data_diamond, several arms allowed), else their exact outcome.
           std::vector<std::size_t> data_yes,data_no;
+          // Every member's outcome an input decision of an unknown predicate (decided guard narrowing).
+          bool decided_all=i.control=="direct_branch" && d.predicate!=kMissing;
+          std::optional<bool> decided_outcome;
           for (auto t:group.members) {
             const auto value=d.predicate==kMissing?Scalar(true):arena->Value(group.registers[d.predicate],t);
             auto truth=Truth(value);
@@ -440,6 +469,8 @@ TemplateTask Executor::RunTemplateTask(SharedExecution* runtime) {
             bool supplied_choice=false;
             if(i.control=="direct_branch") {
               const auto supplied=c_.BranchOutcome(i.line,members[t].warp,members[t].lane,group.state.branch_visits[group.pc]);
+              if(!supplied || truth || (decided_outcome && *decided_outcome!=*supplied))decided_all=false;
+              else decided_outcome=*supplied;
               if(supplied && truth && *supplied!=*truth)static_choice_lines_.insert(i.line);
               else if(supplied)truth=supplied;
               supplied_choice=supplied.has_value();
@@ -483,14 +514,18 @@ TemplateTask Executor::RunTemplateTask(SharedExecution* runtime) {
             fork_path(child,group,SplitReason::Predicate);
             pending.push_back(std::move(child)); ++result.template_execution.splits;
           } else active=!yes.empty();
+          // The whole group follows one decided outcome: a uniform bounded compared register narrows.
+          if(decided_all && decided_outcome && unknown.empty())
+            if(const auto& guard=DecidedGuardAt(group.pc); guard && arena->values[group.registers[guard->reg]].uniform)
+              if(auto narrowed=NarrowDecided(group.pc,*decided_outcome,*arena->values[group.registers[guard->reg]].uniform)) {
+                group.registers[narrowed->first]=arena->Constant(narrowed->second);
+                group.state.registers[narrowed->first]=narrowed->second;
+              }
         }
         if(active && !supports_template(d))throw TemplateFallback{};
-        if(active && i.opcode=="elect" && !c_.raw.at("semantic_assumptions").at("representative_election").get<bool>())
-          throw ExecutionError("assumption_required_representative_election",i.line,
-              "Election outcomes are unsupported. Enable Representative election (representative_election) to analyze one representative lane.");
-        if(active && i.opcode=="clusterlaunchcontrol" && !c_.raw.at("semantic_assumptions").at("clc_always_fails").get<bool>())
-          throw ExecutionError("assumption_required_clc_always_fails",i.line,
-              "CLC outcomes are unsupported. Enable Failed launch cancellation (clc_always_fails) to analyze failed requests.");
+        // The configuration's assumptions are looked up only for the two instructions they govern.
+        if(active && (i.opcode=="elect" || i.opcode=="clusterlaunchcontrol"))
+          RequireOutcomeAssumptions(i,c_.raw.at("semantic_assumptions"));
         std::map<std::uint32_t,ProbeValue> probe_updates;
         if(active && i.control!="direct_branch" && !group.probe_values.empty()) {
           State shadow=group.state;
@@ -509,6 +544,17 @@ TemplateTask Executor::RunTemplateTask(SharedExecution* runtime) {
             }
           }
         }
+        // bar.warp.sync in a CTA with a partial last warp: each member's membermask names only
+        // existing lanes (ExistingMembers). A CTA of full warps skips this. O(members).
+        if(active && i.opcode=="bar" && c_.Threads()%32 && !d.operands.empty() && Has(i,"warp") && Has(i,"sync")) {
+          State validation=group.state;
+          for(auto t:group.members) {
+            const auto member=members[t];
+            for(auto reg:d.uses)validation.registers[reg]=arena->Value(group.registers[reg],t);
+            if(const auto mask=ScalarInteger(Value(d.operands[0],validation)))
+              (void)ExistingMembers(i,member.warp,member.lane,(*mask&0xffffffff).convert_to<std::uint32_t>());
+          }
+        }
         if(active && (i.opcode=="elect" || i.opcode=="shfl")) {
           const auto& reads=source_registers[group.pc];
           State validation=group.state;
@@ -524,7 +570,11 @@ TemplateTask Executor::RunTemplateTask(SharedExecution* runtime) {
                   std::none_of(d.operands.begin()+2,d.operands.end(),[&](const auto& operand){return operand.reg==reg;}))continue;
               validation.registers[reg]=arena->Value(group.registers[reg],t);
             }
-            if(i.opcode=="shfl") (void)SelectShuffle(d,validation,member.warp,member.lane);
+            if(i.opcode=="shfl") {
+              // A source outside membermask (undefined result) runs on the per-thread executor.
+              const auto selected=SelectShuffle(d,validation,member.warp,member.lane);
+              if(selected && selected->undefined)throw TemplateFallback{};
+            }
             else {
               WarpContext context;
               Data(d,validation,member.warp,member.lane,group.state.occurrences[group.pc],Json::object(),context);
@@ -538,6 +588,13 @@ TemplateTask Executor::RunTemplateTask(SharedExecution* runtime) {
             if(!Identity(d,probe_state))throw TemplateFallback{};
           }
         }
+        // Shared-memory routing of a tensor copy (as on the lane path, TmaSharedFedCoordinates).
+        if(active && !runtime && !shared_routing_disabled)
+          for(const auto reg:TmaSharedFedCoordinates(d))
+            for(auto member:group.members)
+              if(Unknown(arena->Value(group.registers[reg],member)))RouteToSharedModel(i);
+        // A shared tensor map replace (as on the lane path, SharedTensorMapReplace).
+        if(active && !runtime && !shared_routing_disabled && SharedTensorMapReplace(i))RouteToSharedModel(i);
         bool shared_handled=false;
         if(runtime && active && (In(i.opcode,{"bar","barrier","cp","tensormap"}) ||
             (i.opcode=="mbarrier" && (!IsWait(i) || d.wait_loop)) ||
@@ -553,22 +610,79 @@ TemplateTask Executor::RunTemplateTask(SharedExecution* runtime) {
           auto& work=*group.shared;
           std::vector<std::size_t> blocked;
           State concrete=group.state;
+          // Whether every blocked member named its runtime object (below).
+          bool watched=true;
           for(auto slot:work.pending) {
             const auto member_index=group.members[slot];const auto member=members[member_index];
             try {for(auto reg:d.uses)concrete.registers[reg]=arena->Value(group.registers[reg],member_index);}
-            catch(const TemplatePending&){blocked.push_back(slot);continue;}
+            catch(const TemplatePending&){watched=false;blocked.push_back(slot);continue;}
             auto& context=shared_contexts[member.warp];context.shared=runtime;context.resources=shared_resources.get();
             auto& trace=result.lane_traces[member_index];trace.warp_id=member.warp;trace.lane_id=member.lane;
             trace.instructions=arena->Expand(arena,group.path,member_index,group.path_id);
             bool handled=false;
+            runtime->blocked_on.reset();
             try {handled=SharedData(d,concrete,member.warp,member.lane,group.state.occurrences[group.pc],Json::object(),context,trace,d.wait_loop.has_value());}
-            catch(const SharedBlocked&){blocked.push_back(slot);continue;}
+            catch(const SharedBlocked&){
+              blocked.push_back(slot);
+              // The object's version when this member blocked (the first such member's, the
+              // smallest: a later member's own effect may have changed the object since).
+              if(!runtime->blocked_on)watched=false;
+              else if(runtime->blocked_on->collective) {
+                const auto& key=runtime->blocked_on->key;
+                if(std::none_of(group.collective_watch.begin(),group.collective_watch.end(),[&](const auto& w){return w.first==key;}))
+                  group.collective_watch.emplace_back(key,runtime->CollectiveVersion(key));
+              } else {
+                const auto address=runtime->blocked_on->address;
+                if(std::none_of(group.barrier_watch.begin(),group.barrier_watch.end(),[&](const auto& w){return w.first==address;}))
+                  group.barrier_watch.emplace_back(address,runtime->BarrierVersion(address));
+              }
+              continue;
+            }
             work.handled|=handled;
             if(handled)for(std::size_t j=0;j<d.destinations.size();++j)
               work.outputs[j][slot]=concrete.registers[d.destinations[j]];
           }
           work.pending=std::move(blocked);
-          if(!work.pending.empty())throw TemplatePending{};
+          if(!work.pending.empty()) {
+            // A shared-memory operation that some members completed and others are blocked on
+            // (an mbarrier wait whose members wait on different barriers or phases): after a
+            // stall that peer progress cannot resolve (split_collective_waits), the completed
+            // members leave as a child group that has finished this operation, and the group
+            // keeps the blocked ones. Per lane nothing couples them: the per-thread executor
+            // runs every member on its own, so a member that passed its wait goes on while
+            // another waits. The child keeps the group's state, path and completed outputs, so
+            // every member's trace is the one it had in the group: only the grouping changes
+            // (exact). Without the split, such a group holds the completed members back, and a
+            // peer waiting on their later arrivals stalls the whole template run.
+            // O(members) once per split.
+            if(split_collective_waits && work.pending.size()<group.members.size()) {
+              std::vector<char> blocked_slot(group.members.size(),0);
+              for(auto slot:work.pending)blocked_slot[slot]=1;
+              std::vector<std::size_t> done_members,wait_members;
+              std::vector<std::vector<Scalar>> done_outputs(work.outputs.size()),wait_outputs(work.outputs.size());
+              for(std::size_t slot=0;slot<group.members.size();++slot) {
+                auto& members_out=blocked_slot[slot]?wait_members:done_members;
+                auto& outputs_out=blocked_slot[slot]?wait_outputs:done_outputs;
+                members_out.push_back(group.members[slot]);
+                for(std::size_t j=0;j<work.outputs.size();++j)outputs_out[j].push_back(work.outputs[j][slot]);
+              }
+              auto child=group;
+              // The split-off child finished this operation, so it
+              // watches nothing (the watch is only consulted outside this stall mode anyway).
+              child.watch_complete=false;child.barrier_watch.clear();child.collective_watch.clear();
+              child.members=std::move(done_members);
+              child.shared->pending.clear();child.shared->outputs=std::move(done_outputs);
+              fork_path(child,group,SplitReason::CollectiveWait);
+              pending.push_back(std::move(child));++result.template_execution.splits;
+              group.members=std::move(wait_members);
+              group.shared->pending.clear();
+              for(std::size_t slot=0;slot<group.members.size();++slot)group.shared->pending.push_back(slot);
+              group.shared->outputs=std::move(wait_outputs);
+            }
+            group.watch_complete=watched;
+            throw TemplatePending{};
+          }
+          group.barrier_watch.clear();group.collective_watch.clear();
           shared_handled=work.handled;
         }
         // With no slot filled, only an explicit .local access can change the slots.
@@ -592,24 +706,24 @@ TemplateTask Executor::RunTemplateTask(SharedExecution* runtime) {
           ForgetRegionLocal(group.pc,opaque->join,group.local);
         }
         if (i.control=="direct_branch" && !opaque && !merged && !capture) {
-          auto &m=record.record.mutableMetadata(); m.instruction_id=group.pc; m.occurrence=occurrence; m.predicate_value=true;
+          auto &m=record.record.MutableMetadata(); m.instruction_id=group.pc; m.occurrence=occurrence; m.predicate_value=true;
           if(assumed_equality){m.assumed_equality=assumed_equality;++group.assumed_assertions;}
         } else {
           record.record=Record(d,group.state,occurrence,opaque || merged?std::optional<bool>{}:std::optional<bool>(true));
-          if(merged)record.record.mutableMetadata().merged_arm_join=*i.branch_target;
-          record.record.mutableMetadata().branch_scope_decision = capture;
+          if(merged)record.record.MutableMetadata().merged_arm_join=*i.branch_target;
+          record.record.MutableMetadata().branch_scope_decision = capture;
           if (capture && active && assumed_equality) {
-            record.record.mutableMetadata().assumed_equality = assumed_equality;
+            record.record.MutableMetadata().assumed_equality = assumed_equality;
             ++group.assumed_assertions;
           }
-          record.record.mutableKnownRegisters().clear();
+          record.record.MutableKnownRegisters().clear();
           for (auto reg:d.uses) {
             auto id=group.registers[reg];
             if (!arena->values[id].uniform || !Unknown(*arena->values[id].uniform)) record.bindings.emplace_back(reg,id);
           }
         }
         if(opaque) {
-          auto& metadata=record.record.mutableMetadata();
+          auto& metadata=record.record.MutableMetadata();
           metadata.opaque_compute_register_reads=opaque->read_names;
           metadata.opaque_compute_register_writes=opaque->write_names;
           metadata.opaque_compute_diamond_indices=opaque->indices;
@@ -617,19 +731,19 @@ TemplateTask Executor::RunTemplateTask(SharedExecution* runtime) {
           if(opaque->arms)++group.opaque_regions[i.line];
         }
         if (std::all_of(record.bindings.begin(),record.bindings.end(),[&](auto binding){return arena->values[binding.second].uniform.has_value();})) {
-          auto &bindings=record.record.mutableKnownRegisters();
+          auto &bindings=record.record.MutableKnownRegisters();
           for (auto [reg,id]:record.bindings) bindings.emplace_back(reg,*arena->values[id].uniform);
           record.bindings.clear();
         }
         if (d.wait_loop) {
-          auto& metadata=record.record.mutableMetadata();
+          auto& metadata=record.record.MutableMetadata();
           metadata.collapsed_wait_loop=true;
           metadata.normalized_wait_result=true;
           metadata.wait_exit_label=d.wait_loop->first;
           for(auto index=group.pc;index<(d.replay_wait_result?group.pc+1:d.wait_loop->second);++index)
             metadata.collapsed_wait_indices.push_back(index);
         } else if(IsWait(i)) {
-          auto& metadata=record.record.mutableMetadata();
+          auto& metadata=record.record.MutableMetadata();
           metadata.canonical_wait_probe=true;
           metadata.normalized_wait_result=false;
         }
@@ -731,7 +845,7 @@ TemplateTask Executor::RunTemplateTask(SharedExecution* runtime) {
               own.touched=reads;
               for(std::size_t k=0;k<reads.size();++k)state.registers[reads[k]]=args[k];
               const auto& decoded=owner->decoded_[pc];
-              auto text=TrimView(decoded.operands[index].text);
+              auto text=TrimSpace(decoded.operands[index].text);
               if(index==1 && text.starts_with('!')) {
                 auto value=ScalarInteger(owner->ValueText(text.substr(1),state));
                 return value?Scalar(*value==0):Scalar{};
@@ -764,8 +878,9 @@ TemplateTask Executor::RunTemplateTask(SharedExecution* runtime) {
           for(auto member:group.members)++present[members[member].warp];
           std::vector<Scalar> outputs;outputs.reserve(group.members.size());
           for(auto member:group.members)
-            outputs.push_back(!group.approximate_control && present[members[member].warp]==c_.warp_size
-                ?Scalar(Integer(0xffffffffu)):Scalar{});
+            outputs.push_back(!group.approximate_control &&
+                present[members[member].warp]==std::size_t(std::popcount(c_.ExistingLanes(members[member].warp)))
+                ?Scalar(Integer(c_.ExistingLanes(members[member].warp))):Scalar{});
           const auto value=arena->SharedResult({group.members.data(),group.members.size()},outputs,
               *member_coordinates,coordinate_value,c_.warp_size,c_.block_dim);
           for(auto reg:d.destinations){group.registers[reg]=value;group.state.registers[reg]=arena->values[value].uniform.value_or(Scalar{});}
@@ -797,6 +912,8 @@ TemplateTask Executor::RunTemplateTask(SharedExecution* runtime) {
               const auto thread=std::get<Integer>(args.back()).convert_to<std::uint32_t>();
               const auto selected=owner->SelectShuffle(owner->decoded_[pc],state,thread/owner->c_.warp_size,thread%owner->c_.warp_size);
               if(!selected)return {};
+              // An undefined result (source outside membermask) is left to the per-thread executor.
+              if(selected->undefined)throw TemplateFallback{};
               if(!index)return selected->valid;
               const auto actor=thread-thread%owner->c_.warp_size+selected->lane;
               auto found=member_indices->find(actor);
@@ -839,13 +956,25 @@ TemplateTask Executor::RunTemplateTask(SharedExecution* runtime) {
             };
             if(local_access->exact) {
               for(std::size_t k=0;k<count;++k) {
-                const auto slot=group.local.find(LocalAddress{local_access->exact->first,local_access->exact->second+std::int64_t(k*bytes)});
-                if(slot==group.local.end() || slot->second.bytes!=bytes) {loaded.push_back(arena->Constant(Scalar{}));continue;}
-                const auto stored=slot->second.value;
-                if(const auto& uniform=arena->values[stored].uniform)loaded.push_back(arena->Constant(LocalLoaded(*uniform,bytes,sign)));
+                // The stored slot, or a wider slot holding these bytes (ContainingLocal).
+                const LocalAddress address{local_access->exact->first,local_access->exact->second+std::int64_t(k*bytes)};
+                const auto slot=ContainingLocal(group.local,address,bytes);
+                if(!slot) {
+                  // Slots that tile the loaded bytes, each a uniform known integer (ComposedLocal).
+                  const auto composed=ComposedLocal(group.local,address,bytes,[&](std::size_t value)->std::optional<Integer> {
+                    const auto& uniform=arena->values[value].uniform;
+                    return uniform?ScalarInteger(*uniform):std::nullopt;
+                  });
+                  loaded.push_back(arena->Constant(composed?Scalar(Reduce(*composed,bytes*8,sign)):Scalar{}));
+                  known|=bool(composed);
+                  continue;
+                }
+                const auto stored=slot->first->value;
+                const auto slot_bytes=slot->first->bytes; const auto at=slot->second;
+                if(const auto& uniform=arena->values[stored].uniform)loaded.push_back(arena->Constant(LocalExtracted(*uniform,slot_bytes,at,bytes,sign)));
                 else {
                   TemplateValue node;node.operands={stored};
-                  node.evaluate=[bytes,sign](const std::vector<Scalar>& args){return LocalLoaded(args.at(0),bytes,sign);};
+                  node.evaluate=[slot_bytes,at,bytes,sign](const std::vector<Scalar>& args){return LocalExtracted(args.at(0),slot_bytes,at,bytes,sign);};
                   add(std::move(node));
                 }
                 known=true;
@@ -858,18 +987,21 @@ TemplateTask Executor::RunTemplateTask(SharedExecution* runtime) {
               for(std::size_t k=0;k<count;++k) {
                 TemplateValue node;node.operands={address};
                 bool filled=false;
+                // Per target: the containing slot's width and the load's byte offset in it.
+                std::vector<std::pair<unsigned,unsigned>> fields;
                 for(const auto& [resource,offset]:*targets) {
-                  const auto slot=group.local.find(LocalAddress{resource,offset+std::int64_t(k*bytes)});
-                  const bool exact=slot!=group.local.end() && slot->second.bytes==bytes;
-                  node.operands.push_back(exact?slot->second.value:arena->Constant(Scalar{}));
-                  filled|=exact;
+                  const auto slot=ContainingLocal(group.local,LocalAddress{resource,offset+std::int64_t(k*bytes)},bytes);
+                  node.operands.push_back(slot?slot->first->value:arena->Constant(Scalar{}));
+                  fields.emplace_back(slot?slot->first->bytes:bytes,slot?slot->second:0U);
+                  filled|=bool(slot);
                 }
                 if(!filled) {loaded.push_back(arena->Constant(Scalar{}));continue;}
-                node.evaluate=[instruction=&i,keys=*targets,displacement=o->address->second,width,bytes,sign](const std::vector<Scalar>& args)->Scalar {
+                node.evaluate=[instruction=&i,keys=*targets,fields=std::move(fields),displacement=o->address->second,width,bytes,sign](const std::vector<Scalar>& args)->Scalar {
                   const auto target=LocalTargetOf(*instruction,args.at(0),displacement,width);
                   const auto at=target.exact?std::lower_bound(keys.begin(),keys.end(),*target.exact):keys.end();
                   if(at==keys.end() || *at!=*target.exact)return {};
-                  return LocalLoaded(args.at(1+(at-keys.begin())),bytes,sign);
+                  const auto &[slot_bytes,offset]=fields[at-keys.begin()];
+                  return LocalExtracted(args.at(1+(at-keys.begin())),slot_bytes,offset,bytes,sign);
                 };
                 add(std::move(node));
                 known=true;
@@ -954,7 +1086,7 @@ TemplateTask Executor::RunTemplateTask(SharedExecution* runtime) {
         }
         for(auto reg:d.destinations)group.probe_values.erase(reg);
         if(i.opcode=="clusterlaunchcontrol" && Has(i,"query_cancel") && Has(i,"is_canceled") && !d.destinations.empty())
-          arena->records.at(group.path->back()).record.mutableMetadata().normalized_clc_result=Truth(group.state.registers[d.destinations.front()]);
+          arena->records.at(group.path->back()).record.MutableMetadata().normalized_clc_result=Truth(group.state.registers[d.destinations.front()]);
         for(auto& [reg,value]:probe_updates)
           if(value.alternative!=group.state.registers[reg])group.probe_values[reg]=std::move(value);
         ++group.pc;
@@ -982,6 +1114,7 @@ TemplateTask Executor::RunTemplateTask(SharedExecution* runtime) {
     else if(*member<held->caches.size())std::unordered_map<std::size_t,Scalar>{}.swap(held->caches[*member]);
   };
   result.release_value_caches(std::nullopt);
+  if(runtime)runtime->CheckTensorMapInitialization();
   if(runtime)for(auto it=runtime->tensor_maps.begin();it!=runtime->tensor_maps.end();++it)
     result.config.tma_descriptors["executed."+it.key()]=it.value();
   result.tensor_property_decisions=property_decisions_;

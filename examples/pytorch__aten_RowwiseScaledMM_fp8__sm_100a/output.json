@@ -4,11 +4,11 @@
   "assumptions": [
     {
       "category": "analysis assumption",
-      "enabled": true,
+      "enabled": false,
       "key": "duplicate_tma_store_benign",
       "label": "Duplicate TMA stores",
       "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
-      "triggered": true
+      "triggered": false
     },
     {
       "category": "analysis assumption",
@@ -44,7 +44,7 @@
     },
     {
       "category": "analysis assumption",
-      "enabled": false,
+      "enabled": true,
       "key": "order_independent_atomics",
       "label": "Order-independent atomics",
       "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
@@ -56,18 +56,75 @@
       "key": "floating_values_in_range",
       "label": "Floating values stay in range",
       "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
-      "triggered": false
+      "triggered": null
     }
   ],
   "checks": {
-    "equivalence": "passed",
-    "synchronization": "passed"
+    "equivalence": "not_run",
+    "synchronization": "failed"
   },
-  "diagnostics": [],
+  "diagnostics": [
+    {
+      "code": "conflicting_accesses_unordered",
+      "details": {
+        "count": 1,
+        "internal_stage": "memory_check",
+        "witnesses_path": "races"
+      },
+      "message": "Conflicting accesses have no proven required ordering",
+      "stage": "synchronization"
+    }
+  ],
   "evidence": {
-    "race_count": 0,
+    "race_count": 1,
     "race_samples_truncated": false,
-    "races": []
+    "races": [
+      {
+        "first": {
+          "access_index": 0,
+          "actor": 128,
+          "bytes": 128,
+          "effect_index": 1,
+          "endpoint": {
+            "address": 4260,
+            "kind": "memory"
+          },
+          "event": 42574,
+          "instruction": 13240,
+          "location": {
+            "column": 2,
+            "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
+            "line": 2609
+          },
+          "mode": "write"
+        },
+        "overlap": "constant byte ranges intersect",
+        "region": {
+          "address_space": "global",
+          "allocation": "D",
+          "bytes": 128,
+          "offset": 0
+        },
+        "second": {
+          "access_index": 0,
+          "actor": 129,
+          "bytes": 128,
+          "effect_index": 1,
+          "endpoint": {
+            "address": 4260,
+            "kind": "memory"
+          },
+          "event": 44713,
+          "instruction": 13456,
+          "location": {
+            "column": 2,
+            "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
+            "line": 2609
+          },
+          "mode": "write"
+        }
+      }
+    ]
   },
   "frontend_assumptions": {
     "assertion_failure_forms": [
@@ -116,435 +173,29 @@
       "threads": 512
     },
     "equivalence": {
-      "access_validity": "no_unresolved_symbolic_byte_reads",
-      "arena_nodes": 47,
-      "comparison_elapsed_seconds": 0.001485514,
-      "context_declaration": {
-        "assumptions": [],
-        "fixed_inputs": [],
-        "inputs": [],
-        "predicate_nodes": []
-      },
-      "context_policy": "explicit native caller premises; no implied provenance certification",
-      "counters": {
-        "add_term_visits": 42,
-        "affine_state_banks": 1,
-        "call_definition_node_visits": 9,
-        "canonical_factor_visits": 8,
-        "canonical_node_visits": 20,
-        "certified_state_pattern_decline_no_certified_state": 1,
-        "certified_state_pattern_work": 12,
-        "coefficient_normalizations": 1,
-        "completed_reductions": 1,
-        "constant_binary32_bitcasts": 1,
-        "coverage_polynomial_peak": 4,
-        "coverage_polynomial_visits": 6,
-        "coverage_stored_piece_visits": 1,
-        "ep_body_anchor_edges": 9,
-        "ep_body_anchor_nodes": 14,
-        "ep_body_call_rebuilds": 4,
-        "ep_body_deferred_call_anchors": 4,
-        "ep_body_deferred_unmatched_anchors": 4,
-        "ep_body_instance_cache_entries": 1,
-        "ep_body_obligations": 5,
-        "ep_body_pattern_anchor_cache_hits": 6,
-        "ep_body_payload_summary_nodes": 5,
-        "ep_body_proofs": 3,
-        "ep_body_read_anchor_rejections": 2,
-        "ep_body_target_anchor_cache_hits": 5,
-        "ep_body_target_call_index_builds": 2,
-        "ep_body_target_call_index_nodes": 5,
-        "ep_identity_proofs": 4,
-        "ep_scalar_attempts": 6,
-        "ep_scalar_proofs": 4,
-        "finite_bilinear_banks": 1,
-        "finite_state_reuse_banks": 1,
-        "fold_alpha_signature_edges": 4,
-        "fold_alpha_signatures": 5,
-        "fold_alpha_states": 5,
-        "fp_idiom_power_constructions": 0,
-        "fp_idiom_rm_producers": 0,
-        "ideal_compiler_log2_polynomials": 0,
-        "ideal_compiler_lse_sequences": 0,
-        "imported_context_nodes": 63,
-        "importer_occurrence_binder_hits": 2,
-        "importer_scope_banks": 2,
-        "importer_scope_binders_created": 2,
-        "importer_scope_leaf_lookups": 2,
-        "importer_scope_nested_body_fallbacks": 2,
-        "intern_requests": 250,
-        "known_bits_cache_hits": 2,
-        "known_bits_edges": 0,
-        "known_bits_nodes": 2,
-        "linear_reduction_case_nonfinite_identities": 0,
-        "local_pattern_candidates": 11,
-        "masked_sum_prefix_queries": 3,
-        "normalization_cache_context_changes": 1,
-        "normalization_node_visits": 25,
-        "parametric_state_attempts": 0,
-        "pattern_build_peak_nodes": 3,
-        "pattern_build_unique_nodes": 3,
-        "pattern_node_visits": 27,
-        "select_max_probe_ancestor_nodes": 0,
-        "select_max_probe_temporary_nodes": 0,
-        "summary_bind_nodes": 2,
-        "symbolic_byte_reads_without_extent_proof": 0
-      },
-      "definedness": {
-        "partial_equivalence_families": 0,
-        "proved_families": 1,
-        "status": "proved"
-      },
-      "diagnostics": [],
-      "elapsed_s": 0.000700612,
-      "engine": "reference_guided_cpp",
-      "ep_profile": {
-        "body_instantiation_s": 0.0,
-        "body_scalar_s": 0.0,
-        "candidate_discovery_and_bookkeeping_s": 0.0,
-        "cross_product_s": 0.0,
-        "enabled": false,
-        "equal_s": 0.0,
-        "fraction": {
-          "computations": 0,
-          "previously_completed": 0,
-          "repeated_across_queries": 0,
-          "requests": 0,
-          "shared_hits": 2,
-          "unique_query_nodes": 0
-        },
-        "fraction_witness_s": 0.0,
-        "match_total_s": 0.0,
-        "normal": {
-          "computations": 0,
-          "previously_completed": 0,
-          "repeated_across_queries": 0,
-          "requests": 0,
-          "shared_hits": 0,
-          "unique_query_nodes": 0
-        },
-        "ordinary_polynomial_s": 0.0,
-        "polynomial": {
-          "computations": 0,
-          "previously_completed": 0,
-          "repeated_across_queries": 0,
-          "requests": 0,
-          "shared_hits": 2,
-          "unique_query_nodes": 0
-        },
-        "query_count": 6,
-        "reset_s": 0.0,
-        "reuse_cache": true,
-        "shared_evictions": 0
-      },
-      "equivalence_context": {
-        "applied_predicates": 0,
-        "element_assumptions": 0,
-        "fixed_input_elements": 0,
-        "scoped_predicates": 0
-      },
-      "equivalence_contract": "same_domain_and_equal_values; total definedness reported separately",
-      "equivalent_families": 1,
-      "failure_expression_samples": {
-        "failed_families": 0,
-        "omitted_families": 0,
-        "render_byte_limit_per_side": 4096,
-        "sample_limit": 8,
-        "sampled_families": 0
-      },
-      "finished_families": 1,
-      "idealizations_applied": [],
-      "input_contract_applied_reads": [],
-      "mapping_input_memory_constraints": {},
-      "native_context": null,
-      "normalized_reachable_nodes": 6,
-      "numerical_result": "verified",
-      "pattern_nodes": 20,
-      "peak_rss_kib": 690456,
-      "peak_rss_scope": "process_lifetime_not_comparison_delta",
-      "piece_nodes": 5,
-      "piece_union": {
-        "abstract_optimized_replacements": 0,
-        "abstract_reference_replacements": 0,
-        "abstraction": "schema-defined functions from sealed equalities; no additional input assumptions",
-        "collected_pieces": 0,
-        "late_certificates": "accepted_until_each_schema_is_complete",
-        "method": "complete_output_equalities_with_finite_piece_union",
-        "replacements": 0,
-        "schemas": [],
-        "stored_dag_work": 0,
-        "work_limit": 2000000
-      },
-      "prerequisites": "caller must combine numerical proof with synchronization, memory and scope results",
-      "raw_nodes": [
-        31,
-        32
-      ],
-      "reference_term_patterns": 3,
-      "row_groups": [
+      "diagnostics": [
         {
-          "count": 1,
-          "families": [
-            [
-              0,
-              0
-            ]
-          ],
-          "record": {
-            "equivalence_contract": "existing_total_value_proof",
-            "status": "equivalent",
-            "total_definedness": "proved"
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "failed",
+              "synchronization": "passed"
+            },
+            "prerequisite_result": "potential_race"
           },
-          "timing_s": {
-            "affine_state_pattern_s": 3.92000000000003e-06,
-            "cumulative_elapsed_s": 0.000667172,
-            "left_import_s": 0.00017904,
-            "left_normalize_s": 8.091000000000001e-05,
-            "parametric_state_s": 7.500000000000453e-07,
-            "piece_union_record_s": 2.0999999999994547e-07,
-            "piece_union_seal_s": 3.6000000000003043e-07,
-            "right_import_s": 8.742100000000002e-05,
-            "right_normalize_s": 0.00011039000000000003
-          }
+          "stage": "equivalence_check"
         }
-      ],
-      "scalar_engine": "mandatory_exponential_polynomial",
-      "semantics": "ideal_real numerical contract; exact word/index import; conditional on reported native premises, fixed input values and any input_contract",
-      "stages_s": {
-        "affine_state_pattern_s": 3.92000000000003e-06,
-        "exponential_polynomial_s": 0.0,
-        "left_import_s": 0.00017904,
-        "left_normalize_s": 8.091000000000001e-05,
-        "parametric_state_s": 7.500000000000453e-07,
-        "piece_union_record_s": 2.0999999999994547e-07,
-        "piece_union_reuse_s": 0.0,
-        "piece_union_seal_s": 3.6000000000003043e-07,
-        "proof_reuse_s": 0.0,
-        "right_import_s": 8.742100000000002e-05,
-        "right_normalize_s": 0.00011039000000000003,
-        "state_pattern_s": 0.0
-      },
-      "timings": {
-        "load_and_scope_analysis": 0.000195791
-      },
-      "total_output_families": 1,
-      "transport": "in_memory_cpp_objects",
-      "unmatched_reasons": {}
+      ]
     },
     "frontend": {
-      "address_value_bridge": {
-        "diagnostics": [],
-        "first_unavailable_reason": "",
-        "queries": 0,
-        "resolved": 0,
-        "source": "value_lowering",
-        "unavailable": 0,
-        "value_view_complete": true
-      },
       "cluster_completion_joins": 1,
       "cta_count": 2,
-      "dependency_compression": {
-        "bulk_read_wait": {
-          "consumers": 128,
-          "emitted_references": 64,
-          "original_references": 64,
-          "prefix_effects": 0
-        },
-        "tcgen_commit": {
-          "consumers": 6,
-          "emitted_references": 30,
-          "original_references": 64,
-          "prefix_effects": 6
-        },
-        "tcgen_load_wait": {
-          "consumers": 256,
-          "emitted_references": 512,
-          "original_references": 512,
-          "prefix_effects": 0
-        }
-      },
       "diagnostic_sample_count": 0,
-      "discharged_codes": [
-        "mma_memory_effect_refinement",
-        "tcgen_pipeline_effect_refinement",
-        "tcgen_commit_notification_order_refinement"
-      ],
       "executed_records": 219170,
-      "frontend_assumptions": {
-        "assertion_failure_forms": [
-          "trap",
-          "__assertfail"
-        ],
-        "assertion_uses": 512,
-        "atomic_uses": 0,
-        "bounded_loop_uses": 0,
-        "clc_failure": true,
-        "clc_uses": 417,
-        "data_branch_decisions": [],
-        "election_policy": {
-          "fallback": "lowest_member",
-          "preferred_lane": 0,
-          "strategy": "preferred_member"
-        },
-        "election_uses": 2784,
-        "fixed_election": true,
-        "isolated_launch": true,
-        "noalias_unbounded": false,
-        "opaque_compute_regions": [],
-        "pointer_contract": {
-          "aliasing": "distinct_objects_noalias",
-          "extent_bytes": "unbounded"
-        },
-        "representative_branch_uses": 0,
-        "trap_only_equality_assertions_hold": true
-      },
       "implementation": "cpp",
-      "input_objects": [
-        {
-          "bytes": 8,
-          "object": "w_scale",
-          "offset": 1296,
-          "parameter": "_ZN7cutlass13device_kernelIN2at4cuda6detail34enable_3x_kernel_for_sm10_or_laterINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiEEENS5_10collective13CollectiveMmaINS5_35MainloopSm100TmaUmmaWarpSpecializedILi8ELi2ELi4ENS9_IJNS8_1CILi2EEENSE_ILi1EEESG_EEENS_4arch5Sm100EEENS9_IJNSE_ILi64EEENSE_ILi128EEESM_EEENS_12float_e4m3_tENS9_IJlSG_lEEESO_SP_NS8_8TiledMMAINS8_8MMA_AtomIJNS8_19SM100_MMA_F8F6F4_SSISO_SO_fLi64ELi128ELNS8_4UMMA5MajorE0ELSU_0ELNST_7ScaleInE0ELSV_0EEEEEENS8_6LayoutINS9_IJSG_SG_SG_EEENS9_IJNSE_ILi0EEES10_S10_EEEEENS9_IJNS8_10UnderscoreES13_S13_EEEEENS8_13SM90_TMA_LOADENS8_14ComposedLayoutINS8_7SwizzleILi3ELi4ELi3EEENS8_18smem_ptr_flag_bitsILi8EEENSY_INS9_IJNSE_ILi8EEESM_EEENS9_IJSM_SG_EEEEEEEvNS8_8identityENS8_23SM90_TMA_LOAD_MULTICASTES1G_vS1H_EENS_8epilogue10collective18CollectiveEpilogueINS1K_23Sm100TmaWarpSpecializedILi2ELi2ELi32ELb0ELb1EEEJSN_NS9_IJNSY_ISL_SG_EES1P_EEEvSP_NS_10bfloat16_tESP_NS1K_6fusion15Sm90TreeVisitorINS1S_11Sm90ComputeINS1K_6thread8IdentityES1R_fLNS_15FloatRoundStyleE2EvEEJNS1T_INS1U_INS_4plusEffLS1X_2EvEEJNS1S_16Sm90RowBroadcastILi0ESN_ffNS9_IJS10_SG_S10_EEELi4ELb1EEENS1T_INS1U_INS_10multipliesEffLS1X_2EvEEJS23_NS1T_IS25_JNS1S_16Sm90ColBroadcastILi0ESN_ffNS9_IJSG_S10_S10_EEELi4ELb1EEENS1S_12Sm90AccFetchEEEEEEEEEEEEENS8_5SM1004TMEM4LOAD26SM100_TMEM_LOAD_16dp256b8xES16_NS17_IS19_NS1A_ILi16EEENSY_INS9_IJS1C_SL_EEENS9_IJSL_SG_EEEEEEENS8_17SM75_U32x4_LDSM_NENS8_14SM90_TMA_STOREES2M_NS8_17SM90_U32x4_STSM_NENS8_39AutoVectorizingCopyWithAssumedAlignmentILi128EEEEEEvvEEEEEEvNT_6ParamsE_param_0",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "x_scale",
-          "offset": 1312,
-          "parameter": "_ZN7cutlass13device_kernelIN2at4cuda6detail34enable_3x_kernel_for_sm10_or_laterINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiEEENS5_10collective13CollectiveMmaINS5_35MainloopSm100TmaUmmaWarpSpecializedILi8ELi2ELi4ENS9_IJNS8_1CILi2EEENSE_ILi1EEESG_EEENS_4arch5Sm100EEENS9_IJNSE_ILi64EEENSE_ILi128EEESM_EEENS_12float_e4m3_tENS9_IJlSG_lEEESO_SP_NS8_8TiledMMAINS8_8MMA_AtomIJNS8_19SM100_MMA_F8F6F4_SSISO_SO_fLi64ELi128ELNS8_4UMMA5MajorE0ELSU_0ELNST_7ScaleInE0ELSV_0EEEEEENS8_6LayoutINS9_IJSG_SG_SG_EEENS9_IJNSE_ILi0EEES10_S10_EEEEENS9_IJNS8_10UnderscoreES13_S13_EEEEENS8_13SM90_TMA_LOADENS8_14ComposedLayoutINS8_7SwizzleILi3ELi4ELi3EEENS8_18smem_ptr_flag_bitsILi8EEENSY_INS9_IJNSE_ILi8EEESM_EEENS9_IJSM_SG_EEEEEEEvNS8_8identityENS8_23SM90_TMA_LOAD_MULTICASTES1G_vS1H_EENS_8epilogue10collective18CollectiveEpilogueINS1K_23Sm100TmaWarpSpecializedILi2ELi2ELi32ELb0ELb1EEEJSN_NS9_IJNSY_ISL_SG_EES1P_EEEvSP_NS_10bfloat16_tESP_NS1K_6fusion15Sm90TreeVisitorINS1S_11Sm90ComputeINS1K_6thread8IdentityES1R_fLNS_15FloatRoundStyleE2EvEEJNS1T_INS1U_INS_4plusEffLS1X_2EvEEJNS1S_16Sm90RowBroadcastILi0ESN_ffNS9_IJS10_SG_S10_EEELi4ELb1EEENS1T_INS1U_INS_10multipliesEffLS1X_2EvEEJS23_NS1T_IS25_JNS1S_16Sm90ColBroadcastILi0ESN_ffNS9_IJSG_S10_S10_EEELi4ELb1EEENS1S_12Sm90AccFetchEEEEEEEEEEEEENS8_5SM1004TMEM4LOAD26SM100_TMEM_LOAD_16dp256b8xES16_NS17_IS19_NS1A_ILi16EEENSY_INS9_IJS1C_SL_EEENS9_IJSL_SG_EEEEEEENS8_17SM75_U32x4_LDSM_NENS8_14SM90_TMA_STOREES2M_NS8_17SM90_U32x4_STSM_NENS8_39AutoVectorizingCopyWithAssumedAlignmentILi128EEEEEEvvEEEEEEvNT_6ParamsE_param_0",
-          "source": "declaration"
-        }
-      ],
       "lowered_instruction_count": 79686,
-      "mma_refinement": {
-        "blocked": [],
-        "discharged": 16
-      },
-      "reached_opcodes": {
-        "add.s32": 15002,
-        "add.s64": 2564,
-        "and.b32": 6144,
-        "bar.arrive": 64,
-        "bar.sync": 1536,
-        "bar.warp.sync": 128,
-        "barrier.cluster.arrive.relaxed.aligned": 512,
-        "barrier.cluster.wait.aligned": 512,
-        "bra": 9457,
-        "bra.uni": 288,
-        "clusterlaunchcontrol.query_cancel.is_canceled.pred.b128": 416,
-        "clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.multicast::cluster::all.b128": 1,
-        "cp.async.bulk.commit_group": 128,
-        "cp.async.bulk.tensor.3d.global.shared::cta.bulk_group": 128,
-        "cp.async.bulk.tensor.3d.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint": 4,
-        "cp.async.bulk.tensor.3d.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster.L2::cache_hint": 4,
-        "cp.async.bulk.wait_group.read": 128,
-        "cvt.rn.bf16x2.f32": 8192,
-        "cvt.s64.s32": 512,
-        "cvt.u32.u64": 768,
-        "cvt.u64.u32": 640,
-        "cvta.param.u64": 392,
-        "cvta.to.global.u64": 768,
-        "elect.sync": 2784,
-        "fence.mbarrier_init.release.cluster": 3072,
-        "fence.proxy.async.shared::cta": 928,
-        "fma.rn.f32": 16384,
-        "ld.global.f32": 768,
-        "ld.param.f32": 1536,
-        "ld.param.u32": 3200,
-        "ld.param.u64": 1536,
-        "ld.param.v2.u32": 512,
-        "ld.param.v4.u32": 832,
-        "ld.shared.b128": 416,
-        "ld.shared.u32": 320,
-        "ld.shared.v2.f32": 8192,
-        "mad.lo.s32": 1664,
-        "mapa.shared::cluster.u32": 706,
-        "max.s32": 64,
-        "mbarrier.arrive.expect_tx.shared::cluster.b64": 2,
-        "mbarrier.arrive.expect_tx.shared::cta.b64": 4,
-        "mbarrier.arrive.shared::cluster.b64": 704,
-        "mbarrier.arrive.shared::cta.b64": 32,
-        "mbarrier.init.shared::cta.b64": 76,
-        "mbarrier.test_wait.parity.shared::cta.b64": 64,
-        "mbarrier.try_wait.parity.shared::cta.b64": 2560,
-        "min.s32": 256,
-        "min.u32": 64,
-        "mov.b16": 516,
-        "mov.b32": 27684,
-        "mov.b64": 676,
-        "mov.f32": 1280,
-        "mov.s32": 2871,
-        "mov.u32": 11788,
-        "mov.u64": 512,
-        "mul.f32": 16384,
-        "mul.hi.u32": 1664,
-        "neg.s32": 64,
-        "or.b16": 64,
-        "or.b32": 1220,
-        "or.b64": 128,
-        "or.pred": 2624,
-        "prefetch.tensormap": 8,
-        "ret": 512,
-        "selp.b16": 128,
-        "selp.b32": 5152,
-        "selp.f32": 256,
-        "selp.s32": 64,
-        "selp.u16": 64,
-        "selp.u32": 2848,
-        "setp.eq.s32": 9376,
-        "setp.eq.s64": 768,
-        "setp.eq.u32": 96,
-        "setp.ge.s32": 256,
-        "setp.gt.u32": 512,
-        "setp.le.s32": 64,
-        "setp.lt.s32": 2336,
-        "setp.lt.u32": 160,
-        "setp.ne.b32": 16,
-        "setp.ne.s32": 8928,
-        "shfl.sync.idx.b32": 4608,
-        "shl.b32": 6829,
-        "shl.b64": 512,
-        "shr.s32": 256,
-        "shr.u32": 3840,
-        "st.shared.f32": 512,
-        "stmatrix.sync.aligned.x4.m8n8.shared.b16": 2048,
-        "sub.s32": 3072,
-        "tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32": 64,
-        "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64": 2,
-        "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64": 4,
-        "tcgen05.dealloc.cta_group::1.sync.aligned.b32": 64,
-        "tcgen05.ld.sync.aligned.16x256b.x8.b32": 512,
-        "tcgen05.mma.cta_group::1.kind::f8f6f4": 16,
-        "tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned": 64,
-        "tcgen05.wait::ld.sync.aligned": 256,
-        "xor.b32": 2528
-      },
-      "shared_constant_propagation": {
-        "read_from_dependencies": 0,
-        "representation": "sparse_known_bytes",
-        "validation": "pending_backend"
-      },
-      "source_binding_storage": {
-        "binding_templates": 31,
-        "generated_address_rows": 0,
-        "generated_body_rows": 0,
-        "generated_memory_instances": 0,
-        "logical_instructions": 79686,
-        "stored_bindings": 10713
-      },
-      "source_edge_storage": {
-        "binding_templates": 668,
-        "logical_edges": 79174,
-        "stored_bindings": 669
-      },
-      "tcgen_history_refinement": {
-        "blocked": [],
-        "notifications": 6,
-        "operations": 16
-      },
-      "thread_count": 512,
-      "unsupported_occurrence_counts": {},
-      "user_branch_decisions": []
+      "thread_count": 512
     },
     "hb_queries": {
       "memory": {
@@ -574,7 +225,7 @@
     },
     "implementation": "cpp",
     "memory_analysis": {
-      "address_candidates": 1016432,
+      "address_candidates": 18810,
       "address_model": {
         "cache_hits": 0,
         "congruence_disjoint": 0,
@@ -592,38 +243,39 @@
       "exhaustive": false,
       "family_analysis": {
         "access_families": 38757,
-        "affine_member_rows": 16808,
-        "candidate_relations": 86575,
-        "hb_frontier_pieces": 726,
+        "affine_member_rows": 0,
+        "candidate_relations": 8520,
+        "hb_frontier_pieces": 55,
         "hb_member_enumerations": 0,
         "logical_accesses": 197676
       },
+      "first_race_seconds": 0.056736675,
       "hb_algorithm": "member-relations",
-      "hb_batches": 36,
+      "hb_batches": 12,
       "hb_cache_hits": 0,
       "hb_dfs_queries": 0,
-      "hb_edge_visits": 156776,
+      "hb_edge_visits": 35016,
       "hb_filtered_queries": 0,
       "hb_peak_index_bytes": 0,
-      "hb_queries": 1016432,
-      "hb_query_seconds": 0.04234107900000002,
-      "overlap_queries": 42656,
+      "hb_queries": 18810,
+      "hb_query_seconds": 0.00895376,
+      "overlap_queries": 1,
       "strategy": "conflict-family",
-      "unordered_candidates_examined": 42656
+      "unordered_candidates_examined": 1
     },
     "memory_analysis_complete": true,
     "mma_operand_ordering": {},
     "mode": "verify",
-    "peak_footprint_mib": 607.00390625,
+    "peak_footprint_mib": 257.8828125,
     "required_order_domains": 754,
     "required_orders": 17866,
-    "search_complete": true,
+    "search_complete": false,
     "semantic_assumptions": {
       "bounded_computation_loops": false,
       "clc_always_fails": true,
-      "duplicate_tma_store_benign": true,
+      "duplicate_tma_store_benign": false,
       "floating_values_in_range": true,
-      "order_independent_atomics": false,
+      "order_independent_atomics": true,
       "representative_branches": false,
       "representative_election": true
     },
@@ -632,18 +284,19 @@
       "binding_diagnostics": [],
       "execution_cohorts": 56,
       "mapping_complete": true,
-      "memory_binding_stored_rows": 64675,
-      "memory_binding_templates": 10336,
+      "memory_binding_stored_rows": 59171,
+      "memory_binding_templates": 4832,
       "memory_bindings": 144452,
       "memory_linking_templates_used": true,
       "synchronization_groups": 3213,
       "synchronization_groups_materialized": true,
       "synthetic_synchronization_nodes": 85,
-      "thread_prefix_groups": 87860,
+      "thread_prefix_groups": 61524,
       "value_diagnostic_count": 0,
       "value_diagnostics": []
     },
     "source_violations": [],
+    "stage": "memory_check",
     "synchronization_input": {
       "compute_access_binding": "after_happens_before",
       "kind": "ordering_endpoints",
@@ -673,883 +326,40 @@
     },
     "unresolved_count": 0,
     "value_analysis": {
-      "diagnostics": [],
-      "duplicate_write_value_checks": 42656,
-      "equivalence_check": "equivalent",
-      "initial_memory_regions": 3008,
-      "initial_read_families": 5242,
-      "memory_action_storage": {
-        "logical_actions": 144452,
-        "stored_runs": 103721
-      },
-      "output_region_families": 0,
-      "output_regions": 1376,
-      "passes": [
+      "diagnostics": [
         {
-          "name": "packing",
-          "rewritten_instances": 16448,
-          "rewritten_nodes": 2048,
-          "semantics": "exact_fixed_width"
-        },
-        {
-          "abstraction": "matched approximation and clamp replaced by ideal Exp2",
-          "name": "software_exp2",
-          "rewritten_instances": 0,
-          "rewritten_nodes": 0,
-          "semantics": "ideal_exp2"
-        },
-        {
-          "converted_instances": 98798,
-          "name": "type_edges",
-          "removed_nodes": 9443
-        },
-        {
-          "name": "memory_elimination"
-        },
-        {
-          "elements": 0,
-          "identities": 8213,
-          "layouts": 32,
-          "mapping_blocks": 45056,
-          "name": "view_normalization",
-          "original_pieces": 36736,
-          "reused_initial_reads": 3152,
-          "reused_views": 12168,
-          "segmented": 6016,
-          "slices": 8160,
-          "stored_mapping_blocks": 12440,
-          "typed_output_pieces": 0,
-          "typed_output_regions": 0
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "failed",
+              "synchronization": "passed"
+            },
+            "prerequisite_result": "potential_race",
+            "prerequisite_status": "potential_race"
+          },
+          "stage": "pipeline"
         }
       ],
-      "processed_memory_actions": 144452,
-      "processed_memory_families": 0,
-      "read_substitutions": 65230,
-      "scalar_fold": {
-        "construction_collections": 0,
-        "diagnostics": [],
-        "output_count": 16384,
-        "output_families_merged": 8191,
-        "output_family_count": 1,
-        "output_root_count": 1,
-        "peak_construction_nodes": 243128,
-        "shared_view_projection_hits": 137727,
-        "source_outputs": 1376,
-        "spatial_families_projected": 8192,
-        "spatial_outputs_projected": 16384,
-        "spatial_template_operations": 0,
-        "statistics": {
-          "constants": 6,
-          "edges": 41,
-          "folds": 2,
-          "indices": 4,
-          "initial_cells": 4,
-          "logical_iterations": 40,
-          "logical_iterations_overflow": false,
-          "max_fold_nesting": 2,
-          "nodes": 32,
-          "nodes_before_final_collection": 243128,
-          "nodes_reclaimed": 243096,
-          "operations": 16,
-          "parameters": 0,
-          "range_descriptions": 2,
-          "storage_nodes": 32,
-          "unique_fold_bodies": 2
-        }
-      },
-      "serialization": {
-        "action_patterns": 103721,
-        "binding_patterns": 64675,
-        "domain_refinements": 277430,
-        "elapsed_seconds": 0.627646384,
-        "event_families": 118902,
-        "expanded_event_records": 0,
-        "largest_batch_members": 62,
-        "logical_actions": 144452,
-        "logical_events": 1002481,
-        "peak_rss_mib_at_completion": 674.2734375,
-        "reachability_queries": 0,
-        "relations": 353683,
-        "rss_mib_at_completion": 430.2578125,
-        "scheduled_batches": 118902,
-        "singleton_batches": 60399,
-        "value_families": 67498
-      },
-      "shared_read_families": 4343,
-      "shared_read_instances": 39657,
-      "stored_read_substitutions": 25573
+      "equivalence_check": "blocked",
+      "prerequisite_status": "potential_race"
     },
-    "value_ir_instance_count": 490524,
-    "value_ir_node_count": 62694,
-    "value_view_complete": true,
-    "verification_elapsed_seconds": 1.317210518,
-    "verification_result": "race_free"
+    "value_ir_instance_count": 594952,
+    "value_ir_node_count": 48863,
+    "value_view_complete": true
   },
-  "peak_rss_mib": 674.2734375,
-  "pipeline_elapsed_seconds": 3.957244623,
-  "result": "verified",
+  "peak_rss_mib": 280.79296875,
+  "pipeline_elapsed_seconds": 1.070861236,
+  "result": "potential_race",
   "rss_limit_mib": 85274,
   "schema": "spverify.native-result/v1",
   "scope": {
     "operation": "kernel_verification"
   },
   "verification_limitations": [],
-  "warning_count": 682496,
-  "warning_samples_truncated": true,
-  "warnings": [
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 42574,
-        "instruction": 13240,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 129,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 44713,
-        "instruction": 13456,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 42574,
-        "instruction": 13240,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 130,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 46852,
-        "instruction": 13672,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 42574,
-        "instruction": 13240,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 131,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 48991,
-        "instruction": 13888,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 42574,
-        "instruction": 13240,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 132,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 51130,
-        "instruction": 14104,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 42574,
-        "instruction": 13240,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 133,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 53269,
-        "instruction": 14320,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 42574,
-        "instruction": 13240,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 134,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 55408,
-        "instruction": 14536,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 42574,
-        "instruction": 13240,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 135,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 57547,
-        "instruction": 14752,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 42574,
-        "instruction": 13240,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 136,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 59686,
-        "instruction": 14968,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 42574,
-        "instruction": 13240,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 137,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 61825,
-        "instruction": 15184,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 42574,
-        "instruction": 13240,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 138,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 63964,
-        "instruction": 15400,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 42574,
-        "instruction": 13240,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 139,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 66103,
-        "instruction": 15616,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 42574,
-        "instruction": 13240,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 140,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 68242,
-        "instruction": 15832,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 42574,
-        "instruction": 13240,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 141,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 70381,
-        "instruction": 16048,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 42574,
-        "instruction": 13240,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 142,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 72520,
-        "instruction": 16264,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 42574,
-        "instruction": 13240,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 143,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 74659,
-        "instruction": 16480,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      }
-    },
-    {
-      "code": "duplicate-tma-store",
-      "first": {
-        "access_index": 0,
-        "actor": 128,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 42574,
-        "instruction": 13240,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      },
-      "message": "Unordered same-warp TMA writes have matching copy footprints and PTX site-visit indices. Value equality is not proven; analysis continues with all accesses retained.",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "global",
-        "allocation": "D",
-        "bytes": 128,
-        "offset": 0
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 144,
-        "bytes": 128,
-        "effect_index": 1,
-        "endpoint": {
-          "address": 4260,
-          "kind": "memory"
-        },
-        "event": 76798,
-        "instruction": 16696,
-        "location": {
-          "column": 2,
-          "file": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx",
-          "line": 2609
-        },
-        "mode": "write"
-      }
-    }
-  ],
-  "wellsync_timeout_seconds": 1000.0,
-  "whole_pipeline_timeout_seconds": 998.562
+  "warning_count": 0,
+  "warning_samples_truncated": false,
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.55
 }

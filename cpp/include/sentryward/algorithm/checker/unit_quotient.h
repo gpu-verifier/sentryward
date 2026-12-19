@@ -29,7 +29,7 @@ namespace sentryward::algorithm {
 // The launch units of a launch with whole-CTA analysis (a cluster, or a CTA without clusters), on
 // both paths: units are numbered in unit order (z, y, x over the unit grid), CTAs linearly (z, y, x),
 // and a CTA's rank is its position in its unit. Repeated entries name units by these indices
-// (source_json.cpp).
+// (pipeline.cpp).
 struct LaunchUnits {
   using Coordinates = std::array<std::uint32_t, 3>;
   Coordinates grid{1, 1, 1}, unit_shape{1, 1, 1};
@@ -65,6 +65,18 @@ struct PiecewiseDelta {
   std::vector<UnitSite> sites;                  // sorted, distinct
   std::vector<std::uint32_t> piece;             // per site: its piece
   std::vector<std::vector<std::int64_t>> delta; // per piece: δ per Class::units[i] (0 for i = 0)
+  // Value lifting's per-iteration offset: the representative's bytes of the allocation that each
+  // piece's sites access (frontend/ptx/query_log.cpp Footprints), as sorted, disjoint intervals
+  // [footprint_begin[k], footprint_end[k]) of piece footprint_piece[k]. `footprint`: complete
+  // (every representative slot of the allocation places it by plain global offsets with known
+  // bytes, or by a table-atom form whose exact offsets and bytes the class log keeps while every
+  // member's δ at each of its sites is the exact one) and disjoint (no byte in two pieces); only
+  // then are the intervals filled, and a byte read or written by the representative lies in the
+  // footprint of the one piece whose sites access it. `footprint_overlap`: complete, but some byte
+  // is in two pieces.
+  bool footprint = false, footprint_overlap = false;
+  std::vector<std::uint64_t> footprint_begin, footprint_end;
+  std::vector<std::uint32_t> footprint_piece;
   // The piece of `site`, nullopt when it is not a slot site of the allocation. O(log sites).
   [[nodiscard]] std::optional<std::uint32_t> PieceOf(const UnitSite &site) const {
     const auto found = std::lower_bound(sites.begin(), sites.end(), site);
@@ -88,6 +100,11 @@ struct UnitQuotient : LaunchUnits {
     // ({} for units[0]); nullopt when they are not one δ per allocation (a class-mode table atom
     // read other elements). Without table atoms it agrees with delta[i] on the allocations it names.
     std::vector<std::optional<std::map<std::string, std::int64_t>>> valued_delta;
+    // Per units[i]: value lifting's δ, valued_delta where it exists, else, for a unit with a
+    // piecewise δ, its exact offsets of the other allocations (frontend/ptx/query_log.h
+    // UnitDelta::lift); nullopt when neither exists. The class's piecewise allocations (`pieces`)
+    // have no entry in any member's.
+    std::vector<std::optional<std::map<std::string, std::int64_t>>> lift_delta;
     // Per units[i]: a containment member (its events are the representative's minus some plain
     // global accesses: frontend/ptx/query_log.h UnitDelta::contained). Its accesses are a subset
     // of the representative's translated ones, so the cross-unit pass over-approximates them.

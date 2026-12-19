@@ -15,7 +15,7 @@ inline auto Engine::BodyHeadIndex::charge(std::size_t amount) -> bool {
   if(!query_guards.charge(amount))return false;
   if(remaining && remaining!=query_remaining && remaining!=mapper_remaining)*remaining-=amount;
   if(engine.options_.max_work && amount>1) {
-    if(amount-1>engine.options_.max_work-engine.work_)throw Limit{"work_budget"};
+    if(amount-1>engine.options_.max_work-engine.work_)throw BudgetExhausted{"work_budget"};
     engine.work_+=amount-1;
   }
   return true;
@@ -54,7 +54,7 @@ inline auto Engine::BodyHeadIndex::sourceHeaderHint(Class id) -> std::optional<C
   if(engine.unions_!=sole_epoch){cap();return {};}
   if(!charge(2))return {};
   if(!(source_header_valid[id/64]&(std::uint64_t{1}<<(id%64))))return {};
-  ++source_header_hits;return source_header_tags[id];
+  return source_header_tags[id];
 }
 
 inline auto Engine::BodyHeadIndex::retainSourceHeader(Class id,Class tag) -> bool {
@@ -63,10 +63,9 @@ inline auto Engine::BodyHeadIndex::retainSourceHeader(Class id,Class tag) -> boo
     if(!charge(2))return false;
     const auto bit=std::uint64_t{1}<<(id%64);
     source_header_tags[id]=tag;
-    if(!(source_header_valid[id/64]&bit))++source_header_tokens;
     source_header_valid[id/64]|=bit;return true;
   }
-  // Local/append-only callers keep the old bounded sparse representation.
+  // Local/append-only callers keep the bounded sparse representation.
   if(header_cache.size()<retained_entries)header_cache.emplace(id,tag);
   return true;
 }
@@ -77,8 +76,8 @@ inline auto Engine::BodyHeadIndex::soleHint(Class cls,bool shallow) -> std::opti
   if(!charge(2))return {};
   const auto& valid=shallow?sole_shallow_valid:sole_root_valid;
   if(!(valid[cls/64]&(std::uint64_t{1}<<(cls%64))))return {};
-  if(shallow){++sole_shallow_hits;return sole_shallow_tags[cls];}
-  ++sole_root_hits;return sole_root_tags[cls];
+  if(shallow)return sole_shallow_tags[cls];
+  return sole_root_tags[cls];
 }
 
 inline auto Engine::BodyHeadIndex::rememberSoleHint(Class cls,Class tag,bool shallow) -> bool {
@@ -88,9 +87,9 @@ inline auto Engine::BodyHeadIndex::rememberSoleHint(Class cls,Class tag,bool sha
   auto& valid=shallow?sole_shallow_valid:sole_root_valid;
   const auto bit=std::uint64_t{1}<<(cls%64);
   if(shallow) {
-    sole_shallow_tags[cls]=tag;if(!(valid[cls/64]&bit))++sole_shallow_tokens;
+    sole_shallow_tags[cls]=tag;
   } else {
-    sole_root_tags[cls]=tag;if(!(valid[cls/64]&bit))++sole_root_tokens;
+    sole_root_tags[cls]=tag;
   }
   valid[cls/64]|=bit;return true;
 }
@@ -135,7 +134,6 @@ inline auto Engine::BodyHeadIndex::header(Class source_id,bool affine_address) -
     descriptor=engine.completeHeaderId(source_id);
     if(descriptor) {
       if(auto found=descriptor_tags.find(*descriptor);found!=descriptor_tags.end()) {
-        ++descriptor_hits;
         if(!retainSourceHeader(id,found->second))return {};return found->second;
       }
       registered=engine.completeHeader(*descriptor);
@@ -143,7 +141,7 @@ inline auto Engine::BodyHeadIndex::header(Class source_id,bool affine_address) -
     }
   }
   auto probe=headerProbe(source);
-  if(affine_address)probe={8,source.type,"affine-address-body-filter",{},{},{},0,0};
+  if(affine_address)probe={KeyKind::AffineFilter,source.type,"affine-address-body-filter",{},{},{},0,0};
   else if(probe.fold)probe.fold->binder_level=0; // Scheduling only; full scope remains mandatory.
   const auto bytes=probe.type.size()+probe.name.size()+probe.attributes.size()+probe.provenance.size();
   // Hash the transient fields once. Owning entries retain this scalar
@@ -156,14 +154,12 @@ inline auto Engine::BodyHeadIndex::header(Class source_id,bool affine_address) -
   } else {
     if(!charge(8+bytes))return {};probe.hash=HeaderHash::compute(probe);
   }
-  ++header_probes;
   try {
     // Equality charges every ACTUAL collision comparison. No string/vector
     // is copied on a hit; hash equality is never an equality proof.
     if(auto found=headers.find(probe);found!=headers.end()) {
-      ++header_probe_hits;
       if(descriptor) {
-        if(!charge(2))return {};descriptor_tags.emplace(*descriptor,found->second);++descriptor_translations;
+        if(!charge(2))return {};descriptor_tags.emplace(*descriptor,found->second);
       }
       if(!retainSourceHeader(id,found->second))return {};
       return found->second;
@@ -189,22 +185,21 @@ inline auto Engine::BodyHeadIndex::header(Class source_id,bool affine_address) -
     if(!inserted) {
       header_values.pop_back();
       if(descriptor) {
-        if(!charge(2))return {};descriptor_tags.emplace(*descriptor,retained_tag);++descriptor_translations;
+        if(!charge(2))return {};descriptor_tags.emplace(*descriptor,retained_tag);
       }
       if(!retainSourceHeader(id,retained_tag))return {};return retained_tag;
     }
-    header_copied_bytes+=2*bytes;
     if(descriptor) {
-      if(!charge(2))return {};descriptor_tags.emplace(*descriptor,tag);++descriptor_translations;
+      if(!charge(2))return {};descriptor_tags.emplace(*descriptor,tag);
     }
     if(!retainSourceHeader(id,tag))return {};return tag;
   } catch(const HeaderBudget&) {return {};}
 }
 
 inline auto Engine::BodyHeadIndex::priority(const Key& k) -> unsigned {
-  if(k.kind==static_cast<int>(s::Kind::Constant))return 0;
-  if(k.kind==static_cast<int>(s::Kind::Fold))return 1;
-  if(k.kind==static_cast<int>(s::Kind::Operation)) {
+  if(k.kind==KeyKind::Constant)return 0;
+  if(k.kind==KeyKind::Fold)return 1;
+  if(k.kind==KeyKind::Operation) {
     if(k.name=="Reciprocal" || k.name=="Negate")return 2;
     if(k.name=="Multiply")return 3;
     if(k.name=="Add")return 4;
@@ -277,7 +272,7 @@ inline auto Engine::BodyHeadIndex::compact(Class cls) -> std::optional<Class> {
   }
   if(compact_cache.size()>=retained_entries){cap();return {};}
   auto root=roots(cls);if(!root)return {};
-  if(header_values[root->tag].kind==8) {
+  if(header_values[root->tag].kind==KeyKind::AffineFilter) {
     compact_cache.emplace(cls,root->preferred);return root->preferred;
   }
   // Tie-break one common root header by immediate child headers only.
@@ -317,7 +312,7 @@ inline auto Engine::BodyHeadIndex::shallow(Class cls) -> std::optional<Class> {
   auto root=roots(cls);if(!root)return {};
   auto head=preferred(cls);if(!head)return {};
   const auto& k=snapshot[*head];Signature signature{root->tag,{}};
-  const bool address=header_values[root->tag].kind==8;
+  const bool address=header_values[root->tag].kind==KeyKind::AffineFilter;
   const auto arity=address?std::size_t{0}:k.children.size();
   if(!charge(arity))return {};signature.second.reserve(arity<=2?3*arity:arity);
   if(arity<=2) {
@@ -329,9 +324,9 @@ inline auto Engine::BodyHeadIndex::shallow(Class cls) -> std::optional<Class> {
     for(std::size_t i=0;i<arity;++i) {
       const auto child=k.children[i];auto tag=roots(child);if(!tag)return {};
       parts[i].push_back(tag->tag);
-      if(header_values[tag->tag].kind==8)continue;
+      if(header_values[tag->tag].kind==KeyKind::AffineFilter)continue;
       const auto child_arity=header_values[tag->tag].children.size();
-      // Large-arity heads retain the old immediate hint. Never fan out
+      // Large-arity heads keep the immediate hint. Never fan out
       // another layer beneath one, or recursively expand a grandchild.
       if(child_arity>2)continue;
       auto child_head=preferred(child);if(!child_head)return {};
@@ -349,7 +344,7 @@ inline auto Engine::BodyHeadIndex::shallow(Class cls) -> std::optional<Class> {
     for(std::size_t i=0;i<arity;++i)
       signature.second.insert(signature.second.end(),parts[i].begin(),parts[i].end());
   } else {
-    // The existing bounded header-only behavior for larger arities is a
+    // The bounded header-only behavior for larger arities is a
     // conservative scheduling hint, not a different proof procedure.
     for(auto child:k.children) {
       auto tag=roots(child);if(!tag)return {};signature.second.push_back(tag->tag);
@@ -531,7 +526,7 @@ inline auto Engine::BodyHeadIndex::canonicalRootPair(const Choices& x,const Choi
 
 inline auto Engine::BodyHeadIndex::fixedFoldPair(const Choices& x,const Choices& y) -> std::optional<std::pair<Class,Class>> {
   // Binder labels distinguish actual witnesses, not the meanings of
-  // already-certified aliases in one eclass. If the old unique-bucket
+  // already-certified aliases in one eclass. If the unique-bucket
   // route cannot choose, select ONE stored Fold pair deterministically.
   // No candidate product or retry: every seed/body/lexical edge below is
   // still proved by the ordinary paired walk. Adapter-owned IDs have no
@@ -552,7 +547,7 @@ inline auto Engine::BodyHeadIndex::fixedFoldPair(const Choices& x,const Choices&
       if(!charge())return {};right=std::min(right,b->second.head);++b;
     }
     const auto& h=header_values[tag];
-    if(h.kind==static_cast<int>(s::Kind::Fold) && h.fold && h.type=="real" &&
+    if(h.kind==KeyKind::Fold && h.fold && h.type=="real" &&
         h.attributes.empty() && h.provenance.empty() && h.children.size()==2 &&
         (!best || preferredTag(tag,*best))) {
       best=tag;result=std::pair{left,right};
@@ -581,13 +576,6 @@ inline auto Engine::BodyHeadIndex::rootMatched(Class a,Class b) -> std::optional
   // still pass through the SAME complete scoped witness walk below.
   auto result=canonicalRootPair(*rx,*ry);
   if(!result)result=fixedFoldPair(*rx,*ry);
-  if(fallback_trace_remaining && *fallback_trace_remaining) {
-    --*fallback_trace_remaining;
-    SENTRYWARD_DEBUG_PRINT(egraph_77);
-    if(result)SENTRYWARD_DEBUG_PRINT(egraph_78);
-    else SENTRYWARD_DEBUG_PRINT(egraph_79);
-    SENTRYWARD_DEBUG_PRINT(egraph_80);
-  }
   return result;
 }
 
@@ -602,7 +590,7 @@ inline auto Engine::BodyHeadIndex::localRootCompatible(Class a,Class b) -> bool 
     // exact coefficients and captured binders are checked by the walk.
     auto x=roots(p.children[i]),y=roots(q.children[j]);
     if(!x || !y)return false;
-    if(header_values[x->tag].kind==8 && header_values[y->tag].kind==8)
+    if(header_values[x->tag].kind==KeyKind::AffineFilter && header_values[y->tag].kind==KeyKind::AffineFilter)
       return x->tag==y->tag;
     return bool(rootMatched(p.children[i],q.children[j]));
   };
@@ -629,7 +617,7 @@ inline auto Engine::BodyHeadIndex::matched(Class a,Class b,bool complete_root_fi
     // Equal COMPLETE headers select the SAME sole actual witnesses; this
     // is not equality by shape. Every child, original Fold seed/binder,
     // capture, affine coefficient and indirect cycle is still checked by
-    // the ordinary paired walk below. Different headers keep the old path.
+    // the ordinary paired walk below. Different headers take the ordinary path.
     const auto p=classMembers(a).front(),q=classMembers(b).front();
     if(!charge(2))return {};
     auto x=header(p),y=header(q);if(!x || !y)return {};
@@ -654,11 +642,10 @@ inline auto Engine::BodyHeadIndex::matched(Class a,Class b,bool complete_root_fi
     // still Unknown; other certified aliases are not alternate meanings.
     // A Fold stays on its existing lexical route. No selected child proof
     // is retried, and no header match itself certifies a value or geometry.
-    ++root_first_attempts;
     if(auto direct=rootMatched(a,b)) {
       const auto& p=snapshot[direct->first];
-      if(p.kind!=static_cast<int>(s::Kind::Fold) && !p.fold) {
-        ++root_first_hits;return direct;
+      if(p.kind!=KeyKind::Fold && !p.fold) {
+        return direct;
       }
     }
     if(exhausted || (remaining && !*remaining) || query_guards.exhausted())return {};

@@ -90,8 +90,8 @@ def _records(value):
 
 
 def _outcome(result):
-    # A present but unknown/null public result must not fall back to a legacy
-    # success status. Do not normalize or overwrite any saved verifier fields.
+    # A present but unknown/null public result must not fall back to the deprecated
+    # `status` field. Do not normalize or overwrite any saved verifier fields.
     return result.get('result', result.get('status', MISSING))
 
 
@@ -116,6 +116,22 @@ def _check_summary(result):
         elif 'memory' not in checks and checks.get('synchronization') == 'failed':
             body += 'This output has no separate memory check: the synchronization check includes the memory analysis, which reported the potential race.\n\n'
     return body
+
+
+def _uncompared_outputs(result):
+    """Kernel outputs the input declared uncompared ("compare": false): the equivalence check left their final
+    contents out of the output comparison. Saved under equivalence.uncompared_outputs; empty when none."""
+    listed = _records(_mapping(result.get('equivalence')).get('uncompared_outputs'))
+    if not listed:
+        return ''
+    names = []
+    for item in listed:
+        item = _mapping(item)
+        names.append(_inline(item.get('object', MISSING)) + ' (allocation ' + _inline(item.get('allocation', MISSING)) +
+                     ', input ' + _inline(item.get('declaration', MISSING)) + ')')
+    return ('**Outputs left out of the comparison:** ' + ', '.join(names) + ' · ' + _cite(result, '/equivalence/uncompared_outputs') +
+            '. The input declares them uncompared (`"compare": false`): the equivalence result says nothing about their final'
+            ' contents. Race, lifecycle and memory checks still cover them.\n\n')
 
 
 def _result_consistency(result):
@@ -844,6 +860,7 @@ def render_result(run_input, result, ptx, artifacts, title=None, *, report_path=
             body += '**Operation:** ' + _inline(operation) + '.\n\n'
         elif saved == 'verified':
             body += '**Scope:** not saved. The label alone does not identify which operation was verified.\n\n'
+        body += _uncompared_outputs(result)
         body += _result_consistency(result)
         body += _primary_diagnostic(result, ptx, artifacts)
     if 'analysis_target' in result or 'recovery_policy' in result:

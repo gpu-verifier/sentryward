@@ -15,15 +15,16 @@ class Z3Solver final : public Solver {
     Answer answer;
     try {
       // One budget for both checks: the goal check gets what the environment check left.
+      const bool unlimited = rlimit == kUnlimitedBudget;
       unsigned remaining = rlimit;
       z3::solver solver(context_);
       const auto variables = declare(query);
       environment(solver, query, variables);
-      answer.environment = check(solver, remaining, answer.detail);
+      answer.environment = check(solver, remaining, answer.detail, unlimited, answer.exhausted);
       if (answer.environment != Verdict::kSat) return answer;
       const auto goal = encode(query.goal, variables);
       solver.add(goal > number(query.goal_lower) && goal < number(query.goal_upper));
-      answer.goal = check(solver, remaining, answer.detail);
+      answer.goal = check(solver, remaining, answer.detail, unlimited, answer.exhausted);
       if (answer.goal == Verdict::kSat) answer.detail = witness(solver.get_model(), query, variables);
     } catch (const std::exception& error) {
       answer.detail = std::string("SMT failure: ") + error.what();
@@ -37,7 +38,8 @@ class Z3Solver final : public Solver {
       environment(solver, query, declare(query));
       std::string ignored;
       unsigned remaining = rlimit;
-      return check(solver, remaining, ignored);
+      bool exhausted = false;
+      return check(solver, remaining, ignored, rlimit == kUnlimitedBudget, exhausted);
     } catch (const std::exception&) {
       return Verdict::kUnknown;
     }
@@ -94,13 +96,22 @@ class Z3Solver final : public Solver {
 
   // One check within `budget` resource units (the solver parameter "rlimit", counted from the
   // context's count when the check starts; no time limit). The units the check used are deducted.
-  static Verdict check(z3::solver& solver, unsigned& budget, std::string& detail) {
-    if (budget == 0) {
+  // `unlimited`: no budget (z3's rlimit 0). `exhausted`: set when the budget ran out.
+  static Verdict check(z3::solver& solver, unsigned& budget, std::string& detail, bool unlimited, bool& exhausted) {
+    if (budget == 0 && !unlimited) {
       detail = "SMT budget exhausted";
+      exhausted = true;
       return Verdict::kUnknown;
     }
     z3::params params(solver.ctx());
-    params.set("rlimit", budget);
+    params.set("rlimit", unlimited ? 0U : budget);
+    if (unlimited) {
+      const auto result = solver.check();
+      if (result == z3::unsat) return Verdict::kUnsat;
+      if (result == z3::sat) return Verdict::kSat;
+      detail = "SMT unknown: " + solver.reason_unknown();
+      return Verdict::kUnknown;
+    }
     solver.set(params);
     const unsigned before = ResourceCount(solver);
     const auto result = solver.check();
@@ -111,6 +122,7 @@ class Z3Solver final : public Solver {
       case z3::sat: return Verdict::kSat;
       case z3::unknown: break;
     }
+    exhausted = budget == 0;
     detail = budget == 0 ? std::string("SMT budget exhausted") : "SMT unknown: " + solver.reason_unknown();
     return Verdict::kUnknown;
   }

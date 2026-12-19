@@ -4,7 +4,7 @@
 namespace sentryward::value_analysis {
 namespace {
 
-inline auto Lower::periodicPartition(const PartitionedRead& split) -> const PartitionedRead* {
+inline auto ScalarFoldLowering::periodicPartition(const PartitionedRead& split) -> const PartitionedRead* {
   auto [entry,inserted]=periodic_partitions.try_emplace(&split);
   if(!inserted)return entry->second?&*entry->second:nullptr;
   const auto& regions=split.regions;
@@ -107,7 +107,7 @@ inline auto Lower::periodicPartition(const PartitionedRead& split) -> const Part
   return entry->second?&*entry->second:nullptr;
 }
 
-inline auto Lower::partitionGrid(const PartitionedRead& split,v::Value reader,
+inline auto ScalarFoldLowering::partitionGrid(const PartitionedRead& split,v::Value reader,
                                 const v::ElementType& type) -> const MemoryView* {
   const auto& reader_type=input.type(reader);
   if(type.isParameterized() || !type.width() || type.width()%8 ||
@@ -122,15 +122,6 @@ inline auto Lower::partitionGrid(const PartitionedRead& split,v::Value reader,
     const auto* replacement=memory.readReplacement({reader.nodeId(),reader.instanceIndex()});
     const auto* raw=replacement?std::get_if<AssembledRead>(replacement):nullptr;
     if(!raw)return nullptr;
-    SENTRYWARD_AUDIT({
-      (void)audit;
-      std::map<std::uint64_t,std::size_t> histogram;
-      for(const auto& piece:raw->pieces)if(piece.type.hasStaticShape() && !piece.type.element().isParameterized())
-        ++histogram[piece.type.bitSize()];
-      SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_1);
-      for(auto [bits,n]:histogram)SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_2);
-      SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_3);
-    });
     std::uint64_t fields=0;
     for(const auto& piece:raw->pieces) {
       // piece.type describes the stored byte fragment, not the producer's
@@ -165,7 +156,7 @@ inline auto Lower::partitionGrid(const PartitionedRead& split,v::Value reader,
   return entry->second?&*entry->second:nullptr;
 }
 
-inline auto Lower::partitionLattice(
+inline auto ScalarFoldLowering::partitionLattice(
     const PartitionedRead& split,v::Value reader,const Offset& offset,const v::ElementType& type) -> std::optional<PartitionLattice> {
   if(type.isParameterized() || !type.width() || type.width()%8)return {};
   const auto width=std::uint64_t(type.width()/8);
@@ -278,42 +269,89 @@ inline auto Lower::partitionLattice(
   return PartitionLattice{&*entry->second,times(index,integer(width))};
 }
 
-inline auto Lower::partition(const PartitionedRead& split,v::Value reader,const Offset& offset,const v::ElementType& type) -> s::Ref {
-  SENTRYWARD_LEDGER(ledger->add("partition_queries");ledger->add("partition_regions_available",split.regions.size()));
-  if(const auto* region=coveringRegion(split,offset,type))return view(region->view,offset,type);
+inline auto ScalarFoldLowering::projectPartition(const PartitionedRead& split,v::Value reader,const Offset& offset,const v::ElementType& type) -> s::Ref {
+  if(const auto* region=coveringRegion(split,offset,type))return projectView(region->view,offset,type);
+  // A constant request over several whole contiguous regions (a b64 read of two stored 4-byte
+  // words): each region's bytes at their own width, packed in PTX's little-endian memory order
+  // (packLittleEndian). Exact: every byte is its own region's. O(regions) scan, O(pieces) nodes.
+  if(const auto [lo,hi]=bounds(offset);lo==hi && lo>=0 && type.width()>8 && type.width()<=64 && type.width()%8==0) {
+    const auto begin=std::uint64_t(lo),end=begin+type.width()/8;
+    std::vector<std::pair<const ReadRegion*,std::pair<std::uint64_t,std::uint64_t>>> pieces;
+    std::uint64_t at=begin;
+    for(const auto& region:split.regions) {
+      if(at==end || region.begin>=end)break;
+      if(region.begin+region.bytes<=at)continue;
+      if(region.begin>at || region.view.blocks.size()!=1 || !region.view.blocks[0].axes.empty()){pieces.clear();break;}
+      const auto stop=std::min(end,region.begin+region.bytes);
+      pieces.push_back({&region,{at,stop-at}});at=stop;
+    }
+    if(at==end && pieces.size()>1) {
+      std::vector<std::pair<std::uint64_t,s::Ref>> fields;
+      for(const auto& [region,piece]:pieces)
+        fields.emplace_back(piece.first-begin,projectView(region->view,Offset(integer(piece.first)),bit(unsigned(8*piece.second))));
+      return packLittleEndian(fields,type);
+    }
+  }
   // A template-domain partition is not necessarily a complete rectangular
   // formula: independent row/column operands and causal zero masks can span
   // many such regions. Reuse the cached grid proof over retained raw pieces
   // before splitting the caller's output domain. partitionGrid never expands
   // compact source members; its finite input is the stored read fragments.
-  if(const auto* grid=partitionGrid(split,reader,type))return view(*grid,offset,type);
+  if(const auto* grid=partitionGrid(split,reader,type))return projectView(*grid,offset,type);
   if(!split.template_domains)
-    if(auto lattice=partitionLattice(split,reader,offset,type))return view(*lattice->view,lattice->offset,type);
+    if(auto lattice=partitionLattice(split,reader,offset,type))return projectView(*lattice->view,lattice->offset,type);
   const auto* periodic=periodicPartition(split);
   if(periodic)
-    if(const auto* region=coveringRegion(*periodic,offset,type))return view(region->view,offset,type);
+    if(const auto* region=coveringRegion(*periodic,offset,type))return projectView(region->view,offset,type);
   // Refine at the period (radix), not at every stored repetition of it; where the periodic
   // encoding gives no refinement, at the stored regions themselves.
   if(periodic)refinePartitionDomain(*periodic,offset,type);
   refinePartitionDomain(split,offset,type);
-  SENTRYWARD_AUDIT({
-    (void)audit;
-    SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_4);
-    for(auto d:domains)SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_5);
-    SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_6);
-    for(std::size_t i=0;i<std::min<std::size_t>(8,split.regions.size());++i) {
-      const auto& r=split.regions[i];SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_7);
-      for(const auto& b:r.view.blocks) {SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_8);for(const auto& a:b.axes)SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_9);}
-      SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_10);
-    }
-  });
+  if(auto packed=partitionHalves(split,reader,offset,type))return *packed;
   fail("compact_view_unsupported","projection crosses independent read-result domains");
 }
 
+// partition's last step, after every base route found no view and no refinement: a scalar of 16 to
+// 64 bits (e.g. a b64 element of an ld.shared.v2.b64 over two stored 4-byte words) whose bytes lie
+// in different stored regions. The scalar is the little-endian concatenation of its two halves
+// (PTX memory order, as the constant-offset pack above): each half is projected through partition
+// at its own byte offset, so it takes every base route again (a covering region, a grid, a domain
+// refinement) and, if needed, this step once more (down to single bytes). Unlike the constant pack,
+// the offset may depend on binders. Exact: every byte is read at its own offset, from the region
+// partition() finds for it, and the halves are joined by packLittleEndian; a refinement a half
+// requests only splits a domain; a half that fails fails the whole read with the base's refusal.
+// Cost: two partition() calls per refused scalar (at most 2 x 64/8 - 2 calls down to bytes), each
+// as the base's; no Value is enumerated.
+inline auto ScalarFoldLowering::partitionHalves(const PartitionedRead& split,v::Value reader,const Offset& offset,
+                                   const v::ElementType& type) -> std::optional<s::Ref> {
+  if(type.isParameterized() || type.width()<16 || type.width()>64 || type.width()%16)return {};
+  const auto [lo,hi]=bounds(offset);
+  if(lo<0 || hi<lo)return {};
+  const auto half=type.width()/2;
+  const auto piece=bit(half);
+  std::vector<std::pair<std::uint64_t,s::Ref>> fields;
+  fields.emplace_back(0,projectPartition(split,reader,offset,piece));
+  fields.emplace_back(half/8,projectPartition(split,reader,plus(offset,Offset(integer(half/8))),piece));
+  return packLittleEndian(fields,type);
+}
+
+// The geometry of a read region (its byte range and its view's blocks), without its sources:
+// refinePartitionDomain reads only these, so the partitions it derives (a row, its source bands,
+// the regions a query meets) carry no copies of the source Values and indexed sources. O(blocks).
+// Their value types are not read either: geometryType() stands in for them (a scalar type, so
+// copying it allocates nothing).
+inline const v::ValueType& geometryType() {
+  static const auto type=v::ValueType::scalar(v::ElementType::bit(8));
+  return type;
+}
+inline ReadRegion domainOnly(const ReadRegion& region) {
+  return ReadRegion{region.begin,region.bytes,
+      MemoryView{geometryType(),region.view.kind,{},region.view.blocks,{},{}}};
+}
 // Shared domain-only preflight: no Value projection and no scalar nodes.
 // The same exact boundaries serve ordinary reads and MMA operand planning.
-inline auto Lower::refinePartitionDomain(const PartitionedRead& split,const Offset& offset,const v::ElementType& type) -> void {
-  SENTRYWARD_LEDGER(ledger->add("partition_refinement_queries");ledger->add("partition_refinement_regions",split.regions.size()));
+// Reads only the regions' geometry (domainOnly), never their sources.
+inline auto ScalarFoldLowering::refinePartitionDomain(const PartitionedRead& split,const Offset& offset,const v::ElementType& type) -> void {
   if(!split.regions.empty() && !split.regions[0].view.blocks.at(0).axes.empty()) {
     const auto outer=split.regions[0].view.blocks[0].axes.back();
     const bool grid=outer.result_stride && std::all_of(split.regions.begin(),split.regions.end(),
@@ -329,6 +367,16 @@ inline auto Lower::refinePartitionDomain(const PartitionedRead& split,const Offs
           const auto period=outer.result_stride/std::uint64_t(step);
           if(period>1 && domains[axis]>period && domains[axis]%period==0)
             throw OutputDomainRadix{axis,period};
+          // Otherwise, a first element inside a row (a domain left by an earlier cut): split off
+          // the head before the next row start, so that the rest starts a row (and takes the
+          // radix below). Exact: a cut only splits the output domain.
+          if(period>1 && offset.base>=0) {
+            const auto phase=std::uint64_t(offset.base)%outer.result_stride;
+            if(phase && phase%std::uint64_t(step)==0) {
+              const auto head=(outer.result_stride-phase)/std::uint64_t(step);
+              if(head<domains[axis])throw OutputDomainCuts{{head},axis};
+            }
+          }
           // A domain that is not a whole number of periods: split off the remainder, so that
           // the leading part takes the radix. Exact: a cut only splits the output domain.
           if(period>1 && domains[axis]>period) {
@@ -339,27 +387,86 @@ inline auto Lower::refinePartitionDomain(const PartitionedRead& split,const Offs
       }
       const auto row_index=quotient(offset,outer.result_stride);
       const auto [row_lo,row_hi]=bounds(row_index);
-      auto row=split;row.regions.clear();
-      auto bands=split;bands.regions.clear();
-      bool crosses=false;
-      for(const auto& region:split.regions) {
-        const auto& block=region.view.blocks[0];
-        const auto first=region.begin/outer.result_stride;
-        const auto count=block.axes.back().count;
-        auto band=region;band.begin=first;band.bytes=count;
-        band.view.blocks[0].axes.clear();bands.regions.push_back(std::move(band));
-        if(row_hi<integer(first) || row_lo>=integer(first+count))continue;
-        if(row_lo<integer(first) || row_hi>=integer(first+count)) {crosses=true;continue;}
-        auto local=region;local.begin%=outer.result_stride;
-        local.bytes-=(count-1)*outer.result_stride;
-        local.view.blocks[0].result_offset=local.begin;
-        local.view.blocks[0].axes.pop_back();row.regions.push_back(std::move(local));
+      // Only what is used is built: the row's regions in one pass, and the source bands (each
+      // region as the band of rows it stores) only when the row index crosses a band. Neither
+      // starts as a copy of the whole partition. O(regions) per query; regions are copied only
+      // into the row, or into the bands when the row index crosses one.
+      // Memo (row_partitions, band_partitions): at the outermost call (no refinement of a partition
+      // built here is in progress) the split is a partition this lowering keeps for its whole life
+      // (the memory result's reads, periodic_partitions, warp_operand_views: the same address
+      // identity periodicPartition already keys on); the row and the bands are pure functions of
+      // its geometry and the row range. Each split keeps up to kPartitionMemoRows row ranges (and
+      // their bands), since the queries of one operand partition cycle through the rows of its
+      // consumer (the rows of a warp MMA fragment, one per output row of the tile); a query that
+      // repeats a row range reuses it, and a full list is emptied before the next insertion. The
+      // partitions built here (row, bands, met) are locals: refinement inside them is never
+      // memoized. Bounded: at most kPartitionMemoSplits splits are remembered (all forgotten when
+      // one more arrives). Exact: the same geometry is passed on. O(log splits + rows) per hit
+      // instead of O(regions) block copies.
+      constexpr std::size_t kPartitionMemoSplits=256,kPartitionMemoRows=64;
+      const bool memo=!partition_refinement_nesting;
+      struct Nested {unsigned& n;Nested(unsigned& x):n(x){++n;}~Nested(){--n;}};
+      PartitionedRead built{geometryType(),{},split.template_domains};
+      const PartitionedRead* row=&built;
+      bool crosses=false,found=false;
+      if(memo)if(const auto hit=row_partitions.find(&split);hit!=row_partitions.end())
+        for(const auto& entry:hit->second)
+          if(entry.lo==row_lo && entry.hi==row_hi && entry.stride==outer.result_stride) {
+            found=true;crosses=!entry.row;if(entry.row)row=&*entry.row;break;
+          }
+      if(!found) {
+        for(const auto& region:split.regions) {
+          const auto first=region.begin/outer.result_stride;
+          const auto count=region.view.blocks[0].axes.back().count;
+          if(row_hi<integer(first) || row_lo>=integer(first+count))continue;
+          if(row_lo<integer(first) || row_hi>=integer(first+count)) {crosses=true;break;}
+          auto local=domainOnly(region);local.begin%=outer.result_stride;
+          local.bytes-=(count-1)*outer.result_stride;
+          local.view.blocks[0].result_offset=local.begin;
+          local.view.blocks[0].axes.pop_back();built.regions.push_back(std::move(local));
+        }
+        if(memo) {
+          if(row_partitions.size()>=kPartitionMemoSplits && !row_partitions.contains(&split))row_partitions.clear();
+          auto& entries=row_partitions[&split];
+          if(entries.size()>=kPartitionMemoRows)entries.clear();
+          // Reserved once per split, so the remembered rows never move while a pointer to one
+          // (row) is in use below.
+          if(entries.capacity()<kPartitionMemoRows)entries.reserve(kPartitionMemoRows);
+          auto& entry=entries.emplace_back();
+          entry.lo=row_lo;entry.hi=row_hi;entry.stride=outer.result_stride;
+          if(!crosses){entry.row=std::move(built);row=&*entry.row;}
+        }
       }
       // Split only at stored source-band boundaries, never at every row.
       // Once inside one band, all columns are checked in the local row domain.
-      if(crosses){refinePartitionDomain(bands,row_index,bit(8));return;}
-      if(!row.regions.empty()) {
-        refinePartitionDomain(row,remainder(offset,outer.result_stride),type);return;
+      if(crosses) {
+        PartitionedRead local_bands{geometryType(),{},split.template_domains};
+        const PartitionedRead* bands=&local_bands;
+        const auto band_key=std::pair{&split,outer.result_stride};
+        auto band_hit=memo?band_partitions.find(band_key):band_partitions.end();
+        if(band_hit!=band_partitions.end())bands=&band_hit->second;
+        else {
+          local_bands.regions.reserve(split.regions.size());
+          // Each band is the region's geometry with its one block's axes cleared (every region of a
+          // grid has one block), built without copying the axes it would clear: the same band as
+          // domainOnly(region) with blocks[0].axes.clear(). One allocation per band, not two.
+          for(const auto& region:split.regions) {
+            const auto& block=region.view.blocks[0];
+            local_bands.regions.push_back(ReadRegion{region.begin/outer.result_stride,block.axes.back().count,
+                MemoryView{geometryType(),region.view.kind,{},
+                    {ViewBlock{block.source,block.source_offset,block.result_offset,block.bytes,{}}},{},{}}});
+          }
+          if(memo) {
+            if(band_partitions.size()>=kPartitionMemoSplits)band_partitions.clear();
+            bands=&band_partitions.emplace(band_key,std::move(local_bands)).first->second;
+          }
+        }
+        Nested nested(partition_refinement_nesting);
+        refinePartitionDomain(*bands,row_index,bit(8));return;
+      }
+      if(!row->regions.empty()) {
+        Nested nested(partition_refinement_nesting);
+        refinePartitionDomain(*row,remainder(offset,outer.result_stride),type);return;
       }
     }
   }
@@ -402,11 +509,35 @@ inline auto Lower::refinePartitionDomain(const PartitionedRead& split,const Offs
     };
     OutputDomainCuts refinement;
     refinement.axis=*axis;
+    // Each envelope's values at the first and last binder value. The envelope is monotone in
+    // the binder (direction), so a boundary outside the half-open range they span gives the
+    // search's own end result (first 0 or the whole domain, no cut) and is skipped without the
+    // search. O(regions) comparisons; searches only for boundaries the envelopes cross.
+    // Computed at the first boundary; an end that overflows (Failure) leaves every search in place.
+    std::optional<std::array<std::array<std::int64_t,2>,2>> ends;
+    bool ends_unknown=false;
+    const auto outside=[&](bool upper,std::uint64_t boundary) {
+      if(!ends && !ends_unknown) {
+        try {
+          const auto last_value=domains[*axis]-1;
+          ends=std::array<std::array<std::int64_t,2>,2>{{
+              {at(at,offset,0,false),at(at,offset,last_value,false)},
+              {at(at,offset,0,true),at(at,offset,last_value,true)}}};
+        } catch(const Failure&){ends_unknown=true;}
+      }
+      if(!ends)return false;
+      // The search returns 0 (no cut) when the first value is already on the other side of the
+      // boundary, and the whole domain (no cut) when the last value is not yet.
+      const auto& end=(*ends)[upper];
+      const auto b=integer(boundary);
+      return direction>0?(end[0]>=b || end[1]<b):(end[0]<b || end[1]>=b);
+    };
     const auto inverse=[&](std::uint64_t boundary) {
       // Bound the other index axes at both corners. These monotone envelopes
       // isolate source-boundary crossings without enumerating Cartesian
       // members; a subsequent query can refine another remaining axis.
       for(const bool upper:{false,true}) {
+      if(outside(upper,boundary))continue;
       std::uint64_t first=0,last=domains[*axis];
       while(first<last) {
         const auto middle=first+(last-first)/2;
@@ -427,30 +558,6 @@ inline auto Lower::refinePartitionDomain(const PartitionedRead& split,const Offs
     refinement.cuts.erase(std::unique(refinement.cuts.begin(),refinement.cuts.end()),refinement.cuts.end());
     if(!refinement.cuts.empty()) {
       if(*axis>=output_domain_rank)refineFold(*axis,refinement.cuts);
-      SENTRYWARD_AUDIT({
-        (void)audit;static unsigned witnesses=0;
-        if(sentryward::debug::environment("SENTRYWARD_OUTPUT_DOMAIN_WITNESS") && witnesses++<8) {
-          SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_11);
-          for(std::size_t i=0;i<std::min<std::size_t>(4,split.regions.size());++i) {
-            const auto& r=split.regions[i];SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_12);
-            SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_13);
-            if(r.view.indexed_source) {
-              const auto& source=*r.view.indexed_source;
-              SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_14);
-              if(source.root) {
-                SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_15);
-                if(source.root->binding)SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_16);
-                if(!source.root->children.empty())SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_17);
-              }
-            } else for(const auto& source:r.view.sources)
-              if(const auto* value=std::get_if<v::Value>(&source))
-                SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_18);
-            for(const auto& b:r.view.blocks) {SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_19);
-              for(const auto& a:b.axes)SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_20);}
-            SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_21);
-          }
-        }
-      });
       throw refinement;
     }
   }
@@ -469,18 +576,38 @@ inline auto Lower::refinePartitionDomain(const PartitionedRead& split,const Offs
     return self(self,e.right);
   };
   if(output_refinement_depth)if(auto split=radix(radix,offset))throw *split;
-  SENTRYWARD_AUDIT({
-    audit->event("DOMAIN_SPLIT_REQUIRED","read_projection_crosses_source_partition",split.regions.size(),1);
-    SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_22);
-    for(auto n:domains)SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_23);
-    SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_24);
-    for(std::size_t i=0;i<std::min<std::size_t>(split.regions.size(),12);++i) {
-      const auto& r=split.regions[i];SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_25);
-      if(r.view.indexed_source)SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_26);
-      SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_27);
+  // No refinement from the whole partition: retry with only the regions the queried bytes meet
+  // (e.g. interleaved strided regions of one row band, which the grid refinement above handles
+  // when no region of another shape is present). Only after the whole partition gave no
+  // refinement, so every refinement it gives is unchanged. Exact: a cut or radix only splits the
+  // output domain. O(regions); the subset is strictly smaller, so the retry happens once.
+  if(split.regions.size()>1) {
+    const auto [query_lo,query_hi]=bounds(offset);
+    const auto query_end=__int128(query_hi)+type.width()/8;
+    // A region with one strided axis meets the query's byte hull only at its elements: the first
+    // element ending after the hull's start must begin before the hull's end. Other regions by
+    // their extent (a superset: it only keeps more regions).
+    const auto meets=[&](const ReadRegion& region) {
+      if(__int128(region.begin)>=query_end || __int128(region.begin)+region.bytes<=__int128(query_lo))return false;
+      if(region.view.blocks.size()!=1 || region.view.blocks[0].axes.size()!=1)return true;
+      const auto& block=region.view.blocks[0];const auto& axis=block.axes[0];
+      if(!axis.result_stride || !block.bytes || axis.result_stride<block.bytes)return true;
+      const auto first=__int128(query_lo)-block.result_offset-block.bytes+1;
+      const auto k=first<=0?__int128(0):(first+axis.result_stride-1)/axis.result_stride;
+      return k<axis.count && __int128(block.result_offset)+k*axis.result_stride<query_end;
+    };
+    // The retry runs only on a proper nonempty subset: count the regions the query meets first,
+    // and copy their geometry only then (a query that meets every region, or none, copies
+    // nothing). O(regions) tests, O(met blocks) copies.
+    const auto meeting=std::count_if(split.regions.begin(),split.regions.end(),meets);
+    if(meeting>0 && std::size_t(meeting)<split.regions.size()) {
+      PartitionedRead met{geometryType(),{},split.template_domains};
+      met.regions.reserve(std::size_t(meeting));
+      for(const auto& region:split.regions)if(meets(region))met.regions.push_back(domainOnly(region));
+      struct Nested {unsigned& n;Nested(unsigned& x):n(x){++n;}~Nested(){--n;}} nested(partition_refinement_nesting);
+      refinePartitionDomain(met,offset,type);
     }
-    SENTRYWARD_DEBUG_PRINT(scalar_fold_lowering_28);
-  });
+  }
 }
 
 } // namespace

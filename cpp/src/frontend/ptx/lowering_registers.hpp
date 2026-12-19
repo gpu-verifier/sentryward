@@ -126,8 +126,10 @@ void ModelLowerer::Impl::Collective(Thread &t, const RecordView &e,
   auto warp = t.actor.warp.value(), lane = t.actor.lane;
   if (operation == "warp_sync" || operation == "warp_data") {
     auto value = resources->ScalarValue(e, ops.back(), "warp mask");
-    if (value < 0 && value >= -(Integer(1) << 31))
-      value &= 0xffffffff;
+    // The mask is a 32-bit operand, and an executed register value is exact only modulo 2^32
+    // (not.b32 yields -(x + 1) for x): its residue is the mask.
+    value %= Integer(1) << 32;
+    if (value < 0) value += Integer(1) << 32;
     auto mask = Unsigned(value, "warp mask", UINT32_MAX);
     if (!mask || !(mask & (1u << lane)))
       throw SemanticError("invalid_warp_sync_mask",
@@ -138,17 +140,25 @@ void ModelLowerer::Impl::Collective(Thread &t, const RecordView &e,
     auto [it, added] = warp_collectives.try_emplace(key, SyncId(specs.size()));
     if (added) {
       std::vector<ActorId> participants;
+      // A lane of a partial last warp past the block size does not exist: undefined behavior
+      // (Executor::ExistingMembers).
+      const auto existing = facts->launch().ExistingLanes(warp);
+      if (mask & ~existing)
+        throw SemanticError("warp_collective_nonexistent_lane",
+                            "warp barrier membermask names lanes that do not exist in the partial warp (undefined behavior)",
+                            {{"membermask", static_cast<std::uint32_t>(mask)}, {"existing_lanes", existing}});
       for (std::uint32_t l = 0; l < 32; ++l)
-        if (mask & (1u << l)) {
+        if (mask & existing & (1u << l)) {
           auto found = actors.find({warp, l});
           if (found == actors.end())
             throw SemanticError("missing_collective_thread",
                                 "mask names missing lane");
           participants.push_back(found->second);
         }
-      specs.push_back({it->second, std::move(participants), static_cast<std::uint32_t>(mask)});
+      specs.push_back({it->second, std::move(participants), static_cast<std::uint32_t>(mask & existing)});
     }
-    Emit(t, e, SyncWarp{it->second, static_cast<std::uint32_t>(mask), operation == "warp_sync"});
+    Emit(t, e, SyncWarp{it->second, static_cast<std::uint32_t>(mask & facts->launch().ExistingLanes(warp)),
+                        operation == "warp_sync"});
     return;
   }
   if (operation == "cta_sync" || operation == "named_arrive" ||
@@ -160,7 +170,9 @@ void ModelLowerer::Impl::Collective(Thread &t, const RecordView &e,
         counted
             ? Scalar(e, ops.at(reduced ? 2 : 1), "named count", UINT32_MAX)
             : facts->launch().Threads();
-    if (!expected || expected % 32 || expected > facts->launch().Threads())
+    // PTX ISA bar/barrier: a thread count b "must be a multiple of the warp size"; without one,
+    // "all threads in the CTA participate", which a partial last warp makes a non-multiple.
+    if (!expected || (counted && expected % 32) || expected > facts->launch().Threads())
       throw SemanticError("invalid_named_barrier",
                           "invalid named barrier thread count");
     const auto barrier = resources->interner().Apply(

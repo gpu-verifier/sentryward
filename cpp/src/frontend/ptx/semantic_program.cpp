@@ -1,6 +1,7 @@
-#include "sentryward/frontend/ptx/semantic_program.h"
+#include "semantic_program.h"
 
 #include <algorithm>
+#include <cctype>
 #include <exception>
 #include <filesystem>
 #include <fstream>
@@ -19,8 +20,8 @@
 #include "sentryward/value_ir/operations.h"
 #include "sentryward/value_analysis/memory_instance_set.h"
 #include "sentryward/value_ir/native_matrix.h"
-#include "sentryward/frontend/ptx/layouts.h"
-#include "sentryward/frontend/ptx/branch_scope_capture.h"
+#include "layouts.h"
+#include "branch_scope_capture.h"
 #include "sentryward/algorithm/diagnostics/memory_profile.h"
 #include "sentryward/algorithm/diagnostics/performance_profile.h"
 #include "sentryward/algorithm/base/affine_index.h"
@@ -53,7 +54,7 @@ std::vector<SourceAccess> Accesses(const a::SourceInstruction& instruction) {
     const bool ordered_native = opcode.starts_with("ldmatrix.") || opcode.starts_with("stmatrix.") ||
         opcode.starts_with("tcgen05.ld.") || opcode.starts_with("tcgen05.st.") ||
         opcode.starts_with("clusterlaunchcontrol.try_cancel.") || opcode.starts_with("cp.async.bulk.tensor.") ||
-        opcode.starts_with("cp.reduce.async.bulk.global.");
+        opcode.starts_with("cp.reduce.async.bulk.global.") || opcode.starts_with("cp.reduce.async.bulk.tensor.");
     result.push_back({{instruction.id, operand, effect, access}, mode, address, bytes, immediate, ordered_native,
         opcode.starts_with("cp.async.bulk.tensor.")});
   };
@@ -62,9 +63,6 @@ std::vector<SourceAccess> Accesses(const a::SourceInstruction& instruction) {
     if constexpr (std::is_same_v<T, a::ImmediateLoad> || std::is_same_v<T, a::ImmediateStore>) {
       add(a::AccessOperand::kImmediate, std::is_same_v<T, a::ImmediateLoad> ? a::AccessMode::kRead : a::AccessMode::kWrite,
           op.address, op.bytes, true);
-    } else if constexpr (std::is_same_v<T, a::AsyncLoad> || std::is_same_v<T, a::AsyncStore>) {
-      add(a::AccessOperand::kSource, a::AccessMode::kRead, op.source, op.bytes, false);
-      add(a::AccessOperand::kDestination, a::AccessMode::kWrite, op.destination, op.bytes, false);
     } else if constexpr (std::is_same_v<T, a::AsyncOp>) {
       for (std::uint32_t effect = 0; effect < op.effects.size(); ++effect)
         for (std::uint32_t access = 0; access < op.effects[effect].accesses.size(); ++access) {
@@ -290,7 +288,7 @@ void BuildSyncGroups(SemanticProgram& result, const std::vector<std::optional<Ex
   // Only lookups use the hashes (no iteration over the tables).
   const auto hash = [](std::initializer_list<std::uint64_t> values) {
     std::size_t seed = 0;
-    for (const auto value : values) a::HashCombine(seed, std::hash<std::uint64_t>{}(value));
+    for (const auto value : values) HashCombine(seed, std::hash<std::uint64_t>{}(value));
     return seed;
   };
   const auto key_hash = [&](const GroupKey& key) {
@@ -482,12 +480,18 @@ void LinkMmaMemory(SemanticProgram& result, const MmaValueLayout& layout,
         // Each scale interval is a real physical fragment (including padding
         // between byte-sized scales), not an expanded thread domain.
         const auto elements=DecodeScaleFootprint(layout.scale_bases[b],(layout.descriptor>>(b?4:29))&3,rows,vector,b);
-        for(std::size_t index=0;index<elements.size();++index) {
-          const auto lane=index/(rows/32);
-          const auto logical=((std::uint64_t{part}*4+lane/32)*rows+
-              (index%(rows/32))*32+lane%32)*vector;
-          emit({elements[index].offset,logical,vector,1,vector});
-        }
+        // The cells in DecodeScaleFootprint's order: lane, then column j; lane l of partition p, column j
+        // holds row 32 j + l % 32 of partition p's copy (present only below `rows`).
+        const unsigned width=(rows+31)/32;
+        std::size_t index=0;
+        for(unsigned lane=0;lane<128;++lane)
+          for(unsigned c=0;c<width;++c) {
+            if(32*c+lane%32>=rows)continue;
+            if(index>=elements.size())throw LayoutError("scale footprint and its logical mapping disagree");
+            const auto logical=((std::uint64_t{part}*4+lane/32)*rows+32*c+lane%32)*vector;
+            emit({elements[index++].offset,logical,vector,1,vector});
+          }
+        if(index!=elements.size())throw LayoutError("scale footprint and its logical mapping disagree");
       } else if (role==MmaOperandRole::B || (role==MmaOperandRole::A && !layout.a_in_tmem)) {
         const auto major=role==MmaOperandRole::A ? descriptor.a_major : descriptor.b_major;
         const bool padded=packed && kind=="mxf8f6f4";
@@ -596,6 +600,28 @@ SemanticMemoryBinding BindMemoryValue(const SourceAccess& access, const ValueAcc
   return binding;
 }
 
+// A shared window read (value_ir_memory.hpp): one Load of a whole declared shared object standing
+// for one data-dependent w-byte read in the CTA's window. It binds to that read's checked access
+// (one source access, one value) with no constant region: the access's address stays symbolic, and
+// memory elimination reads the whole object at its literal window address (the Load's address
+// operand) in the access's window allocation (memory_elimination.cpp, sharedWindowRegion). A checked access
+// with a constant address (the executor knew it after all) is refused there, never re-placed. O(1).
+bool SharedWindowRead(const v::Graph& graph, const ValueAccess& value) {
+  const auto* load = dynamic_cast<const v::LoadOp*>(&graph.node(value.reference.node).operation());
+  return load && va::sharedWindowReadModifiers(load->attributes().native_modifiers);
+}
+SemanticMemoryBinding BindSharedWindowRead(const SourceAccess& access, const ValueAccess& value,
+    SemanticOccurrence occurrence, const a::ConstantAddressBinding* address) {
+  SemanticMemoryBinding binding{access.key, occurrence, value.reference, access.mode,
+      access.address, access.bytes.value_or(0), {}, {}, 0};
+  if (access.mode != a::AccessMode::kRead || !access.bytes || !value.bytes || *access.bytes > *value.bytes)
+    binding.unsupported_reason = "A shared window read does not cover its checked access";
+  else if (!address || address->expression.empty())
+    binding.unsupported_reason = "A shared window read's checked access has no symbolic window address";
+  else binding.unsupported_reason = "Shared window read";
+  return binding;
+}
+
 // A TMA transfer whose value lowering made one Load and one Store per source row (value_ir.cpp,
 // ResolvedTma): each value, in lowering order, takes the next fragments of its own direction, in
 // source order, until its bytes are covered. Returns per fragment (in source order) its value
@@ -661,8 +687,14 @@ bool LinkCopyMemory(SemanticProgram& result,const SemanticOccurrence& occurrence
     for(std::size_t i=0;i<source.size();i+=2) {
       const auto& input=source[i];const auto& output=source[i+1];
       if(input.mode!=a::AccessMode::kRead || output.mode!=a::AccessMode::kWrite || !input.bytes || input.bytes!=output.bytes ||
-          input.key.instruction!=output.key.instruction || input.key.effect_index+1!=output.key.effect_index)
-        throw LayoutError("TMEM copy fragment read/write pairing is invalid");
+          input.key.instruction!=output.key.instruction || input.key.effect_index+1!=output.key.effect_index) {
+        std::string list;
+        for(const auto& access:source)
+          list+=std::string(list.empty()?"":"; ")+(access.mode==a::AccessMode::kRead?"read":"write")+" i"+
+              std::to_string(access.key.instruction.value())+" e"+std::to_string(access.key.effect_index)+" "+
+              (access.bytes?std::to_string(*access.bytes):std::string("?"))+"B";
+        throw LayoutError("TMEM copy fragment read/write pairing is invalid (fragments: "+list+")");
+      }
       const auto& address=*addresses.at(input.address);
       offsets.emplace(Region{AllocationIdentity(address),address.offset,*input.bytes},0);
       if(*input.bytes>UINT64_MAX-replicated_size)throw LayoutError("TMEM copy size overflows");
@@ -772,6 +804,15 @@ void LinkMemory(SemanticProgram& result, bool compact,
       if(value.bytes!=payload)throw LayoutError("Incomplete register payload mapping");
       continue;
     }
+    // An order-free atomic (value_ir_compute.hpp): its reduction Store binds the instruction's one
+    // write effect, of the element's bytes.
+    if (values.size()==1 && values.front().reduction && source.size()==1 && !source.front().ordered_native &&
+        source.front().mode==values.front().mode && source.front().bytes && source.front().bytes==values.front().bytes) {
+      const auto address=addresses.find(source.front().address);
+      AppendMemoryBinding(result.memory_bindings,BindMemoryValue(source.front(),values.front(),occurrence,0,
+          address==addresses.end()?nullptr:address->second));
+      continue;
+    }
     // A bulk reduction: the payload Load and the reduction Store each bind, in source order,
     // the element fragments of their own direction (one per mode).
     if(std::any_of(values.begin(),values.end(),[](const ValueAccess& v){return v.reduction;})) {
@@ -791,6 +832,12 @@ void LinkMemory(SemanticProgram& result, bool compact,
         }
         if(payload!=*value.bytes)throw LayoutError("Incomplete reduction payload mapping");
       }
+      continue;
+    }
+    if (source.size()==1 && values.size()==1 && SharedWindowRead(result.values,values.front())) {
+      const auto address=addresses.find(source.front().address);
+      AppendMemoryBinding(result.memory_bindings,BindSharedWindowRead(source.front(),values.front(),occurrence,
+          address==addresses.end()?nullptr:address->second));
       continue;
     }
     if (LinkCopyMemory(result,occurrence,source,values,addresses)) continue;
@@ -881,6 +928,35 @@ void ReportValueGraph(const v::Graph& graph, std::uint32_t cta) {
   }
   report.Emit();
 }
+// The atom/red sites the lowering's order_independent_atomics gate rejects when that option is off
+// (lowering_instruction.hpp, ModelLowerer::Impl::Instruction): a synchronous read-modify-write of one
+// 2-, 4- or 8-byte element (a packed .f16x2/.bf16x2 pair is one 4-byte element; no vector, 128-bit,
+// .async or per-lane-address form) that ExactlyCommutativeAtomics does not admit. The conditions are
+// the gate's own, in the same order; lowering reaches the gate for every record of such a site (the
+// semantics are memory/atomic, so no compute, tensor-map or wait-probe path returns before it) or
+// stops earlier with another diagnostic. O(instructions), plus ExactlyCommutativeAtomics once when
+// some site qualifies.
+std::vector<std::uint32_t> GatedAtomicSites(const Function& function) {
+  std::vector<std::uint32_t> sites;
+  const auto has = [](const Instruction& i, std::string_view m) {
+    return std::find(i.modifiers.begin(), i.modifiers.end(), m) != i.modifiers.end();
+  };
+  for (const auto& i : function.instructions) {
+    const auto& s = i.semantics;
+    const auto width = has(i, "f16x2") || has(i, "bf16x2") ? std::optional<std::uint32_t>(4) : i.memory_width;
+    const bool atomic_rmw =
+        s.category == "memory" && s.memory_mode == "atomic" && (i.opcode == "atom" || i.opcode == "red") &&
+        !i.address_lanes && !has(i, "async") && width && (*width == 2 || *width == 4 || *width == 8) &&
+        std::none_of(i.modifiers.begin(), i.modifiers.end(), [](const std::string& m) {
+          return m.starts_with("v") && m.size() > 1 && std::isdigit(static_cast<unsigned char>(m[1]));
+        });
+    if (atomic_rmw) sites.push_back(i.id);
+  }
+  if (sites.empty()) return sites;
+  const auto admitted = ExactlyCommutativeAtomics(function);
+  std::erase_if(sites, [&](std::uint32_t id) { return admitted[id]; });
+  return sites;
+}
 }  // namespace
 
 struct SemanticProgramBuilder::Impl {
@@ -899,8 +975,18 @@ struct SemanticProgramBuilder::Impl {
   std::string address_unavailable;
   // CTAs whose value view was built / was never built (values on demand).
   std::size_t value_view_ctas = 0, deferred_value_view_ctas = 0;
-  // SuspendValues: views only on a bridge query from now on; Finish links no memory.
+  // SuspendValues: views only on a bridge query from then on; Finish links no memory.
   bool values_suspended = false;
+  // The instruction ids of the function's gated atomic sites (GatedAtomicSites), computed at the first
+  // AddCta without order_independent_atomics; gate_reached once a CTA executed one (AddCta), and
+  // values_suspended set after it when its view had no value diagnostic, the one gate_diagnostics holds.
+  std::optional<std::vector<std::uint32_t>> gated_atomic_sites;
+  bool gate_reached = false, suspended_at_atomic_gate = false;
+  std::vector<ValueIrDiagnostic> gate_diagnostics;
+  // The value diagnostics: the extractor's, else the gated-atomic one.
+  const std::vector<ValueIrDiagnostic>& ValueDiagnostics() const {
+    return values.diagnostics().empty() ? gate_diagnostics : values.diagnostics();
+  }
   std::function<void()> value_view_hook; // SetValueViewHook
   SemanticProgramOptions options;
   Impl(const Module& m, const Function& f, std::function<void()> poll, SemanticProgramOptions options)
@@ -938,8 +1024,8 @@ void SemanticProgramBuilder::AddCta(const CtaFacts& facts) {
   const auto first_value_node = impl_->graph.size();
   // The CTA's value view and its bridge index. On demand, the CTAs before the
   // first one that queries the bridge get neither; that CTA builds both at its
-  // first query, before answering it, and every later CTA builds them first,
-  // as without on demand. The extractor's graph and diagnostics then hold no
+  // first query, before answering it, and every later CTA builds them first.
+  // The extractor's graph and diagnostics then hold no
   // view of the CTAs before that one, so an earlier CTA's value diagnostic does
   // not stop it (stop_on_unsupported); its only other state across CTAs is a
   // cache of the function's partition rules.
@@ -950,9 +1036,28 @@ void SemanticProgramBuilder::AddCta(const CtaFacts& facts) {
     ++impl_->value_view_ctas;
     if (a::MemoryProfileEnabled()) ReportValueGraph(impl_->graph, cta);
   };
+  // The first CTA that executes a gated atomic site with order_independent_atomics off
+  // (GatedAtomicSites): its lowering ends with that gate's diagnostic (or an earlier one), so the
+  // program's lowering is incomplete and no stage after it reads a value view or linked memory. That
+  // CTA is built as usual. If its view ended with a value diagnostic, the extractor already builds no
+  // view for the later CTAs (stop_on_unsupported). Otherwise the later CTAs take the
+  // suspended path (SuspendValues): a view only at an address-bridge query, built then exactly as here,
+  // and Finish links no memory; the value diagnostic `gated_atomic_value_view` at the site says that the
+  // values are incomplete (valueDiagnostics, the program's value_diagnostics), as when the extractor had
+  // no model for that atom, so the class admission that follows a value diagnostic (no value
+  // stage lifts) applies as in that case. Suspension changes neither the lowering, its bridge answers
+  // nor the verdict. O(gated sites) per CTA until the gate is reached (the executed counts of the CTA's
+  // records per instruction), GatedAtomicSites once per builder.
+  std::optional<std::uint32_t> gated_site;
+  if (!impl_->gate_reached && !impl_->options.atomics) {
+    if (!impl_->gated_atomic_sites) impl_->gated_atomic_sites = GatedAtomicSites(impl_->function);
+    const auto counts = facts.StaticCounts();
+    for (const auto id : *impl_->gated_atomic_sites)
+      if (id < counts.size() && counts[id]) { gated_site = id; break; }
+  }
   if (!impl_->values_suspended && (!impl_->options.values_on_demand || impl_->value_view_ctas)) build_values();
   if (address_values && impl_->value_view_hook) impl_->value_view_hook();
-  const auto instruction_begin = impl_->model.currentProgram().instructions.size();
+  const auto instruction_begin = impl_->model.CurrentProgram().instructions.size();
   // A value view that fails inside a bridge query skips lowering's handlers:
   // AddCta throws its exception, as when the view is built before lowering.
   struct ValueViewFailure { std::exception_ptr error; };
@@ -973,36 +1078,54 @@ void SemanticProgramBuilder::AddCta(const CtaFacts& facts) {
     impl_->address_queries += address_values->queries();
     impl_->address_resolved += address_values->resolved();
     if (impl_->address_unavailable.empty())
-      impl_->address_unavailable = address_values->firstUnavailableReason();
+      impl_->address_unavailable = address_values->FirstUnavailableReason();
   } else ++impl_->deferred_value_view_ctas;
+  if (gated_site) {
+    impl_->gate_reached = true;
+    if (impl_->values.diagnostics().empty()) {
+      impl_->values_suspended = impl_->suspended_at_atomic_gate = true;
+      const auto& site = impl_->function.instructions[*gated_site];
+      v::SourceOrigin origin;
+      origin.cta = cta;
+      origin.instruction_index = *gated_site;
+      origin.source_line = site.line;
+      impl_->gate_diagnostics.push_back({"gated_atomic_value_view",
+          "No value view after this CTA: it executes an atomic read-modify-write that needs "
+          "order_independent_atomics (line " + std::to_string(site.line) + ")", std::move(origin)});
+    }
+  }
   if (impl_->options.collect_synchronization_groups) {
     const FactSource::ConsumerScope consumer(facts, {Consumer::Cohorts, 0});
-    BuildCohorts(cta, facts, impl_->model.currentProgram(), instruction_begin,
+    BuildCohorts(cta, facts, impl_->model.CurrentProgram(), instruction_begin,
       impl_->cohorts, impl_->source_cohorts, impl_->poll);
   }
 }
 void SemanticProgramBuilder::TrackUnits(a::UnitQuotient* quotient) noexcept { impl_->model.TrackUnits(quotient); }
 void SemanticProgramBuilder::SuspendValues() noexcept { impl_->values_suspended = true; }
 void SemanticProgramBuilder::SetValueViewHook(std::function<void()> hook) { impl_->value_view_hook = std::move(hook); }
-std::size_t SemanticProgramBuilder::valueViewCtas() const noexcept { return impl_->value_view_ctas; }
+std::size_t SemanticProgramBuilder::ValueViewCtas() const noexcept { return impl_->value_view_ctas; }
+bool SemanticProgramBuilder::LoweringDiagnosed() const noexcept { return impl_->model.Diagnosed(); }
 const v::Graph& SemanticProgramBuilder::graph() const noexcept { return impl_->graph; }
-const std::vector<ValueIrDiagnostic>& SemanticProgramBuilder::valueDiagnostics() const noexcept { return impl_->values.diagnostics(); }
+const std::vector<ValueIrDiagnostic>& SemanticProgramBuilder::ValueDiagnostics() const noexcept { return impl_->ValueDiagnostics(); }
 SemanticProgram SemanticProgramBuilder::Finish(std::function<void(std::string_view)> stage) {
   if (impl_->finished) throw std::logic_error("SemanticProgramBuilder is finished");
   impl_->finished = true;
   if (stage) stage("frontend.model.finalize");
-  SemanticProgram result{impl_->model.Finish(), std::move(impl_->graph), impl_->values.diagnostics(), {}, {}, {}, {}, std::move(impl_->cohorts)};
+  SemanticProgram result{impl_->model.Finish(), std::move(impl_->graph), impl_->ValueDiagnostics(), {}, {}, {}, {}, std::move(impl_->cohorts)};
   result.source_complete = result.lowering.diagnostics.empty();
   auto& bridge = result.lowering.metadata["address_value_bridge"];
   bridge = {
       {"source", "value_lowering"},
-      {"value_view_complete", result.valuesComplete() && impl_->deferred_value_view_ctas == 0},
+      {"value_view_complete", result.ValuesComplete() && impl_->deferred_value_view_ctas == 0},
       {"queries", impl_->address_queries}, {"resolved", impl_->address_resolved},
       {"unavailable", impl_->address_queries - impl_->address_resolved},
       {"first_unavailable_reason", impl_->address_unavailable}};
   if (impl_->options.values_on_demand)
     bridge["values_on_demand"] = {{"value_view_ctas", impl_->value_view_ctas},
                                   {"deferred_ctas", impl_->deferred_value_view_ctas}};
+  if (impl_->suspended_at_atomic_gate)
+    bridge["gated_atomic_suspension"] = {{"value_view_ctas", impl_->value_view_ctas},
+                                         {"deferred_ctas", impl_->deferred_value_view_ctas}};
   // Preserve value-lowering causes even if memory checking blocks correctness.
   auto& causes = bridge["diagnostics"];
   causes = nlohmann::json::array();
@@ -1025,7 +1148,7 @@ SemanticProgram SemanticProgramBuilder::Finish(std::function<void(std::string_vi
     a::ProfileScope profile("frontend.semantic_program.sync_groups");
     BuildSyncGroups(result, impl_->source_cohorts);
   }
-  if (!result.valuesComplete()) {
+  if (!result.ValuesComplete()) {
     const auto& diagnostic = result.value_diagnostics.front();
     Diagnostic(result, "incomplete_value_semantics", diagnostic.code + ": " + diagnostic.message,
         Occurrence(diagnostic.origin));
@@ -1056,7 +1179,7 @@ CheckedMemoryActions BuildTrustedReferenceMemoryActions(
     result.diagnostics.push_back({std::move(code), std::move(message), {}, {}, {}});
   };
   const auto& source = artifact.program;
-  if (!program.valuesComplete() || !program.mappingComplete() || !program.source_complete ||
+  if (!program.ValuesComplete() || !program.MappingComplete() || !program.source_complete ||
       !program.lowering.diagnostics.empty() || !artifact.verification_limitations.empty() ||
       !artifact.source_violations.empty()) {
     fail("incomplete_reference_semantics", "Trusted reference still requires complete source and memory/value translation");

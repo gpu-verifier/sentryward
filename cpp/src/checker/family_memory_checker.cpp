@@ -176,7 +176,7 @@ std::optional<Result<MemoryRaceResult,MemoryAnalysisError>> TryFamilyMemoryCheck
   if(!options.reachability.max_batch_sources || options.reachability.index_budget_bytes<1024*1024)return {};
   ProfileScope profile("memory.family.total");
   const auto start=std::chrono::steady_clock::now();
-  const auto& graph=certificate.happensBeforeGraph;
+  const auto& graph=certificate.happens_before_graph;
   DuplicateTmaStores duplicate(source);
   // Class mode: a duplicate pair lies in one CTA and stands for that pair in every unit of the
   // CTA's class.
@@ -217,11 +217,11 @@ std::optional<Result<MemoryRaceResult,MemoryAnalysisError>> TryFamilyMemoryCheck
       // Split only at actual copy-class/address boundaries, retaining coordinates.
       auto first=family.first_member;
       auto access=family.first;
-      auto copy=duplicate.copyClass(access);
-      if(!copy && duplicate.mayContain(access)) {declined=true;return;}
+      auto copy=duplicate.CopyClass(access);
+      if(!copy && duplicate.MayContain(access)) {declined=true;return;}
       for(auto member=first+1;member<family.first_member+family.count;++member) {
-        const auto next=family.at(member);const auto next_copy=duplicate.copyClass(next);
-        if(!next_copy && duplicate.mayContain(next)) {declined=true;return;}
+        const auto next=family.at(member);const auto next_copy=duplicate.CopyClass(next);
+        if(!next_copy && duplicate.MayContain(next)) {declined=true;return;}
         if(next_copy==copy && (!copy || next.address==access.address))continue;
         auto part=family;part.first=access;part.first_member=first;part.count=member-first;
         emit(&part,copy);first=member;access=next;copy=next_copy;
@@ -236,9 +236,6 @@ std::optional<Result<MemoryRaceResult,MemoryAnalysisError>> TryFamilyMemoryCheck
     for(std::size_t index=0;index<source_families.size();++index) {
         const auto& family=source_families[index];
         logical_accesses+=family.count;
-        if(family.first.atomic_scope) {
-          declined=true;return;
-        }
         auto footprint=memory.familyFootprint(family);
         if(footprint) {append(family,std::move(*footprint),index);if(declined)return;continue;}
         // Partition a flat address table once; no guessed affine interpolation.
@@ -448,10 +445,24 @@ std::optional<Result<MemoryRaceResult,MemoryAnalysisError>> TryFamilyMemoryCheck
         result.unresolved.push_back({a,b,overlap.reason,overlap.code});return finish();
       }
       if(overlap.status==OverlapStatus::kDisjoint) {
-        // Family Unknowns require further partitioning; retain the exact existing path.
+        // Family Unknowns require further partitioning; decline to the exact per-access path.
         profile.pruned=2;declined=true;return {};
       }
       if(!overlap.evidence)throw std::logic_error("family overlap has no evidence");
+      // Two atomic write families (atom/red elements, TMA reduction segments) whose every unordered
+      // pair covers the same bytes, at equal widths: atomic read-modify-writes of the same elements
+      // are no race (as the access scanner's rule). A .cta scope needs both families in one CTA.
+      // Any other pair, with an atomic, a partial overlap or an ordinary access included, takes the
+      // checks below. O(1) per relation (its corner pairs).
+      if(first.first.atomic_scope && second.first.atomic_scope && first.first.bytes==second.first.bytes &&
+         !partial_pair(i,j,relation)) {
+        const auto one_cta=[&](const MemoryAccessFamily& f) {
+          return ctas.contiguous() && ctas(f.first.actor)==ctas(f.actor(f.first_member+f.count-1));
+        };
+        const bool cta_scope=*first.first.atomic_scope==AtomicScope::kCta || *second.first.atomic_scope==AtomicScope::kCta;
+        if(!cta_scope || (one_cta(first) && one_cta(second) && ctas(first.first.actor)==ctas(second.first.actor)))
+          continue;
+      }
       if(copy_classes[i] && copy_classes[i]==copy_classes[j] &&
           (first.count==1 || !first.delta[4]) && (second.count==1 || !second.delta[4]) &&
           duplicate.contains(a,b)) {
@@ -522,7 +533,7 @@ std::optional<Result<MemoryRaceResult,MemoryAnalysisError>> TryFamilyMemoryCheck
             return shifted;
           };
           // Unknown CTA ranges (ActorCtas::contiguous): the access path counts pair by pair.
-          if(!same_value.sampleRelation(first,second,relation,moved,result)) {declined=true;return {};}
+          if(!same_value.SampleRelation(first,second,relation,moved,result)) {declined=true;return {};}
           continue;
         }
       }
@@ -566,7 +577,7 @@ std::optional<Result<MemoryRaceResult,MemoryAnalysisError>> TryFamilyMemoryCheck
           for(auto& r:overlap.unknown)overlap.overlap.push_back(std::move(r));
           // Boolean race queries need no triangular member-row expansion.
           // Reflexive pairs are discharged by the HB identity proof. Retain the
-          // legacy unique-pair contract only for A002 warning counts/groups.
+          // unique-pair contract only for the duplicate-TMA-store warning's counts/groups.
           if(i==j && copy_classes[i]) {
             std::vector<MemberRelation> rows;
             for(const auto& relation:overlap.overlap) {

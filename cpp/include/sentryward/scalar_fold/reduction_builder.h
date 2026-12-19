@@ -12,7 +12,8 @@ namespace sentryward::scalar_fold {
 // Later terms extend that fold only after a read-only structural check.
 class ReductionBuilder {
  public:
-  explicit ReductionBuilder(Graph& graph) : graph_(graph) {}
+  explicit ReductionBuilder(Graph& graph);
+  ~ReductionBuilder();
   Ref append(Reducer, Ref accumulator, Ref term, std::string type,
              std::uint32_t binder_level = 0);
   // Append a certified finite reduction chunk without expanding its members.
@@ -35,12 +36,19 @@ class ReductionBuilder {
   bool hasMatchingState(const Ref& value) const {
     return runs_.contains(value) || pending_.contains(value) || blocks_.contains(value);
   }
+  // `marks` sized to the graph, 1 at the node of every key hasMatchingState looks up: a Ref whose
+  // node is unmarked has no matching state. O(graph + matcher entries).
+  void markMatchingStateNodes(std::vector<char>& marks) const;
   struct Statistics {
     std::size_t created = 0, extended = 0, rejected = 0, reclaimed = 0;
     std::size_t block_checks = 0, block_created = 0, block_extended = 0;
     std::size_t block_candidates=0, block_match_rejected=0, block_body_rejected=0;
     std::size_t template_nodes=0, template_edges=0;
+    std::size_t shared_check_hits=0, shared_check_replays=0, shared_body_hits=0;
   };
+  // Accepted match triples and generalized bodies of the current graph epoch, shared by all
+  // matchers (reduction_builder.cpp); public only so that the file's matcher can name it.
+  struct Shared;
   const Statistics& statistics() const { return stats_; }
  private:
   struct Run {
@@ -65,6 +73,10 @@ class ReductionBuilder {
   // (first, second) never change once made and are shared by the copies of a block.
   struct Window {
     std::vector<Ref> terms, prefixes;
+    // templateId of terms[i] (0: not yet known), valid while `generation` equals the builder's
+    // template_generation_ (the template tables are unchanged since).
+    std::vector<std::size_t> ids;
+    std::uint64_t generation = 0;
   };
   struct Block {
     Ref initial, body;
@@ -80,9 +92,23 @@ class ReductionBuilder {
     void push(const Ref& term, const Ref& prefix);
     void clearTerms() { window.reset(); begin=end=0; }
   };
-  std::optional<Ref> appendBlock(Ref accumulator,Ref term,const std::string& type,
+  std::optional<Ref> appendBlock(Ref& accumulator,Ref term,const std::string& type,
                                  std::uint32_t level);
+  // Consecutive finished blocks of one length (appendBlock), as an accumulator Fold(I, B_n, c)
+  // over Fold(..., B_{n-1}, c) ..., whose bodies are shifted copies of each other: the fold over
+  // the blocks, Fold(I_1, Fold(0, B(g, i), level + 1, c), level, n). Three blocks create it
+  // (append's check on three terms) and each further block extends it after the same exact
+  // check; nullopt leaves the accumulator as it is. Exact for ideal-real sums
+  // (Fold(I, B, c) = I + Fold(0, B, c)). O(the matched bodies' pairs).
+  std::optional<Ref> foldFinishedBlocks(Ref accumulator,const std::string& type,std::uint32_t level);
+  // A matcher's check of one triple (first, second, term, k) with the shared memo; the same
+  // answer as a fresh matcher's check (reduction_builder.cpp).
+  bool checkAcross(std::uint32_t level,const Ref& first,const Ref& second,const Ref& term,std::uint64_t k);
+  void syncShared();
+  std::unique_ptr<Shared> shared_;
   std::size_t templateId(Ref);
+  void clearTemplates();  // the template and parameter tables (ids, keys, trees, differences)
+  std::uint64_t template_generation_ = 1;  // advanced by clearTemplates()
   // Variable-length integer keys interned in first-insertion order: key i (from 0) is
   // id i + 1. Open addressing over {stored hash, key index} at load <= 1/2, keys packed in
   // one word array: no allocation or string per key. clear() keeps the capacity.

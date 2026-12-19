@@ -10,10 +10,10 @@ inline auto Engine::emitCommonAddFactor(Class id,const Key& k,Class factor,
   // compact residue so a frozen additive DAG can carry the proof upward
   // without awaiting another global rewrite epoch. Never distribute back.
   if(factored_sums_.contains(id))return {};
-  Key residue;residue.kind=static_cast<int>(s::Kind::Operation);residue.type=k.type;
+  Key residue;residue.kind=KeyKind::Operation;residue.type=k.type;
   residue.name="Add";residue.attributes="ideal_arithmetic";residue.children={left,right};
   const auto body=intern(std::move(residue));
-  Key product;product.kind=static_cast<int>(s::Kind::Operation);product.type=k.type;
+  Key product;product.kind=KeyKind::Operation;product.type=k.type;
   product.name="Multiply";product.attributes="ideal_arithmetic";product.children={factor,body};
   rewrite(id,intern(std::move(product)));factored_sums_.insert(id);return body;
 }
@@ -21,15 +21,15 @@ inline auto Engine::emitCommonAddFactor(Class id,const Key& k,Class factor,
 inline auto Engine::factorAdditiveForests(const std::vector<Key>& snapshot,
                             const std::vector<bool>& nonrecursive) -> void {
   namespace l=bounded_linear_reduction;
-  // Optional bounded scheduling of the existing common-factor identity.
+  // Optional bounded scheduling of the common-factor identity.
   // Only selected Add edges are followed; Fold, products and factor/residue
   // values remain opaque. Every stored class is summarized once per epoch.
   constexpr std::size_t max_records=65536,max_product_heads=4,max_factors=8;
-  std::size_t remaining=2000000;
+  std::size_t remaining=kOptionalPassWork;
   const auto charge=[&](std::size_t amount=1) {
     poll();if(amount>remaining)return false;remaining-=amount;
     if(options_.max_work) {
-      if(amount>options_.max_work-work_)throw Limit{"work_budget"};
+      if(amount>options_.max_work-work_)throw BudgetExhausted{"work_budget"};
       work_+=amount;
     }
     return true;
@@ -41,7 +41,7 @@ inline auto Engine::factorAdditiveForests(const std::vector<Key>& snapshot,
     if(!charge())return;
     owners[id]=find(id);if(owners[id]>=n)return; // Appended owner: Unknown for this frozen factory.
     const auto& k=snapshot[id];
-    if(k.kind==static_cast<int>(s::Kind::Constant) && k.type=="real" && k.name=="1" &&
+    if(k.kind==KeyKind::Constant && k.type=="real" && k.name=="1" &&
         k.attributes.empty() && k.provenance.empty())unit[owners[id]]=true;
   }
   l::RankedDagStatistics statistics;
@@ -162,12 +162,12 @@ inline auto Engine::mergePolynomialNormalForms(const std::vector<Key>& snapshot,
     std::size_t charged=0;
     const auto charge=[&] {
       const auto delta=builder.work()-charged;charged=builder.work();
-      if(options_.max_work && delta>options_.max_work-work_)throw Limit{"work_budget"};
+      if(options_.max_work && delta>options_.max_work-work_)throw BudgetExhausted{"work_budget"};
       if(options_.max_work)work_+=delta;
     };
     std::unordered_map<Class,Class> selected;
     std::unordered_map<Class,std::string> literals;
-    for(auto id:heads)if(snapshot[id].kind==static_cast<int>(s::Kind::Constant) && snapshot[id].attributes.empty())
+    for(auto id:heads)if(snapshot[id].kind==KeyKind::Constant && snapshot[id].attributes.empty())
       literals.try_emplace(owners[id],snapshot[id].name);
     const auto eligible=[&,&type=type](const Key& k) {
       if(!idealOperation(k))return false;
@@ -232,7 +232,7 @@ inline auto Engine::mergePolynomialNormalForms(const std::vector<Key>& snapshot,
           (choice==selected.end() && (!eligible(k) || literals.contains(owner)))) {
         if(auto found=summaries.find(owner);found!=summaries.end())signature=found->second;
       } else if(!builder.exhausted()) {
-        if(k.kind==static_cast<int>(s::Kind::Constant) && k.attributes.empty())signature=builder.literal(k.name);
+        if(k.kind==KeyKind::Constant && k.attributes.empty())signature=builder.literal(k.name);
         else if(eligible(k))signature=evaluate(k);
         else signature=builder.atom(owner);
       }
@@ -369,7 +369,7 @@ inline auto Engine::mergeAlphaEquivalentFolds() -> void {
   // empty environment are unioned, never context-dependent bodies/indices.
   struct PairHash {
     std::size_t operator()(const std::pair<Class,Class>& p) const {
-      return p.first^(p.second+0x9e3779b9+(p.first<<6)+(p.first>>2));
+      auto h=p.first;HashCombine(h,p.second);return h;
     }
   };
   struct Scope {Class parent;std::uint32_t level;};
@@ -392,7 +392,7 @@ inline auto Engine::mergeAlphaEquivalentFolds() -> void {
     for(auto level:free_indices_[node])if(auto position=bound(level,scope))used.emplace_back(level,*position);
     auto found=context_ids.find(used);
     if(found==context_ids.end()) {
-      if(context_ids.size()>=options_.max_nodes)throw Limit{"alpha_normalization_context_budget"};
+      if(context_ids.size()>=options_.max_nodes)throw BudgetExhausted{"alpha_normalization_context_budget"};
       found=context_ids.emplace(std::move(used),context_ids.size()).first;
     }
     return std::pair{node,found->second};
@@ -400,20 +400,20 @@ inline auto Engine::mergeAlphaEquivalentFolds() -> void {
   const auto bodyScope=[&](Class parent,std::uint32_t level) {
     auto key=std::pair{parent,Class(level)};
     if(auto found=scope_ids.find(key);found!=scope_ids.end())return found->second;
-    if(scopes.size()>=options_.max_nodes)throw Limit{"alpha_normalization_context_budget"};
+    if(scopes.size()>=options_.max_nodes)throw BudgetExhausted{"alpha_normalization_context_budget"};
     auto id=scopes.size();scopes.push_back({parent,level});scope_ids.emplace(key,id);return id;
   };
   struct Task {Class node,scope;bool ready;};
   for(Class root=0;root<nodes_.size();++root) {
     poll();
-    if(nodes_[root].kind!=static_cast<int>(s::Kind::Fold))continue;
+    if(nodes_[root].kind!=KeyKind::Fold)continue;
     std::vector<Task> work{{root,0,false}};
     while(!work.empty()) {
       poll();const auto task=work.back();work.pop_back();
       const auto ck=context(task.node,task.scope);
       if(values.contains(ck))continue;
       auto k=nodes_[task.node];
-      const auto is_fold=k.kind==static_cast<int>(s::Kind::Fold);
+      const auto is_fold=k.kind==KeyKind::Fold;
       const auto nested=is_fold?bodyScope(task.scope,k.fold->binder_level):task.scope;
       if(!task.ready) {
         work.push_back({task.node,task.scope,true});
@@ -428,28 +428,26 @@ inline auto Engine::mergeAlphaEquivalentFolds() -> void {
       for(std::size_t i=0;i<k.children.size();++i)
         k.children[i]=values.at(context(k.children[i],is_fold && i==1?nested:task.scope));
       if(commutative && k.children[1]<k.children[0])std::swap(k.children[0],k.children[1]);
-      if(k.kind==static_cast<int>(s::Kind::Index)) {
-        if(auto position=bound(k.index_level,task.scope)){k.kind=9;k.index_level=*position;}
-        else k.kind=8;
+      if(k.kind==KeyKind::Index) {
+        if(auto position=bound(k.index_level,task.scope)){k.kind=KeyKind::BoundIndex;k.index_level=*position;}
+        else k.kind=KeyKind::FreeIndex;
       }
       if(is_fold)k.fold->binder_level=0;
       auto found=signatures.find(k);
       if(found==signatures.end()) {
-        if(signatures.size()>=options_.max_nodes)throw Limit{"alpha_normalization_node_budget"};
+        if(signatures.size()>=options_.max_nodes)throw BudgetExhausted{"alpha_normalization_node_budget"};
         found=signatures.emplace(std::move(k),signatures.size()).first;
       }
-      if(values.size()>=options_.max_nodes)throw Limit{"alpha_normalization_context_budget"};
+      if(values.size()>=options_.max_nodes)throw BudgetExhausted{"alpha_normalization_context_budget"};
       values.emplace(ck,found->second);
     }
     folds.emplace_back(values.at(context(root,0)),root);
   }
   std::unordered_map<Class,Class> first;
-  const auto before=unions_;
   for(auto [signature,root]:folds) {
     auto [found,inserted]=first.try_emplace(signature,root);
     if(!inserted)rewrite(root,found->second);
   }
-  if(sentryward::debug::environment("SENTRYWARD_EGRAPH_TRACE"))SENTRYWARD_DEBUG_PRINT(egraph_60);
 }
 
 } // namespace

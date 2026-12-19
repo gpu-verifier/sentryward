@@ -20,13 +20,9 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
   epoch_work_allowance::Size summary_basis;summary_basis.headers=snapshot.size();
   const auto max_retained_summary_nodes=epoch_work_allowance::retainedHeaderCapacity(summary_basis);
   struct LocalCap {};
-  std::size_t initial_work=2000000,remaining=initial_work,policy_work=0,charged_helper=0;
+  std::size_t initial_work=kOptionalPassWork,remaining=initial_work,charged_helper=0;
   epoch_work_allowance::Size physical_epoch;
-  const char* phase="linear_setup";const char* cap_ledger="optional_work";
-  std::size_t cap_entries=0;bool shape_capped=false;
-  const auto localCap=[&](const char* ledger,std::size_t entries=0) {
-    cap_ledger=ledger;cap_entries=entries;throw LocalCap{};
-  };
+  const auto localCap=[](const char*,std::size_t=0) {throw LocalCap{};};
   scoped_work_budget::Guards* scoped_sum_query=nullptr;bool synchronizing_helper=false;
   const auto charge=[&](std::size_t amount=1) {
     poll();
@@ -37,12 +33,8 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
     }
     if(amount>remaining)localCap("optional_work",initial_work-remaining);remaining-=amount;
     if(options_.max_work) {
-      if(amount>options_.max_work-work_)throw Limit{"work_budget"};work_+=amount;
+      if(amount>options_.max_work-work_)throw BudgetExhausted{"work_budget"};work_+=amount;
     }
-  };
-  const auto traceCap=[&](std::size_t helper_work=0) {
-    if(sentryward::debug::environment("SENTRYWARD_EGRAPH_TRACE"))
-      SENTRYWARD_DEBUG_PRINT(egraph_4);
   };
   std::vector<std::pair<Class,Class>> equalities;
   // Reducer contexts share the original optional ledgers. Extrema use
@@ -55,16 +47,16 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
   for(auto id:fold_head_ids_) {
     if(id>=snapshot.size())break;
     const auto& k=snapshot[id];
-    charge();if(k.kind!=static_cast<int>(s::Kind::Fold) || !k.fold || !k.fold->count)continue;
+    charge();if(k.kind!=KeyKind::Fold || !k.fold || !k.fold->count)continue;
     if(k.fold->reducer==s::Reducer::Max)modes[0]=true;
     if(k.fold->reducer==s::Reducer::Min)modes[1]=true;
     if(k.fold->reducer==s::Reducer::Sum)modes[2]=true;
   }
-  } catch(const LocalCap&) {traceCap();return;}
+  } catch(const LocalCap&) {return;}
   if(std::none_of(modes.begin(),modes.end(),[](bool value){return value;}))return;
   const auto plan=physicalWorkPlan(snapshot,initial_work,initial_work-remaining,true);
-  initial_work=plan.initial;remaining=plan.remaining;policy_work=plan.sizing;physical_epoch=plan.physical;
-  if(plan.exhausted){traceCap();return;}
+  initial_work=plan.initial;remaining=plan.remaining;physical_epoch=plan.physical;
+  if(plan.exhausted)return;
   // PLAN FIRST: neither helper has done work before the mode gate/sizing.
   // One lifetime allowance borrows the SAME physically derived remainder;
   // reducer/query/root transitions never reconstruct or replenish it.
@@ -73,8 +65,8 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
   if(options_.max_work)limits.max_work=std::min(limits.max_work,options_.max_work-work_);
   limits.coefficients.max_work=limits.max_work;
   // Linear and exact-coefficient hooks precharge the SAME coverage aggregate
-  // and currently active body guard. The existing sync() still owns the ONE
-  // epoch/global debit. Legacy planner queries keep a null relay.
+  // and currently active body guard. sync() owns the ONE epoch/global
+  // debit. Without a scoped Sum query the relay charges nothing.
   l::Builder builder(limits,[&](std::size_t amount) {
     if(!scoped_sum_query)return true;
     return scoped_sum_query->charge(amount);
@@ -96,7 +88,7 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
     const auto delta=builder.work()-charged_helper;
     if(!delta)return;
     if(options_.max_work) {
-      if(delta>options_.max_work-work_)throw Limit{"work_budget"};
+      if(delta>options_.max_work-work_)throw BudgetExhausted{"work_budget"};
       work_+=delta;
     }
     remaining=delta>remaining?0:remaining-delta;
@@ -209,8 +201,8 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
         // Explicit Fold output targets preserve their existing nullable body
         // group/collision index, even when the mate is already certified.
         // Do not recursively promote equal non-Fold output wrappers/noise.
-        if(snapshot[left[i]].kind==static_cast<int>(s::Kind::Fold) ||
-            snapshot[right[i]].kind==static_cast<int>(s::Kind::Fold))reach(left[i]);
+        if(snapshot[left[i]].kind==KeyKind::Fold ||
+            snapshot[right[i]].kind==KeyKind::Fold)reach(left[i]);
         continue;
       }
       // Reserve the two possible mate slots exactly as appendRoot does.
@@ -230,7 +222,7 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
       auto view=class_members_.prefix(cls,n,n,
           [&](std::size_t amount){charge(amount);return true;});
       if(!view)localCap("demand_members",cls);
-      // Existing literal precedence is also a discovery atom boundary.
+      // Literal precedence is also a discovery atom boundary.
       // Otherwise zero's unrelated x-x/zero-Fold alternatives reconnect
       // every numerical ancestor despite the demanded-root window. This
       // is the SAME finite/plain real literal guard as ensureCatalog(),
@@ -238,7 +230,7 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
       bool literal_boundary=false;
       for(auto head:*view) {
         charge();const auto& k=snapshot[head];
-        if(k.kind==static_cast<int>(s::Kind::Constant) && realType(k.type) &&
+        if(k.kind==KeyKind::Constant && realType(k.type) &&
             k.attributes.empty() && k.provenance.empty() && finite_[cls] && ranked[head]) {
           literal_boundary=true;break;
         }
@@ -251,7 +243,7 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
           *ranked_out++=head;
           if(realType(k.type)){charge(3);demanded_heads.push_back(head);}
         } else ++demanded_unranked;
-        // InitialCell reads preserve exact address/provenance semantics on
+        // InputValue reads preserve exact address/provenance semantics on
         // their untouched body-map view. No numeric rank/catalog is required
         // for their u64 address, raw bit or opaque exact producer ancestors.
         if(!literal_boundary)for(auto child:k.children) {
@@ -292,8 +284,8 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
       // Requiring the minimum head itself to rank would discard that alias.
       if(!realType(k.type) || !k.provenance.empty() || !finite_[owner] || !ranked[id])continue;
       admitted.values.insert(owner);
-      if(k.kind==static_cast<int>(s::Kind::Constant) && k.attributes.empty())literals.try_emplace(owner,k.name);
-      if(k.kind==static_cast<int>(s::Kind::Fold) || k.kind==static_cast<int>(s::Kind::Operation))
+      if(k.kind==KeyKind::Constant && k.attributes.empty())literals.try_emplace(owner,k.name);
+      if(k.kind==KeyKind::Fold || k.kind==KeyKind::Operation)
         numeric_candidates.push_back(id);
     }
     catalog_ready=true;
@@ -301,28 +293,7 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
   const auto run_mode=[&](s::Reducer reducer) {
   if(catalog_failed)return;
   const bool extrema=reducer!=s::Reducer::Sum;
-  l::Statistics linear_statistics;
-  const bool trace=sentryward::debug::environment("SENTRYWARD_EGRAPH_TRACE")!=nullptr;
-  const auto preparation_start=remaining;
-  std::optional<std::size_t> setup_end,groups_end,scheduling_end;
-  struct MapTrace {std::size_t calls=0,work=0,start=0;bool active=false;};
-  MapTrace origin_trace,domain_trace;
-  BodyHeadIndex::HeaderStatistics header_statistics;
-  std::size_t origin_identity=0,domain_queries=0,domain_hits=0,domain_identity=0;
-  std::size_t frontier_nodes=0,frontier_edges=0,frontier_targets=0;
-  std::size_t constant_head_calls=0,constant_head_tasks=0;
-  std::size_t constant_cached_false_hits=0,constant_child_cached_false=0;
-  std::size_t domain_fallback_reports=16;
-  std::size_t domain_denial_reports=16;
-  std::size_t coverage_denial_reports=16;
-  const auto tracedMap=[&](MapTrace& stats,auto&& invoke) {
-    if(trace){++stats.calls;stats.start=remaining;stats.active=true;}
-    auto result=invoke();
-    if(trace){stats.work+=stats.start-remaining;stats.active=false;}
-    return result;
-  };
   try {
-    phase="linear_setup";
     ensureCatalog();
     auto& catalog=mode_catalogs[modeIndex(reducer)];
     const auto& selected=catalog.selected;
@@ -339,7 +310,7 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
     // owner, not only a selected head or a recursively expanded shape hint.
     for(auto id:numeric_candidates) {
       charge();const auto& k=snapshot[id];const auto owner=owners[id];
-      if(k.kind==static_cast<int>(s::Kind::Fold) && k.fold && k.fold->reducer==reducer &&
+      if(k.kind==KeyKind::Fold && k.fold && k.fold->reducer==reducer &&
           k.children.size()==2 && k.attributes.empty() &&
           snapshot[k.children[0]].type==k.type && snapshot[k.children[1]].type==k.type &&
           (!extrema || k.type=="real") && finite_[owners[k.children[1]]] &&
@@ -397,7 +368,7 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
         }
         const auto& k=snapshot[t.head];std::vector<std::uint32_t> indices;
         bool valid=k.provenance.empty();
-        if(k.kind==static_cast<int>(s::Kind::Index))indices.push_back(k.index_level);
+        if(k.kind==KeyKind::Index)indices.push_back(k.index_level);
         for(std::size_t i=0;i<k.children.size() && valid;++i) {
           const auto c=lexical.find(owners[k.children[i]]);if(c==lexical.end() || !c->second){valid=false;break;}
           for(auto level:*c->second)if(!(k.fold && i==1 && level==k.fold->binder_level))indices.push_back(level);
@@ -417,7 +388,6 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
     // ONE opt-in token memo per immutable planner epoch, not per local Add
     // candidate or standalone body query on the same large snapshot.
     body_heads_index.initializeSoleHints(max_retained_summary_nodes,true);
-    if(trace)body_heads_index.header_statistics=&header_statistics;
     std::unordered_map<Class,std::optional<Class>> shapes;
     std::unordered_map<Key,Class,Hash> shape_keys;
     std::unordered_set<Class> active_shapes;
@@ -436,7 +406,7 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
         return shapeImpl(cls,depth,&local_remaining);
       }
       if(depth>128)return {};
-      if(shape_entries+active_shapes.size()>=max_retained_summary_nodes){shape_capped=true;return {};}
+      if(shape_entries+active_shapes.size()>=max_retained_summary_nodes)return {};
       if(!active_shapes.insert(cls).second)return {};
       const auto finish=[&](std::optional<Class> result) {
         active_shapes.erase(cls);shapes.emplace(cls,result);++shape_entries;return result;
@@ -444,10 +414,10 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
       Key key;
       if(closed_remaining && !*closed_remaining) {
         if(!free_indices_[cls].empty())return finish({});
-        key.kind=10;key.type="closed-eclass-shape-filter";key.children={cls};
+        key.kind=KeyKind::ShapeFilter;key.type="closed-eclass-shape-filter";key.children={cls};
       } else if(affineValue(cls,affine_cache,0,&remaining)) {
         if(closed_remaining)--*closed_remaining;
-        key.kind=8;key.type="affine-u64-filter";
+        key.kind=KeyKind::AffineFilter;key.type="affine-u64-filter";
       }
       else {
         if(closed_remaining)--*closed_remaining;
@@ -531,13 +501,13 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
         charge();const auto [cls,depth]=pending[--size];
         auto head=body_heads_index.preferred(cls);if(!head)return {};
         const auto& k=snapshot[*head];
-        const bool memory=k.kind==static_cast<int>(s::Kind::InitialCell) ||
-            k.kind==static_cast<int>(s::Kind::InputValue);
+        const bool memory=k.kind==KeyKind::InputValue ||
+            k.kind==KeyKind::InputValue;
         if(memory && realType(k.type) && k.children.size()==1 && finite_[owners[*head]]) {
           if(read && owners[*read]!=owners[*head])return {};
           read=*head;continue;
         }
-        if(depth==2 || k.kind!=static_cast<int>(s::Kind::Operation) ||
+        if(depth==2 || k.kind!=KeyKind::Operation ||
             !idealOperation(k) || k.children.size()>2)continue;
         for(auto child:k.children)if(realType(snapshot[owners[child]].type)) {
           charge();if(size==pending.size())return {};
@@ -589,7 +559,7 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
       // Pointwise equality of the SAME proven body, not a scheduling/header
       // hint. Callers separately retain the captured query scope and seed.
       // A different binder must still use the complete lexical body map.
-      return a.kind==static_cast<int>(s::Kind::Fold) && b.kind==a.kind &&
+      return a.kind==KeyKind::Fold && b.kind==a.kind &&
           a.fold && b.fold && a.children.size()==2 && b.children.size()==2 &&
           a.type==b.type && a.fold->reducer==b.fold->reducer &&
           a.fold->binder_level==b.fold->binder_level &&
@@ -682,7 +652,7 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
         const std::vector<std::uint32_t>& scope,bool semantic=false)->std::optional<GroupKey> {
       charge();if(head>=n)return {};
       const auto& source=snapshot[head];
-      if(source.kind!=static_cast<int>(s::Kind::Fold) || !source.fold ||
+      if(source.kind!=KeyKind::Fold || !source.fold ||
           source.type!=type || source.fold->reducer!=reducer)return {};
       auto member=fold_memberships.find(owners[head]);
       if(member==fold_memberships.end() || !member->second || member->second->head!=head)return {};
@@ -745,13 +715,7 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
         anchors.partitioned|=partition.anchored && (partition.components>1 || partition.unsupported);
         auto [entry,inserted]=body_groups[mode].try_emplace(std::move(query),value);
         if(!inserted && entry->second!=value) {
-          // Print only the FIRST distinct-key collision in a bucket. Once
-          // nullable, that bucket remains Unknown without more diagnostics.
-          if(sentryward::debug::environment("SENTRYWARD_EGRAPH_TRACE") && entry->second && value) {
-            SENTRYWARD_DEBUG_PRINT(egraph_5);
-            for(auto level:std::get<1>(entry->first))SENTRYWARD_DEBUG_PRINT(egraph_6);
-            SENTRYWARD_DEBUG_PRINT(egraph_7);
-          }
+          // Once nullable, that bucket remains Unknown.
           entry->second.reset();
         }
       }
@@ -824,7 +788,7 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
         const std::vector<std::uint32_t>& scope,bool semantic=false,
         bool* ambiguous=nullptr)->std::optional<GroupKey> {
       charge();body=owners[body];
-      // Existing bounded root/header discriminator avoids indexing every
+      // The bounded root/header discriminator avoids indexing every
       // unrelated finite residual atom. No recursive private shape is read.
       if(!pointBodyHead(body))return {};
       bodyGroups(semantic);
@@ -834,7 +798,7 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
       const BucketKey query{type,scope,*signature,reducer};
       auto bucket=anchor_buckets[semantic?1:0].find(query);
       if(bucket!=anchor_buckets[semantic?1:0].end() && bucket->second.partitioned) {
-        // No legacy/cross-component fallback in a partitioned bucket. A
+        // No cross-component fallback in a partitioned bucket. A
         // denied possible sample must not be demoted to an opaque residual.
         if(ambiguous)*ambiguous=true;
         auto read=uniqueReadAnchor(body);if(!read)return {};
@@ -875,34 +839,22 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
     };
     const auto immediateConstantHead=[&](Class cls)->std::optional<bool> {
       if(auto known=trivialConstantHead(cls))return known;
-      if(auto cached=constant_heads.find(cls);cached!=constant_heads.end()) {
-        if(trace && !cached->second)++constant_cached_false_hits;
-        return cached->second;
-      }
+      if(auto cached=constant_heads.find(cls);cached!=constant_heads.end())return cached->second;
       // At most two immediate operands. An opaque/free-index operand makes
       // this literal-only classification false without storing another
       // negative entry for every ordinary variable product or sum.
       bool all=true;
       for(auto child:snapshot[selected.at(cls)].children) {
         charge();const auto known=trivialConstantHead(owners[child]);
-        // Diagnostic only: count an existing negative child memo that this
-        // current classifier does not consult. Do not change its result,
-        // recurse, materialize a form, or create another memo entry.
-        if(trace && !known) {
-          auto cached=constant_heads.find(owners[child]);
-          if(cached!=constant_heads.end() && !cached->second)++constant_child_cached_false;
-        }
         if(known && !*known)return false;
         if(!known)all=false;
       }
       return all?std::optional{true}:std::nullopt;
     };
     const auto constantHead=[&](Class root) {
-      if(trace)++constant_head_calls;
       struct Task {Class cls;bool ready;};
       std::vector<Task> pending{{owners[root],false}};std::unordered_set<Class> active_constants;
       while(!pending.empty()) {
-        if(trace)++constant_head_tasks;
         charge();auto t=pending.back();pending.pop_back();t.cls=owners[t.cls];
         if(immediateConstantHead(t.cls))continue;
         if(constant_entries+active_constants.size()>=max_retained_summary_nodes)
@@ -990,7 +942,7 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
     std::size_t session_nodes=0,session_terms=0;
     const auto summarize=[&](Class root)->l::Result {
       auto result=linear_session.summarize(owners[root]);
-      const auto stats=linear_session.statistics();linear_statistics=stats;
+      const auto stats=linear_session.statistics();
       if(stats.nodes-session_nodes>max_retained_summary_nodes-summary_entries)localCap("summary_nodes",summary_entries);
       if(stats.cached_terms-session_terms>max_cached_terms-cached_terms)localCap("summary_terms",cached_terms);
       summary_entries+=stats.nodes-session_nodes;cached_terms+=stats.cached_terms-session_terms;
@@ -1042,7 +994,6 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
       return a.residual.size()<b.residual.size();
     };
     std::map<CoverageKey,Class,decltype(less)> signatures(less);
-    setup_end=remaining;
     std::vector<Class> candidates;std::unordered_set<Class> candidate_set;
     std::unordered_set<Class> linear_parented;
     const auto append=[&](Class id) {
@@ -1085,7 +1036,6 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
       if(i<right.size())appendRoot(right[i],room);
     }
     const auto root_candidates=candidates.size();
-    phase="maximal_linear";
     // Fold-containing maximal components precede optional moments and the
     // many individual Fold candidates. Scalar-only components are deferred:
     // eagerly summarizing every partial quadratic-merge mean/correction can
@@ -1191,9 +1141,7 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
     const auto priority_candidates=candidates.size();
     // Collect the SAME complete candidate window before publishing any
     // coordinate key. Only proof execution is deferred past moments.
-    phase="scalar_linear_components";
     if(!extrema){appendBoundaries(false);appendComponents(false);}
-    phase="fold_alias_fallback";
     // Retain the original region alternatives after complete components
     // (and Sum's optional moments/scalar components). Heterogeneous parents
     // can still need an interior Fold equality; it is never dropped as a
@@ -1204,35 +1152,14 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
       if((ordinary_folds.contains(owner) && ordinary_folds.at(owner)==id) ||
           (seeded_folds.contains(owner) && seeded_folds.at(owner)==id))append(id);
     }
-    phase="linear_prefix_fallback";
     // Heterogeneous parents need not have a coverage key even when an
-    // interior component does. Retain the old bounded prefix fallback LAST;
+    // interior component does. The bounded prefix fallback runs LAST;
     // neither this scan nor a cap adds an equality.
     if(!extrema)for(auto id:catalog.schedule_ids) {
       charge();if(selected.contains(owners[id]) && selected.at(owners[id])==id &&
           !immediateConstantHead(owners[id]).value_or(false))append(id);
     }
 
-    scheduling_end=remaining;
-    if(trace) {
-      // Scalar census of the already sealed, capped candidate window. Do
-      // not select another witness, render expressions or traverse bodies.
-      SENTRYWARD_DEBUG_PRINT(egraph_8);
-      if(!left.empty())SENTRYWARD_DEBUG_PRINT(egraph_9);else SENTRYWARD_DEBUG_PRINT(egraph_10);
-      SENTRYWARD_DEBUG_PRINT(egraph_11);if(!right.empty())SENTRYWARD_DEBUG_PRINT(egraph_12);else SENTRYWARD_DEBUG_PRINT(egraph_13);
-      SENTRYWARD_DEBUG_PRINT(egraph_14);
-      for(auto cls:candidates) {
-        cls=owners[cls];Class head=cls;
-        if(auto f=ordinary_folds.find(cls);f!=ordinary_folds.end())head=f->second;
-        else if(auto f=seeded_folds.find(cls);f!=seeded_folds.end())head=f->second;
-        else if(auto h=selected.find(cls);h!=selected.end())head=h->second;
-        SENTRYWARD_DEBUG_PRINT(egraph_15);
-        if(head<n && snapshot[head].fold)SENTRYWARD_DEBUG_PRINT(egraph_16);
-        SENTRYWARD_DEBUG_PRINT(egraph_17);
-      }
-      SENTRYWARD_DEBUG_PRINT(egraph_18);
-    }
-    phase="target_frontier";
     // ONE union-of-candidate selected-DAG frontier. An ordinary Fold retains
     // its ACTUAL template even if its class also has a selected linear alias;
     // this does not choose the summary's atom or assert a body equality.
@@ -1256,7 +1183,7 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
       if(target_frontier_seen.contains(cls))continue;
       if(target_frontier_seen.size()>=max_retained_summary_nodes)
         localCap("target_frontier_nodes",target_frontier_seen.size());
-      charge(3);target_frontier_seen.insert(cls);++frontier_nodes;
+      charge(3);target_frontier_seen.insert(cls);
       if(!admitted[cls] || literals.contains(cls))continue;
       if(auto f=ordinary_folds.find(cls);f!=ordinary_folds.end()) {
         charge(3);target_frontier_owners.insert(cls);
@@ -1272,11 +1199,11 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
         // seeded atom, but target discovery must retain that stored alias.
         // Follow only ranked selected linear children, never the Fold BODY.
         if(auto alias=selected.find(cls);alias!=selected.end() && linearHead(snapshot[alias->second]))
-          for(auto child:snapshot[alias->second].children){++frontier_edges;frontierPush(child);}
+          for(auto child:snapshot[alias->second].children)frontierPush(child);
         continue;
       }
       if(auto f=selected.find(cls);f!=selected.end() && linearHead(snapshot[f->second])) {
-        for(auto child:snapshot[f->second].children){++frontier_edges;frontierPush(child);}
+        for(auto child:snapshot[f->second].children)frontierPush(child);
       }
     }
     // IDs were already admitted in deterministic ascending snapshot order.
@@ -1287,8 +1214,6 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
         charge(3);frontier_fold_ids.push_back(id);
       }
     }
-    frontier_targets=frontier_fold_ids.size();
-    phase="group_shapes";
     // Metadata-sized target scan; the selected Fold body remains unchanged.
     for(auto id:frontier_fold_ids) {
       charge();const auto owner=owners[id];
@@ -1337,15 +1262,13 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
           const bool candidate_lower=interval->begin<nearest->first;
           const auto expected=candidate_lower?nearest->first-interval->begin:interval->begin-nearest->first;
           bool related=false;
-          if(!expected && sameBoundFoldBody(p,c)) {related=true;if(trace)++origin_identity;}
+          if(!expected && sameBoundFoldBody(p,c))related=true;
           else {
-            auto map=tracedMap(origin_trace,[&] {
-              return affineBodyMapWithHeads(candidate_lower?c.children[1]:p.children[1],
-                  candidate_lower?p.children[1]:c.children[1],
-                  candidate_lower?c.fold->binder_level:p.fold->binder_level,
-                  snapshot,false,&remaining,body_heads_index,
-                  candidate_lower?p.fold->binder_level:c.fold->binder_level);
-            });
+            auto map=affineBodyMapWithHeads(candidate_lower?c.children[1]:p.children[1],
+                candidate_lower?p.children[1]:c.children[1],
+                candidate_lower?c.fold->binder_level:p.fold->binder_level,
+                snapshot,false,&remaining,body_heads_index,
+                candidate_lower?p.fold->binder_level:c.fold->binder_level);
             related=map && map->first==1 && map->second==expected;
           }
           if(!remaining)localCap("optional_work",initial_work);
@@ -1371,18 +1294,14 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
         // Its token0 never joins an anchored component by a wildcard hint.
         const auto& current=snapshot[entry->second.fold];const auto& candidate=snapshot[id];
         if(candidate.fold->binder_level==current.fold->binder_level) {
-          if(sameBoundFoldBody(candidate,current)) {
-            if(trace)++origin_identity;
-          } else {
+          if(!sameBoundFoldBody(candidate,current)) {
           // Choose a lower coordinate origin only after proving the ENTIRE
           // current body is candidate(i+b), with unit stride and b>0.
           // Node/visit order, allocation names and a single address leaf do
           // not establish this direction. One check per stored Fold body;
           // shared shape/affine caches and the aggregate work cap bound it.
-          auto lower=tracedMap(origin_trace,[&] {
-            return affineBodyMap(candidate.children[1],current.children[1],
-                candidate.fold->binder_level,snapshot,members,false,&remaining,&affine_cache,&body_heads_index);
-          });
+          auto lower=affineBodyMap(candidate.children[1],current.children[1],
+              candidate.fold->binder_level,snapshot,members,false,&remaining,&affine_cache,&body_heads_index);
           if(!remaining)localCap("optional_work",initial_work);
           if(lower && lower->first==1 && lower->second>0)entry->second.fold=id;
           }
@@ -1406,12 +1325,6 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
             (member->second->head!=id || member->second->key!=&entry->first))member->second.reset();
       }
     }
-    groups_end=remaining;
-    if(sentryward::debug::environment("SENTRYWARD_EGRAPH_TRACE")) {
-#if defined(SENTRYWARD_DEVELOPMENT_DIAGNOSTICS) || defined(SENTRYWARD_ENABLE_COMPRESSION_AUDIT)
-#include "sentryward/development/blocks/egraph_trace_1.inc"
-#endif
-}
 
     if(groups.empty())return;
     std::array<std::unordered_map<Class,std::optional<CoverageKey>>,2> coverage_caches;
@@ -1426,14 +1339,8 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
     };
     // The same full-body/scoped mapping factory serves every reducer. Shape
     // identity merely schedules this exact certificate; it is not a proof.
-    const auto tracedDomainMap=[&](auto&& invoke) {
-      BodyHeadIndex::FallbackTrace reports(body_heads_index,trace?&domain_fallback_reports:nullptr,
-          trace?&domain_denial_reports:nullptr);
-      return tracedMap(domain_trace,std::forward<decltype(invoke)>(invoke));
-    };
     const auto mappedDomain=[&](Group& group,l::Atom atom,
         const std::vector<std::uint32_t>& scope,bool semantic=false) {
-      if(trace)++domain_queries;
       auto& cache=group.mapped[semantic?1:0];
       auto mapped=cache.find(atom);
       if(mapped==cache.end()) {
@@ -1444,24 +1351,19 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
           if(k.type==target.type && k.fold->reducer==target.fold->reducer && atom_scope && *atom_scope==scope) {
             if(k.fold->binder_level==binder) {
               if(sameBoundFoldBody(target,k)) {
-                if(trace)++domain_identity;
                 // Count is the ACTUAL source domain, never the target count.
                 // Seeded atoms represent body-only sums; their exact seed
                 // remains once in the existing residual/constant form.
                 domain=std::pair{std::uint64_t{0},k.fold->count};
               } else {
-                auto map=tracedDomainMap([&] {
-                  return affineBodyMap(target.children[1],k.children[1],binder,snapshot,members,false,&remaining,&affine_cache,&body_heads_index);
-                });
+                auto map=affineBodyMap(target.children[1],k.children[1],binder,snapshot,members,false,&remaining,&affine_cache,&body_heads_index);
                 if(map && map->first==1 && k.fold->count<=UINT64_MAX-map->second)domain=std::pair{map->second,map->second+k.fold->count};
               }
             } else {
               std::size_t rectangle_work=0;
               const std::vector<RectangleAxis> axes{{k.fold->binder_level,k.fold->count}};
-              auto map=tracedDomainMap([&] {
-                auto result=rectangleBodyMap(target.children[1],k.children[1],binder,
-                    axes,snapshot,members,affine_cache,rectangle_work);charge(rectangle_work);return result;
-              });
+              auto map=rectangleBodyMap(target.children[1],k.children[1],binder,
+                  axes,snapshot,members,affine_cache,rectangle_work);charge(rectangle_work);
               if(map && map->coefficients.size()==1 && map->coefficients[0]==1 &&
                   k.fold->count<=UINT64_MAX-map->begin)domain=std::pair{map->begin,map->begin+k.fold->count};
             }
@@ -1470,16 +1372,14 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
           auto atom_scope=semantic?lexicalFree(static_cast<Class>(atom)):scopeFor(static_cast<Class>(atom));
           if(atom_scope && !std::binary_search(atom_scope->begin(),atom_scope->end(),binder) &&
               snapshot[atom].type==target.type && *atom_scope==scope) {
-            auto map=tracedDomainMap([&] {
-              return affineBodyMap(target.children[1],static_cast<Class>(atom),binder,snapshot,members,true,&remaining,&affine_cache,&body_heads_index);
-            });
+            auto map=affineBodyMap(target.children[1],static_cast<Class>(atom),binder,snapshot,members,true,&remaining,&affine_cache,&body_heads_index);
             if(map && map->second!=UINT64_MAX)domain=std::pair{map->second,map->second+1};
           }
         }
         if(!remaining)localCap("optional_work",initial_work);
         if(mapping_entries>=max_mappings)localCap("affine_mappings",mapping_entries);++mapping_entries;
         mapped=cache.emplace(atom,domain).first;
-      } else if(trace)++domain_hits;
+      }
       return mapped->second;
     };
     struct ExtremaForm {
@@ -1583,69 +1483,13 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
       candidate=owners[candidate];charge();
       auto& coverage_cache=coverage_caches[semantic?1:0];
       if(auto cached=coverage_cache.find(candidate);cached!=coverage_cache.end())return cached->second?&*cached->second:nullptr;
-      const std::vector<std::uint32_t>* diagnostic_scope=nullptr;
-      const auto fail=[&](const char* reason,l::Atom atom=std::numeric_limits<l::Atom>::max(),
-          std::size_t terms=0)->const CoverageKey* {
-        if(trace && coverage_denial_reports) {
-          --coverage_denial_reports;
-          SENTRYWARD_DEBUG_PRINT(egraph_24);
-          if(!left.empty())SENTRYWARD_DEBUG_PRINT(egraph_25);else SENTRYWARD_DEBUG_PRINT(egraph_26);
-          SENTRYWARD_DEBUG_PRINT(egraph_27);if(!right.empty())SENTRYWARD_DEBUG_PRINT(egraph_28);else SENTRYWARD_DEBUG_PRINT(egraph_29);
-          SENTRYWARD_DEBUG_PRINT(egraph_30);
-          if(atom!=std::numeric_limits<l::Atom>::max())SENTRYWARD_DEBUG_PRINT(egraph_31);else SENTRYWARD_DEBUG_PRINT(egraph_32);
-          SENTRYWARD_DEBUG_PRINT(egraph_33);
-          if(diagnostic_scope) {
-            for(std::size_t i=0;i<std::min<std::size_t>(diagnostic_scope->size(),8);++i)
-              SENTRYWARD_DEBUG_PRINT(egraph_34);
-            if(diagnostic_scope->size()>8)SENTRYWARD_DEBUG_PRINT(egraph_35);
-          } else SENTRYWARD_DEBUG_PRINT(egraph_36);
-          const auto text=[&](std::string_view value) {
-            SENTRYWARD_DEBUG_PRINT(egraph_37);constexpr char hex[]="0123456789abcdef";
-            const auto size=std::min<std::size_t>(value.size(),128);
-            for(std::size_t i=0;i<size;++i) {
-              const auto c=static_cast<unsigned char>(value[i]);
-              if(c=='"' || c=='\\')SENTRYWARD_DEBUG_PRINT(egraph_38);
-              else if(c<32 || c==127)SENTRYWARD_DEBUG_PRINT(egraph_39);
-              else SENTRYWARD_DEBUG_PRINT(egraph_40);
-            }
-            SENTRYWARD_DEBUG_PRINT(egraph_41);if(size<value.size())SENTRYWARD_DEBUG_PRINT(egraph_42);
-          };
-          const auto catalogHead=[&](Class id) {
-            if(id>=n)return id;const auto cls=owners[id];
-            if(auto f=ordinary_folds.find(cls);f!=ordinary_folds.end())return f->second;
-            if(auto f=seeded_folds.find(cls);f!=seeded_folds.end())return f->second;
-            if(auto h=selected.find(cls);h!=selected.end())return h->second;
-            return cls;
-          };
-          const auto plain=[&](Class id) {
-            SENTRYWARD_DEBUG_PRINT(egraph_43);if(id>=n){SENTRYWARD_DEBUG_PRINT(egraph_44);return;}
-            const auto& k=snapshot[id];SENTRYWARD_DEBUG_PRINT(egraph_45);text(k.name);
-            SENTRYWARD_DEBUG_PRINT(egraph_46);text(k.type);SENTRYWARD_DEBUG_PRINT(egraph_47);text(k.attributes);
-            SENTRYWARD_DEBUG_PRINT(egraph_48);text(k.provenance);SENTRYWARD_DEBUG_PRINT(egraph_49);
-            for(std::size_t i=0;i<std::min<std::size_t>(k.children.size(),4);++i)SENTRYWARD_DEBUG_PRINT(egraph_50);
-            if(k.children.size()>4)SENTRYWARD_DEBUG_PRINT(egraph_51);
-            if(k.fold)SENTRYWARD_DEBUG_PRINT(egraph_52);
-            SENTRYWARD_DEBUG_PRINT(egraph_53);
-          };
-          // At most FOUR fixed-local headers. Catalog hints are labelled
-          // diagnostics only; they are not selected by the full body proof.
-          auto fold=atom!=std::numeric_limits<l::Atom>::max()?reductionFold(atom):std::nullopt;
-          const auto head=fold?*fold:catalogHead(atom<n?static_cast<Class>(atom):candidate);
-          SENTRYWARD_DEBUG_PRINT(egraph_54);plain(head);
-          if(head<n && snapshot[head].fold && snapshot[head].children.size()==2) {
-            const auto body=catalogHead(snapshot[head].children[1]);plain(body);
-            if(body<n)for(std::size_t i=0;i<std::min<std::size_t>(snapshot[body].children.size(),2);++i)
-              plain(catalogHead(snapshot[body].children[i]));
-          } else if(head<n)for(std::size_t i=0;i<std::min<std::size_t>(snapshot[head].children.size(),3);++i)
-            plain(catalogHead(snapshot[head].children[i]));
-          SENTRYWARD_DEBUG_PRINT(egraph_55);
-        }
+      const auto fail=[&](const char*,l::Atom=std::numeric_limits<l::Atom>::max(),
+          std::size_t=0)->const CoverageKey* {
         coverage_cache.emplace(candidate,std::nullopt);++coverage_entries;return nullptr;
       };
       if(coverage_entries>=max_retained_summary_nodes)localCap("coverage_nodes",coverage_entries);
       if(!admitted[candidate])return fail("not_admitted");
       auto scope=semantic?lexicalFree(candidate):scopeFor(candidate);if(!scope)return fail("scope_unknown");
-      diagnostic_scope=&*scope;
       if(semantic)exactGroups();
       const auto& scopes=semantic?exact_group_scopes:group_scopes;
       charge();if(!scopes.contains({snapshot[candidate].type,*scope}))return fail("scope_unindexed");
@@ -1717,7 +1561,6 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
       if(inserted)++signature_entries;
       if(!inserted)equalities.emplace_back(candidate,entry->second);
     };
-    phase="linear_prerequisites";
     // Complete interior certificates unblock many outputs in the next
     // congruence epoch. Give them one existing half-pool share before roots,
     // not an unbounded ancestor query or a fresh proof-work allowance.
@@ -1725,11 +1568,9 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
     const auto prerequisite_end=root_candidates?std::min(priority_candidates,
         root_candidates+max_component_candidates):priority_candidates;
     for(std::size_t i=root_candidates;i<prerequisite_end;++i)indexCandidate(candidates[i]);
-    phase="linear_candidates";
     for(std::size_t i=0;i<root_candidates;++i)indexCandidate(candidates[i]);
     for(std::size_t i=prerequisite_end;i<priority_candidates;++i)indexCandidate(candidates[i]);
     if(!extrema)try {
-    phase="moment_setup";
     // Exact moments use the SAME affine linear-mean coverage keys above.
     // Local quadratic merge identities telescope over those private keys;
     // no sample cross-products, Fold members or new enodes are constructed.
@@ -2038,7 +1879,6 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
         plans.emplace(cls,valid?std::optional{std::move(p)}:std::nullopt);order.push_back(cls);active.erase(cls);
       }
     };
-    phase="moment_plans";
     for(auto id:owner_ids)if(admitted[id])plan(id);
     std::unordered_set<Class> parented;
     for(const auto& [cls,p]:plans)if(p && p->has_moment) {
@@ -2147,17 +1987,13 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
       // Optional moment planning cannot discard complete linear certificates
       // or prevent the final bounded prefix fallback from being attempted.
       settleHelperFailure();
-      traceCap(builder.work());
     }
-    phase="scalar_linear_components";
     for(std::size_t i=priority_candidates;i<candidates.size();++i)indexCandidate(candidates[i]);
     sync();
     if(!extrema) {
-      phase="scoped_nested_sums";
-      if(trace){domain_fallback_reports=16;domain_denial_reports=16;}
-      // Preserve every old linear/moment opportunity before this optional
-      // complete-root proof. It borrows the SAME unrefreshed epoch ledger.
-      // This is an existing paired-root window, not a per-output ancestor
+      // Every linear/moment route runs before this optional complete-root
+      // proof. It borrows the SAME unrefreshed epoch ledger.
+      // This is a paired-root window, not a per-output ancestor
       // scheduler; context-local Sum facts never create internal unions.
       BodyScopeRegistry scopes(body_heads_index,max_retained_summary_nodes);
       ScopedSumProof sums(scopes,builder,summarize,reductionFold,sync,scoped_sum_query);
@@ -2171,33 +2007,19 @@ inline auto Engine::mergeLinearReductionNormalForms(const std::vector<Key>& snap
           if(a>=n || b>=n || snapshot[a].type!="real" || snapshot[b].type!="real" ||
               !finite_[a] || !finite_[b])continue;
           auto assignment=sums.root();
-          BodyHeadIndex::FallbackTrace reports(body_heads_index,trace?&domain_fallback_reports:nullptr,
-              trace?&domain_denial_reports:nullptr);
           if(affineBodyMapWithHeads(a,b,UINT32_MAX,snapshot,false,&remaining,body_heads_index,
               UINT32_MAX,nullptr,nullptr,nullptr,&sums,&assignment,*root_scope,*root_scope))
             equalities.emplace_back(a,b);
         }
       }
       sync();
-      if(trace)SENTRYWARD_DEBUG_PRINT(egraph_56);
     }
   } catch(const LocalCap&) {
     if(!catalog_ready)catalog_failed=true;
     // Optional proof cap, never a partial certificate. Earlier completed
     // whole-root certificates are still sound and can be retained.
     settleHelperFailure();
-    traceCap(builder.work());
   }
-  if(linear_statistics.queries && sentryward::debug::environment("SENTRYWARD_EGRAPH_TRACE"))
-    SENTRYWARD_DEBUG_PRINT(egraph_57);
-  if(trace) {
-    // One compact line per reducer epoch, including an interrupted mapper's
-    // consumed work. Map components overlap group/proof costs; no per-node
-    // trace, new walk, reset allowance or proof assumption is introduced.
-    SENTRYWARD_DEBUG_PRINT(egraph_58);
-  }
-  if(shape_capped && sentryward::debug::environment("SENTRYWARD_EGRAPH_TRACE"))
-    SENTRYWARD_DEBUG_PRINT(egraph_59);
   };
   // Extrema first: they can discharge a shared max/min scale before Sum
   // moments/prefix candidates consume the same fixed aggregate pool.

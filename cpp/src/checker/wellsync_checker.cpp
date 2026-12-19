@@ -4,6 +4,8 @@
 #include "sentryward/algorithm/diagnostics/memory_profile.h"
 #include "sentryward/algorithm/diagnostics/scoped_deadline.h"
 #include "sentryward/algorithm/checker/wellsync_checker.h"
+#include "sentryward/support/parallel.h"
+#include "sentryward/algorithm/base/topological_order.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -72,9 +74,8 @@ struct PendingRejection final {
 // read. Whether the program has an instruction id: its record at that index when the program's ids
 // are their indexes (the usual case); otherwise one pass over the program's instruction ids (ids
 // only, no records), made at most once.
-// Before: one pass over every event record and every instruction record, O(events + instructions),
-// one word per event. Now: O(named events x log segments), plus O(instructions) id reads only if a
-// named origin is not at its own index.
+// O(named events x log segments), plus O(instructions) id reads only if a named origin is not at
+// its own index.
 [[nodiscard]] RejectionProvenance BuildProvenance(
     const SourceProgram& source, const EventRecords& events, const RejectionWitness& witness,
     const CounterexampleExecution* execution) {
@@ -97,7 +98,7 @@ struct PendingRejection final {
     if (named.value() >= events.size() || provenance.resolved(named)) return;
     const Event event = events.at(named.value());
     if (event.origin.has_value() && known(*event.origin)) {
-      provenance.addSource(event.id, *event.origin);
+      provenance.AddSource(event.id, *event.origin);
       return;
     }
     SyntheticEventProvenance synthetic;
@@ -110,7 +111,7 @@ struct PendingRejection final {
       synthetic.kind = SyntheticEventKind::kMBarrierPhaseCompletion;
       synthetic.phase = PhaseKey{completion->barrier, completion->phase};
     }
-    provenance.addSynthetic(event.id, std::move(synthetic));
+    provenance.AddSynthetic(event.id, std::move(synthetic));
   });
   return provenance;
 }
@@ -356,25 +357,7 @@ using ExtraEdge = std::pair<EventId, EventId>;
       indegree[id] = static_cast<std::uint32_t>(graph.predecessors(EventId(static_cast<std::uint32_t>(id))).size());
   };
   threads = std::max<std::size_t>(1, std::min<std::size_t>(threads, count / 65536));
-  if (threads <= 1) {
-    count_range(0, count);
-  } else {
-    std::vector<std::thread> pool;
-    std::exception_ptr error;
-    std::mutex error_mutex;
-    const auto chunk = (count + threads - 1) / threads;
-    for (std::size_t t = 0; t < threads; ++t)
-      pool.emplace_back([&, t] {
-        try {
-          count_range(std::min(count, t * chunk), std::min(count, (t + 1) * chunk));
-        } catch (...) {
-          std::lock_guard lock(error_mutex);
-          if (!error) error = std::current_exception();
-        }
-      });
-    for (auto& thread : pool) thread.join();
-    if (error) std::rethrow_exception(error);
-  }
+  ParallelForRanges(count, threads, count_range);
   std::set<ExtraEdge> extra_edges;
   for (const auto& [before, after] : requested_edges) {
     if (!graph.contains(before) || !graph.contains(after)) {
@@ -392,40 +375,16 @@ using ExtraEdge = std::pair<EventId, EventId>;
   std::map<EventId, std::vector<EventId>> extra_successors;
   for (const auto& [before, after] : extra_edges) extra_successors[before].push_back(after);
 
-  auto greater_id = [](EventId left, EventId right) {
-    return left.value() > right.value();
-  };
-  std::priority_queue<EventId, std::vector<EventId>, decltype(greater_id)>
-      ready(greater_id);
-  for (std::size_t id = 0; id < count; ++id) {
-    if (indegree[id] == 0) {
-      ready.push(EventId(static_cast<std::uint32_t>(id)));
-    }
-  }
-
-  std::vector<EventId> schedule;
-  schedule.reserve(graph.eventCount());
-  while (!ready.empty()) {
-    const EventId event = ready.top();
-    ready.pop();
-    schedule.push_back(event);
-    for (EventId successor : graph.successors(event)) {
-      if (--indegree[successor.value()] == 0) {
-        ready.push(successor);
-      }
-    }
+  auto schedule = MinIdTopologicalOrder(indegree, [&](EventId event, auto&& release) {
+    for (EventId successor : graph.successors(event)) release(successor);
     if (const auto extra = extra_successors.find(event); extra != extra_successors.end()) {
-      for (const EventId after : extra->second) {
-        if (--indegree[after.value()] == 0) {
-          ready.push(after);
-        }
-      }
+      for (const EventId after : extra->second) release(after);
     }
-  }
-  if (schedule.size() != graph.eventCount()) {
+  });
+  if (!schedule) {
     return {};
   }
-  return schedule;
+  return std::move(*schedule);
 }
 
 [[nodiscard]] std::vector<EventId> WaitCounterexampleSchedule(
@@ -438,7 +397,7 @@ using ExtraEdge = std::pair<EventId, EventId>;
       case WaitCheckErrorCode::kInitializationNotOrdered:
       case WaitCheckErrorCode::kPreviousPhaseNotOrderedBeforeIssue:
         for (EventId required : witness->required_events) {
-          if (!reachability.Reaches(required, witness->issue)) {
+          if (!reachability.reaches(required, witness->issue)) {
             edges.emplace_back(witness->issue, required);
             break;
           }
@@ -446,7 +405,7 @@ using ExtraEdge = std::pair<EventId, EventId>;
         break;
       case WaitCheckErrorCode::kIssueNotOrderedBeforeNextPhase:
         for (EventId required : witness->required_events) {
-          if (!reachability.Reaches(witness->issue, required)) {
+          if (!reachability.reaches(witness->issue, required)) {
             edges.emplace_back(required, witness->issue);
           }
         }
@@ -478,7 +437,7 @@ using ExtraEdge = std::pair<EventId, EventId>;
   std::vector<ExtraEdge> edges;
   if (error.code == LifecycleCheckErrorCode::kMissingSuccessfulWaitHandoff) {
     for (EventId wait_done : error.witness.candidate_waits) {
-      if (!reachability.Reaches(wait_done, error.witness.positive_arrival)) {
+      if (!reachability.reaches(wait_done, error.witness.positive_arrival)) {
         edges.emplace_back(error.witness.positive_arrival, wait_done);
       }
     }
@@ -560,7 +519,7 @@ CheckDerivedEdgeTraceOrder(const HappensBeforeGraph& proof,
         initialization_targets.begin(), initialization_targets.end(),
         [&](EventId issue) {
           ++reuse_profile.nodes;
-          if (!reachability.Reaches(*initialized_completion, issue)) return false;
+          if (!reachability.reaches(*initialized_completion, issue)) return false;
           ++reuse_profile.pruned;
           ++init_profile.pruned;
           return true;
@@ -571,9 +530,9 @@ CheckDerivedEdgeTraceOrder(const HappensBeforeGraph& proof,
                                             : "phase.initialization_uncovered_issues");
   direct_profile.nodes = initialization_targets.size();
   if (!initialization_targets.empty() &&
-      !reachability.ReachesAll(initialization->event, initialization_targets)) {
+      !reachability.reachesAll(initialization->event, initialization_targets)) {
     for (EventId target : initialization_targets) {
-      if (!reachability.Reaches(initialization->event, target)) {
+      if (!reachability.reaches(initialization->event, target)) {
         InitializationOrderWitness witness{
             key, target, initialization->event,
             ScheduleWithExtraEdges(proof.happensBeforeGraph(),
@@ -588,6 +547,58 @@ CheckDerivedEdgeTraceOrder(const HappensBeforeGraph& proof,
   }
 
   return std::nullopt;
+}
+
+// Adds the certified `edges` to the proof graph. A cycle rejects the program; any other failure is
+// an invalid input reported with `invalid_message`.
+[[nodiscard]] std::optional<CheckResult> AddEdgesOrReject(
+    HappensBeforeGraphBuilder& proof, std::span<const std::pair<EventId, EventId>> edges,
+    HappensBeforeEdgeReason reason, CertificateRef certificate, const SourceProgram& source,
+    const LoweredProgram& program, const char* invalid_message) {
+  auto added = proof.addCertifiedEdges(edges, reason, certificate);
+  if (!added) {
+    if (added.error().code == HappensBeforeGraphMutationErrorCode::kCycle) {
+      return RejectedFrom(added.error(),
+                          BuildRejectionContext(source, program,
+                                                &proof.happensBeforeGraph()));
+    }
+    return InvalidFrom(added.error(), invalid_message);
+  }
+  return std::nullopt;
+}
+
+// The result of a failed boundary certification of phase `key`: Unsupported for an inconclusive
+// signed transaction bound (unless negative counts are rejected), Invalid with `invalid_message`
+// for an input error, otherwise Rejected with the ideal witness's schedule as the candidate.
+[[nodiscard]] CheckResult PhaseCertificationFailure(
+    PhaseBoundaryError error, PhaseKey key, const char* invalid_message,
+    const SourceProgram& source, const LoweredProgram& lowered,
+    HappensBeforeGraphBuilder& proof, const CheckerOptions& options) {
+  if (!options.reject_negative_tx && error.code ==
+          PhaseBoundaryErrorCode::kNegativeTransactionPrefix) {
+    return CheckResult::Unsupported(UnsupportedInput{
+        UnsupportedReason::kSignedTransactionCertificateUnsupported, {},
+        "signed transaction certificate is inconclusive for barrier " +
+            std::to_string(key.barrier.value()) + " phase " +
+            std::to_string(key.phase) +
+            ": a required nonnegative transaction bound failed; "
+            "negative counts alone are not a kernel error"});
+  }
+  if (PhaseBoundaryErrorIsInvalid(error.code)) {
+    return InvalidFrom(std::move(error), invalid_message);
+  }
+  std::span<const EventId> candidate;
+  if (auto* ideal = std::get_if<PhaseIdealWitness>(&error.witness)) {
+    if (options.build_counterexample_schedule) {
+      candidate = ideal->topological_schedule;
+    } else {
+      ideal->topological_schedule.clear();
+    }
+  }
+  PendingRejection context = BuildRejectionContext(
+      source, lowered, &proof.happensBeforeGraph(), candidate,
+      options.reject_negative_tx);
+  return RejectedFrom(std::move(error), std::move(context));
 }
 
 [[nodiscard]] std::optional<CheckResult> CheckPhaseStart(
@@ -621,17 +632,17 @@ CheckDerivedEdgeTraceOrder(const HappensBeforeGraph& proof,
 
   ProfileScope separation_profile("phase.separation_queries");
   const bool ordered_by_completion =
-      reachability.ReachesAll(*previous_completion, phase.effects);
+      reachability.reachesAll(*previous_completion, phase.effects);
   const auto ordered = ordered_by_completion
                            ? std::vector<std::uint8_t>(phase.effects.size(), 1)
-                           : reachability.AllReachMany(previous_info->effects,
+                           : reachability.allReachMany(previous_info->effects,
                                                        phase.effects);
   for (std::size_t i = 0; i < phase.effects.size(); ++i) {
     const EventId effect = phase.effects[i];
     std::vector<EventId> unordered;
     if (!ordered[i]) {
       for (EventId previous_effect : previous_info->effects) {
-        if (!reachability.Reaches(previous_effect, effect)) {
+        if (!reachability.reaches(previous_effect, effect)) {
           unordered.push_back(previous_effect);
         }
       }
@@ -665,22 +676,13 @@ CheckDerivedEdgeTraceOrder(const HappensBeforeGraph& proof,
   std::vector<std::pair<EventId, EventId>> previous_edges;
   previous_edges.reserve(phase.effects.size());
   for (auto effect : phase.effects) previous_edges.emplace_back(*previous_completion, effect);
-  {
-    auto added =
-        proof.AddCertifiedEdges(previous_edges,
-                               HappensBeforeEdgeReason::kCertifiedPreviousPhase,
-                               CertificateRef{previous});
-    if (!added) {
-      if (added.error().code == HappensBeforeGraphMutationErrorCode::kCycle) {
-        return RejectedFrom(added.error(),
-                            BuildRejectionContext(source, program,
-                                                  &proof.happensBeforeGraph()));
-      }
-      return InvalidFrom(added.error(),
-                         "failed to add a certified previous-phase edge");
-    }
+  if (auto failure = AddEdgesOrReject(proof, previous_edges,
+                                      HappensBeforeEdgeReason::kCertifiedPreviousPhase,
+                                      CertificateRef{previous}, source, program,
+                                      "failed to add a certified previous-phase edge")) {
+    return failure;
   }
-  reachability.NotifyGraphMutation();
+  reachability.notifyGraphMutation();
   return std::nullopt;
 }
 
@@ -689,32 +691,23 @@ CheckDerivedEdgeTraceOrder(const HappensBeforeGraph& proof,
     const LoweredProgram& program, HappensBeforeGraphBuilder& proof,
     ReachabilityOracle& reachability, bool memory_steps = false) {
   const PhaseKey key = phase.key();
-  auto completion = ProfileCall("phase.add_completion_node", [&] { return proof.AddPhaseCompletion(key); });
+  auto completion = ProfileCall("phase.add_completion_node", [&] { return proof.addPhaseCompletion(key); });
   if (!completion) {
     return InvalidFrom(completion.error(),
                        "failed to create a phase-completion event");
   }
   if (memory_steps) MemoryCheckpoint("sync.first_phase.completion_node.ready");
-  reachability.NotifyGraphMutation();
+  reachability.notifyGraphMutation();
 
   ProfileScope effect_edges_profile("phase.effect_to_completion_edges");
   std::vector<std::pair<EventId, EventId>> effect_edges;
   effect_edges.reserve(phase.effects.size());
   for (auto effect : phase.effects) effect_edges.emplace_back(effect, completion.value());
-  {
-    auto added = proof.AddCertifiedEdges(
-        effect_edges,
-        HappensBeforeEdgeReason::kCertifiedPhaseCompletion,
-        CertificateRef{key});
-    if (!added) {
-      if (added.error().code == HappensBeforeGraphMutationErrorCode::kCycle) {
-        return RejectedFrom(added.error(),
-                            BuildRejectionContext(source, program,
-                                                  &proof.happensBeforeGraph()));
-      }
-      return InvalidFrom(added.error(),
-                         "failed to add a phase-completion edge");
-    }
+  if (auto failure = AddEdgesOrReject(proof, effect_edges,
+                                      HappensBeforeEdgeReason::kCertifiedPhaseCompletion,
+                                      CertificateRef{key}, source, program,
+                                      "failed to add a phase-completion edge")) {
+    return failure;
   }
 
   effect_edges_profile.Stop();
@@ -722,20 +715,12 @@ CheckDerivedEdgeTraceOrder(const HappensBeforeGraph& proof,
   std::vector<std::pair<EventId, EventId>> wait_edges;
   wait_edges.reserve(phase.waits_done_for_phase.size());
   for (auto wait : phase.waits_done_for_phase) wait_edges.emplace_back(completion.value(), wait);
-  {
-    auto added = proof.AddCertifiedEdges(wait_edges,
-                                        HappensBeforeEdgeReason::kWaitRelease,
-                                        CertificateRef{key});
-    if (!added) {
-      if (added.error().code == HappensBeforeGraphMutationErrorCode::kCycle) {
-        return RejectedFrom(added.error(),
-                            BuildRejectionContext(source, program,
-                                                  &proof.happensBeforeGraph()));
-      }
-      return InvalidFrom(added.error(), "failed to add a wait-release edge");
-    }
+  if (auto failure = AddEdgesOrReject(proof, wait_edges, HappensBeforeEdgeReason::kWaitRelease,
+                                      CertificateRef{key}, source, program,
+                                      "failed to add a wait-release edge")) {
+    return failure;
   }
-  reachability.NotifyGraphMutation();
+  reachability.notifyGraphMutation();
   return std::nullopt;
 }
 
@@ -768,7 +753,24 @@ CheckDerivedEdgeTraceOrder(const HappensBeforeGraph& proof,
   std::vector<Gate> gates;
   gates.reserve(source.exit_gates.size());
   bool trace_ordered = true;
+  // Cluster gates (ExitGate::cluster_gate): the phase completion is the gate instruction's
+  // completion. They are kept apart from the named-barrier gates; a cycle through them is not
+  // classified, so a completion reaching any gated exit is left unproven. O(gates) lookups, then
+  // (if needed) one reachability query per cluster gate.
+  std::vector<std::pair<EventId, EventId>> cluster;  // (exit, completion)
   for (const ExitGate& gate : source.exit_gates) {
+    if (gate.cluster_gate) {
+      const auto exit = program.origins().resolve({gate.exit, Milestone::kComplete});
+      const auto completion = program.origins().resolve({*gate.cluster_gate, Milestone::kComplete});
+      const auto exit_index = exit ? trace.indexOf(*exit) : std::nullopt;
+      const auto completion_index = completion ? trace.indexOf(*completion) : std::nullopt;
+      if (!exit_index || !completion_index)
+        return CheckResult::Invalid(InvalidInput{std::vector<Diagnostic>{},
+            "a cluster exit gate names an exit or gate outside the reference execution"});
+      cluster.emplace_back(*exit, *completion);
+      trace_ordered = trace_ordered && *exit_index < *completion_index;
+      continue;
+    }
     const PhaseKey phase{gate.barrier, gate.phase};
     const auto exit = program.origins().resolve({gate.exit, Milestone::kComplete});
     const auto completion = proof.happensBeforeGraph().phaseCompletion(phase);
@@ -789,6 +791,20 @@ CheckDerivedEdgeTraceOrder(const HappensBeforeGraph& proof,
   exits.reserve(gates.size());
   for (const Gate& gate : gates) exits.push_back(gate.exit);
   const std::span<const EventId> all(exits);
+  std::vector<EventId> cluster_exits, every_exit(exits);
+  for (const auto& [exit, completion] : cluster) {
+    (void)completion;
+    cluster_exits.push_back(exit);
+    every_exit.push_back(exit);
+  }
+  for (const auto& [exit, completion] : cluster) {
+    (void)exit;
+    if (reachability.reachesAny(completion, every_exit))
+      return CheckResult::Unsupported(UnsupportedInput{
+          UnsupportedReason::kExitGateOrderUnproven, {},
+          "a cluster barrier phase completes before a thread exits that it waits for (the thread "
+          "exits instead of arriving); an execution in which the phase waits for that exit is not proven"});
+  }
   std::optional<PhaseKey> unproven;
   for (std::size_t first = 0, barrier = 0, barrier_end = 0; first < gates.size();) {
     if (first == barrier_end) {
@@ -800,7 +816,7 @@ CheckDerivedEdgeTraceOrder(const HappensBeforeGraph& proof,
     while (end < gates.size() && gates[end].phase == gates[first].phase) ++end;
     const EventId completion = gates[first].completion;
     if (const auto reached =
-            reachability.FindDescendant(completion, all.subspan(barrier, end - barrier))) {
+            reachability.findDescendant(completion, all.subspan(barrier, end - barrier))) {
       const auto gate = std::find_if(gates.begin() + barrier, gates.begin() + end,
                                      [&](const Gate& item) { return item.exit == *reached; });
       ExitGateWitness witness{gate->phase, gate->exit, gate->completion};
@@ -808,9 +824,10 @@ CheckDerivedEdgeTraceOrder(const HappensBeforeGraph& proof,
                                                          &proof.happensBeforeGraph()));
     }
     const auto reaches = [&](std::span<const EventId> targets) {
-      return !targets.empty() && reachability.ReachesAny(completion, targets);
+      return !targets.empty() && reachability.reachesAny(completion, targets);
     };
-    if (!unproven && (reaches(all.first(barrier)) || reaches(all.subspan(barrier_end))))
+    if (!unproven && (reaches(all.first(barrier)) || reaches(all.subspan(barrier_end)) ||
+                      reaches(cluster_exits)))
       unproven = gates[first].phase;
     first = end;
   }
@@ -838,8 +855,8 @@ namespace {
 // The execution-order proof graph orders a lane's return from shfl/elect/vote/
 // match/redux after every lane's issue. The wait, phase and lifecycle checks
 // need that: it is what places the waits of non-elected lanes before the
-// elected lane's arrive or commit. The rendezvous publishes no memory effects
-// (#251), so the certificate handed to memory analysis is rebuilt on the
+// elected lane's arrive or commit. The rendezvous publishes no memory effects,
+// so the certificate handed to memory analysis is rebuilt on the
 // memory-order relation of the same lowering with the same phase completions
 // and derived edges. The relation has the same events and IDs; only the warp
 // data collectives' completion -> done edges are left out.
@@ -855,15 +872,20 @@ std::optional<CheckResult> UseMemoryOrderGraph(const LoweredProgram& lowered,
   // Phase-completion events are appended by the builder; replaying them in ID
   // order reproduces the IDs the derived edges refer to.
   std::vector<std::pair<EventId, PhaseKey>> completions;
-  completions.reserve(pass.happensBeforeGraph.phaseCompletions().size());
-  for (const auto& [phase, id] : pass.happensBeforeGraph.phaseCompletions())
+  completions.reserve(pass.happens_before_graph.phaseCompletions().size());
+  for (const auto& [phase, id] : pass.happens_before_graph.phaseCompletions())
     completions.emplace_back(id, phase);
   std::sort(completions.begin(), completions.end(),
             [](const auto& left, const auto& right) { return left.first < right.first; });
-  const std::size_t event_count = pass.happensBeforeGraph.eventCount();
+  const std::size_t event_count = pass.happens_before_graph.eventCount();
+  // The execution-order graph's trace order was built from pass.reference over the same events
+  // and checked against every edge of lowered.graph(); the memory-order relation keeps a subset
+  // of those edges, so the order is reused (its appended completions are replayed below).
+  std::optional<TraceOrder> validated_order;
+  if (options.reachability.use_trace_order) validated_order = pass.happens_before_graph.takeTraceOrder();
   // The derived edges live in pass.justifications; release the execution-order
   // graph before building its replacement to keep the peak footprint flat.
-  pass.happensBeforeGraph = HappensBeforeGraph{};
+  pass.happens_before_graph = HappensBeforeGraph{};
 
   std::optional<HappensBeforeGraphBuilder> builder;
   {
@@ -871,8 +893,11 @@ std::optional<CheckResult> UseMemoryOrderGraph(const LoweredProgram& lowered,
     const EventDag memory_order = ProfileCall("sync.memory_order_relation", [&] {
       return lowered.memoryOrderGraph(); });
     try {
-      builder.emplace(memory_order, lowered.actors(),
-                      options.reachability.use_trace_order ? &pass.reference : nullptr);
+      if (validated_order)
+        builder.emplace(memory_order, lowered.actors(), std::move(*validated_order), pass.reference);
+      else
+        builder.emplace(memory_order, lowered.actors(),
+                        options.reachability.use_trace_order ? &pass.reference : nullptr);
     } catch (const std::bad_alloc&) {
       throw;
     } catch (const std::exception& error) {
@@ -880,14 +905,14 @@ std::optional<CheckResult> UseMemoryOrderGraph(const LoweredProgram& lowered,
     }
   }
   for (const auto& [id, phase] : completions) {
-    const auto added = builder->AddPhaseCompletion(phase);
+    const auto added = builder->addPhaseCompletion(phase);
     if (!added || added.value() != id) return invalid("phase completion mismatch");
   }
   std::vector<std::pair<EventId, EventId>> batch;
   std::optional<DerivedEdgeJustification> shared;
   const auto flush = [&]() -> bool {
     if (batch.empty()) return true;
-    const auto added = builder->AddCertifiedEdges(batch, shared->reason, shared->certificate);
+    const auto added = builder->addCertifiedEdges(batch, shared->reason, shared->certificate);
     batch.clear();
     return static_cast<bool>(added);
   };
@@ -899,12 +924,12 @@ std::optional<CheckResult> UseMemoryOrderGraph(const LoweredProgram& lowered,
     batch.emplace_back(edge.from, edge.to);
   }
   if (!flush()) return invalid("derived edge rejected");
-  const HappensBeforeGraph& frozen = builder->Freeze();
+  const HappensBeforeGraph& frozen = builder->freeze();
   if (frozen.eventCount() != event_count) return invalid("event count mismatch");
   if (!frozen.isAcyclic()) return invalid("cyclic graph");
   pass.justifications = frozen.justifications();
-  pass.happensBeforeGraph = std::move(*builder).TakeFrozen();
-  ReportRecordGraphSize("hb.memory_order", pass.happensBeforeGraph.events(), pass.happensBeforeGraph.edges());
+  pass.happens_before_graph = std::move(*builder).takeFrozen();
+  ReportRecordGraphSize("hb.memory_order", pass.happens_before_graph.events(), pass.happens_before_graph.edges());
   return std::nullopt;
 }
 
@@ -916,7 +941,7 @@ CheckResult WellSyncChecker::RunImpl(const SourceProgram& source,
   ProfileScope sync_profile("sync.total");
   std::optional<LoweredProgram> owned;
   if (!prepared) {
-    auto validated = ProfileCall("sync.validate_source", [&] { return SourceValidator().Validate(source); });
+    auto validated = ProfileCall("sync.validate_source", [&] { return SourceValidator().validate(source); });
     if (!validated) {
       std::vector<Diagnostic> diagnostics = std::move(validated).error();
       const bool has_invalid = std::any_of(
@@ -928,7 +953,7 @@ CheckResult WellSyncChecker::RunImpl(const SourceProgram& source,
                          : UnsupportedFromDiagnostics(std::move(diagnostics));
     }
     auto lowered_result = ProfileCall("sync.lower", [&] {
-      return Lowerer().Run(validated.value(), true); });
+      return Lowerer().run(validated.value()); });
     if (!lowered_result) {
       const Diagnostic error = lowered_result.error();
       if (error.classification == DiagnosticClass::kUnsupported) {
@@ -978,7 +1003,7 @@ CheckResult WellSyncChecker::RunExecutionOrder(const SourceProgram& source,
       {"entries",trace.entries().size()}, {"entry_runs",trace.entries().runs().size()}});
 
   MemoryCheckpoint("sync.phase_database.begin");
-  auto phases_result = ProfileCall("sync.phase_database", [&] { return PhaseDatabase::Build(lowered, trace); });
+  auto phases_result = ProfileCall("sync.phase_database", [&] { return PhaseDatabase::build(lowered, trace); });
   if (!phases_result) {
     return InvalidFrom(std::move(phases_result).error(),
                        "reference phase extraction failed");
@@ -1029,40 +1054,16 @@ CheckResult WellSyncChecker::RunExecutionOrder(const SourceProgram& source,
 
     if (memory_steps) MemoryCheckpoint("sync.first_phase.initialization.ready");
 
-    auto certificate = boundary_checker.CheckCompletedPhase(
+    auto certificate = boundary_checker.checkCompletedPhase(
         proof.happensBeforeGraph(), phases, key,
         options.build_counterexample_schedule, options.reject_negative_tx,
         options.retain_successful_ideals);
     if (memory_steps) MemoryCheckpoint("sync.first_phase.boundary.returned",
                                       certificate ? "success" : "failure");
     if (!certificate) {
-      PhaseBoundaryError error = std::move(certificate).error();
-      if (!options.reject_negative_tx && error.code ==
-              PhaseBoundaryErrorCode::kNegativeTransactionPrefix) {
-        return CheckResult::Unsupported(UnsupportedInput{
-            UnsupportedReason::kSignedTransactionCertificateUnsupported, {},
-            "signed transaction certificate is inconclusive for barrier " +
-                std::to_string(key.barrier.value()) + " phase " +
-                std::to_string(key.phase) +
-                ": a required nonnegative transaction bound failed; "
-                "negative counts alone are not a kernel error"});
-      }
-      if (PhaseBoundaryErrorIsInvalid(error.code)) {
-        return InvalidFrom(std::move(error),
-                           "completed-phase certification failed");
-      }
-      std::span<const EventId> candidate;
-      if (auto* ideal = std::get_if<PhaseIdealWitness>(&error.witness)) {
-        if (options.build_counterexample_schedule) {
-          candidate = ideal->topological_schedule;
-        } else {
-          ideal->topological_schedule.clear();
-        }
-      }
-      PendingRejection context = BuildRejectionContext(
-          source, lowered, &proof.happensBeforeGraph(), candidate,
-          options.reject_negative_tx);
-      return RejectedFrom(std::move(error), std::move(context));
+      return PhaseCertificationFailure(std::move(certificate).error(), key,
+                                       "completed-phase certification failed", source, lowered,
+                                       proof, options);
     }
     completed_certificates.push_back(std::move(certificate).value());
 
@@ -1093,37 +1094,14 @@ CheckResult WellSyncChecker::RunExecutionOrder(const SourceProgram& source,
       return std::move(*failure);
     }
 
-    auto certificate = boundary_checker.CheckOpenPhase(
+    auto certificate = boundary_checker.checkOpenPhase(
         proof.happensBeforeGraph(), phases, key,
         options.build_counterexample_schedule, options.reject_negative_tx,
         options.retain_successful_ideals);
     if (!certificate) {
-      PhaseBoundaryError error = std::move(certificate).error();
-      if (!options.reject_negative_tx && error.code ==
-              PhaseBoundaryErrorCode::kNegativeTransactionPrefix) {
-        return CheckResult::Unsupported(UnsupportedInput{
-            UnsupportedReason::kSignedTransactionCertificateUnsupported, {},
-            "signed transaction certificate is inconclusive for barrier " +
-                std::to_string(key.barrier.value()) + " phase " +
-                std::to_string(key.phase) +
-                ": a required nonnegative transaction bound failed; "
-                "negative counts alone are not a kernel error"});
-      }
-      if (PhaseBoundaryErrorIsInvalid(error.code)) {
-        return InvalidFrom(std::move(error), "open-phase certification failed");
-      }
-      std::span<const EventId> candidate;
-      if (auto* ideal = std::get_if<PhaseIdealWitness>(&error.witness)) {
-        if (options.build_counterexample_schedule) {
-          candidate = ideal->topological_schedule;
-        } else {
-          ideal->topological_schedule.clear();
-        }
-      }
-      PendingRejection context = BuildRejectionContext(
-          source, lowered, &proof.happensBeforeGraph(), candidate,
-          options.reject_negative_tx);
-      return RejectedFrom(std::move(error), std::move(context));
+      return PhaseCertificationFailure(std::move(certificate).error(), key,
+                                       "open-phase certification failed", source, lowered, proof,
+                                       options);
     }
     open_certificates.push_back(std::move(certificate).value());
   }
@@ -1134,7 +1112,7 @@ CheckResult WellSyncChecker::RunExecutionOrder(const SourceProgram& source,
         // Both phase loops passed: every completed phase is certified and has
         // its completion node and edges, and every phase start passed its
         // separation and initialization checks.
-        return wait_checker.CheckAll(
+        return wait_checker.checkAll(
             lowered, trace, phases, proof, reachability, &parallel,
             WaitReachabilityBatchOptions{
                 .certified_phase_ordering = options.use_batched_wait_reachability,
@@ -1159,7 +1137,7 @@ CheckResult WellSyncChecker::RunExecutionOrder(const SourceProgram& source,
   ReportRecordGraphSize("hb.after_waits", proof.happensBeforeGraph().events(), proof.happensBeforeGraph().edges());
   LifecycleChecker lifecycle_checker;
   auto lifecycle_result =
-      ProfileCall("sync.barrier_handoffs", [&] { return lifecycle_checker.Check(phases, proof.happensBeforeGraph(), reachability); });
+      ProfileCall("sync.barrier_handoffs", [&] { return lifecycle_checker.check(phases, proof.happensBeforeGraph(), reachability); });
   if (!lifecycle_result) {
     LifecycleCheckError error = std::move(lifecycle_result).error();
     if (LifecycleErrorIsInvalid(error.code)) {
@@ -1188,7 +1166,7 @@ CheckResult WellSyncChecker::RunExecutionOrder(const SourceProgram& source,
   }
 
   ProfileScope freeze_profile("sync.freeze");
-  const HappensBeforeGraph& frozen = proof.Freeze();
+  const HappensBeforeGraph& frozen = proof.freeze();
   if (!frozen.isAcyclic()) {
     return RejectedFrom(
         FinalHappensBeforeCycleWitness{},
@@ -1196,7 +1174,7 @@ CheckResult WellSyncChecker::RunExecutionOrder(const SourceProgram& source,
   }
   bool has_frozen_reachability = false;
   if (options.use_bitset_reachability_after_freeze) {
-    has_frozen_reachability = reachability.Freeze();
+    has_frozen_reachability = reachability.freeze();
     if (!has_frozen_reachability) {
       return RejectedFrom(
           FinalHappensBeforeCycleWitness{},
@@ -1213,10 +1191,10 @@ CheckResult WellSyncChecker::RunExecutionOrder(const SourceProgram& source,
       std::move(open_certificates),
       std::move(wait_certificates),
       std::move(lifecycle),
-      std::move(proof).TakeFrozen(),
+      std::move(proof).takeFrozen(),
       std::move(justifications),
       has_frozen_reachability};
-  ReportRecordGraphSize("hb.certified", pass.happensBeforeGraph.events(), pass.happensBeforeGraph.edges());
+  ReportRecordGraphSize("hb.certified", pass.happens_before_graph.events(), pass.happens_before_graph.edges());
   return CheckResult::Passed(std::move(pass));
 }
 

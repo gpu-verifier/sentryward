@@ -1,4 +1,5 @@
-#include "sentryward/frontend/ptx/tmem_lifetime.h"
+#include "tmem_lifetime.h"
+#include "sentryward/support/text.h"
 
 #include <algorithm>
 #include <array>
@@ -6,9 +7,11 @@
 #include <deque>
 #include <functional>
 #include <limits>
+#include <map>
 #include <regex>
 #include <set>
 #include <sstream>
+#include <tuple>
 #include <unordered_set>
 
 namespace sentryward::frontend::ptx {
@@ -57,18 +60,10 @@ private:
   std::size_t held_pos_ = 0;
   std::vector<RegId> slice_;
 };
-std::string_view Trim(std::string_view text) {
-  while (!text.empty() &&
-         std::isspace(static_cast<unsigned char>(text.front())))
-    text.remove_prefix(1);
-  while (!text.empty() && std::isspace(static_cast<unsigned char>(text.back())))
-    text.remove_suffix(1);
-  return text;
-}
 std::string_view Strip(std::string_view text) {
-  text = Trim(text);
+  text = TrimSpace(text);
   return text.size() >= 2 && text.front() == '[' && text.back() == ']'
-             ? Trim(text.substr(1, text.size() - 2))
+             ? TrimSpace(text.substr(1, text.size() - 2))
              : text;
 }
 std::string Opcode(const Instruction &instruction) {
@@ -151,7 +146,7 @@ std::optional<unsigned> CtaGroup(const Instruction &instruction) {
 std::optional<Integer> Known(const FactSource &facts,
                              const RecordView &execution,
                              std::string_view token) {
-  token = Trim(token);
+  token = TrimSpace(token);
   if (auto integer = ParseInteger(token))
     return integer;
   if (const auto *value = facts.Value(execution, token)) {
@@ -171,7 +166,7 @@ ResolvedTmemOperand ResolveExpression(const FactSource &facts,
                                       const RecordView &execution,
                                       std::string_view token,
                                       Lookup &&pointer) {
-  token = Trim(token);
+  token = TrimSpace(token);
   if (auto integer = ParseInteger(token))
     return *integer;
   if (auto found = pointer(token))
@@ -209,7 +204,7 @@ std::optional<TmemPointer> ResolvePointer(const FactSource &facts,
                                           const RecordView &execution,
                                           std::string_view token,
                                           const PointerMap &pointers) {
-  token = Trim(token);
+  token = TrimSpace(token);
   if (ParseInteger(token))
     return {};
   if (auto found = FindPointer(pointers, token))
@@ -328,7 +323,7 @@ void AllocationRecords(const FactSource &facts, const Atoms &atoms,
       std::string object;
       bool outside = !atom.lanes.empty();
       for (const auto &[_, execution] : atom.lanes) {
-        const auto *found = facts.Value(execution, Trim(token));
+        const auto *found = facts.Value(execution, TrimSpace(token));
         const auto plain = found ? std::optional<Scalar>(PlainValue(*found)) : std::nullopt;
         const auto *value = plain ? &*plain : nullptr;
         if (const auto *global = value ? std::get_if<AllocationPointer>(value) : nullptr) object = global->resource;
@@ -412,16 +407,39 @@ void AllocationRecords(const FactSource &facts, const Atoms &atoms,
 // return value. An operand classified as a pointer is exactly one
 // whose ResolveExpression is a TmemPointer, so it has no Integer alternative
 // and is never read as a partner.
+// `zero_based(a)`: allocation a starts at TMEM address 0 (lane 0, column 0: it holds all 512
+// columns, or an assumed equality fixed its address to 0), so a pointer's encoded offset is its
+// exact address and bitwise operations on it are exact.
+// Registers whose 32-bit value is an exact integer read from TMEM pointer bits that the plain
+// execution does not know (DerivedInteger), e.g. the lane field `p & 0xFFFF0000` of a pointer
+// into an allocation whose start column is unknown.
+using DerivedMap = std::unordered_map<std::string_view, std::uint32_t>;
+// `slack(a)`: the largest start column allocation a can have, or none when unknown. The
+// address tcgen05.alloc writes is the first column of its allocation in lane 0 (an allocation
+// holds all 128 lanes of its columns, PTX ISA "Tensor Memory Allocation"), so it is a column c
+// with c + nCols <= 512: slack is 512 - nCols, and 0 for a zero-based allocation.
+using SlackFn = std::function<std::optional<std::uint32_t>(const TmemAllocationId &)>;
+// Whether the address of `pointer` (base c + encoded offset, c <= slack) splits without carry
+// into the lane bits of the offset and the column c + low 16 bits of the offset: then its bits
+// 31-16 are those of the offset, whatever c is, and its bits 15-0 are c plus those of the offset.
+bool NoColumnCarry(const TmemPointer &pointer, const SlackFn &slack) {
+  const auto s = slack(pointer.allocation);
+  return s && (pointer.encoded_offset & 0xffffU) + *s <= 0xffffU;
+}
 std::optional<TmemPointer> CopyPointer(const FactSource &facts,
                                        const RecordView &execution,
-                                       const PointerMap &pointers) {
+                                       const PointerMap &pointers,
+                                       const DerivedMap &derived,
+                                       const std::function<bool(const TmemAllocationId &)> &zero_based,
+                                       const SlackFn &slack) {
   const auto &instruction =
       facts.function().instructions[execution.instruction_id()];
   if (instruction.operands.size() < 2 ||
       (instruction.opcode != "mov" && instruction.opcode != "cvt" &&
        instruction.opcode != "add" && instruction.opcode != "sub" &&
        instruction.opcode != "selp" && instruction.opcode != "and" &&
-       instruction.opcode != "xor"))
+       instruction.opcode != "xor" && instruction.opcode != "or" &&
+       instruction.opcode != "mad"))
     return {};
   const auto operand = [&](std::size_t i) {
     return facts.module().view(instruction.operands[i]);
@@ -434,6 +452,8 @@ std::optional<TmemPointer> CopyPointer(const FactSource &facts,
         ResolveExpression(facts, execution, operand(i), pointers);
     if (const auto *integer = std::get_if<Integer>(&value))
       return *integer;
+    if (const auto found = derived.find(TrimSpace(operand(i))); found != derived.end())
+      return Integer(found->second);
     return {};
   };
   const auto integer32 = [](std::string_view type) {
@@ -446,6 +466,19 @@ std::optional<TmemPointer> CopyPointer(const FactSource &facts,
        std::all_of(modifiers.begin(), modifiers.end(), integer32))) {
     if (auto pointer = classify(1))
       return pointer;
+  }
+  // mad.lo.{u32,s32} d, a, b, c (PTX ISA: d = the low 32 bits of a * b + c): with a pointer c and
+  // known integers a and b, d is c moved by a * b, exactly as add.{u32,s32} d, c, a * b
+  // (AddEncoded wraps modulo 2^32 as the low half does). A pointer in a or b gives none.
+  if (instruction.opcode == "mad") {
+    if (instruction.operands.size() != 4 || modifiers.size() != 2 || modifiers[0] != "lo" ||
+        (modifiers[1] != "u32" && modifiers[1] != "s32") || classify(1) || classify(2))
+      return {};
+    const auto addend = classify(3);
+    if (!addend) return {};
+    const auto a = partner(1), b = partner(2);
+    if (!a || !b) return {};
+    return addend->AddEncoded(*a * *b);
   }
   if (instruction.operands.size() < 3 || modifiers.size() != 1)
     return {};
@@ -468,6 +501,36 @@ std::optional<TmemPointer> CopyPointer(const FactSource &facts,
       }
     }
   }
+  // In a zero-based allocation an address is its encoded offset: and, or and xor with an integer,
+  // and or of two addresses of the allocation, give the address the bits name (the lane/column
+  // recombination (a & 0xFFFF0000) | (b & 0xFFFF) of CuTe DSL). Where these bits are no TMEM
+  // address of the allocation, the use is decoded and rejected (DecodeTmemAddress).
+  if ((instruction.opcode == "and" || instruction.opcode == "or" || instruction.opcode == "xor") &&
+      integer32(modifiers[0])) {
+    const auto combine = [&](std::uint32_t x, std::uint32_t y) {
+      return instruction.opcode == "and" ? x & y : instruction.opcode == "or" ? x | y : x ^ y;
+    };
+    if (lp && rp && lp->allocation == rp->allocation && instruction.opcode == "or" && zero_based(lp->allocation))
+      return TmemPointer{lp->allocation, combine(lp->encoded_offset, rp->encoded_offset)};
+    for (const auto &[pointer, other] :
+         {std::pair{lp, std::size_t{2}}, std::pair{rp, std::size_t{1}}}) {
+      if (!pointer || (other == 2 ? rp : lp))
+        continue;
+      const auto integer = partner(other);
+      if (!integer)
+        continue;
+      const auto k = (*integer & Integer(0xffffffffU)).convert_to<std::uint32_t>();
+      if (zero_based(pointer->allocation))
+        return TmemPointer{pointer->allocation, combine(pointer->encoded_offset, k)};
+      // Unknown start column c (NoColumnCarry): the address is (offset bits 31-16) | (c + offset
+      // bits 15-0). An and keeping all of bits 15-0, or an or/xor changing none of them, acts on
+      // the lane bits only, so the result is the allocation's address with the combined offset.
+      // (An and clearing all of bits 15-0 is an integer: DerivedInteger.)
+      if (NoColumnCarry(*pointer, slack) &&
+          (instruction.opcode == "and" ? (k & 0xffffU) == 0xffffU : (k & 0xffffU) == 0))
+        return TmemPointer{pointer->allocation, combine(pointer->encoded_offset, k)};
+    }
+  }
   if ((instruction.opcode == "add" || instruction.opcode == "sub") &&
       (modifiers[0] == "u32" || modifiers[0] == "s32")) {
     // Each case needs exactly one pointer side: the other one must have an
@@ -483,10 +546,91 @@ std::optional<TmemPointer> CopyPointer(const FactSource &facts,
   if (instruction.opcode == "selp" && integer32(modifiers[0]) && lp && rp &&
       *lp == *rp)
     return *lp;
+  // selp d, a, b, c with c known in this lane's record: d is the selected operand, so the pointer
+  // when that operand is one (e.g. `selp d, published_taddr, 0, p`); the other operand's integer
+  // is the executed value itself, which needs no pointer. O(1).
+  if (instruction.opcode == "selp" && integer32(modifiers[0]) && instruction.operands.size() == 4 && (lp || rp))
+    if (const auto *condition = facts.Value(execution, TrimSpace(operand(3))))
+      if (const auto *taken = std::get_if<bool>(condition))
+        if (const auto *chosen = *taken ? lp : rp) return *chosen;
   return {};
+}
+// The exact 32-bit value of an instruction's destination computed from TMEM pointer bits that
+// the plain execution does not hold: `p & m` with m clearing bits 15-0 of a pointer into an
+// allocation without column carry (NoColumnCarry: the value is offset & m for every start
+// column), and 32-bit integer arithmetic on such values with known integers. None otherwise.
+// O(operands) per instruction.
+std::optional<std::uint32_t> DerivedInteger(const FactSource &facts, const RecordView &execution,
+                                            const PointerMap &pointers, const DerivedMap &derived,
+                                            const SlackFn &slack) {
+  const auto &instruction = facts.function().instructions[execution.instruction_id()];
+  const auto &modifiers = instruction.modifiers;
+  const auto integer32 = [](std::string_view type) {
+    return type == "b32" || type == "u32" || type == "s32";
+  };
+  if (instruction.destinations.size() != 1 || instruction.operands.size() < 2 || modifiers.empty() ||
+      !std::all_of(modifiers.begin(), modifiers.end(), integer32))
+    return {};
+  const auto &op = instruction.opcode;
+  const bool unary = (op == "mov" && modifiers.size() == 1) || (op == "cvt" && modifiers.size() == 2);
+  const bool binary = modifiers.size() == 1 && instruction.operands.size() == 3 &&
+                      (op == "add" || op == "sub" || op == "and" || op == "or" || op == "xor" ||
+                       (op == "shl" && modifiers[0] == "b32") ||
+                       (op == "shr" && (modifiers[0] == "b32" || modifiers[0] == "u32")));
+  if (!unary && !binary)
+    return {};
+  const auto operand = [&](std::size_t i) { return TrimSpace(facts.module().view(instruction.operands[i])); };
+  struct Value { std::optional<std::uint32_t> integer; std::optional<TmemPointer> pointer; bool derived = false; };
+  const auto read = [&](std::size_t i) {
+    Value value;
+    const auto token = operand(i);
+    if (const auto found = derived.find(token); found != derived.end()) {
+      value.integer = found->second;
+      value.derived = true;
+    } else if (const auto pointer = ResolvePointer(facts, execution, token, pointers)) {
+      value.pointer = pointer;
+      // A zero-based allocation's address is its encoded offset.
+      if (slack(pointer->allocation) == 0U) {
+        value.integer = pointer->encoded_offset;
+        value.derived = true;
+      }
+    } else if (const auto known = Known(facts, execution, token)) {
+      value.integer = (*known & Integer(0xffffffffU)).convert_to<std::uint32_t>();
+    }
+    return value;
+  };
+  const auto a = read(1);
+  if (unary)
+    return a.derived ? a.integer : std::nullopt;
+  const auto b = read(2);
+  if (op == "and" && (a.pointer || b.pointer) && !(a.pointer && b.pointer) && !a.derived && !b.derived) {
+    const auto &pointer = a.pointer ? *a.pointer : *b.pointer;
+    const auto &mask = a.pointer ? b.integer : a.integer;
+    if (mask && (*mask & 0xffffU) == 0 && NoColumnCarry(pointer, slack))
+      return pointer.encoded_offset & *mask;
+    return {};
+  }
+  if (!a.integer || !b.integer || !(a.derived || b.derived))
+    return {};
+  const auto x = *a.integer, y = *b.integer;
+  if (op == "add") return x + y;
+  if (op == "sub") return x - y;
+  if (op == "and") return x & y;
+  if (op == "or") return x | y;
+  if (op == "xor") return x ^ y;
+  if (op == "shl") return y >= 32 ? 0U : x << y;
+  return y >= 32 ? 0U : x >> y; // shr.b32 / shr.u32: logical
 }
 // `execution` is the record's metadata; `values` reads it with its values,
 // only for a 4-byte shared load.
+// A shared load that may read published TMEM pointers: 32-bit elements, one destination per
+// element (ld.shared.b32, or .v2/.v4 of 32-bit elements: element k reads the slot at the address
+// plus 4k; CuTe DSL kernels read the published pointer as one element of a v4 load).
+bool SharedSlotWidth(const Instruction &instruction) {
+  const auto count = instruction.destinations.size();
+  return (count == 1 || count == 2 || count == 4) && instruction.memory_width == 4 * count;
+}
+// The address of a shared load's first element (SharedSlotWidth), when the load qualifies.
 std::optional<Integer> SharedLoadSlot(const FactSource &facts,
                                       const RecordView &execution,
                                       const std::function<RecordView()> &values) {
@@ -496,8 +640,7 @@ std::optional<Integer> SharedLoadSlot(const FactSource &facts,
       (instruction.semantics.memory_space != "shared" &&
        instruction.semantics.memory_space != "shared.cta") ||
       instruction.semantics.memory_mode != "read" ||
-      instruction.memory_width != 4 || instruction.destinations.size() != 1 ||
-      instruction.operands.size() < 2)
+      !SharedSlotWidth(instruction) || instruction.operands.size() < 2)
     return {};
   const PointerMap empty;
   auto value = ResolveExpression(
@@ -511,10 +654,10 @@ std::optional<Integer> SharedLoadSlot(const FactSource &facts,
 // its split base: otherwise CopyPointer classifies no pointer, reads no value
 // and returns nothing.
 bool NamesPointer(const FactSource &facts, const Instruction &instruction,
-                  const PointerMap &pointers) {
+                  const PointerMap &pointers, const DerivedMap &derived) {
   for (std::size_t k = 1; k < instruction.operands.size(); ++k) {
-    const auto token = Trim(facts.module().view(instruction.operands[k]));
-    if (pointers.contains(token)) return true;
+    const auto token = TrimSpace(facts.module().view(instruction.operands[k]));
+    if (pointers.contains(token) || derived.contains(token)) return true;
     if (const auto split = SplitAddress(token); split && pointers.contains(std::string_view(split->first))) return true;
   }
   return false;
@@ -574,7 +717,7 @@ public:
     if (objects.empty()) return {};
     const auto &i=facts.function().instructions[e.instruction_id()];
     std::vector<std::string_view> ops;
-    for (auto operand : i.operands) ops.push_back(Trim(facts.module().view(operand)));
+    for (auto operand : i.operands) ops.push_back(TrimSpace(facts.module().view(operand)));
     PointerMap recovered;
     if (i.semantics.memory_space=="generic" &&
         (i.semantics.memory_mode=="write" || i.semantics.memory_mode=="atomic")) bytes.clear();
@@ -589,7 +732,7 @@ public:
           for (unsigned k=0;k<*width;++k) bytes.erase({address->object,address->offset+k});
           auto text=ops[1]; if (text.starts_with('{') && text.ends_with('}')) text=text.substr(1,text.size()-2);
           std::vector<std::string_view> parts;
-          for (;;) { auto comma=text.find(','); parts.push_back(Trim(text.substr(0,comma))); if (comma==text.npos) break; text.remove_prefix(comma+1); }
+          for (;;) { auto comma=text.find(','); parts.push_back(TrimSpace(text.substr(0,comma))); if (comma==text.npos) break; text.remove_prefix(comma+1); }
           if (*width==4*parts.size())
             for (std::size_t k=0;k<parts.size();++k) {
               const auto value=ResolveExpression(facts,values(),parts[k],pointers);
@@ -614,8 +757,12 @@ public:
       if ((i.opcode=="mov" && mods.size()==1 && (mods[0]=="b64" || mods[0]=="u64" || mods[0]=="s64")) ||
           (i.opcode=="cvta" && local && std::find(mods.begin(),mods.end(),"u64")!=mods.end())) propagated=Resolve(ops[1],i);
       else if ((i.opcode=="add" || i.opcode=="sub") && ops.size()==3 && mods.size()==1 && (mods[0]=="u64" || mods[0]=="s64")) {
-        auto base=Resolve(ops[1],i); auto delta=Known(facts,values(),ops[2]);
-        if (!base && i.opcode=="add") { base=Resolve(ops[2],i); delta=Known(facts,values(),ops[1]); }
+        // The other operand's value is read only once one operand is a tracked address: an
+        // add of two untracked registers (a global pointer plus an offset) reads no value, so
+        // class mode logs no question about it (the result is the same either way).
+        auto base=Resolve(ops[1],i); std::optional<Integer> delta;
+        if (base) delta=Known(facts,values(),ops[2]);
+        else if (i.opcode=="add") { base=Resolve(ops[2],i); if (base) delta=Known(facts,values(),ops[1]); }
         if (base && delta) { base->offset+=i.opcode=="sub"?Integer(-*delta):*delta; propagated=base; }
       }
     }
@@ -670,8 +817,7 @@ TmemProvenanceIndex BuildProvenance(const CtaFacts &facts, ExpansionSite site,
     const auto shared_slot_load = [](const Instruction &i) {
       return (i.opcode == "ld" || i.opcode == "ldu") &&
              (i.semantics.memory_space == "shared" || i.semantics.memory_space == "shared.cta") &&
-             i.semantics.memory_mode == "read" && i.memory_width == 4 && i.destinations.size() == 1 &&
-             i.operands.size() >= 2;
+             i.semantics.memory_mode == "read" && SharedSlotWidth(i) && i.operands.size() >= 2;
     };
     const auto local_load = [](const Instruction &i) {
       return i.opcode == "ld" && i.semantics.memory_space == "local";
@@ -679,7 +825,7 @@ TmemProvenanceIndex BuildProvenance(const CtaFacts &facts, ExpansionSite site,
     std::vector<std::vector<std::string_view>> names(function.instructions.size());
     for (const auto &instruction : function.instructions)
       for (std::size_t k = 1; k < instruction.operands.size(); ++k) {
-        const auto token = Trim(facts.module().view(instruction.operands[k]));
+        const auto token = TrimSpace(facts.module().view(instruction.operands[k]));
         names[instruction.id].push_back(token);
         if (const auto split = SplitAddress(token)) names[instruction.id].push_back(split->first);
       }
@@ -705,11 +851,32 @@ TmemProvenanceIndex BuildProvenance(const CtaFacts &facts, ExpansionSite site,
                        [&](const std::string &destination) { return holders.contains(destination); }) &&
           (instruction.destinations.empty() || !names_holder(instruction));
   }
+  // Zero-based allocations (all 512 columns, or an assumed equality fixed the address to 0)
+  // start at column 0; any other allocation of n columns starts at a column c <= 512 - n.
+  // O(allocations) per query; allocations are few.
+  const std::function<bool(const TmemAllocationId &)> zero_based = [&](const TmemAllocationId &id) {
+    if (result.zero_based_allocations.contains(id)) return true;
+    return std::any_of(result.allocations.begin(), result.allocations.end(),
+                       [&](const TmemAllocation &a) { return a.identifier == id && a.columns == 512; });
+  };
+  const SlackFn slack = [&](const TmemAllocationId &id) -> std::optional<std::uint32_t> {
+    if (zero_based(id)) return 0U;
+    for (const auto &a : result.allocations)
+      if (a.identifier == id && a.columns <= 512) return 512U - a.columns;
+    return std::nullopt;
+  };
+  // shfl.sync (PTX ISA: "Exchange a register between threads of a warp"): its result in a
+  // lane is the source register of its source lane at the same collective. The pointer each
+  // lane's walk held in the source register at a shuffle occurrence, by (warp, instruction,
+  // occurrence, lane id): the pairing of the value view's shuffles (ShuffleKey). Only operands
+  // holding a pointer are kept. O(shuffle records with a pointer operand).
+  std::map<std::tuple<std::uint32_t, std::uint32_t, std::uint64_t, std::uint32_t>, TmemPointer> shuffled;
   std::size_t count = 0;
   for (std::size_t index = 0; index < facts.LaneCount(); ++index) {
     const auto lane = facts.Lane(index);
     const auto warp = facts.Warp(lane);
     PointerMap pointers;
+    DerivedMap derived;
     LocalPointerSpills spills(facts, spill_objects);
     std::map<Integer, const TmemAllocation *> local_slots;
     LaneRecords records(facts, lane, site);
@@ -731,6 +898,21 @@ TmemProvenanceIndex BuildProvenance(const CtaFacts &facts, ExpansionSite site,
           result.register_state_before.emplace(*execution.ref(), std::move(snapshot));
         }
       }
+      if (instruction.opcode == "tcgen05" && !derived.empty()) {
+        // An MMA's descriptors are resolved through their definitions (Resources::FixedBits), which
+        // read the registers they combine at the MMA: it keeps every derived register (few: only
+        // values computed from TMEM pointer bits; one issuing lane per MMA). Other tcgen05
+        // instructions keep the registers they name.
+        TmemProvenanceIndex::DerivedSnapshot snapshot;
+        if (instruction.semantics.operation == "mma")
+          snapshot.assign(derived.begin(), derived.end());
+        else
+          for (const auto &name : referenced_registers[instruction.id])
+            if (auto found = derived.find(name); found != derived.end())
+              snapshot.emplace_back(found->first, found->second);
+        if (!snapshot.empty())
+          result.derived_before.emplace(*execution.ref(), std::move(snapshot));
+      }
       const TmemAllocationId key{warp, instruction.id,
                                  execution.occurrence()};
       if (auto allocation = by_site.find(key); allocation != by_site.end())
@@ -743,15 +925,94 @@ TmemProvenanceIndex BuildProvenance(const CtaFacts &facts, ExpansionSite site,
       if (instruction.opcode=="ld" && instruction.semantics.memory_space=="local") {
         for (const auto &dest : instruction.destinations) {
           pointers.erase(dest);
+          derived.erase(dest);
           if (auto found=recovered.find(dest);found!=recovered.end()) pointers.emplace(dest,found->second);
         }
         continue;
       }
       if (instruction.destinations.empty())
         continue;
+      // shfl.sync d[|p], a, b, c, membermask: d is a's value in the source lane (ShuffleSource,
+      // the executor's lane arithmetic; an invalid lane reads its own a). d is the TMEM pointer P
+      // when this lane's a is P and the source lane's a at the same shuffle (published above in
+      // its own walk, which precedes this lane's) is P too; or when the source is this lane.
+      // A source outside membermask (undefined result), an unknown selector or mask, or a source
+      // lane not walked yet gives d no pointer. The predicate p is never a pointer.
+      if (instruction.opcode == "shfl" && Has(instruction, "sync")) {
+        std::optional<TmemPointer> shuffled_pointer;
+        if (!pointers.empty() && instruction.operands.size() == 5)
+          if (const auto at = execution.ref()) {
+            const auto record = values();
+            if (const auto own = ResolvePointer(facts, record, facts.module().view(instruction.operands[1]), pointers)) {
+              const auto lane_id = facts.LaneId(lane);
+              shuffled.insert_or_assign({warp, instruction.id, execution.occurrence(), lane_id}, *own);
+              try {
+                if (!ShuffleSourceUndefined(facts, *at)) {
+                  const auto source = ShuffleSource(facts, *at).first;
+                  if (source == lane_id) shuffled_pointer = *own;
+                  else if (const auto found = shuffled.find({warp, instruction.id, execution.occurrence(), source});
+                           found != shuffled.end() && found->second == *own)
+                    shuffled_pointer = *own;
+                }
+              } catch (const std::invalid_argument &) {
+              }
+            }
+          }
+        for (const auto &destination : instruction.destinations) {
+          pointers.erase(destination);
+          derived.erase(destination);
+        }
+        if (shuffled_pointer) pointers[instruction.destinations.front()] = *shuffled_pointer;
+        continue;
+      }
       const auto loaded_slot = SharedLoadSlot(facts, execution, values);
+      // A vector load (SharedSlotWidth): element k reads the slot at the address plus 4k, and
+      // only its destination receives that slot's pointer.
+      if (loaded_slot && instruction.destinations.size() > 1) {
+        std::vector<std::optional<TmemPointer>> elements(instruction.destinations.size());
+        bool any = false;
+        for (std::size_t k = 0; k < elements.size(); ++k) {
+          const Integer at = *loaded_slot + Integer(4 * k);
+          const auto slot = by_slot.find(at);
+          if (slot == by_slot.end()) continue;
+          any = true;
+          const TmemAllocation *selected = nullptr;
+          bool provisional = false;
+          if (auto local = local_slots.find(at); local != local_slots.end()) selected = local->second;
+          const auto &choices = slot->second;
+          if (!selected && choices.size() == 1) selected = choices.front();
+          if (!selected && choices.size() > 1) {
+            if (auto resolved = options.publication_resolution.find(key);
+                resolved != options.publication_resolution.end())
+              for (const auto *choice : choices)
+                if (choice->identifier == resolved->second) selected = choice;
+            if (!selected && options.allow_ambiguous_publications) {
+              selected = choices.front();
+              provisional = true;
+            }
+          }
+          if (selected) {
+            elements[k] = TmemPointer{selected->identifier, 0};
+            if (!provisional) reads.insert({Site(facts, warp, execution), selected->identifier});
+          } else
+            issues.insert({"tmem_ambiguous_publication_slot",
+                           "shared slot 0x" + Hex(at) + " is reused by " + std::to_string(choices.size()) +
+                               " allocation occurrences; this cross-warp load has no unique producer",
+                           Site(facts, warp, execution)});
+        }
+        if (any) {
+          for (std::size_t k = 0; k < elements.size(); ++k) {
+            const auto &destination = instruction.destinations[k];
+            derived.erase(destination);
+            if (elements[k]) pointers[destination] = *elements[k];
+            else pointers.erase(destination);
+          }
+          continue;
+        }
+      }
       std::optional<TmemPointer> propagated;
-      auto slot = loaded_slot ? by_slot.find(*loaded_slot) : by_slot.end();
+      std::optional<std::uint32_t> derived_value;
+      auto slot = loaded_slot && instruction.destinations.size() == 1 ? by_slot.find(*loaded_slot) : by_slot.end();
       if (slot != by_slot.end()) {
         const TmemAllocation *selected = nullptr;
         bool provisional = false;
@@ -786,13 +1047,20 @@ TmemProvenanceIndex BuildProvenance(const CtaFacts &facts, ExpansionSite site,
                              "has no unique producer",
                          Site(facts, warp, execution)});
         }
-      } else if (!pointers.empty() && NamesPointer(facts, instruction, pointers))
-        propagated = CopyPointer(facts, values(), pointers);
+      } else if ((!pointers.empty() || !derived.empty()) && NamesPointer(facts, instruction, pointers, derived)) {
+        const auto record = values();
+        propagated = CopyPointer(facts, record, pointers, derived, zero_based, slack);
+        if (!propagated) derived_value = DerivedInteger(facts, record, pointers, derived, slack);
+      }
       for (const auto &destination : instruction.destinations) {
         if (propagated)
           pointers[destination] = *propagated;
         else
           pointers.erase(destination);
+        if (derived_value)
+          derived[destination] = *derived_value;
+        else
+          derived.erase(destination);
       }
     }
   }
@@ -804,7 +1072,7 @@ std::vector<std::string_view> TmemOperands(const FactSource &facts,
                                            const Instruction &instruction) {
   std::vector<std::string_view> bracketed;
   for (const auto &range : instruction.operands) {
-    const auto operand = Trim(facts.module().view(range));
+    const auto operand = TrimSpace(facts.module().view(range));
     if (operand.size() >= 2 && operand.front() == '[' && operand.back() == ']')
       bracketed.push_back(operand);
   }
@@ -933,6 +1201,15 @@ TmemProvenanceIndex::Resolve(std::uint32_t,
     if (const auto at = execution.ref())
       if (const auto found = register_state_before.find(*at); found != register_state_before.end())
         snapshot = &found->second;
+  if (kind == RecordKind::Expanded ||
+      (positioned && (kind == RecordKind::Full || kind == RecordKind::Slice)))
+    if (const auto at = execution.ref())
+      if (const auto found = derived_before.find(*at); found != derived_before.end()) {
+        const auto token = Strip(operand);
+        for (const auto &[reg, value] : found->second)
+          if (reg == token)
+            return Integer(value);
+      }
   return ResolveExpression(
       *facts, execution, Strip(operand),
       [&](std::string_view name) -> std::optional<TmemPointer> {
@@ -980,6 +1257,32 @@ TmemProvenanceIndex::AllocationById(TmemAllocationId id) const {
       });
   return found != allocations.end() && found->identifier == id ? &*found
                                                                : nullptr;
+}
+// PTX ISA (Tensor Memory Allocation; tcgen05.alloc): the allocator writes the allocation's
+// address to shared memory and chooses its first column; an allocation of nCols columns may
+// start at any column c with c + nCols <= 512 (only an allocation of all 512 columns, or one an
+// assumed equality fixed to 0, is known to start at column 0: NormalizeTaddr). A tcgen05
+// operation whose taddr is a constant integer, not derived from the published address, in a CTA
+// whose every allocation has an undetermined start is outside every allocation for a legal
+// allocator choice (e.g. `mov 0` / `mov 128` as the address of a
+// 256-column allocation). That is undefined behavior the executed record reaches, reported with
+// its site; "may" refers to the allocator, not to the execution.
+bool ConstantUnallocated(const TmemProvenanceIndex &provenance) {
+  if (provenance.allocations.empty()) return false;
+  for (const auto &allocation : provenance.allocations)
+    if (allocation.columns >= 512 || provenance.zero_based_allocations.contains(allocation.identifier))
+      return false;
+  return true;
+}
+std::string ConstantUnallocatedMessage(const std::string &operation, const Integer &address,
+                                       const TmemProvenanceIndex &provenance) {
+  std::string columns;
+  for (const auto &allocation : provenance.allocations)
+    columns += (columns.empty() ? "" : ",") + std::to_string(allocation.columns);
+  return "tcgen05." + operation + " uses the constant TMEM address 0x" + Hex(address) +
+         ", not the address its allocation published; the CTA's allocation(s) of " + columns +
+         " columns start at a column the allocator chooses, so the access is outside every "
+         "allocation for a legal choice (undefined behavior)";
 }
 TmemLifetimeAnalysis AnalyzeTmemLifetimes(const CtaFacts &facts, ExpansionSite site,
                                           const TmemAnalysisOptions &options) {
@@ -1051,13 +1354,21 @@ TmemLifetimeAnalysis AnalyzeTmemLifetimes(const CtaFacts &facts, ExpansionSite s
     }
     std::set<TmemPointer> pointers;
     bool unresolved = false;
+    std::optional<Integer> constant;
     for (const auto &[lane, execution] : atom.lanes) {
-      auto pointer = provenance.NormalizeTaddr(
-          provenance.Resolve(atom.site.warp, execution, std::size_t{0}, lane));
+      const auto value = provenance.Resolve(atom.site.warp, execution, std::size_t{0}, lane);
+      auto pointer = provenance.NormalizeTaddr(value);
       if (pointer)
         pointers.insert(*pointer);
-      else
+      else {
         unresolved = true;
+        if (const auto *integer = std::get_if<Integer>(&value); integer && ConstantUnallocated(provenance))
+          constant = *integer;
+      }
+    }
+    if (constant) {
+      issue("tmem_constant_address_unallocated", ConstantUnallocatedMessage("dealloc", *constant, provenance));
+      continue;
     }
     if (unresolved) {
       issue("tmem_unresolved_dealloc_pointer",
@@ -1154,9 +1465,14 @@ TmemLifetimeAnalysis AnalyzeTmemLifetimes(const CtaFacts &facts, ExpansionSite s
         continue;
       }
       for (const auto operand : TmemOperands(facts, instruction)) {
-        const auto pointer = provenance.NormalizeTaddr(provenance.Resolve(
-            warp, records.Operand(pos, operand), operand, lane_id));
+        const auto value = provenance.Resolve(warp, records.Operand(pos, operand), operand, lane_id);
+        const auto pointer = provenance.NormalizeTaddr(value);
         if (!pointer) {
+          if (const auto *integer = std::get_if<Integer>(&value); integer && ConstantUnallocated(provenance)) {
+            issues.insert({"tmem_constant_address_unallocated",
+                           ConstantUnallocatedMessage(semantics.operation, *integer, provenance), site});
+            continue;
+          }
           issues.insert({"tmem_unresolved_use_pointer",
                          "tcgen05." + semantics.operation +
                              " taddr has no unique allocation provenance",
@@ -1305,6 +1621,35 @@ TmemLifetimeAnalysis AnalyzeTmemLifetimes(const CtaFacts &facts, ExpansionSite s
   result.cluster_pairing_required = std::any_of(
       provenance.allocations.begin(), provenance.allocations.end(),
       [](const auto &allocation) { return allocation.cta_group == 2; });
+  // Whether every two allocations of this CTA are live at the same time, so that the allocator
+  // gave them disjoint columns (TmemLifetimeAnalysis::allocations_coexist). For A != B with
+  // deallocations dA, dB (none: live until the CTA exits): alloc(A) precedes dB and alloc(B)
+  // precedes dA in one thread's program order (`before`, same warp), so both are allocated at
+  // max(alloc(A), alloc(B)) < min(dA, dB). Only cta_group::1 allocations (cta_group::2 ones also
+  // place columns in the peer CTA), at most 512 columns in all, no blocking issue, at most 64
+  // allocations (else not decided). O(allocations^2 * lanes).
+  {
+    const auto &allocations = provenance.allocations;
+    bool coexist = !allocations.empty() && allocations.size() <= 64 && result.issues.empty();
+    std::uint64_t columns = 0;
+    for (const auto &allocation : allocations) {
+      columns += allocation.columns;
+      if (allocation.cta_group != 1) coexist = false;
+    }
+    if (columns > 512) coexist = false;
+    const auto precedes_deallocation = [&](const TmemAllocation &allocated, const TmemAllocation &freed) {
+      const auto found = dealloc_by_allocation.find(freed.identifier);
+      if (found == dealloc_by_allocation.end()) return true;
+      for (const auto &site : found->second)
+        if (!before(allocated.site, site)) return false;
+      return true;
+    };
+    for (std::size_t i = 0; coexist && i < allocations.size(); ++i)
+      for (std::size_t j = i + 1; coexist && j < allocations.size(); ++j)
+        coexist = precedes_deallocation(allocations[i], allocations[j]) &&
+                  precedes_deallocation(allocations[j], allocations[i]);
+    result.allocations_coexist = coexist;
+  }
   return result;
 }
 } // namespace sentryward::frontend::ptx

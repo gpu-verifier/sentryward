@@ -8,7 +8,7 @@ inline J contextDeclaration(const Arena& arena,const EquivalenceContext& context
             {"fixed_inputs",J::array()},{"predicate_nodes",J::array()}};
   std::vector<Id> pending;
   for(const auto& input:context.inputs)report["inputs"].push_back(
-      {{"reference",input.reference},{"optimized",input.optimized},{"shared",input.shared}});
+      {{"reference",input.reference},{"optimized",input.kernel},{"shared",input.shared}});
   for(const auto& assumption:context.assumptions)std::visit([&](const auto& p){
     using T=std::decay_t<decltype(p)>;
     J declaration;

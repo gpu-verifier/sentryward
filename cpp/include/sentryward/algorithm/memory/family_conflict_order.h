@@ -5,6 +5,7 @@
 #include <unordered_set>
 #include <vector>
 #include "sentryward/algorithm/memory/family_access.h"
+#include "sentryward/algorithm/analysis/trace_order.h"
 
 namespace sentryward::algorithm {
 // Adjacent constraints for isolated affine footprints, and exact member-interval

@@ -1,17 +1,42 @@
 #pragma once
 #include "run_support.hpp"
+#include "sentryward/support/spill_store.h"
 
 namespace {
+// A byte count in MiB as the reports state it (with a fraction).
+double InMiB(std::uint64_t bytes) { return double(bytes) / double(kMiB); }
 struct FileError : std::runtime_error {
   std::string path;
   bool writing;
   FileError(std::string p, bool w) : std::runtime_error(std::string(w ? "cannot write " : "cannot read ") + p),
       path(std::move(p)), writing(w) {}
 };
+// The report of a run that stopped before its checks completed: `fields` with
+// memory_analysis_complete and warnings_complete false, and with `run_schema` the schema of a report
+// the driver makes itself (a stop at a limit, a file or argument error, an outer failure). The
+// report's keys are sorted (Json), so the order of `fields` does not show. O(fields).
+Json FailureReport(Json fields, bool run_schema = false) {
+  if (run_schema) fields["schema"] = "spverify.native-ptx-run/v1";
+  fields["memory_analysis_complete"] = false;
+  fields["warnings_complete"] = false;
+  return fields;
+}
+// The equivalence record of a run whose verification did not pass (or did not finish): the
+// comparison was not started; with `prerequisite_status` the verification's status and the stage
+// the run stopped at.
+Json BlockedEquivalence() {
+  return {{"status","blocked"},{"reason","verification_prerequisite_not_satisfied"}};
+}
+Json BlockedEquivalence(Json prerequisite_status, const std::string &stage) {
+  auto blocked = BlockedEquivalence();
+  blocked["prerequisite_status"] = std::move(prerequisite_status);
+  blocked["stage"] = stage;
+  return blocked;
+}
 Json FileFailure(const FileError& error) {
-  return {{"schema","spverify.native-ptx-run/v1"}, {"status",error.writing ? "output_file_error" : "input_file_error"},
+  return FailureReport({{"status",error.writing ? "output_file_error" : "input_file_error"},
       {"stage","file_io"}, {"reason",error.writing ? "file_write_failed" : "file_read_failed"},
-      {"path",error.path}, {"message",error.what()}, {"memory_analysis_complete",false},{"warnings_complete",false}};
+      {"path",error.path}, {"message",error.what()}}, true);
 }
 void Write(const std::string &path, const Json &result) {
   if (path.empty())
@@ -128,7 +153,7 @@ std::optional<std::uint64_t> EnforcedMemoryMib(const Options &options) {
   if (options.rss_mib) return options.rss_mib;
   const auto usable = UsableMemory();
   if (!usable) return std::nullopt;
-  return *usable / kDefaultBudgetDenominator * kDefaultBudgetNumerator / 1048576 /
+  return *usable / kDefaultBudgetDenominator * kDefaultBudgetNumerator / kMiB /
          options.default_budget_jobs.value_or(1);
 }
 struct Monitor {
@@ -198,7 +223,7 @@ struct Monitor {
     // Preserve counts, warning samples and assumption usage on a later timeout.
     auto checkpoint = Json::parse(verified_report);
     // Same-value write obligations not yet proven by the value analysis leave an unordered
-    // write pair (source_json.cpp): not race free until SameValueWritesProven.
+    // write pair (pipeline.cpp): not race free until SameValueWritesProven.
     const bool pending = checkpoint.value("same_value_writes", Json::object()).value("status", "") == "pending";
     checkpoint["verification_status"] = pending ? Json("potential_race") : checkpoint.at("status");
     checkpoint.erase("status");
@@ -255,32 +280,35 @@ struct Monitor {
       peak_footprint.store(std::max(peak_footprint.load(), footprint));
       double elapsed = Elapsed();
       bool timeout = options.timeout > 0 && elapsed >= options.timeout,
-           limit = memory_limit_mib && std::max(rss, footprint) > *memory_limit_mib * 1024 * 1024;
+           limit = memory_limit_mib && std::max(rss, footprint) > *memory_limit_mib * kMiB;
       if (!timeout && !limit)
         continue;
-      Json result{
-          {"schema", "spverify.native-ptx-run/v1"},
+      ExitAtLimit(limit, limit ? MemoryResource(double(*memory_limit_mib))
+                               : Json{{"kind", "time"}, {"origin", "configured_budget"},
+                                      {"limit", options.timeout}, {"unit", "seconds"}}, elapsed);
+    }
+  }
+  // The report of a run stopped at a limit (the monitor's time and memory limits, the spill quota):
+  // written to --report, printed, and the process ends (137 memory, 124 time). Under `mutex`.
+  [[noreturn]] void ExitAtLimit(bool limit, Json resource, double elapsed, const char *memory_reason = "rss_limit") {
+      Json result = FailureReport({
           {"status", limit ? "memory_limit_exceeded" : "timeout"},
           {"timeout_scope", "whole_pipeline"},
-          {"resource", limit ? MemoryResource(double(*memory_limit_mib))
-                             : Json{{"kind", "time"}, {"origin", "configured_budget"},
-                                    {"limit", options.timeout}, {"unit", "seconds"}}},
+          {"resource", std::move(resource)},
           {"elapsed_seconds", elapsed},
-          {"peak_rss_mib", peak.load() / 1048576.0},
-          {"peak_footprint_mib", peak_footprint.load() / 1048576.0},
+          {"peak_rss_mib", InMiB(peak.load())},
+          {"peak_footprint_mib", InMiB(peak_footprint.load())},
           {"active_stage", stage},
-          {"memory_analysis_complete", false},
-          {"warnings_complete", false},
           {"implementation", "cpp"},
-          {"rss_limit_mib", options.rss_mib ? Json(*options.rss_mib) : Json(nullptr)}};
+          {"rss_limit_mib", options.rss_mib ? Json(*options.rss_mib) : Json(nullptr)}}, true);
       result.update(frontend_checkpoint);
+      if (auto budgets = NonDefaultBudgets(options); !budgets.is_null()) result["analysis_budgets"] = std::move(budgets);
       RecordUnitRestart(result);
       if(options.require_equivalence || options.reference_stdin) {
         if(stage=="equivalence.object_comparison")
           result["equivalence"]={{"status",limit?"memory_limit_exceeded":"timeout"},
-            {"reason",limit?"rss_limit":"time_budget"},{"stage",stage}};
-        else result["equivalence"]={{"status","blocked"},{"reason","verification_prerequisite_not_satisfied"},
-          {"prerequisite_status",result.value("status","timeout")},{"stage",stage}};
+            {"reason",limit?memory_reason:"time_budget"},{"stage",stage}};
+        else result["equivalence"]=BlockedEquivalence(result.value("status","timeout"),stage);
       }
       result = sentryward::results::PublicReport(std::move(result), "kernel_verification");
       try {
@@ -293,7 +321,18 @@ struct Monitor {
       std::cout << result.dump() << '\n';
       std::cout.flush();
       std::_Exit(limit ? 137 : 124);
-    }
+  }
+  // The spill store's quota or the volume's reserve was reached (spill_store.h): the run ends as at
+  // the memory limit, with the resource origin spill_quota. Its spill file has no name, so nothing
+  // is left on disk. Called on the analysis thread; the monitor's checkpoint is reported as usual.
+  [[noreturn]] void SpillQuotaExceeded(const sentryward::spill::QuotaStop &stop) {
+    std::unique_lock lock(mutex);
+    peak.store(std::max(peak.load(), Rss()));
+    peak_footprint.store(std::max(peak_footprint.load(), MemoryFootprint()));
+    ExitAtLimit(true, {{"kind", "memory"}, {"origin", "spill_quota"}, {"cause", stop.cause},
+                       {"limit", InMiB(stop.limit_bytes)}, {"unit", "MiB"},
+                       {"spilled_mib", InMiB(stop.live_bytes)},
+                       {"requested_mib", InMiB(stop.requested_bytes)}}, Elapsed(), "spill_quota");
   }
 };
 

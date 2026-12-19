@@ -1,6 +1,7 @@
-#include "sentryward/frontend/ptx/public_input.h"
+#include "public_input.h"
 #include "sentryward/algorithm/source_ir/ptx_assumptions.h"
 
+#include <cctype>
 #include <cmath>
 #include <set>
 #include <sstream>
@@ -85,13 +86,85 @@ void TensorMaps(Json &root) {
   for (std::size_t i = 0; i < records.size(); ++i) {
     auto &record = records[i];
     const auto path = ItemPath("tma_descriptors", i);
+    // A device-built tensor map's template: the 128 bytes the kernel itself writes into the shared
+    // tensor map before patching it with tensormap.replace (device_template_hex, little-endian byte
+    // order as stored), and the structural fields those bytes encode (from the upstream source; the
+    // encoding is opaque to the verifier). The global fields come from the kernel's replace
+    // instructions, so they are not part of the entry.
+    if (record.is_object() && record.contains("device_template_hex")) {
+      Object(record, {"device_template_hex", "element_type", "rank", "box_shape", "element_strides",
+                      "swizzle", "interleave", "oob_fill", "note"}, path);
+      String(record["device_template_hex"], path + ".device_template_hex");
+      std::string compact;
+      for (unsigned char ch : record["device_template_hex"].get<std::string>())
+        if (!std::isspace(ch)) {
+          if (!std::isxdigit(ch)) Fail("invalid_tma_descriptor", path + ".device_template_hex", "expected hexadecimal digits");
+          compact.push_back(static_cast<char>(std::tolower(ch)));
+        }
+      if (compact.size() != 256)
+        Fail("invalid_tma_descriptor", path + ".device_template_hex", "a tensor map template has 128 bytes");
+      record["device_template_hex"] = compact;
+      for (const auto *key : {"element_type", "box_shape", "element_strides", "swizzle", "interleave", "oob_fill"})
+        if (!record.contains(key))
+          Fail("missing_tma_descriptor_field", path + "." + key, "a device template states every structural field");
+      for (const auto *key : {"element_type", "swizzle", "interleave", "oob_fill"}) String(record[key], path + "." + key);
+      if (record.contains("note")) String(record["note"], path + ".note");
+      static const std::set<std::string> template_types{
+          "u8", "s8", "e4m3", "e5m2", "u16", "s16", "f16", "bf16", "u32", "s32", "f32", "tf32", "u64", "s64", "f64"};
+      if (!template_types.contains(record["element_type"]))
+        throw InputError("unsupported_tma_element_type", path + ".element_type", "unsupported tensor-map element type", "ptx_execution_unsupported");
+      const std::map<std::string, std::set<std::string>> template_modes{
+          {"swizzle", {"none", "32B", "64B", "128B"}}, {"interleave", {"none"}}, {"oob_fill", {"zero", "nan"}}};
+      for (const auto &[key, choices] : template_modes)
+        if (!choices.contains(record[key]))
+          Fail("invalid_tma_descriptor", path + "." + key, "unsupported device-template mode");
+      for (const auto *key : {"box_shape", "element_strides"}) {
+        const auto &v = record[key];
+        Array(v, path + "." + key);
+        if (v.empty() || v.size() > 5)
+          Fail("invalid_tma_descriptor", path + "." + key, "expected one to five dimensions");
+        for (std::size_t j = 0; j < v.size(); ++j) (void)Natural(v[j], path + "." + key, 1);
+      }
+      if (record["box_shape"].size() != record["element_strides"].size() ||
+          (record.contains("rank") && Natural(record["rank"], path + ".rank", 1) != record["box_shape"].size()))
+        Fail("inconsistent_tma_descriptor", path, "shape and stride ranks disagree");
+      continue;
+    }
     Object(record, {"parameter", "offset", "object", "element_type", "rank", "base_byte_offset",
                     "swizzle", "interleave", "oob_fill", "global_strides_bytes",
-                    "box_shape", "global_shape", "coordinate_strides_bytes", "element_strides"}, path);
+                    "box_shape", "global_shape", "coordinate_strides_bytes", "element_strides",
+                    "load_mode", "pixel_box_lower_corner", "pixel_box_upper_corner",
+                    "channels_per_pixel", "pixels_per_column"}, path);
     Selector(record.value("parameter", Json()), path + ".parameter");
     record["offset"] = Natural(record.value("offset", Json(0)), path + ".offset");
-    for (const auto *key : {"object", "element_type", "swizzle", "interleave", "oob_fill"})
+    for (const auto *key : {"object", "element_type", "swizzle", "interleave", "oob_fill", "load_mode"})
       if (record.contains(key)) String(record[key], path + "." + key);
+    // An im2col tensor map (cuTensorMapEncodeIm2col): load_mode "im2col", the bounding-box corners
+    // (pixelBoxLowerCorner / pixelBoxUpperCorner, one signed value per spatial dimension in tensor
+    // dimension order W, H, D), channelsPerPixel and pixelsPerColumn. A tiled map has none of them.
+    const bool im2col = record.value("load_mode", "tile") == "im2col";
+    if (record.contains("load_mode") && record["load_mode"] != "tile" && !im2col)
+      Fail("invalid_tma_descriptor", path + ".load_mode", "expected tile or im2col");
+    for (const auto *key : {"pixel_box_lower_corner", "pixel_box_upper_corner", "channels_per_pixel", "pixels_per_column"}) {
+      if (record.contains(key) != im2col)
+        Fail(im2col ? "missing_tma_descriptor_field" : "inconsistent_tma_descriptor", path + "." + key,
+             im2col ? "an im2col tensor map needs its corners, channels_per_pixel and pixels_per_column"
+                    : "im2col fields need load_mode im2col");
+    }
+    if (im2col) {
+      if (record.contains("box_shape"))
+        Fail("inconsistent_tma_descriptor", path + ".box_shape", "an im2col tensor map has no box_shape");
+      for (const auto *key : {"pixel_box_lower_corner", "pixel_box_upper_corner"}) {
+        Array(record[key], path + "." + key);
+        if (record[key].empty() || record[key].size() > 3)
+          Fail("invalid_tma_descriptor", path + "." + key, "expected one to three spatial corner values");
+        for (const auto &v : record[key])
+          if (!v.is_number_integer() || v.get<std::int64_t>() < -32768 || v.get<std::int64_t>() > 32767)
+            Fail("invalid_tma_descriptor", path + "." + key, "expected signed 16-bit corner values");
+      }
+      record["channels_per_pixel"] = Natural(record["channels_per_pixel"], path + ".channels_per_pixel", 1);
+      record["pixels_per_column"] = Natural(record["pixels_per_column"], path + ".pixels_per_column", 1);
+    }
     if (record.contains("element_type") && !element_types.contains(record["element_type"]))
       throw InputError("unsupported_tma_element_type", path + ".element_type", "unsupported tensor-map element type", "ptx_execution_unsupported");
     const std::map<std::string, std::set<std::string>> modes{
@@ -142,7 +215,7 @@ void TensorMaps(Json &root) {
 } // namespace
 
 KernelInput ParseKernelInput(const Json &value) {
-  Object(value, {"schema", "entry", "launch", "arguments", "declarations", "shape_arrays", "tma_descriptors", "branch_decisions", "assumptions", "address_invariants", "data_branch_loop_iterations", "pointer_arrays", "tensor_properties"}, "$");
+  Object(value, {"schema", "entry", "launch", "arguments", "declarations", "shape_arrays", "tma_descriptors", "branch_decisions", "assumptions", "address_invariants", "data_branch_loop_iterations", "pointer_arrays", "tensor_properties", "allocation_alignments"}, "$");
   if (value.value("schema", Json()) != "spverify.kernel-input/v1")
     Fail("invalid_schema", "$.schema", "expected spverify.kernel-input/v1");
   Json root = value;
@@ -215,7 +288,7 @@ KernelInput ParseKernelInput(const Json &value) {
   for (std::size_t i = 0; i < root["declarations"].size(); ++i) {
     auto &d = root["declarations"][i];
     auto path = ItemPath("declarations", i);
-    Object(d, {"parameter", "offset", "type", "space", "object", "name", "extent_bytes"}, path);
+    Object(d, {"parameter", "offset", "type", "space", "object", "name", "extent_bytes", "compare"}, path);
     if (!d.value("type", Json()).is_string()) Fail("invalid_declaration_type", path + ".type", "unknown parameter type");
     const auto type = d["type"].get<std::string>();
     if (!ScalarType(type) && type != "pointer" && type != "tensor_map")
@@ -234,6 +307,33 @@ KernelInput ParseKernelInput(const Json &value) {
         Fail("invalid_value", path + ".extent_bytes", "expected a positive extent");
     }
     if (d.contains("name")) { String(d["name"], path + ".name"); names[d["name"]].push_back(d); }
+    // "compare": false marks the named object an uncompared output (a workspace or cache the reference
+    // does not return): the equivalence check leaves its final contents out of the output comparison.
+    // Outputs are compared by default, so only false is accepted.
+    if (d.contains("compare")) {
+      if (!d["compare"].is_boolean() || d["compare"].get<bool>())
+        Fail("invalid_value", path + ".compare", "compare accepts only false (outputs are compared by default)");
+      if (type != "pointer" || !d.contains("object"))
+        Fail("invalid_value", path + ".compare", "only a pointer declaration that names an object can mark it uncompared");
+    }
+  }
+  // An object is uncompared only when every pointer declaration of it says so.
+  {
+    std::map<std::string, std::pair<std::size_t, std::size_t>> marks;  // object -> (declarations, uncompared)
+    for (const auto &d : root["declarations"])
+      if (d["type"] == "pointer" && d.contains("object")) {
+        auto &[all, uncompared] = marks[d["object"].get<std::string>()];
+        ++all;
+        uncompared += d.contains("compare");
+      }
+    for (std::size_t i = 0; i < root["declarations"].size(); ++i) {
+      const auto &d = root["declarations"][i];
+      if (d["type"] != "pointer" || !d.contains("object")) continue;
+      const auto &[all, uncompared] = marks.at(d["object"].get<std::string>());
+      if (uncompared && uncompared != all)
+        Fail("inconsistent_pointer_declaration", ItemPath("declarations", i),
+             "every pointer declaration of an uncompared object must carry \"compare\": false");
+    }
   }
   Json arguments = Json::array();
   std::set<std::string> used_names;
@@ -305,20 +405,39 @@ KernelInput ParseKernelInput(const Json &value) {
     }
   }
   // Trusted element properties of an input object: one property per record
-  // (injective, lower_bound, upper_bound or field_values) under the stated integer element type.
+  // (injective, injective_within_rows, lower_bound, upper_bound or field_values) under the stated
+  // integer element type (s16, u16, s32, u32, s64 or u64).
+  // injective_within_rows: the object is a sequence of rows of row_elements elements (row r is
+  // elements r*row_elements .. r*row_elements + row_elements - 1); within each row, its first
+  // distinct_elements elements (default: all) hold pairwise different values. Elements of different
+  // rows, and the elements past distinct_elements, are unconstrained (e.g. top-k indices per row).
   for (std::size_t i = 0; i < root["tensor_properties"].size(); ++i) {
     auto &t = root["tensor_properties"][i];
     auto path = ItemPath("tensor_properties", i);
-    Object(t, {"object", "element_type", "property", "value", "field_bits", "values"}, path);
+    Object(t, {"object", "element_type", "property", "value", "field_bits", "values", "row_elements",
+               "distinct_elements"}, path);
     String(t.value("object", Json()), path + ".object");
     const auto type = t.value("element_type", Json());
-    if (type != "s32" && type != "u32" && type != "s64" && type != "u64")
-      Fail("invalid_tensor_property", path + ".element_type", "expected s32, u32, s64 or u64");
+    if (type != "s16" && type != "u16" && type != "s32" && type != "u32" && type != "s64" && type != "u64")
+      Fail("invalid_tensor_property", path + ".element_type", "expected s16, u16, s32, u32, s64 or u64");
     const auto property = t.value("property", Json());
-    if (property != "injective" && property != "lower_bound" && property != "upper_bound" &&
-        property != "field_values")
+    if (property != "injective" && property != "injective_within_rows" && property != "lower_bound" &&
+        property != "upper_bound" && property != "field_values")
       Fail("invalid_tensor_property", path + ".property",
-           "expected injective, lower_bound, upper_bound or field_values");
+           "expected injective, injective_within_rows, lower_bound, upper_bound or field_values");
+    if ((t.contains("row_elements") || t.contains("distinct_elements")) && property != "injective_within_rows")
+      Fail("invalid_tensor_property", path, "row_elements and distinct_elements belong to injective_within_rows");
+    if (property == "injective_within_rows") {
+      if (t.contains("value") || t.contains("field_bits") || t.contains("values"))
+        Fail("invalid_tensor_property", path, "injective_within_rows takes row_elements and distinct_elements only");
+      const auto row = Natural(t.value("row_elements", Json()), path + ".row_elements", 1);
+      const auto distinct = Natural(t.value("distinct_elements", Json(row)), path + ".distinct_elements", 1);
+      if (distinct > row)
+        Fail("invalid_tensor_property", path + ".distinct_elements", "distinct_elements exceeds row_elements");
+      t["row_elements"] = row;
+      t["distinct_elements"] = distinct;
+      continue;
+    }
     // field_values: every field_bits-wide bit field of every element (fields start at
     // the element's least significant bit) holds one of `values`.
     if (property == "field_values") {
@@ -347,6 +466,25 @@ KernelInput ParseKernelInput(const Json &value) {
     if ((property == "injective") == t.contains("value"))
       Fail("invalid_tensor_property", path + ".value", property == "injective" ? "injective takes no value" : "a bound requires a value");
     if (t.contains("value")) Scalar(t["value"], type.get<std::string>(), path + ".value");
+  }
+  // Base alignment facts of input objects (allocator guarantees, e.g. 256 bytes for cudaMalloc
+  // and the PyTorch caching allocator): the object's base address is a multiple of
+  // base_alignment_bytes, a power of two. Unstated objects keep an unknown base address.
+  if (!root.contains("allocation_alignments")) root["allocation_alignments"] = Json::array();
+  Array(root["allocation_alignments"], "$.allocation_alignments");
+  std::set<std::string> aligned_objects;
+  for (std::size_t i = 0; i < root["allocation_alignments"].size(); ++i) {
+    auto &a = root["allocation_alignments"][i];
+    const auto path = ItemPath("allocation_alignments", i);
+    Object(a, {"object", "base_alignment_bytes", "note"}, path);
+    String(a.value("object", Json()), path + ".object");
+    if (!aligned_objects.insert(a["object"].get<std::string>()).second)
+      Fail("duplicate_allocation_alignment", path + ".object", "the object's alignment is already stated");
+    const auto bytes = Natural(a.value("base_alignment_bytes", Json()), path + ".base_alignment_bytes", 1);
+    if ((bytes & (bytes - 1)) != 0 || bytes > (std::uint64_t{1} << 40))
+      Fail("invalid_allocation_alignment", path + ".base_alignment_bytes",
+           "expected a power of two between 1 and 2^40");
+    if (a.contains("note")) String(a["note"], path + ".note");
   }
   TensorMaps(root);
   std::set<std::uint64_t> lines;

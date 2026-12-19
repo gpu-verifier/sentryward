@@ -16,7 +16,7 @@ struct PassCertificate final {
   std::vector<OpenPhaseCertificate> open_phases;
   std::vector<WaitCertificate> waits;
   LifecycleCertificate lifecycle;
-  HappensBeforeGraph happensBeforeGraph;
+  HappensBeforeGraph happens_before_graph;
   DerivedEdgeJustifications justifications;
   bool has_frozen_reachability = false;
 };

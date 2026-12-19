@@ -77,6 +77,9 @@ void ValueTemplateExtractor::TcgenMma() {
         value=tmem_provenance->Resolve(facts_.Warp(lane_),*record_,token,facts_.LaneId(lane_));
       if(const auto* pointer=std::get_if<TmemPointer>(&value))
         return Resources::KnownBits{pointer->encoded_offset&0xc0000000U,0xc0000000U};
+      // An exact value computed from TMEM pointer bits (TmemProvenanceIndex::derived_before).
+      if(const auto* integer=std::get_if<Integer>(&value);integer && *integer>=0 && *integer<=UINT32_MAX)
+        return Resources::KnownBits{integer->convert_to<std::uint64_t>(),UINT32_MAX};
       return {};
     };
     const auto [value,mask]=resources->FixedBits(*record_,text(descriptor_index),32,resolver);
@@ -131,17 +134,18 @@ void ValueTemplateExtractor::TcgenMma() {
     // Sparse metadata (M = 128 x cta_group): the bytes of the Tensor Memory footprint
     // DecodeSparseMetadataFootprint reads, one row per data-path lane in lane order (lanes of
     // CTA part p are rows 128p..128p+127), 4 bytes per 32-bit column: one column for
-    // kind::f16, two for f8f6f4 and the block-scaled kinds. Every 4-bit field of the footprint
-    // is metadata of this MMA; their assignment to A rows and K chunks (ISA Fig. 288/292) is
-    // not decoded here.
+    // kind::f16 and kind::tf32 (Fig. 288/290, the same layout), two for f8f6f4, i8 (Fig. 292)
+    // and the block-scaled kinds. Every 4-bit field of the footprint is metadata of this MMA;
+    // their assignment to A rows and K chunks is not decoded here.
     if (fixed_descriptor && sparse && role=="metadata") {
       const auto& d=*fixed_descriptor;
       const unsigned group=Has(i,"cta_group::2")?2:1;
-      const bool known_kind=d.kind=="f16" || d.kind=="f8f6f4" || d.kind=="mxf8f6f4" ||
+      const bool one_column=d.kind=="f16" || d.kind=="tf32";
+      const bool known_kind=one_column || d.kind=="f8f6f4" || d.kind=="i8" || d.kind=="mxf8f6f4" ||
           d.kind=="mxf4" || d.kind=="mxf4nvf4";
       if (known_kind && d.m==128*group)
         return v::ValueType::matrix(address ? v::ElementType::unsignedInteger(64) : v::ElementType::bit(8),
-            {d.m, d.kind=="f16" ? 4u : 8u});
+            {d.m, one_column ? 4u : 8u});
     }
     return v::ValueType::parameterizedMatrix(address ? v::ElementType::unsignedInteger(64) :
         v::ElementType::fromDescriptor(descriptor->value, view), descriptor->value, view);
@@ -221,6 +225,57 @@ void ValueTemplateExtractor::Tcgen() {
     // for a store, their registers from the arm's tcgen05.ld of them since its last store.
     std::optional<std::pair<std::string, v::Value>> cells;
     std::vector<Expression> prior;
+    // The cells' columns inside a merged arm: the address register's value as X + c (an add of a
+    // constant c, peeled up to 4 times) plus the immediate offset, as X + [first, first + span) for
+    // the instruction's shape (32x32b.xN: N columns; 16x64b/16x128b/16x256b: 2 columns per register
+    // of a thread). Two accesses of one shape at one X then reach the same lanes, and their columns
+    // are disjoint exactly when the ranges are: TMEM has 512 columns per lane and both accesses are
+    // inside it (0 <= first, first + span <= 512 is required here), so neither carries into the lane
+    // field. None for any other form.
+    std::optional<std::tuple<v::Value, std::int64_t, std::int64_t, std::string>> columns;
+    if (merged_ && !packed && !Has(i,"16x32bx2")) {
+      const auto address = text(load ? 1 : 0);
+      const auto split = SplitAddress(std::string_view(address).substr(1, address.size() - 2));
+      if (const auto found = split ? registers_.find(Resolve(split->first, i.scope)) : registers_.end();
+          found != registers_.end() && !found->second.missing_definition && found->second.components.empty()) {
+        auto x = found->second.value;
+        Integer first = split->second;
+        // Same-width bit reinterpretations (each add.s32 reads its b32 operand through its own
+        // Bitcast) denote the same bits: peeled, so two adds of one register meet at that register.
+        const auto peel = [&](v::Value value) {
+          for (int depth = 0; depth < 4; ++depth) {
+            if (!value.isBare()) break;
+            if (!dynamic_cast<const v::BitcastOp*>(&graph_.definingNode(value).operation())) break;
+            const auto inner = graph_.instance(value).operands;
+            if (inner.size() != 1 || graph_.type(inner[0]).bitSize() != graph_.type(value).bitSize()) break;
+            value = inner[0];
+          }
+          return value;
+        };
+        x = peel(x);
+        for (int depth = 0; depth < 4; ++depth) {
+          if (!x.isBare()) break;
+          const auto* add = dynamic_cast<const v::BinaryOp*>(&graph_.definingNode(x).operation());
+          if (!add || add->opcode() != v::BinaryOpcode::Add || graph_.type(x).bitSize() != 32) break;
+          const auto operands = graph_.instance(x).operands;
+          if (operands.size() != 2) break;
+          bool peeled = false;
+          for (std::size_t k = 0; k < 2 && !peeled; ++k) {
+            const auto constant = ConstantBits(operands[k]);
+            if (!constant || ConstantBits(operands[1 - k])) continue;
+            first += Integer(*constant & 0xffffffffULL);
+            x = peel(operands[1 - k]);
+            peeled = true;
+          }
+          if (!peeled) break;
+        }
+        std::string shape;
+        for (const auto& modifier : i.modifiers) if (modifier != "ld" && modifier != "st") shape += '.' + modifier;
+        const Integer span = Has(i,"32x32b") ? Integer(registers) : Integer(2 * registers);
+        if (first >= 0 && first + span <= 512)
+          columns = std::tuple{x, first.convert_to<std::int64_t>(), span.convert_to<std::int64_t>(), shape};
+      }
+    }
     if (merged_ && !packed && !Has(i,"16x32bx2")) {
       const auto address = text(load ? 1 : 0);
       std::string spelling = address;
@@ -291,9 +346,18 @@ void ValueTemplateExtractor::Tcgen() {
         if (value) { Bind(components[n],*value); if (cells) loaded_registers.push_back(*value); }
       }
     }
-    if (merged_ && !load) merged_->loads.clear();
+    // A store changes only the cells it writes: an earlier load of the arm keeps its registers as
+    // the current values of its cells when its columns are disjoint from the store's (ColumnRange
+    // above); any other load is dropped.
+    if (merged_ && !load)
+      std::erase_if(merged_->loads, [&](const auto& loaded) {
+        if (!columns || !loaded.columns) return true;
+        const auto& [x, first, span, shape] = *columns;
+        const auto& [lx, lfirst, lspan, lshape] = *loaded.columns;
+        return !(lx == x) || lshape != shape || !(lfirst + lspan <= first || first + span <= lfirst);
+      });
     if (merged_ && load && cells && loaded_registers.size() == registers)
-      merged_->loads.push_back({cells->first, cells->second, std::move(loaded_registers)});
+      merged_->loads.push_back({cells->first, cells->second, std::move(loaded_registers), columns});
     return;
   }
   if (Has(i,"cp")) {

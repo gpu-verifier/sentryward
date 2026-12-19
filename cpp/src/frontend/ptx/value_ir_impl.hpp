@@ -1,12 +1,14 @@
 #pragma once
-#include "sentryward/frontend/ptx/value_ir.h"
-#include "sentryward/algorithm/base/analysis_scope.h"
-#include "sentryward/frontend/ptx/branch_scope_capture.h"
-#include "sentryward/frontend/ptx/address_expression.h"
-#include "sentryward/frontend/ptx/operands.h"
-#include "sentryward/frontend/ptx/layouts.h"
-#include "sentryward/frontend/ptx/resources.h"
-#include "sentryward/frontend/ptx/tmem_lifetime.h"
+#include "value_ir.h"
+#include "sentryward/support/text.h"
+#include "sentryward/support/analysis_scope.h"
+#include "branch_scope_capture.h"
+#include "address_expression.h"
+#include "atomic_patterns.h"
+#include "operands.h"
+#include "layouts.h"
+#include "resources.h"
+#include "tmem_lifetime.h"
 #include "sentryward/value_ir/operations.h"
 #include "sentryward/value_ir/ptx_operation.h"
 #include "sentryward/value_ir/native_matrix.h"
@@ -31,9 +33,6 @@ namespace v = value_ir;
 using Scope = std::vector<std::uint32_t>;
 using Key = std::pair<Scope, std::string>;
 
-bool In(std::string_view x, std::initializer_list<std::string_view> values) {
-  return std::find(values.begin(), values.end(), x) != values.end();
-}
 std::vector<std::string> Split(std::string_view text, char separator) {
   std::vector<std::string> result;
   for (;;) {
@@ -93,7 +92,7 @@ struct Expression {
 };
 
 struct FunctionContext {
-  algorithm::SharedString source_file, function_name;
+  SharedString source_file, function_name;
   std::vector<v::SourceOrigin> instruction_origins;
   std::map<Key, Type> declarations;
   std::set<Key> symbols;
@@ -101,6 +100,8 @@ struct FunctionContext {
   std::map<std::uint32_t, std::uint32_t> loop_ends;
   // The st.local shapes a lifted region's stores follow (execution.h).
   LocalRegionStores local_stores;
+  // Per instruction id: the float extremum emulation sites (atomic_patterns.h).
+  std::vector<FloatExtremumSite> float_extremum_sites;
 
   FunctionContext(const Module&, const Function&);
 };
@@ -209,7 +210,8 @@ public:
         module_(facts.module()), function_(facts.function()), cta_(cta), frame_(frame),
         declarations_(context.declarations), symbols_(context.symbols), symbol_spaces_(context.symbol_spaces),
         loop_ends_(context.loop_ends), source_file_(context.source_file), function_name_(context.function_name),
-        instruction_origins_(context.instruction_origins), local_stores_(context.local_stores) {
+        instruction_origins_(context.instruction_origins), local_stores_(context.local_stores),
+        float_extremum_sites_(context.float_extremum_sites) {
     live_ = std::move(live);
     if (!live_->empty()) return;
     live_->assign(facts_.Size(lane_), true);
@@ -248,6 +250,20 @@ public:
         needed[Resolve(*instruction.predicate, instruction.scope)] |= 1;
         continue;
       }
+      // A trap assertion the run assumes (assume_trap_assertions) is read at its branch by
+      // AssumedZeroMask: when the register it tests is written by an and.bN shortly before the branch
+      // (at most 8 instructions earlier; the rule itself checks the value at the branch), that register
+      // stays needed, so its and.bN is lowered. Other assertions keep their liveness unchanged.
+      if (instruction.control == "direct_branch" && record.assumed_equality())
+        if (const auto key = Resolve(record.assumed_equality()->first, instruction.scope); declarations_.contains(key))
+          for (auto j = record.instruction_id(); j-- > 0 && record.instruction_id() - j <= 8;) {
+            const auto &producer = function_.instructions.at(j);
+            if (std::none_of(producer.destinations.begin(), producer.destinations.end(),
+                             [&](const std::string &name) { return Resolve(name, producer.scope) == key; }))
+              continue;
+            if (producer.opcode == "and") needed[key] |= 1;
+            break;
+          }
       if (instruction.control != "none" && instruction.control != "call") continue;
       const bool pure = instruction.semantics.category == "compute" &&
           !instruction.semantics.memory_effect && instruction.control == "none" &&
@@ -288,6 +304,7 @@ public:
   std::vector<LaneRef> members;
   std::unique_ptr<ValueTemplateExtractor> Fork(std::vector<LaneRef> selected) const {
     auto child=std::make_unique<ValueTemplateExtractor>(*this);
+    child->mma_fragment_.reset(); // the parent cohort's template values
     child->lane_=selected.front();
     child->members=std::move(selected);
     child->record_.reset();
@@ -358,6 +375,10 @@ private:
   // a publication is missing.
   std::optional<v::Value> SourceValue(std::uint32_t instruction, std::uint64_t occurrence,
                                       const std::vector<std::pair<std::uint32_t, std::uint32_t>>& sources);
+  // SourceValue's core over the publications themselves: `threads` (distinct source threads of this
+  // CTA) and, per thread, the value its cohort published (that cohort's prototype at its leader).
+  // The one producer when it holds every source thread, else their ThreadForward union.
+  v::Value SelectableSource(std::vector<std::uint64_t> threads, std::vector<v::Value> values);
   bool MatrixMemory();
   bool WarpMma();
   // vote.sync and redux.sync: a combination of every membermask lane's operand.
@@ -379,6 +400,15 @@ private:
   std::optional<Expression> Operand(std::string text, const Type &type, bool defer_missing = false);
   // The value of declared register `key` before any instruction on this thread's path assigns it.
   Expression Unassigned(const Key& key);
+  // Unspecified filler bits that prmt / bfi do not read (value_ir_compute.hpp).
+  std::optional<std::uint64_t> ConstantBits(const v::Value& value) const;
+  std::optional<std::uint64_t> ReadMask(const std::string& opcode, const std::vector<Expression>& operands,
+                                        std::size_t k, std::uint64_t result) const;
+  bool ReachesUnassigned(const v::Value& value, unsigned depth = 0) const;
+  bool ReachesUnassignedSearch(const v::Value& value, unsigned depth, bool& truncated) const;
+  mutable std::map<std::pair<std::size_t, std::size_t>, bool> unassigned_cone_;
+  mutable std::size_t unassigned_visits_ = 0;
+  v::Value DropUnreadBits(const v::Value& value, std::uint64_t mask, unsigned depth = 0);
   // `key`'s value on this thread's path: its binding, else its unspecified initial value while no
   // instruction on the path has assigned it (Unassigned); none for an invalidated or undeclared register.
   std::optional<Expression> CurrentValue(const Key& key);
@@ -409,6 +439,8 @@ private:
       std::string address;
       v::Value base;
       std::vector<Expression> registers;
+      // Its columns as X + [first, first + span) with X a value and the shape (ColumnRange).
+      std::optional<std::tuple<v::Value, std::int64_t, std::int64_t, std::string>> columns = std::nullopt;
     };
     std::vector<TmemLoad> loads;
   };
@@ -416,7 +448,33 @@ private:
   // At the first record outside the arm: the selects of the arm's registers.
   void FinishMergedArm();
   void Compute();
+  void Dp4a();
+  void AlternateMul();
   void Memory();
+  // The shared window read's index walk (value_ir_memory.hpp): (X & mask) lies in [lo, hi] and the
+  // low `zeros` bits of X are zero. `memo` non-null: the second, wider walk (value sets of computed
+  // indexes), tried only after the base walk's window fails.
+  struct WindowIndexBits { std::uint64_t lo, hi; unsigned zeros; };
+  using WindowIndexMemo = std::map<std::tuple<std::size_t, std::size_t, std::uint64_t>, WindowIndexBits>;
+  WindowIndexBits WindowIndexRange(v::Value value, std::uint64_t mask, unsigned depth, unsigned& visits,
+                                   WindowIndexMemo* memo);
+  // The low zero bits of a .local address's offset from its one .local symbol (none: not of that form).
+  std::optional<unsigned> LocalSlotZeros(v::Value address);
+  // The one byte width of every instruction of the function that may write .local memory, when each is a
+  // scalar st.local (nothing otherwise; computed once).
+  std::optional<unsigned> LocalStoreWidth();
+  // Values of the scalar st.local stores lowered so far on this template's path (in order), and per
+  // ld.local Load node the number of them lowered before it. `local_values_open_`: a .local write this
+  // record does not see (a lifted region's array) or one not w-aligned on its symbol.
+  std::vector<v::Value> local_stored_values_;
+  std::map<std::size_t, std::size_t> local_load_values_;
+  bool local_values_open_ = false;
+  std::optional<std::optional<unsigned>> local_store_width_;
+  // The kernel parameter whose symbol address register `name` holds exactly (its value is the
+  // param-space symbol constant, possibly reinterpreted to another same-width type), when the
+  // executor's facts for this record do not name it (a register read inside a lifted region,
+  // whose record is the region's branch). The parameter's own name; none otherwise.
+  std::optional<std::string> ParameterSymbolRegister(const std::string& name);
   void AsyncCopy();
   std::optional<std::pair<Expression, bool>> WholeCopyCondition(std::string operand, bool predicate,
                                                                 const Integer &bytes);
@@ -452,6 +510,10 @@ private:
   std::optional<Expression> Reinterpret(Expression expression, const Type &type);
   void Fail(std::string code, std::string message);
   void Invalidate();
+  // At a branch whose trap assertion the run assumes to hold, (x & M) == 0 for the register `name`
+  // = and.bN(x, M) with a constant M: every register holding x is rebound to x & ~M (equal to x on
+  // the assumed path). Nothing happens for any other form.
+  void AssumedZeroMask(const std::string &name);
   void Bind(const std::string &name, Expression value);
   v::Graph &graph_;
   std::vector<ValueIrDiagnostic> &diagnostics_;
@@ -480,26 +542,33 @@ private:
   std::uint64_t suboperation_ = 0;
   std::map<std::uint32_t, std::uint64_t> iterations_;
   const std::map<std::uint32_t, std::uint32_t>& loop_ends_;
-  const algorithm::SharedString &source_file_, &function_name_;
+  const SharedString &source_file_, &function_name_;
   const std::vector<v::SourceOrigin>& instruction_origins_;
   const LocalRegionStores& local_stores_;
+  const std::vector<FloatExtremumSite>& float_extremum_sites_;
   std::optional<Expression> shuffle_source_, shuffle_selector_;
   std::uint32_t shuffle_from_ = 0;
   bool shuffle_valid_ = false;
   bool matrix_pending_ = false;
   bool warp_mma_pending_ = false;
+  // WarpMma's per-register fragment coordinates (row, column) of this cohort's lanes: template values
+  // of this cohort, so a Fork drops them.
+  std::optional<std::array<std::pair<v::Value,v::Value>,4>> mma_fragment_;
   bool reduction_pending_ = false;
   // Inside LiftRegion: record_ is the region's branch, whose known registers predate the region.
   bool lifting_ = false;
 public:
-  using ShuffleKey = std::tuple<std::uint32_t, std::uint32_t, std::uint64_t, std::uint32_t,
-      std::vector<std::pair<std::uint64_t, std::uint64_t>>>;
+  // (warp, instruction, occurrence, lane): a lane's dynamic execution of a warp collective is its
+  // occurrence-th execution of that instruction, the executor's pairing of shuffle sources
+  // (execution_scheduler.hpp: instruction, occurrence, lane). The loop context of the origin is
+  // not part of the key: lanes that reconverge after different paths (one entered a loop header
+  // through an extra back edge) still pair at the same occurrence, as in the execution.
+  using ShuffleKey = std::tuple<std::uint32_t, std::uint32_t, std::uint64_t, std::uint32_t>;
   struct WarpMmaState {
     std::array<std::vector<v::Value>, 32> inputs;
     std::array<v::SourceOrigin,32> origins;
     std::uint32_t arrived = 0, consumed = 0;
     std::optional<v::Value> result;
-    std::array<v::Value,16> indices;
   };
   struct MatrixAddressState {
     std::array<std::optional<Expression>,32> addresses;
@@ -508,6 +577,8 @@ public:
   std::map<ShuffleKey, Expression>* shuffle_values = nullptr;
   std::map<ShuffleKey, MatrixAddressState>* matrix_addresses = nullptr;
   std::map<ShuffleKey, WarpMmaState>* warp_mma_inputs = nullptr;
+  // Per warp of the CTA: WarpMma's lane selector constants, once built (value_ir.cpp AddCta).
+  std::map<std::uint32_t, std::pair<bool, std::array<v::Value,32>>>* warp_mma_selectors = nullptr;
   // The builder's Partition rules (ValueIrExtractor::partition_specs_).
   PartitionSpecCache* partition_specs = nullptr;
   // The value view's slot resolution (bulk-copy and TMA endpoints, MMA

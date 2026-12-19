@@ -189,7 +189,7 @@
    "https://github.com/deepseek-ai/DeepGEMM/blob/5081f8513af57e61696de4f4f04b0e707ffb503e/csrc/utils/math.hpp"
   ],
   "scope": "tests/test-fused-norm-rope-attn-rope-cast.py first case (prefill, h_q=128, seed 0): get_wb_weight(n_wv_group=16, wv_group_size=8, d_o=512, scale_gran=32, wv_proj_out_dim=512) -> permute_wv_proj; grid (512, 16, 1), 32 threads, 8192 B dynamic smem; wv_proj / wv_proj_permuted [16, 512, 4096] fp8 contiguous; scale_factors (deep_gemm.transform_sf_into_required_layout, SM100 packed ue8m0, MN-major TMA-aligned) and scale_factors_permuted (FlashMLA allocate_scale_factor) [16, 512, 32] int32 with strides (16384, 1, 512) elements, compared as their bytes [16, 512, 32, 4]; weights compared as raw bytes (uint8 view)",
-  "optimized_input_sha256": "28ef7a9bb73af57b754103cd19012ca3e9d52c15a3ed81461326c1192d9e5d5d",
+  "optimized_input_sha256": "6f07777b5d53a3c72d62b20bb577904b9322752762a0c3a1aa6245ec6880de23",
   "ptx_sha256": "a97f5623d89bfaff3b328d1af4eb34085a3794e8e3279f67ff57a08ebd1f409c"
  }
 }

@@ -1,4 +1,5 @@
 #include "sentryward/algorithm/memory/symbolic_address_model.h"
+#include "sentryward/support/hash.h"
 #include "sentryward/algorithm/memory/table_valuation.h"
 
 #include <algorithm>
@@ -9,6 +10,7 @@
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <tuple>
 #include <unordered_map>
 #include <utility>
 
@@ -44,13 +46,6 @@ using NameId = std::uint32_t;
 
 constexpr unsigned kMaxDepth = 64;
 
-std::optional<Int> Checked(Int a, Int b, bool multiply) {
-  Int result;
-  if (multiply ? __builtin_mul_overflow(a, b, &result) : __builtin_add_overflow(a, b, &result))
-    return std::nullopt;
-  return result;
-}
-
 // Offset normal form (dynamic.pdf eq. 1): constant + sum(c_k * atom_k),
 // terms sorted by atom with nonzero coefficients.
 struct Affine final {
@@ -68,16 +63,16 @@ struct Affine final {
 // a + scale * b; nullopt on overflow.
 std::optional<Affine> Combine(const Affine& a, const Affine& b, Int scale) {
   Affine result;
-  const auto scaled = Checked(b.constant, scale, true);
+  const auto scaled = CheckedMul128(b.constant, scale);
   if (!scaled) return std::nullopt;
-  const auto constant = Checked(a.constant, *scaled, false);
+  const auto constant = CheckedAdd128(a.constant, *scaled);
   if (!constant) return std::nullopt;
   result.constant = *constant;
   std::map<AtomId, Int> terms(a.terms.begin(), a.terms.end());
   for (const auto& [atom, coefficient] : b.terms) {
-    const auto product = Checked(coefficient, scale, true);
+    const auto product = CheckedMul128(coefficient, scale);
     if (!product) return std::nullopt;
-    const auto sum = Checked(terms[atom], *product, false);
+    const auto sum = CheckedAdd128(terms[atom], *product);
     if (!sum) return std::nullopt;
     terms[atom] = *sum;
   }
@@ -95,6 +90,31 @@ Int Gcd(Int a, Int b) {
     b = r;
   }
   return a;
+}
+
+// Whether some x with known bits `a` and y with known bits `b` (value, mask; 32 bits) satisfy
+// x = y + d modulo 2^32. Exact: a ripple-carry walk from bit 0 keeps the set of possible carries
+// (0, 1) over all choices of y's free bits, x's bit being y_i ^ d_i ^ carry. O(32).
+bool KnownBitsSum32(std::pair<std::uint64_t, std::uint64_t> a, std::pair<std::uint64_t, std::uint64_t> b,
+                    std::uint64_t d) {
+  bool carry[2] = {true, false};  // reachable carry-in values
+  for (unsigned i = 0; i < 32; ++i) {
+    bool next[2] = {false, false};
+    const unsigned di = (d >> i) & 1;
+    for (unsigned c = 0; c < 2; ++c) {
+      if (!carry[c]) continue;
+      for (unsigned yi = 0; yi < 2; ++yi) {
+        if (((b.second >> i) & 1) && ((b.first >> i) & 1) != yi) continue;
+        const unsigned xi = yi ^ di ^ c;
+        if (((a.second >> i) & 1) && ((a.first >> i) & 1) != xi) continue;
+        next[(yi & di) | (yi & c) | (di & c)] = true;
+      }
+    }
+    if (!next[0] && !next[1]) return false;
+    carry[0] = next[0];
+    carry[1] = next[1];
+  }
+  return true;
 }
 
 std::optional<Int> Integer(const Json& value) {
@@ -132,6 +152,10 @@ struct SymbolicAddressModel::Impl {
     std::uint64_t region_element = 0;
     std::vector<std::pair<std::uint64_t,std::uint64_t>> region_axes; // stride, extent
     bool absent = false;           // guard is false: empty footprint
+    // Known bits (value, mask) of the offset modulo 2^32, stated by the frontend for a shared
+    // window address (slot_resolver.cpp, `offset_known_bits`); used only for a pair the layers
+    // below leave unknown (KnownBitsDisjoint).
+    std::optional<std::pair<std::uint64_t, std::uint64_t>> known_bits;
   };
 
   struct TermBound final {
@@ -143,7 +167,23 @@ struct SymbolicAddressModel::Impl {
   struct GatherPolicy final {
     bool injective = false;
     std::optional<Int> lower, upper;
+    // Row injectivity (tensor_properties injective_within_rows): rows of row_bytes bytes, the
+    // first prefix_bytes of each holding pairwise different elements of element_bytes bytes.
+    struct Rows final { Int row_bytes, prefix_bytes, element_bytes; };
+    std::optional<Rows> rows;
   };
+  // Whether the lookups x and y of one symbol name two elements whose values differ under its
+  // policy: injective (different arguments), or row injective (single byte-offset arguments,
+  // element-aligned, different, in the same row, both inside the row's distinct prefix).
+  static bool DistinctElements(const GatherPolicy& policy, const std::vector<Int>& x, const std::vector<Int>& y) {
+    if (x == y || x.size() != y.size()) return false;
+    if (policy.injective) return true;
+    if (!policy.rows || x.size() != 1) return false;
+    const auto& r = *policy.rows;
+    const Int a = x[0], b = y[0];
+    if (a < 0 || b < 0 || a % r.element_bytes != 0 || b % r.element_bytes != 0) return false;
+    return a / r.row_bytes == b / r.row_bytes && a % r.row_bytes < r.prefix_bytes && b % r.row_bytes < r.prefix_bytes;
+  }
 
   struct PairKey final {
     std::uint32_t first, second;
@@ -155,7 +195,7 @@ struct SymbolicAddressModel::Impl {
     std::size_t operator()(const PairKey& key) const noexcept {
       std::size_t result = 0;
       const auto mix = [&](std::uint64_t value) {
-        result ^= std::hash<std::uint64_t>{}(value) + 0x9e3779b97f4a7c15ULL + (result << 6) + (result >> 2);
+        HashCombine64(result, std::hash<std::uint64_t>{}(value));
       };
       mix(key.first);
       mix(key.second);
@@ -233,6 +273,13 @@ struct SymbolicAddressModel::Impl {
         auto& policy = gather_policies[symbol];
         gather_objects[symbol] = object;
         policy.injective = policy.injective || property.value("injective", false);
+        if (property.contains("injective_rows")) {
+          const auto& rows = property.at("injective_rows");
+          const auto type = property.at("element_type").get<std::string>();
+          const Int bytes = Int(std::stoul(type.substr(1)) / 8);
+          policy.rows = GatherPolicy::Rows{Int(rows.at("row_elements").get<std::uint64_t>()) * bytes,
+                                           Int(rows.at("distinct_elements").get<std::uint64_t>()) * bytes, bytes};
+        }
         Tighten(policy.lower, policy.upper, property);
       }
       for (const auto& binding : bindings) {
@@ -350,7 +397,7 @@ struct SymbolicAddressModel::Impl {
       }
       return Single(interned[root]);
     }
-    // Existing producer scalars: the value of one PTX operand for one lane's
+    // Producer scalars: the value of one PTX operand for one lane's
     // instruction occurrence. The whole node is its provenance.
     if (op == "ptx_memory_operand" || op == "ptx_scalar") {
       if (!only({"operands"})) return std::nullopt;
@@ -436,16 +483,16 @@ struct SymbolicAddressModel::Impl {
       if (box.size()!=origins.size() || strides.size()!=origins.size()) return shape;
       auto base = Integer(d.value("base_byte_offset",Json(0))); auto width = Integer(d.at("element_bytes"));
       if (!base || !width || *base<0 || *width<=0) return shape;
-      auto placed = Checked(*base, Int(binding.offset), false);
+      auto placed = CheckedAdd128(*base, Int(binding.offset));
       if (!placed) return shape;
       Affine offset{*placed,{}};
       std::vector<std::pair<std::uint64_t,std::uint64_t>> axes;
       for (std::size_t i=0;i<origins.size();++i) {
         auto stride=Integer(strides[i]), size=Integer(box[i]); auto origin=Scalar(origins[i]);
         if (!stride || !size || !origin || *stride<0 || *size<=0) return shape;
-        auto next=Combine(offset,*origin,*stride); auto span=Checked(*size-1,*stride,true);
+        auto next=Combine(offset,*origin,*stride); auto span=CheckedMul128(*size-1,*stride);
         if (!next || !span) return shape;
-        width=Checked(*width,*span,false); if (!width) return shape;
+        width=CheckedAdd128(*width,*span); if (!width) return shape;
         if (*stride>Int(UINT64_MAX) || *size>Int(UINT64_MAX)) return shape;
         axes.emplace_back(static_cast<std::uint64_t>(*stride),static_cast<std::uint64_t>(*size));
         offset=std::move(*next);
@@ -471,6 +518,13 @@ struct SymbolicAddressModel::Impl {
     if (!plain || offset == address->end()) return shape;
     if (has_base && resolved) {
       shape.offset = Scalar(*offset);
+      // The known bits apply only while the offset is the expression they were computed for.
+      if (const auto known = expression.find("offset_known_bits");
+          shape.offset && known != expression.end() && known->is_object() &&
+          known->value("bits", Json()) == Json(32) && known->contains("offset") && known->at("offset") == *offset)
+        if (const auto value = Integer(known->value("value", Json())), mask = Integer(known->value("mask", Json()));
+            value && mask && *mask > 0 && *mask <= Int(UINT32_MAX) && *value >= 0 && *value <= Int(UINT32_MAX))
+          shape.known_bits = std::pair{static_cast<std::uint64_t>(*value & *mask), static_cast<std::uint64_t>(*mask)};
     } else if (!has_base && !resolved) {
       // No base and no allocation: the offset is the absolute address.
       if (auto absolute = Scalar(*offset)) {
@@ -489,6 +543,8 @@ struct SymbolicAddressModel::Impl {
     for (auto [stride,extent]:shape.region_axes)
       key += ":axis:"+std::to_string(stride)+":"+std::to_string(extent);
     key += ":element:"+std::to_string(shape.region_element);
+    if (shape.known_bits)
+      key += ":known:" + std::to_string(shape.known_bits->first) + "/" + std::to_string(shape.known_bits->second);
     const auto [found, inserted] = shape_ids.emplace(std::move(key), static_cast<std::uint32_t>(shapes.size()));
     if (inserted) shapes.push_back(std::move(shape));
     return found->second;
@@ -573,6 +629,122 @@ struct SymbolicAddressModel::Impl {
     }
   }
 
+  // ---- Element functions (TensorPropertyFunctionSymbol) as exact integer definitions ----
+  // An element function op(lin(k,a,F),c) of a lookup's element is a function of its operand
+  // k + a*F (F: the element, or an inner function of it, at the same arguments). The kinds with
+  // a linear definition: floor(y/c) (shr by s, c = 2^s; floor for every y), trunc(y/c) (div),
+  // the remainder y - c*trunc(y/c) (rem, and and by c-1 = 2^m-1 for y >= 0). Every other
+  // function stays an unconstrained bounded variable. Memoized per atom; O(text) once.
+  enum class FunctionKind { kFloor, kTruncate, kRemainder };
+  struct FunctionDefinition final {
+    FunctionKind kind;
+    AtomId operand;
+    Int k, a, c;
+  };
+  std::vector<std::optional<std::optional<FunctionDefinition>>> definitions;
+  std::optional<FunctionDefinition> Definition(AtomId atom) {
+    if (definitions.size() <= atom) definitions.resize(atom + 1);
+    if (definitions[atom]) return *definitions[atom];
+    definitions[atom] = std::optional<FunctionDefinition>{};
+    const auto parsed = ParseFunctionSymbol(atoms[atom].gather);
+    if (!parsed) return std::nullopt;
+    const auto& [object, type, text] = *parsed;
+    const auto function = ParseElementFunction(text);
+    if (!function || !function->constant_right) return std::nullopt;
+    const auto number = [](const std::string& digits) -> std::optional<Int> {
+      if (digits.size() > 30) return std::nullopt;
+      Int value = 0;
+      const bool negative = !digits.empty() && digits.front() == '-';
+      for (std::size_t i = negative ? 1 : 0; i < digits.size(); ++i) value = value * 10 + (digits[i] - '0');
+      return negative ? -value : value;
+    };
+    const auto k = number(function->k), a = number(function->a), constant = number(function->constant);
+    if (!k || !a || !constant || *a == 0) return std::nullopt;
+    FunctionDefinition result{FunctionKind::kFloor, 0, *k, *a, *constant};
+    if (function->op == "shr") {
+      if (*constant < 0 || *constant > 62) return std::nullopt;
+      result.c = Int(1) << static_cast<unsigned>(*constant);
+    } else if (function->op == "div" || function->op == "rem") {
+      if (*constant <= 0) return std::nullopt;
+      result.kind = function->op == "div" ? FunctionKind::kTruncate : FunctionKind::kRemainder;
+    } else if (function->op == "and") {
+      // and with 2^m - 1 is the remainder by 2^m of a nonnegative value.
+      if (*constant <= 0 || ((*constant + 1) & *constant) != 0) return std::nullopt;
+      result.kind = FunctionKind::kRemainder;
+      result.c = *constant + 1;
+    } else {
+      return std::nullopt;
+    }
+    const auto operand = function->inner == "x" ? TensorPropertySymbol(object, type)
+                                                : TensorPropertyFunctionSymbol(object, type, function->inner);
+    result.operand = Intern(GatherKey(operand, atoms[atom].args), operand, atoms[atom].args);
+    definitions[atom] = result;
+    return result;
+  }
+  // The object, element type and function text of a TensorPropertyFunctionSymbol (the shared parser).
+  static std::optional<std::tuple<std::string, std::string, std::string>> ParseFunctionSymbol(
+      std::string_view symbol) {
+    return ParseTensorPropertyFunctionSymbol(symbol);
+  }
+  // The exact range of a lookup atom's values from its policy (element bounds or a function's
+  // stated bounds), else nothing.
+  std::optional<std::pair<Int, Int>> Range(AtomId atom) const {
+    const auto policy = gather_policies.find(atoms[atom].gather);
+    if (policy == gather_policies.end() || !policy->second.lower || !policy->second.upper) return std::nullopt;
+    return std::pair{*policy->second.lower, *policy->second.upper};
+  }
+
+  // A uniform lookup's range (MemoryModel::lookupRange). Every query environment that holds it is
+  // satisfiable: its plain elements take distinct values within their bounds (an injective element
+  // has at least `instances` values), each element function is its definition's exact value (the
+  // floor, a truncation of one sign, or a remainder of a nonnegative operand), within its stated
+  // bounds; no invariant names a uniform lookup. Nested functions decline. O(text) once per atom.
+  std::optional<std::pair<Int, Int>> LookupRange(const GatherTerm& term, std::size_t instances) {
+    if (!term.uniform || pinned_gathers.contains(term.symbol)) return std::nullopt;
+    const auto plain = [&](const std::string& symbol) -> std::optional<std::pair<Int, Int>> {
+      if (!ParseTensorPropertySymbol(symbol) || pinned_gathers.contains(symbol)) return std::nullopt;
+      const auto policy = gather_policies.find(symbol);
+      if (policy == gather_policies.end() || !policy->second.lower || !policy->second.upper ||
+          *policy->second.lower > *policy->second.upper)
+        return std::nullopt;
+      const Int lower = *policy->second.lower, upper = *policy->second.upper;
+      if (policy->second.injective && upper - lower < Int(instances) - 1) return std::nullopt;
+      if (policy->second.rows) return std::nullopt;  // row injectivity: decline the uniform range
+      return std::pair{lower, upper};
+    };
+    if (!ParseFunctionSymbol(term.symbol)) return plain(term.symbol);
+    const auto atom = Intern(GatherKey(term.symbol, {term.arg}), term.symbol, {term.arg});
+    const auto definition = Definition(atom);
+    if (!definition || ParseFunctionSymbol(atoms[definition->operand].gather)) return std::nullopt;
+    const auto range = plain(atoms[definition->operand].gather);
+    if (!range) return std::nullopt;
+    const auto p = CheckedMul128(definition->a, range->first), q = CheckedMul128(definition->a, range->second);
+    const auto u = p ? CheckedAdd128(definition->k, *p) : std::nullopt;
+    const auto v = q ? CheckedAdd128(definition->k, *q) : std::nullopt;
+    if (!u || !v) return std::nullopt;
+    const Int ylo = std::min(*u, *v), yhi = std::max(*u, *v), c = definition->c;
+    const auto floor = [&](Int y) { return y >= 0 ? y / c : -((-y + c - 1) / c); };
+    std::pair<Int, Int> image;
+    switch (definition->kind) {
+      case FunctionKind::kFloor:
+        image = {floor(ylo), floor(yhi)};
+        break;
+      case FunctionKind::kTruncate:  // exact only on one sign of the operand
+        if (ylo >= 0) image = {ylo / c, yhi / c};
+        else if (yhi <= 0) image = {-((-ylo) / c), -((-yhi) / c)};
+        else return std::nullopt;
+        break;
+      case FunctionKind::kRemainder:
+        if (ylo < 0) return std::nullopt;
+        if (yhi - ylo >= c - 1 || ylo % c > yhi % c) image = {0, c - 1};
+        else image = {ylo % c, yhi % c};
+        break;
+    }
+    if (const auto stated = Range(atom); stated && (image.first < stated->first || image.second > stated->second))
+      return std::nullopt;
+    return image;
+  }
+
   // Ground instantiation for a selected atom set: closes over term bounds that
   // share atoms and over joint-injectivity siblings, then emits bounds,
   // alignment and the finite injectivity lemmas of Proposition 4.1.
@@ -599,6 +771,10 @@ struct SymbolicAddressModel::Impl {
           for (const auto& args : tuples)
             changed = selected.insert(Intern(GatherKey(symbol, args), symbol, args)).second || changed;
       }
+      // An element function's operand (the element itself or an inner function of it).
+      for (const auto atom : std::vector<AtomId>(selected.begin(), selected.end()))
+        if (const auto definition = Definition(atom))
+          changed = selected.insert(definition->operand).second || changed;
     }
     variables.clear();
     for (const auto atom : selected) {
@@ -627,11 +803,63 @@ struct SymbolicAddressModel::Impl {
         if (policy->second.lower || policy->second.upper)
           query.bounds.push_back({linear(Single(atom)), policy->second.lower, policy->second.upper});
       }
-      if (!policy->second.injective) continue;
+      if (!policy->second.injective && !policy->second.rows) continue;
       for (std::size_t i = 0; i < members.size(); ++i)
         for (std::size_t j = i + 1; j < members.size(); ++j)
-          if (atoms[members[i]].args.size() == atoms[members[j]].args.size())
+          if (DistinctElements(policy->second, atoms[members[i]].args, atoms[members[j]].args))
             query.distinct.push_back({{variables.at(members[i]), variables.at(members[j])}});
+    }
+    for (const auto atom : selected) {
+      const auto definition = Definition(atom);
+      if (!definition) continue;
+      // y = k + a * operand, f = the function's value.
+      const address_solver::Linear y{definition->k, {{variables.at(definition->operand), definition->a}}};
+      const auto f = variables.at(atom);
+      const auto range = Range(definition->operand);
+      std::optional<Int> ylo, yhi;
+      if (range) {
+        const auto p = CheckedMul128(definition->a, range->first), q = CheckedMul128(definition->a, range->second);
+        const auto lo = p ? CheckedAdd128(definition->k, *p) : std::nullopt;
+        const auto hi = q ? CheckedAdd128(definition->k, *q) : std::nullopt;
+        if (lo && hi) { ylo = std::min(*lo, *hi); yhi = std::max(*lo, *hi); }
+      }
+      const Int c = definition->c;
+      // y - c * f, and y - c * t - f for a fresh quotient t.
+      auto residue = y;
+      residue.terms.emplace_back(f, -c);
+      const auto quotient = [&] {
+        // The quotient is a selected floor of the same operand when there is one (x / c and
+        // x % c share it), else a fresh variable.
+        std::optional<std::size_t> shared;
+        for (const auto other : selected)
+          if (const auto d = other == atom ? std::nullopt : Definition(other);
+              d && d->operand == definition->operand && d->k == definition->k && d->a == definition->a &&
+              d->c == c && (d->kind == FunctionKind::kFloor || (d->kind == FunctionKind::kTruncate && ylo && *ylo >= 0))) {
+            shared = variables.at(other);
+            break;
+          }
+        const auto t = shared ? *shared : query.variables.size();
+        if (!shared) query.variables.push_back("quotient(" + query.variables[f] + ")");
+        auto difference = y;
+        difference.terms.emplace_back(t, -c);
+        difference.terms.emplace_back(f, -1);
+        query.bounds.push_back({std::move(difference), Int(0), Int(0)});
+      };
+      switch (definition->kind) {
+        case FunctionKind::kFloor:  // floor(y / c): 0 <= y - c f <= c - 1 for every y
+          query.bounds.push_back({residue, Int(0), c - 1});
+          break;
+        case FunctionKind::kTruncate:  // trunc(y / c): the floor or the ceiling, by the sign of y
+          if (ylo && *ylo >= 0) query.bounds.push_back({residue, Int(0), c - 1});
+          else if (yhi && *yhi <= 0) query.bounds.push_back({residue, 1 - c, Int(0)});
+          else query.bounds.push_back({residue, 1 - c, c - 1});
+          break;
+        case FunctionKind::kRemainder:  // y - c trunc(y / c): y = c t + f, f in [0, c-1] for y >= 0
+          if (!ylo || *ylo < 0) break;
+          quotient();
+          query.bounds.push_back({{0, {{f, 1}}}, Int(0), c - 1});
+          break;
+      }
     }
     for (const auto& group : joint_injective) {
       std::set<std::vector<Int>> tuples;
@@ -690,8 +918,8 @@ struct SymbolicAddressModel::Impl {
     Affine result{form.constant, {}};
     for (const auto& [atom, coefficient] : form.terms) {
       if (const auto value = AtomValue(atom)) {
-        const auto product = Checked(coefficient, *value, true);
-        const auto sum = product ? Checked(result.constant, *product, false) : std::nullopt;
+        const auto product = CheckedMul128(coefficient, *value);
+        const auto sum = product ? CheckedAdd128(result.constant, *product) : std::nullopt;
         if (!sum) return std::nullopt;
         result.constant = *sum;
       } else result.terms.emplace_back(atom, coefficient);
@@ -699,8 +927,10 @@ struct SymbolicAddressModel::Impl {
     return result;
   }
   // Decide on the exact values of the analysed program's table lookups.
+  // `pair`: a pair query of the race check (Refine), whose unknown is retried at
+  // doubled budgets (SymbolicSolverOptions::rlimit); the cross-unit pass's family queries are not.
   OverlapResult Decide(const Shape& a, std::optional<std::uint64_t> wa,
-                       const Shape& b, std::optional<std::uint64_t> wb) {
+                       const Shape& b, std::optional<std::uint64_t> wb, bool pair = false) {
     if (!tables.empty() && ((a.offset && !a.offset->terms.empty()) || (b.offset && !b.offset->terms.empty()))) {
       Shape va = a, vb = b;
       for (auto* shape : {&va, &vb})
@@ -709,12 +939,12 @@ struct SymbolicAddressModel::Impl {
           if (!valued) return OverlapResult::Unknown("symbolic offset overflows", "address_arithmetic_overflow");
           shape->offset = std::move(*valued);
         }
-      return DecideValued(va, wa, vb, wb);
+      return DecideValued(va, wa, vb, wb, pair);
     }
-    return DecideValued(a, wa, b, wb);
+    return DecideValued(a, wa, b, wb, pair);
   }
   OverlapResult DecideValued(const Shape& a, std::optional<std::uint64_t> wa,
-                             const Shape& b, std::optional<std::uint64_t> wb) {
+                             const Shape& b, std::optional<std::uint64_t> wb, bool pair = false) {
     if (a.region_bytes) wa=a.region_bytes;
     if (b.region_bytes) wb=b.region_bytes;
     // Layer 0: allocation separation.
@@ -785,7 +1015,7 @@ struct SymbolicAddressModel::Impl {
       const auto &x = atoms[difference->terms[0].first], &y = atoms[difference->terms[1].first];
       const auto policy = gather_policies.find(x.gather);
       if (!x.gather.empty() && x.gather == y.gather && x.args != y.args && policy != gather_policies.end() &&
-          policy->second.injective) {
+          (policy->second.injective || DistinctElements(policy->second, x.args, y.args))) {
         const Int s = difference->terms[0].second < 0 ? -difference->terms[0].second : difference->terms[0].second;
         Int lo = difference->constant, hi = difference->constant;
         for (const auto& [stride, extent] : a.region_axes)
@@ -820,8 +1050,20 @@ struct SymbolicAddressModel::Impl {
     query.goal_lower = goal_lower;
     query.goal_upper = goal_upper;
     ++stats.solver_queries;
-    const auto answer = solver->solve(query, options.rlimit);
+    auto answer = solver->solve(query, options.rlimit);
     using address_solver::Verdict;
+    // A pair query unknown because its budget ran out: asked again with the budget doubled, up to
+    // the 32-bit maximum, then with none (SymbolicSolverOptions::rlimit). Total work at most about
+    // twice the last attempt's.
+    if (pair && answer.exhausted) {
+      ++stats.solver_retried_queries;
+      for (unsigned budget = options.rlimit; answer.exhausted && budget != address_solver::kUnlimitedBudget;) {
+        budget = budget == std::numeric_limits<unsigned>::max() ? address_solver::kUnlimitedBudget
+               : budget > std::numeric_limits<unsigned>::max() / 2 ? std::numeric_limits<unsigned>::max() : 2 * budget;
+        ++stats.solver_unknown_retries;
+        answer = solver->solve(query, budget);
+      }
+    }
     if (answer.environment == Verdict::kUnsat) {
       ++stats.solver_unknown;
       return OverlapResult::Unknown("address invariants are unsatisfiable for the atoms of this pair", "inconsistent_address_constraints");
@@ -830,13 +1072,72 @@ struct SymbolicAddressModel::Impl {
       ++stats.solver_unsat;
       return OverlapResult::Disjoint();
     }
+    // After the layers above: the known bits of two plain footprints (a constant offset's bits are
+    // all known) exclude every offset difference in the overlap interval.
+    if (answer.environment != Verdict::kUnsat && KnownBitsDisjoint(a, wa, b, wb)) {
+      ++stats.congruence_disjoint;
+      return OverlapResult::Disjoint();
+    }
     if (answer.environment == Verdict::kSat && answer.goal == Verdict::kSat) {
       ++stats.solver_sat;
+      // A valuation over input elements only (InputRealizable) is an input the contract admits:
+      // the query's constraints on it are exactly the declared element properties and address
+      // invariants, so the model names one admissible input on which both accesses touch a common
+      // byte. That is a race candidate (Overlap), not an unresolved pair. Any other atom (an opaque
+      // computed value, a parameter, a table) may carry relations the query does not state; such a
+      // pair stays unresolved. O(query atoms).
+      if (InputRealizable(variables))
+        return OverlapResult::Overlap({"symbolic offsets in " + Describe(a) + " and " + Describe(b) +
+                                       " overlap for an input the contract admits; " + answer.detail,
+                                       std::nullopt});
       return OverlapResult::Unknown("symbolic offsets in " + Describe(a) +
                                     " may overlap under the address invariants; " + answer.detail, "dynamic_address_overlap_unresolved");
     }
     ++stats.solver_unknown;
     return OverlapResult::Unknown(answer.detail.empty() ? "SMT result unknown" : answer.detail, "address_solver_inconclusive");
+  }
+
+  // True when every atom of an instantiated query is a plain element lookup of an input object
+  // (a tensor property symbol, gather_objects) that is not a class-mode table, not an element
+  // function, and has both a declared lower and upper bound.
+  bool InputRealizable(const std::map<AtomId, std::size_t>& variables) {
+    if (variables.empty()) return false;
+    for (const auto& [atom, ignored] : variables) {
+      (void)ignored;
+      const auto& symbol = atoms[atom].gather;
+      if (symbol.empty() || ParseFunctionSymbol(symbol)) return false;
+      const auto object = gather_objects.find(symbol);
+      if (object == gather_objects.end() || tables.Has(object->second)) return false;
+      const auto policy = gather_policies.find(symbol);
+      if (policy == gather_policies.end() || !policy->second.lower || !policy->second.upper) return false;
+    }
+    return true;
+  }
+
+  // Ovl(a,b) <=> Off(a) - Off(b) = d for some d with -w(a) < d < w(b). Off(a) mod 2^32 has the known
+  // bits Ka, Off(b) mod 2^32 has Kb (a constant offset: all bits); no x in Ka and y in Kb with
+  // x = y + d modulo 2^32 (KnownBitsSum32, exact) means Off(a) - Off(b) != d, also as integers.
+  // Disjoint when no d admits one. Only plain footprints (no TMA region) with known bits on both
+  // sides, and an interval of at most 512 differences. O(32 (w(a) + w(b))).
+  bool KnownBitsDisjoint(const Shape& a, std::optional<std::uint64_t> wa, const Shape& b,
+                         std::optional<std::uint64_t> wb) const {
+    if (!wa || !wb || *wa == 0 || *wb == 0 || *wa + *wb > 512 || (!a.known_bits && !b.known_bits)) return false;
+    const auto bits = [](const Shape& s) -> std::optional<std::pair<std::uint64_t, std::uint64_t>> {
+      if (!s.offset || s.region_bytes || !s.region_axes.empty()) return std::nullopt;
+      if (s.offset->terms.empty()) {
+        if (s.offset->constant < 0 || s.offset->constant > Int(UINT32_MAX)) return std::nullopt;
+        return std::pair{static_cast<std::uint64_t>(s.offset->constant), std::uint64_t(UINT32_MAX)};
+      }
+      return s.known_bits;
+    };
+    const auto ka = bits(a), kb = bits(b);
+    if (!ka || !kb) return false;
+    for (Int d = -Int(*wa) + 1; d < Int(*wb); ++d) {
+      Int wrapped = d % (Int(1) << 32);
+      if (wrapped < 0) wrapped += Int(1) << 32;
+      if (KnownBitsSum32(*ka, *kb, static_cast<std::uint64_t>(wrapped))) return false;
+    }
+    return true;
   }
 
   OverlapEvidence Evidence(const Shape& a, std::uint64_t wa, const Shape& b, std::uint64_t wb, Int d) const {
@@ -892,10 +1193,10 @@ struct SymbolicAddressModel::Impl {
       Int difference;
       if(__builtin_sub_overflow(current->offset->constant,first->offset->constant,&difference))return {};
       if(k==1)result.step=difference;
-      auto expected=Checked(result.step,Int(k),true);
+      auto expected=CheckedMul128(result.step,Int(k));
       if(!expected || difference!=*expected)return {};
     }
-    auto bias=Checked(result.step,Int(family.first_member),true);
+    auto bias=CheckedMul128(result.step,Int(family.first_member));
     if(!bias)return {};
     Int offset;
     if(__builtin_sub_overflow(result.offset,*bias,&offset))return {};
@@ -926,13 +1227,13 @@ struct SymbolicAddressModel::Impl {
     shape.alias_scope = Name(footprint.alias);
     shape.absent = footprint.empty;
     const Int step = footprint.step;
-    const auto lowest = Checked(step, Int(step < 0 ? family.first_member + family.count - 1 : family.first_member), true);
-    const auto constant = lowest ? Checked(footprint.offset, *lowest, false) : std::nullopt;
+    const auto lowest = CheckedMul128(step, Int(step < 0 ? family.first_member + family.count - 1 : family.first_member));
+    const auto constant = lowest ? CheckedAdd128(footprint.offset, *lowest) : std::nullopt;
     if (!constant) return std::nullopt;
     std::map<AtomId, Int> terms;
     for (const auto& gather : footprint.gathers) {
       const auto atom = Intern(GatherKey(gather.symbol, {gather.arg}), gather.symbol, {gather.arg});
-      const auto sum = Checked(terms[atom], gather.coefficient, false);
+      const auto sum = CheckedAdd128(terms[atom], gather.coefficient);
       if (!sum) return std::nullopt;
       terms[atom] = *sum;
     }
@@ -946,8 +1247,8 @@ struct SymbolicAddressModel::Impl {
     Int width = Int(footprint.bytes);
     if (family.count > 1 && step != 0) {
       const Int stride = step < 0 ? -step : step;
-      const auto span = Checked(stride, Int(family.count - 1), true);
-      const auto total = span ? Checked(*span, width, false) : std::nullopt;
+      const auto span = CheckedMul128(stride, Int(family.count - 1));
+      const auto total = span ? CheckedAdd128(*span, width) : std::nullopt;
       if (!total || *total > Int(UINT64_MAX)) return std::nullopt;
       width = *total;
       shape.region_axes.push_back({static_cast<std::uint64_t>(stride), static_cast<std::uint64_t>(family.count)});
@@ -971,7 +1272,7 @@ struct SymbolicAddressModel::Impl {
       lru.splice(lru.begin(), lru, cached->second);
       return cached->second->second;
     }
-    auto result = Decide(shapes[key.first], key.first_bytes, shapes[key.second], key.second_bytes);
+    auto result = Decide(shapes[key.first], key.first_bytes, shapes[key.second], key.second_bytes, true);
     if (capacity == 0) return result;
     if (lru.size() == capacity) {
       cache.erase(lru.back().first);
@@ -1042,6 +1343,11 @@ const ConstantAddressModel& SymbolicAddressModel::constantModel() const noexcept
 std::optional<address_solver::Int> SymbolicAddressModel::lookupValue(const GatherTerm& term, address_solver::Int arg) {
   if (impl_->error || impl_->tables.empty()) return std::nullopt;
   return impl_->tables.Value(term.symbol, arg);
+}
+std::optional<std::pair<address_solver::Int, address_solver::Int>> SymbolicAddressModel::lookupRange(
+    const GatherTerm& term, std::size_t instances) {
+  if (impl_->error) return std::nullopt;
+  return impl_->LookupRange(term, instances);
 }
 std::unique_ptr<MemoryConflictCandidates> SymbolicAddressModel::conflictCandidatesWithExemptions(
     MemoryAccessView accesses, std::span<const std::size_t> ranks,

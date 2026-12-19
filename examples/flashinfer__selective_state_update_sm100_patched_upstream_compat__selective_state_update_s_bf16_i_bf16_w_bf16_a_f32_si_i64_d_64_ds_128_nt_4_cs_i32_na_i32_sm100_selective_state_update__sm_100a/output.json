@@ -4,7 +4,7 @@
   "assumptions": [
     {
       "category": "analysis assumption",
-      "enabled": true,
+      "enabled": false,
       "key": "duplicate_tma_store_benign",
       "label": "Duplicate TMA stores",
       "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
@@ -44,7 +44,7 @@
     },
     {
       "category": "analysis assumption",
-      "enabled": false,
+      "enabled": true,
       "key": "order_independent_atomics",
       "label": "Order-independent atomics",
       "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
@@ -158,534 +158,42 @@
     },
     "equivalence": {
       "access_validity": "no_unresolved_symbolic_byte_reads",
-      "arena_nodes": 10233,
-      "comparison_elapsed_seconds": 0.096507493,
-      "context_declaration": {
-        "assumptions": [
-          {
-            "input": "state_batch_indices",
-            "interpretation": "s64",
-            "interval": {
-              "lower": "0",
-              "lower_inclusive": true,
-              "upper": "383",
-              "upper_inclusive": true
-            },
-            "kind": "input_elements",
-            "reason": "tensor_properties"
-          }
-        ],
-        "fixed_inputs": [],
-        "inputs": [],
-        "predicate_nodes": []
-      },
+      "arena_nodes": 2823,
+      "comparison_elapsed_seconds": 0.336852163,
       "context_policy": "explicit native caller premises; no implied provenance certification",
-      "counters": {
-        "add_term_visits": 112649,
-        "affine_state_banks": 1,
-        "affine_state_certified_updates": 0,
-        "affine_state_collect_work": 20347,
-        "affine_state_segments": 0,
-        "call_definition_node_visits": 13,
-        "canonical_factor_visits": 4,
-        "canonical_node_visits": 4619,
-        "certified_state_pattern_decline_no_certified_state": 1,
-        "certified_state_pattern_work": 65,
-        "coefficient_normalizations": 1,
-        "completed_reductions": 1,
-        "coordinate_digit_node_visits": 536,
-        "coverage_polynomial_peak": 2,
-        "coverage_polynomial_visits": 129,
-        "coverage_stored_piece_visits": 128,
-        "ep_body_anchor_edges": 9562,
-        "ep_body_anchor_nodes": 8800,
-        "ep_body_call_rebuilds": 2,
-        "ep_body_deferred_call_anchors": 522,
-        "ep_body_deferred_unmatched_anchors": 522,
-        "ep_body_instance_cache_entries": 128,
-        "ep_body_obligations": 130,
-        "ep_body_pattern_anchor_cache_hits": 918,
-        "ep_body_payload_summary_nodes": 13,
-        "ep_body_predicate_rebuilds": 128,
-        "ep_body_proofs": 128,
-        "ep_body_read_anchor_rejections": 396,
-        "ep_body_select_rebuilds": 128,
-        "ep_body_target_anchor_cache_hits": 396,
-        "ep_body_target_call_index_builds": 2,
-        "ep_body_target_call_index_nodes": 17,
-        "ep_cross_products": 1,
-        "ep_identity_proofs": 705,
-        "ep_scalar_attempts": 707,
-        "ep_scalar_proofs": 705,
-        "exact_exponential_base_changes": 3,
-        "exact_natural_log2_factor_rewrites": 1,
-        "finite_bilinear_banks": 1,
-        "finite_state_reuse_banks": 1,
-        "fold_alpha_root_cache_hits": 1,
-        "fold_alpha_signature_edges": 16,
-        "fold_alpha_signatures": 12,
-        "fold_alpha_states": 12,
-        "fp_idiom_power_constructions": 0,
-        "fp_idiom_rm_producers": 0,
-        "ideal_compiler_log2_polynomials": 0,
-        "ideal_compiler_lse_sequences": 0,
-        "ideal_rounded_constants": 4,
-        "imported_context_nodes": 12091,
-        "importer_occurrence_binder_hits": 1,
-        "importer_scope_banks": 1,
-        "importer_scope_binders_created": 1,
-        "importer_scope_leaf_lookups": 1,
-        "input_index_radix_quotients": 16,
-        "intern_requests": 333413,
-        "known_bits_cache_hits": 3700,
-        "known_bits_edges": 0,
-        "known_bits_nodes": 7,
-        "linear_reduction_case_nonfinite_identities": 0,
-        "local_pattern_candidates": 1048,
-        "masked_sum_prefix_queries": 1,
-        "normalization_cache_context_changes": 2,
-        "normalization_node_visits": 21332,
-        "offset_multiple_quotients": 2268,
-        "packed_radix_probes": 16,
-        "packed_radix_rewrites": 16,
-        "parametric_state_attempts": 0,
-        "pattern_build_peak_nodes": 21,
-        "pattern_build_unique_nodes": 21,
-        "pattern_node_visits": 10528,
-        "predicate_integer_affine_normalizations": 2,
-        "proved_select_arms_imported": 577,
-        "select_complementary_polarities": 1,
-        "select_max_probe_ancestor_nodes": 0,
-        "select_max_probe_calls": 3590,
-        "select_max_probe_temporary_nodes": 0,
-        "summary_concat_nodes": 127,
-        "symbolic_byte_reads_without_extent_proof": 0
-      },
       "definedness": {
         "partial_equivalence_families": 0,
-        "proved_families": 577,
+        "proved_families": 37,
         "status": "proved"
       },
       "diagnostics": [],
-      "elapsed_s": 0.074138829,
+      "elapsed_s": 0.333623913,
       "engine": "reference_guided_cpp",
-      "ep_profile": {
-        "body_instantiation_s": 0.0,
-        "body_scalar_s": 0.0,
-        "candidate_discovery_and_bookkeeping_s": 0.0,
-        "cross_product_s": 0.0,
-        "enabled": false,
-        "equal_s": 0.0,
-        "fraction": {
-          "computations": 0,
-          "previously_completed": 0,
-          "repeated_across_queries": 0,
-          "requests": 0,
-          "shared_hits": 2,
-          "unique_query_nodes": 0
-        },
-        "fraction_witness_s": 0.0,
-        "match_total_s": 0.0,
-        "normal": {
-          "computations": 0,
-          "previously_completed": 0,
-          "repeated_across_queries": 0,
-          "requests": 0,
-          "shared_hits": 0,
-          "unique_query_nodes": 0
-        },
-        "ordinary_polynomial_s": 0.0,
-        "polynomial": {
-          "computations": 0,
-          "previously_completed": 0,
-          "repeated_across_queries": 0,
-          "requests": 0,
-          "shared_hits": 4,
-          "unique_query_nodes": 0
-        },
-        "query_count": 707,
-        "reset_s": 0.0,
-        "reuse_cache": true,
-        "shared_evictions": 0
-      },
-      "equivalence_context": {
-        "applied_predicates": 0,
-        "element_assumptions": 1,
-        "fixed_input_elements": 0,
-        "scoped_predicates": 0
-      },
       "equivalence_contract": "same_domain_and_equal_values; total definedness reported separately",
-      "equivalent_families": 577,
-      "failure_expression_samples": {
-        "failed_families": 0,
-        "omitted_families": 0,
-        "render_byte_limit_per_side": 4096,
-        "sample_limit": 8,
-        "sampled_families": 0
-      },
-      "finished_families": 577,
-      "idealizations_applied": [
-        "a binary32/binary64 literal equal to the rounded ln(2) or log2(e) of its operation's format is that exact constant in floating Add/Subtract/Multiply/Fma/Divide/Reciprocal"
-      ],
-      "input_contract": [
-        {
-          "element_type": "s64",
-          "max_inclusive": 383,
-          "min_inclusive": 0,
-          "object": "state_batch_indices",
-          "region": "whole_object",
-          "source": "tensor_properties"
-        }
-      ],
-      "input_contract_applied_reads": [
-        {
-          "element_type": "s64",
-          "object": "state_batch_indices",
-          "side": "left"
-        },
-        {
-          "element_type": "s64",
-          "object": "state_batch_indices",
-          "side": "right"
-        }
-      ],
-      "mapping_input_memory_constraints": {},
+      "equivalent_families": 37,
+      "finished_families": 37,
       "native_context": null,
-      "normalized_reachable_nodes": 3649,
+      "normalized_reachable_nodes": 295,
       "numerical_result": "verified",
-      "pattern_nodes": 33,
-      "peak_rss_kib": 156344,
+      "pattern_nodes": 39,
+      "peak_rss_kib": 173852,
       "peak_rss_scope": "process_lifetime_not_comparison_delta",
       "piece_nodes": 255,
-      "piece_union": {
-        "abstract_optimized_replacements": 0,
-        "abstract_reference_replacements": 0,
-        "abstraction": "schema-defined functions from sealed equalities; no additional input assumptions",
-        "collected_pieces": 0,
-        "late_certificates": "accepted_until_each_schema_is_complete",
-        "method": "complete_output_equalities_with_finite_piece_union",
-        "replacements": 0,
-        "schemas": [],
-        "stored_dag_work": 0,
-        "work_limit": 2000000
-      },
       "prerequisites": "caller must combine numerical proof with synchronization, memory and scope results",
-      "raw_nodes": [
-        209,
-        5892
-      ],
-      "reference_term_patterns": 2,
-      "row_groups": [
-        {
-          "count": 577,
-          "families": [
-            [
-              0,
-              576
-            ]
-          ],
-          "record": {
-            "equivalence_contract": "existing_total_value_proof",
-            "status": "equivalent",
-            "total_definedness": "proved"
-          },
-          "timing_s": {
-            "affine_state_pattern_s": 0.0004460709999999802,
-            "cumulative_elapsed_s": 0.073121265,
-            "left_import_s": 0.026846127000000008,
-            "left_normalize_s": 0.0103070729999999,
-            "parametric_state_s": 4.784999999999685e-05,
-            "piece_union_record_s": 1.4120000000047983e-05,
-            "piece_union_seal_s": 1.4030000000071069e-05,
-            "right_import_s": 0.027616862999999978,
-            "right_normalize_s": 0.005123661999999932
-          }
-        }
-      ],
+      "reference_term_patterns": 1,
       "scalar_engine": "mandatory_exponential_polynomial",
       "semantics": "ideal_real numerical contract; exact word/index import; conditional on reported native premises, fixed input values and any input_contract",
-      "stages_s": {
-        "affine_state_pattern_s": 0.0004460709999999802,
-        "exponential_polynomial_s": 0.0,
-        "left_import_s": 0.026846127000000008,
-        "left_normalize_s": 0.0103070729999999,
-        "parametric_state_s": 4.784999999999685e-05,
-        "piece_union_record_s": 1.4120000000047983e-05,
-        "piece_union_reuse_s": 0.0,
-        "piece_union_seal_s": 1.4030000000071069e-05,
-        "proof_reuse_s": 0.0,
-        "right_import_s": 0.027616862999999978,
-        "right_normalize_s": 0.005123661999999932,
-        "state_pattern_s": 0.0
-      },
-      "timings": {
-        "load_and_scope_analysis": 0.000615653
-      },
-      "total_output_families": 577,
-      "transport": "in_memory_cpp_objects",
-      "unmatched_reasons": {}
+      "total_output_families": 37,
+      "transport": "in_memory_cpp_objects"
     },
     "frontend": {
-      "address_value_bridge": {
-        "diagnostics": [],
-        "first_unavailable_reason": "",
-        "queries": 0,
-        "resolved": 0,
-        "source": "value_lowering",
-        "unavailable": 0,
-        "value_view_complete": true
-      },
       "cluster_completion_joins": 0,
       "cta_count": 16,
-      "dependency_compression": {},
       "diagnostic_sample_count": 0,
       "executed_records": 377152,
-      "frontend_assumptions": {
-        "assertion_failure_forms": [
-          "trap",
-          "__assertfail"
-        ],
-        "assertion_uses": 0,
-        "atomic_uses": 0,
-        "bounded_loop_uses": 0,
-        "clc_failure": true,
-        "clc_uses": 0,
-        "data_branch_decisions": [],
-        "election_policy": {
-          "fallback": "lowest_member",
-          "preferred_lane": 0,
-          "strategy": "preferred_member"
-        },
-        "election_uses": 0,
-        "fixed_election": true,
-        "isolated_launch": true,
-        "noalias_unbounded": false,
-        "opaque_compute_regions": [],
-        "pointer_contract": {
-          "aliasing": "distinct_objects_noalias",
-          "extent_bytes": "unbounded"
-        },
-        "representative_branch_uses": 0,
-        "tensor_properties": {
-          "kind": "fixed_read_only",
-          "origin": "tensor_properties",
-          "properties": [
-            {
-              "element_type": "s64",
-              "object": "state_batch_indices",
-              "property": "lower_bound",
-              "value": 0
-            },
-            {
-              "element_type": "s64",
-              "object": "state_batch_indices",
-              "property": "upper_bound",
-              "value": 383
-            },
-            {
-              "element_type": "s64",
-              "object": "state_batch_indices",
-              "property": "injective"
-            }
-          ],
-          "regions": [
-            {
-              "allocation": "state_batch_indices",
-              "byte_offset": 0,
-              "bytes": "whole_object",
-              "resource": "input.arg0.176"
-            }
-          ],
-          "text": "Elements of these objects satisfy the stated bounds and injectivity (trusted, not checked); the objects are not written during the analyzed execution."
-        },
-        "tensor_property_decisions": [
-          {
-            "lines": [
-              256,
-              372
-            ],
-            "object": "state_batch_indices"
-          }
-        ],
-        "trap_only_equality_assertions_hold": true
-      },
       "implementation": "cpp",
-      "input_objects": [
-        {
-          "bytes": 8,
-          "object": "state",
-          "offset": 96,
-          "parameter": "_ZN10flashinfer5mamba36selective_state_update_kernel_simpleI13__nv_bfloat16S2_fS2_lvLi64ELi128ELi4ELi4ELi0EEEvNS0_26SelectiveStateUpdateParamsE_param_0",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "x",
-          "offset": 104,
-          "parameter": "_ZN10flashinfer5mamba36selective_state_update_kernel_simpleI13__nv_bfloat16S2_fS2_lvLi64ELi128ELi4ELi4ELi0EEEvNS0_26SelectiveStateUpdateParamsE_param_0",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "dt",
-          "offset": 112,
-          "parameter": "_ZN10flashinfer5mamba36selective_state_update_kernel_simpleI13__nv_bfloat16S2_fS2_lvLi64ELi128ELi4ELi4ELi0EEEvNS0_26SelectiveStateUpdateParamsE_param_0",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "dt_bias",
-          "offset": 120,
-          "parameter": "_ZN10flashinfer5mamba36selective_state_update_kernel_simpleI13__nv_bfloat16S2_fS2_lvLi64ELi128ELi4ELi4ELi0EEEvNS0_26SelectiveStateUpdateParamsE_param_0",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "A",
-          "offset": 128,
-          "parameter": "_ZN10flashinfer5mamba36selective_state_update_kernel_simpleI13__nv_bfloat16S2_fS2_lvLi64ELi128ELi4ELi4ELi0EEEvNS0_26SelectiveStateUpdateParamsE_param_0",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "B",
-          "offset": 136,
-          "parameter": "_ZN10flashinfer5mamba36selective_state_update_kernel_simpleI13__nv_bfloat16S2_fS2_lvLi64ELi128ELi4ELi4ELi0EEEvNS0_26SelectiveStateUpdateParamsE_param_0",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "C",
-          "offset": 144,
-          "parameter": "_ZN10flashinfer5mamba36selective_state_update_kernel_simpleI13__nv_bfloat16S2_fS2_lvLi64ELi128ELi4ELi4ELi0EEEvNS0_26SelectiveStateUpdateParamsE_param_0",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "D",
-          "offset": 152,
-          "parameter": "_ZN10flashinfer5mamba36selective_state_update_kernel_simpleI13__nv_bfloat16S2_fS2_lvLi64ELi128ELi4ELi4ELi0EEEvNS0_26SelectiveStateUpdateParamsE_param_0",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "z",
-          "offset": 160,
-          "parameter": "_ZN10flashinfer5mamba36selective_state_update_kernel_simpleI13__nv_bfloat16S2_fS2_lvLi64ELi128ELi4ELi4ELi0EEEvNS0_26SelectiveStateUpdateParamsE_param_0",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "output",
-          "offset": 168,
-          "parameter": "_ZN10flashinfer5mamba36selective_state_update_kernel_simpleI13__nv_bfloat16S2_fS2_lvLi64ELi128ELi4ELi4ELi0EEEvNS0_26SelectiveStateUpdateParamsE_param_0",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "state_batch_indices",
-          "offset": 176,
-          "parameter": "_ZN10flashinfer5mamba36selective_state_update_kernel_simpleI13__nv_bfloat16S2_fS2_lvLi64ELi128ELi4ELi4ELi0EEEvNS0_26SelectiveStateUpdateParamsE_param_0",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "state_scale",
-          "offset": 184,
-          "parameter": "_ZN10flashinfer5mamba36selective_state_update_kernel_simpleI13__nv_bfloat16S2_fS2_lvLi64ELi128ELi4ELi4ELi0EEEvNS0_26SelectiveStateUpdateParamsE_param_0",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "rand_seed",
-          "offset": 240,
-          "parameter": "_ZN10flashinfer5mamba36selective_state_update_kernel_simpleI13__nv_bfloat16S2_fS2_lvLi64ELi128ELi4ELi4ELi0EEEvNS0_26SelectiveStateUpdateParamsE_param_0",
-          "source": "declaration"
-        }
-      ],
       "lowered_instruction_count": 4832,
-      "reached_opcodes": {
-        "add.f32": 12352,
-        "add.s32": 8640,
-        "add.s64": 19136,
-        "and.b32": 2048,
-        "and.pred": 512,
-        "bar.sync": 4096,
-        "bra": 12160,
-        "bra.uni": 3136,
-        "cvt.f32.bf16": 32832,
-        "cvt.rn.bf16.f32": 8256,
-        "cvt.s64.s32": 2048,
-        "cvt.u64.u32": 10944,
-        "cvta.to.global.u64": 15040,
-        "div.approx.f32": 64,
-        "div.s32": 2048,
-        "div.u32": 2048,
-        "ex2.approx.f32": 2112,
-        "fma.rn.f32": 16384,
-        "ld.global.b16": 6272,
-        "ld.global.b32": 2048,
-        "ld.global.b64": 2048,
-        "ld.global.v4.b16": 2048,
-        "ld.global.v4.b32": 512,
-        "ld.param.b32": 6144,
-        "ld.param.b64": 30016,
-        "ld.param.b8": 4096,
-        "ld.param.s32": 2048,
-        "ld.shared.b16": 2112,
-        "ld.shared.b32": 64,
-        "ld.shared.v4.b16": 4096,
-        "mad.lo.s64": 6848,
-        "mov.b16": 8192,
-        "mov.b32": 6912,
-        "mov.b64": 4096,
-        "mov.u32": 10240,
-        "mul.f32": 24768,
-        "mul.lo.s64": 2048,
-        "mul.wide.u32": 4096,
-        "or.b32": 4096,
-        "or.pred": 6656,
-        "ret": 2048,
-        "selp.f32": 2048,
-        "setp.eq.b16": 4096,
-        "setp.eq.b32": 5120,
-        "setp.eq.b64": 12864,
-        "setp.gt.s32": 2048,
-        "setp.gt.u32": 6144,
-        "setp.gtu.f32": 2048,
-        "setp.lt.u32": 1024,
-        "setp.ne.b32": 4096,
-        "shfl.sync.down.b32": 10240,
-        "shl.b32": 16192,
-        "shl.b64": 12992,
-        "st.global.b16": 64,
-        "st.global.v4.b16": 2048,
-        "st.shared.b16": 128,
-        "st.shared.b32": 64,
-        "st.shared.v4.b32": 512,
-        "sub.f32": 64
-      },
-      "shared_constant_propagation": {
-        "read_from_dependencies": 0,
-        "representation": "sparse_known_bytes",
-        "validation": "pending_backend"
-      },
-      "source_binding_storage": {
-        "binding_templates": 12,
-        "generated_address_rows": 0,
-        "generated_body_rows": 0,
-        "generated_memory_instances": 0,
-        "logical_instructions": 4832,
-        "stored_bindings": 485
-      },
-      "source_edge_storage": {
-        "binding_templates": 128,
-        "logical_edges": 4704,
-        "stored_bindings": 128
-      },
-      "thread_count": 2048,
-      "unsupported_occurrence_counts": {},
-      "user_branch_decisions": []
+      "thread_count": 2048
     },
     "hb_queries": {
       "memory": {
@@ -733,7 +241,7 @@
       "hb_filtered_queries": 0,
       "hb_peak_index_bytes": 0,
       "hb_queries": 1928,
-      "hb_query_seconds": 0.000583223,
+      "hb_query_seconds": 0.000570832,
       "overlap_queries": 0,
       "strategy": "conflict-family",
       "unordered_candidates_examined": 0
@@ -741,16 +249,16 @@
     "memory_analysis_complete": true,
     "mma_operand_ordering": {},
     "mode": "verify",
-    "peak_footprint_mib": 133.01953125,
+    "peak_footprint_mib": 125.61328125,
     "required_order_domains": 0,
     "required_orders": 0,
     "search_complete": true,
     "semantic_assumptions": {
       "bounded_computation_loops": false,
       "clc_always_fails": true,
-      "duplicate_tma_store_benign": true,
+      "duplicate_tma_store_benign": false,
       "floating_values_in_range": true,
-      "order_independent_atomics": false,
+      "order_independent_atomics": true,
       "representative_branches": false,
       "representative_election": true
     },
@@ -805,104 +313,11 @@
       "equivalence_check": "equivalent",
       "initial_memory_regions": 141,
       "initial_read_families": 616,
-      "memory_action_storage": {
-        "logical_actions": 3104,
-        "stored_runs": 1325
-      },
       "output_region_families": 0,
       "output_regions": 516,
-      "passes": [
-        {
-          "name": "packing",
-          "rewritten_instances": 0,
-          "rewritten_nodes": 0,
-          "semantics": "exact_fixed_width"
-        },
-        {
-          "abstraction": "matched approximation and clamp replaced by ideal Exp2",
-          "name": "software_exp2",
-          "rewritten_instances": 0,
-          "rewritten_nodes": 0,
-          "semantics": "ideal_exp2"
-        },
-        {
-          "converted_instances": 17988,
-          "name": "type_edges",
-          "removed_nodes": 1846
-        },
-        {
-          "name": "memory_elimination"
-        },
-        {
-          "elements": 0,
-          "identities": 516,
-          "layouts": 0,
-          "mapping_blocks": 1040,
-          "name": "view_normalization",
-          "original_pieces": 0,
-          "reused_initial_reads": 196,
-          "reused_views": 776,
-          "segmented": 0,
-          "slices": 1040,
-          "stored_mapping_blocks": 264,
-          "typed_output_pieces": 0,
-          "typed_output_regions": 0
-        }
-      ],
       "processed_memory_actions": 3104,
       "processed_memory_families": 0,
       "read_substitutions": 2448,
-      "scalar_fold": {
-        "construction_collections": 0,
-        "diagnostics": [],
-        "narrowing_slice_projections": 96,
-        "output_count": 8256,
-        "output_families_merged": 255,
-        "output_family_count": 577,
-        "output_root_count": 577,
-        "peak_construction_nodes": 57250,
-        "shared_view_projection_hits": 1408,
-        "source_outputs": 516,
-        "spatial_families_projected": 32,
-        "spatial_outputs_projected": 496,
-        "spatial_template_operations": 0,
-        "statistics": {
-          "constants": 222,
-          "edges": 8419,
-          "folds": 0,
-          "indices": 1,
-          "initial_cells": 1044,
-          "logical_iterations": 0,
-          "logical_iterations_overflow": false,
-          "max_fold_nesting": 0,
-          "nodes": 4541,
-          "nodes_before_final_collection": 57250,
-          "nodes_reclaimed": 52709,
-          "operations": 3274,
-          "parameters": 0,
-          "range_descriptions": 0,
-          "storage_nodes": 4541,
-          "unique_fold_bodies": 0
-        }
-      },
-      "serialization": {
-        "action_patterns": 1325,
-        "binding_patterns": 1325,
-        "domain_refinements": 11754,
-        "elapsed_seconds": 0.01616432,
-        "event_families": 5914,
-        "expanded_event_records": 0,
-        "largest_batch_members": 28,
-        "logical_actions": 3104,
-        "logical_events": 58958,
-        "peak_rss_mib_at_completion": 152.6796875,
-        "reachability_queries": 0,
-        "relations": 13199,
-        "rss_mib_at_completion": 128.07421875,
-        "scheduled_batches": 5914,
-        "singleton_batches": 2224,
-        "value_families": 4368
-      },
       "shared_read_families": 48,
       "shared_read_instances": 696,
       "stored_read_substitutions": 1752
@@ -910,11 +325,11 @@
     "value_ir_instance_count": 43120,
     "value_ir_node_count": 3944,
     "value_view_complete": true,
-    "verification_elapsed_seconds": 0.175432409,
+    "verification_elapsed_seconds": 0.179085041,
     "verification_result": "race_free"
   },
-  "peak_rss_mib": 152.6796875,
-  "pipeline_elapsed_seconds": 0.445179144,
+  "peak_rss_mib": 169.77734375,
+  "pipeline_elapsed_seconds": 0.602401975,
   "result": "verified",
   "rss_limit_mib": 85274,
   "schema": "spverify.native-result/v1",
@@ -925,6 +340,6 @@
   "warning_count": 0,
   "warning_samples_truncated": false,
   "warnings": [],
-  "wellsync_timeout_seconds": 1000.0,
-  "whole_pipeline_timeout_seconds": 998.452
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.45
 }

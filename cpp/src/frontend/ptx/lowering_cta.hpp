@@ -42,6 +42,10 @@ void ModelLowerer::Impl::Add(const CtaFacts &cta_facts, ValueAddresses value_add
     options.poll = poll;
     analysis = AnalyzeTmemLifetimes(cta_facts, ExpansionSite::Tmem, options);
     tmem = &*analysis;
+    // Pairwise coexisting allocations: no TMEM alias scope for this CTA's own allocations.
+    if (tmem->allocations_coexist)
+      r.interner().ExclusiveTensorScope(
+          r.frame.Format(AllocationKey::Tensor(r.frame.self(), "tmem")).alias);
     bool lifetimes =
         std::any_of(function.instructions.begin(), function.instructions.end(),
                     [](const auto &i) {
@@ -525,8 +529,6 @@ void ModelLowerer::Impl::Add(const CtaFacts &cta_facts, ValueAddresses value_add
     cta_occurrences.emplace_back(cta, std::move(counts));
   }
   profile.nodes = visits;
-  SENTRYWARD_DEBUG_PRINT(lowering_0);
-  SENTRYWARD_DEBUG_PRINT(lowering_1);
   facts = nullptr;
   resources = nullptr;
   tmem = nullptr;

@@ -65,7 +65,7 @@ std::optional<Integer> ValueTemplateExtractor::Known(std::string text, bool unif
     if (const auto* value = facts_.Value(*record_, text)) return ScalarInteger(*value);
     return {};
   }
-  return facts_.LegacyUniformOnlyValue({lane_, cursor_}, members, text);
+  return facts_.SharedTemplateUniformValue({lane_, cursor_}, members, text);
 }
 Expression ValueTemplateExtractor::LinearThread() {
   auto coordinate = [&](v::Axis axis) {
@@ -223,6 +223,8 @@ v::NodeUse ValueTemplateExtractor::Operation(std::string name, std::string attri
   arithmetic.saturate = Has(i, "sat");
   arithmetic.flush_to_zero = Has(i, "ftz");
   arithmetic.propagate_nan = Has(i, "NaN");
+  arithmetic.approximate = op == "div" && (Has(i, "approx") || Has(i, "full")) && results.size() == 1 &&
+      results[0].value.element().kind() == v::ElementKind::Floating;
   if (Has(i, "wide")) arithmetic.multiply_mode = v::IntegerMultiplyMode::Wide;
   if (Has(i, "hi")) arithmetic.multiply_mode = v::IntegerMultiplyMode::High;
   std::unique_ptr<const v::Operation> operation;
@@ -245,6 +247,15 @@ v::NodeUse ValueTemplateExtractor::Operation(std::string name, std::string attri
       check_modifiers({"rn", "rz", "rm", "rp", "ftz", "sat", "approx", "full"});
     else if (In(op, {"add", "sub", "div"})) check_modifiers({"rn", "rz", "rm", "rp", "ftz", "sat"});
     // https://docs.nvidia.com/cuda/parallel-thread-execution/#floating-point-instructions-max
+    else if (In(op, {"min", "max"}) && Has(i, "relu") && results[0].spelling == "s32") {
+      // https://docs.nvidia.com/cuda/parallel-thread-execution/#integer-arithmetic-instructions-min
+      // min.relu.s32 / max.relu.s32 "clamps the result to 0 if negative": max(op(a, b), 0).
+      check_modifiers({"relu"});
+      const auto result = Add(std::make_unique<v::BinaryOp>(found->second, results[0].value), std::move(values),
+                              origin_).result();
+      const auto zero = Add(std::make_unique<v::ConstantOp>(results[0].value, "0"), {}, origin_).result();
+      return Add(std::make_unique<v::BinaryOp>(v::BinaryOpcode::Maximum, results[0].value), {result, zero}, origin_);
+    }
     else if (In(op, {"min", "max"})) check_modifiers({"ftz", "NaN"});
     else check_modifiers({});
     operation = std::make_unique<v::BinaryOp>(found->second, results[0].value, arithmetic);
@@ -260,6 +271,36 @@ v::NodeUse ValueTemplateExtractor::Operation(std::string name, std::string attri
     if (results.size() > 1 || source_count > 1) {
       throw std::invalid_argument("register tuples must be resolved by the frontend");
     } else operation = std::make_unique<v::BitcastOp>(results[0].value);
+  } else if (op == "cvt" && (Has(i, "rni") || Has(i, "rzi") || Has(i, "rmi") || Has(i, "rpi"))) {
+    // PTX ISA cvt: the integer rounding modifiers round to an integral value (rni nearest even,
+    // rzi toward zero, rmi toward -inf, rpi toward +inf). cvt.rXi.fN.fN keeps the type; a
+    // float-to-integer cvt is that integral value converted with saturation, since PTX
+    // float-to-integer conversions clamp to the destination range by default (.sat is redundant
+    // there). .sat on a floating destination (clamp to [0, 1]) is refused. NaN inputs are outside
+    // the real model. .ftz (subnormal inputs flushed before rounding) is accepted only with rzi / rni
+    // on an f32 to integer conversion: a subnormal input (|x| < 2^-126 < 0.5) rounds to 0 with or
+    // without the flush. With rmi / rpi it changes the result (a negative subnormal floors to -1,
+    // its flushed zero to 0), and a floating destination refuses it.
+    if (Has(i, "ftz") && (Has(i, "rzi") || Has(i, "rni")) && operands.front().type.spelling == "f32" &&
+        results[0].value.element().kind() != v::ElementKind::Floating)
+      check_modifiers({"rni", "rzi", "sat", "ftz"});
+    else check_modifiers({"rni", "rzi", "rmi", "rpi", "sat"});
+    const auto &source = operands.front().type;
+    const auto &result = results[0].value;
+    if (source.value.element().kind() != v::ElementKind::Floating || !source.value.isScalar() || !result.isScalar())
+      throw std::invalid_argument("PTX integer rounding needs a scalar floating source on 'cvt'");
+    const bool to_float = result.element().kind() == v::ElementKind::Floating;
+    if (to_float && (result != source.value || Has(i, "sat")))
+      throw std::invalid_argument("PTX floating integer rounding must keep the type without .sat on 'cvt'");
+    if (!to_float && !result.element().isInteger())
+      throw std::invalid_argument("PTX integer rounding destination must be floating or integer on 'cvt'");
+    const std::string mode = Has(i, "rni") ? "rni" : Has(i, "rzi") ? "rzi" : Has(i, "rmi") ? "rmi" : "rpi";
+    const auto rounded = Add(std::make_unique<v::PtxScalarOp>(v::PtxScalarOpcode::RoundIntegral, source.value,
+        std::vector<v::ValueType>{source.value}, v::PtxScalarAttributes{{mode}, false, false}), std::move(values), origin_);
+    if (to_float) return rounded;
+    values = {rounded.result()};
+    operation = std::make_unique<v::ConvertOp>(result,
+        v::ConversionAttributes{v::RoundingMode::None, true, false, false});
   } else if (op == "cvt") {
     // PTX rni/rzi/rmi/rpi round a floating result to an integral value;
     // ordinary conversion rounding modes are not equivalent.
@@ -412,8 +453,7 @@ Expression ValueTemplateExtractor::Unassigned(const Key& key) {
       bound->second.components.empty()) {
     const auto& held = bound->second.value;
     const auto* opaque = dynamic_cast<const v::OpaqueValueOp*>(&graph_.definingNode(held).operation());
-    if (opaque && opaque->provenance() == provenance && !held.pointer() && !held.conversion() &&
-        held.indices().empty() && !held.threadSelector())
+    if (opaque && opaque->provenance() == provenance && !held.pointer() && held.isBare())
       return bound->second;
   }
   const auto& type = declarations_.at(key);

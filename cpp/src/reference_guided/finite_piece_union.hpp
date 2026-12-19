@@ -70,7 +70,7 @@ public:
     Z local_low, local_high, start, length;
   };
 private:
-  Arena &a;
+  Arena &arena;
   FinitePieceUnionSchema schema_;
   FinitePieceUnionLimits limits;
   std::vector<Z> lows, highs, strides;
@@ -80,15 +80,16 @@ private:
   bool valid = false, sealed_ = false;
   struct BudgetExceeded {};
 
-  bool id_valid(Id id) const { return id != invalid && size_t(id) < a.nodes.size(); }
+  bool id_valid(Id id) const { return id != invalid && size_t(id) < arena.nodes.size(); }
   static bool small(const Z &n) {
     static const Z limit = pow2(integer_bits);
     return n > -limit && n < limit;
   }
   bool tick(size_t amount = 1) {
-    a.check();
+    arena.check();
     if (amount > limits.work - std::min(work_, limits.work)) {
       work_ = limits.work;
+      sentryward::work_bounds::Hit();
       return decline("work_budget");
     }
     work_ += amount;
@@ -96,12 +97,12 @@ private:
   }
   bool decline(const char *reason) {
     last_failure = reason;
-    ++a.stats[std::string("finite_piece_union_decline_") + reason];
+    ++arena.stats[std::string("finite_piece_union_decline_") + reason];
     return false;
   }
   bool integer_var(Id id, Z &lo, Z &hi) const {
     if (!id_valid(id)) return false;
-    const auto &n = a.nodes[id];
+    const auto &n = arena.nodes[id];
     if (n.op != "var" || !n.facts.finite || !n.bounds ||
         n.bounds->first.denominator() != 1 || n.bounds->second.denominator() != 1 ||
         !small(n.bounds->first.numerator()) || !small(n.bounds->second.numerator()) ||
@@ -114,13 +115,17 @@ public:
   std::string last_failure;
   FinitePieceUnion(Arena &arena, const FinitePieceUnionSchema &schema,
                    FinitePieceUnionLimits budget = {})
-      : a(arena), limits(budget) {
+      : arena(arena), limits(budget) {
     limits.pieces = std::min(limits.pieces, max_pieces);
+    // Route bounds (work_bounds): pieces and work at the comparison round's scale (max_axes bounds
+    // the form).
+    limits.pieces = sentryward::work_bounds::RouteBound(limits.pieces);
+    limits.work = sentryward::work_bounds::RouteBound(limits.work);
     if (!tick()) return;
     if (!schema.context || schema.axes.empty() || schema.axes.size() > max_axes ||
         !id_valid(schema.left_template) || !id_valid(schema.right_template) ||
-        !a.nodes[schema.left_template].facts.finite ||
-        !a.nodes[schema.right_template].facts.finite) {
+        !arena.nodes[schema.left_template].facts.finite ||
+        !arena.nodes[schema.right_template].facts.finite) {
       decline("schema"); return;
     }
     // Validate rank before copying the caller's coordinate list.
@@ -139,7 +144,7 @@ public:
     // falsely claiming equality for j independent of that t after union.
     // Numerical input values are read/atom nodes, not additional index vars.
     for (Id root : {schema_.left_template, schema_.right_template}) {
-      const auto &free = a.nodes[root].free;
+      const auto &free = arena.nodes[root].free;
       if (free.size() > schema_.axes.size() ||
           !std::all_of(free.begin(), free.end(), [&](Id v) { return seen.contains(v); })) {
         decline("schema_free_variable"); return;
@@ -165,15 +170,15 @@ public:
     if (!valid) return decline("invalid_schema");
     const size_t rank = schema_.axes.size();
     if (!tick(16 + 8 * rank)) return false;
-    if (pieces_.size() >= limits.pieces) return decline("piece_budget");
+    if (pieces_.size() >= limits.pieces) { sentryward::work_bounds::Hit(); return decline("piece_budget"); }
     if (equality.context != schema_.context || instance.context != schema_.context)
       return decline("context");
     if (instance.left_template != schema_.left_template ||
         instance.right_template != schema_.right_template)
       return decline("template_identity");
     if (!id_valid(equality.left_body) || !id_valid(equality.right_body) ||
-        !a.nodes[equality.left_body].facts.finite ||
-        !a.nodes[equality.right_body].facts.finite ||
+        !arena.nodes[equality.left_body].facts.finite ||
+        !arena.nodes[equality.right_body].facts.finite ||
         instance.left_instance != equality.left_body ||
         instance.right_instance != equality.right_body)
       return decline("whole_body_instance");
@@ -186,7 +191,7 @@ public:
     // Each proved piece quantifies exactly its local coordinate (or a subset
     // when the body is constant). Fold binders are already absent from .free.
     for (Id root : {equality.left_body, equality.right_body}) {
-      const auto &free = a.nodes[root].free;
+      const auto &free = arena.nodes[root].free;
       if (free.size() > 1 || (!free.empty() && free[0] != coordinates.local_axis))
         return decline("body_free_variable");
     }
@@ -197,23 +202,23 @@ public:
       const Z &fixed = coordinates.fixed_prefix[d];
       if (!small(fixed) || fixed < lows[d] || fixed > highs[d])
         return decline("coordinate_range");
-      if (instance.coordinates[d] != a.constant(Q(fixed)))
+      if (instance.coordinates[d] != arena.constant(Q(fixed)))
         return decline("coordinate_instance");
       start += (fixed - lows[d]) * strides[d];
     }
     const Z begin = coordinates.last_offset + local_low;
     const Z end = coordinates.last_offset + local_high;
     if (begin < lows.back() || end > highs.back()) return decline("coordinate_range");
-    const Id expected = a.add({a.constant(Q(coordinates.last_offset)), coordinates.local_axis});
+    const Id expected = arena.add({arena.constant(Q(coordinates.last_offset)), coordinates.local_axis});
     // A singleton interval may have been exported with a constant coordinate.
     // This is exact substitution of its only domain value, not extrapolation.
     if (instance.coordinates.back() != expected &&
-        !(local_low == local_high && instance.coordinates.back() == a.constant(Q(begin))))
+        !(local_low == local_high && instance.coordinates.back() == arena.constant(Q(begin))))
       return decline("coordinate_instance");
     start += begin - lows.back();
     const Z length = local_high - local_low + 1;
     pieces_.push_back({equality, instance, coordinates, local_low, local_high, start, length});
-    ++a.stats["finite_piece_union_accepted_pieces"];
+    ++arena.stats["finite_piece_union_accepted_pieces"];
     last_failure.clear();
     return true;
   }
@@ -236,8 +241,8 @@ public:
         instance.right_template != schema_.right_template)
       return decline("template_identity");
     if (!id_valid(equality.left_body) || !id_valid(equality.right_body) ||
-        !a.nodes[equality.left_body].facts.finite ||
-        !a.nodes[equality.right_body].facts.finite ||
+        !arena.nodes[equality.left_body].facts.finite ||
+        !arena.nodes[equality.right_body].facts.finite ||
         instance.left_instance != equality.left_body ||
         instance.right_instance != equality.right_body)
       return decline("whole_body_instance");
@@ -250,7 +255,7 @@ public:
       if (!small(offset)) return decline("coordinate_size");
       if (box.locals[d] == invalid) {
         begin[d] = end[d] = offset;
-        if (instance.coordinates[d] != a.constant(Q(offset))) return decline("coordinate_instance");
+        if (instance.coordinates[d] != arena.constant(Q(offset))) return decline("coordinate_instance");
       } else {
         Z lo, hi;
         const Id local = box.locals[d];
@@ -258,20 +263,20 @@ public:
             std::find(schema_.axes.begin(), schema_.axes.end(), local) != schema_.axes.end())
           return decline("local_axis");
         begin[d] = offset + lo; end[d] = offset + hi;
-        if (instance.coordinates[d] != a.add({a.constant(Q(offset)), local}) &&
-            !(lo == hi && instance.coordinates[d] == a.constant(Q(begin[d]))))
+        if (instance.coordinates[d] != arena.add({arena.constant(Q(offset)), local}) &&
+            !(lo == hi && instance.coordinates[d] == arena.constant(Q(begin[d]))))
           return decline("coordinate_instance");
       }
       if (begin[d] < lows[d] || end[d] > highs[d]) return decline("coordinate_range");
     }
     for (Id root : {equality.left_body, equality.right_body})
-      for (Id v : a.nodes[root].free)
+      for (Id v : arena.nodes[root].free)
         if (!locals.contains(v)) return decline("body_free_variable");
     size_t split = rank - 1;
     while (split > 0 && begin[split] == lows[split] && end[split] == highs[split]) --split;
     Z runs = 1;
     for (size_t d = 0; d < split; ++d) runs *= end[d] - begin[d] + 1;
-    if (runs > Z(limits.pieces - std::min(pieces_.size(), limits.pieces))) return decline("piece_budget");
+    if (runs > Z(limits.pieces - std::min(pieces_.size(), limits.pieces))) { sentryward::work_bounds::Hit(); return decline("piece_budget"); }
     const size_t count = runs.convert_to<size_t>();
     if (!tick(count)) return false;
     const Z length = (end[split] - begin[split] + 1) * strides[split];
@@ -285,7 +290,7 @@ public:
         cursor[d] = begin[d];
       }
     }
-    a.stats["finite_piece_union_accepted_box_runs"] += count;
+    arena.stats["finite_piece_union_accepted_box_runs"] += count;
     last_failure.clear();
     return true;
   }
@@ -319,7 +324,7 @@ public:
     }
     if (next != total) return decline("incomplete");
     sealed_ = true;
-    ++a.stats["finite_piece_union_complete_domains"];
+    ++arena.stats["finite_piece_union_complete_domains"];
     last_failure.clear();
     return true;
   }

@@ -39,6 +39,10 @@ class TraceOrder final {
     return completion_ranks_.size();
   }
   [[nodiscard]] bool appendCompletion(EventId event, PhaseKey phase);
+  // The order without its appended completion events: the order TraceOrder(graph, trace) builds
+  // for the same events and trace (its edges validated), before any appendCompletion. O(1).
+  void dropCompletions() noexcept { derived_ranks_.clear(); }
+  [[nodiscard]] std::size_t baseCount() const noexcept { return base_count_; }
  private:
   FamilyTraceIndex ranks_;
   std::size_t base_count_ = 0;

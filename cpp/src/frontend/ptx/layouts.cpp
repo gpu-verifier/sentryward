@@ -1,12 +1,14 @@
-#include "sentryward/frontend/ptx/layouts.h"
+#include "layouts.h"
 
-#include "sentryward/frontend/ptx/operands.h"
+#include "operands.h"
+#include "sentryward/support/text.h"
 #include <algorithm>
 #include <array>
 #include <limits>
 #include <nlohmann/json.hpp>
 #include <regex>
 #include <set>
+#include <sstream>
 #include <tuple>
 
 namespace sentryward::frontend::ptx {
@@ -141,19 +143,26 @@ std::string ScopedKey(std::span<const std::uint32_t> scope,
   key += name;
   return key;
 }
-std::string Trim(std::string_view value) {
-  const auto begin = value.find_first_not_of(" \t\n\r");
-  if (begin == value.npos)
-    return {};
-  return std::string(
-      value.substr(begin, value.find_last_not_of(" \t\n\r") - begin + 1));
+std::string Trim(std::string_view value) { return std::string(TrimChars(value, " \t\n\r")); }
+// The swizzle bits of a tensor map's swizzle mode (kSwizzle128BAtom32 for 128B_atom32B), or
+// nullopt for an unsupported mode.
+std::optional<unsigned> SwizzleBits(std::string_view swizzle) {
+  if (swizzle == "none") return 0;
+  if (swizzle == "32B") return 1;
+  if (swizzle == "64B") return 2;
+  if (swizzle == "128B") return 3;
+  if (swizzle == "128B_atom32B") return kSwizzle128BAtom32;
+  return std::nullopt;
 }
 } // namespace
 
 std::pair<std::uint32_t, std::uint32_t>
 DecodeTmemAddress(std::uint64_t address) {
-  if (address > 0xffffffffULL || (address & ~std::uint64_t{0x007f01ff}))
-    Fail("TMEM address has non-address bits set");
+  if (address > 0xffffffffULL || (address & ~std::uint64_t{0x007f01ff})) {
+    std::ostringstream text;
+    text << "TMEM address has non-address bits set (0x" << std::hex << address << ")";
+    Fail(text.str());
+  }
   return {static_cast<std::uint32_t>((address >> 16) & 0x7f),
           static_cast<std::uint32_t>(address & 0x1ff)};
 }
@@ -163,6 +172,8 @@ std::uint64_t EncodeCellByteOffset(std::uint32_t lane, std::uint32_t column) {
   return 4ULL * (lane * 512 + column);
 }
 std::uint64_t SwizzleByteAddress(std::uint64_t address, unsigned bits) {
+  if (bits == kSwizzle128BAtom32)
+    return address ^ (((address >> 7) & 3) << 5);
   if (bits > 3)
     Fail("unsupported shared swizzle bit count");
   return address ^ (((address >> 7) & ((1U << bits) - 1)) << 4);
@@ -321,57 +332,6 @@ DecodeLdstLaneRegisters(const Instruction &instruction, std::uint64_t taddr,
   }
   return result;
 }
-MmaDescriptor DecodeMmaDescriptor(std::string_view kind, std::uint64_t value) {
-  if (kind != "tf32" && kind != "f16" && kind != "f8f6f4" && kind != "i8")
-    Fail("unsupported MMA kind");
-  if (value > 0xffffffffULL ||
-      (value & ((1ULL << 6) | (1ULL << 23) | (7ULL << 29))))
-    Fail("MMA descriptor has reserved bits set or exceeds u32");
-  const auto dtype = (value >> 4) & 3;
-  unsigned d_bits = 0;
-  if (kind == "tf32" && dtype == 1)
-    d_bits = 32;
-  if ((kind == "f16" || kind == "f8f6f4") && dtype <= 1)
-    d_bits = dtype ? 32 : 16;
-  if (kind == "i8" && dtype == 2)
-    d_bits = 32;
-  if (!d_bits)
-    Fail("invalid MMA destination type");
-  auto input_bits = [&](unsigned code) -> unsigned {
-    if (kind == "tf32" && code == 2)
-      return 32;
-    if (kind == "f16" && code <= 1)
-      return 16;
-    if (kind == "i8" && code <= 1)
-      return 8;
-    if (kind == "f8f6f4") {
-      if (code <= 1)
-        return 8;
-      if (code == 3 || code == 4)
-        return 6;
-      if (code == 5)
-        return 4;
-    }
-    Fail("invalid MMA input type");
-  };
-  const auto m = static_cast<unsigned>((value >> 24) & 31) << 4;
-  const auto n = static_cast<unsigned>((value >> 17) & 63) << 3;
-  if (!m || !n)
-    Fail("MMA descriptor has a zero dimension");
-  return {std::string(kind),
-          m,
-          n,
-          d_bits,
-          input_bits((value >> 7) & 7),
-          input_bits((value >> 10) & 7),
-          value & (1ULL << 15) ? "mn" : "k",
-          value & (1ULL << 16) ? "mn" : "k",
-          (kind == "tf32"  ? 8U
-           : kind == "f16" ? 16U
-                           : 32U) *
-              (value & 4 ? 2U : 1U),
-          bool(value & 4)};
-}
 std::optional<MmaDataPath> DecodeMmaDataPath(std::uint32_t m, std::uint32_t cta_group, bool ws,
                                              bool sparse) {
   if (cta_group == 1 && ws && (m == 32 || m == 64 || m == 128))
@@ -387,63 +347,67 @@ std::optional<MmaDataPath> DecodeMmaDataPath(std::uint32_t m, std::uint32_t cta_
     return MmaDataPath{m / 2}; // layout A
   return std::nullopt;
 }
-MmaDescriptor DecodeBlockScaledDescriptor(std::uint64_t value, std::string_view kind) {
-  if (value > UINT32_MAX) Fail("block-scaled descriptor must be u32");
-  if (kind == "mxf4" || kind == "mxf4nvf4") {
-    if (value & (0xbULL | (1ULL << 6) | (3ULL << 15) | (1ULL << 31)))
-      Fail("packed FP4 requires K-major operands and zero reserved bits");
-    // PTX ISA instruction descriptor for these kinds: atype bits 7-9, btype bits 10-11,
-    // Sparsity version bit 12 (v1 = 2:4, sm_107a only; not modeled).
-    if (((value >> 7) & 7) != 1 || ((value >> 10) & 3) != 1)
-      Fail("packed FP4 operands must use E2M1");
-    if (value & (1ULL << 12)) Fail("packed FP4 SparsityVersion v1 is not modeled");
-    if (kind == "mxf4") {
-      if (!(value & (1ULL << 23))) Fail("MXF4 scale type must be UE8M0");
-      if (value & ((1ULL << 4) | (1ULL << 29))) Fail("block32 scale IDs must be 0 or 2");
-    } else if (value & ((3ULL << 4) | (3ULL << 29))) Fail("block16 scale IDs must be zero");
-    const auto standard = (value & ~((1ULL << 23) | (7ULL << 7) | (7ULL << 10) |
-                                    (3ULL << 4) | (3ULL << 29))) |
-        (1ULL << 4) | (5ULL << 7) | (5ULL << 10);
-    auto result = DecodeMmaDescriptor("f8f6f4", standard);
-    result.kind = kind; result.k = (value & 4) ? 128 : 64;
-    return result;
-  }
-  if (kind != "mxf8f6f4") Fail("unsupported block-scaled kind");
-  if (value & (8ULL | (1ULL << 6) | (7ULL << 24) | (1ULL << 31)) ||
-      ((value & 3) && !(value & 4))) Fail("unsupported block-scaled descriptor layout");
-  if (!(value & (1ULL << 23))) Fail("MXF8 scale type must be UE8M0");
-  const auto standard = (value & ~((3ULL << 4) | (1ULL << 23) | (3ULL << 29))) | (1ULL << 4);
-  auto result = DecodeMmaDescriptor("f8f6f4", standard);
-  result.kind = "mxf8f6f4";
-  return result;
-}
 std::vector<ByteInterval> DecodeScaleFootprint(std::uint64_t taddr,
     unsigned selector, unsigned rows, unsigned vector_bytes, bool operand_b,
     std::optional<std::uint32_t> columns) {
+  // PTX ISA 9.7.18.10.7.3 (Figures 257-259, scale_vec::1X/2X/4X): TMEM column X + j, lane l of every
+  // 32-lane partition holds the scale factor(s) of B row (column of B) 32 j + l, duplicated to all
+  // four partitions; so N rows take ceil(N / 32) columns, the last one only lanes 0..(N mod 32) - 1
+  // of each partition when N is not a multiple of 32. N is any block-scaled MMA N (PTX ISA Table 48:
+  // multiples of 8 up to 256; cta_group::2 multiples of 16). Scale A keeps 128/256 rows. The K = 96
+  // forms (block16/block32, Figures 260-275, other layouts) never reach here:
+  // DecodeBlockScaledDescriptor refuses their K-dimension bits. O(128 * ceil(rows / 32)).
+  const bool b_rows = operand_b && rows % 8 == 0 && rows >= 8 && rows <= 256;
   if (taddr > UINT32_MAX || selector >= 4 || (vector_bytes != 1 && vector_bytes != 2 && vector_bytes != 4) ||
-      selector % vector_bytes || (rows != 128 && rows != 256 && !(operand_b && rows == 64)))
-    Fail("invalid scale footprint operands");
+      selector % vector_bytes || (rows != 128 && rows != 256 && !b_rows))
+    Fail("invalid scale footprint operands (operand " + std::string(operand_b ? "B" : "A") + ", rows " +
+         std::to_string(rows) + ", selector " + std::to_string(selector) + ", vector bytes " +
+         std::to_string(vector_bytes) + ")");
   const auto [lane, column] = DecodeTmemAddress(taddr & 0x3fffffff);
   if (lane) Fail("replicated scale base must select lane zero");
+  const unsigned width = (rows + 31) / 32;
   std::vector<ByteInterval> result, bounds;
-  Rectangle(bounds, 0, column, 128, rows / 32, columns.value_or(512));
+  Rectangle(bounds, 0, column, 128, width, columns.value_or(512));
+  // Lane-major, then column (the order semantic_program.cpp maps to logical rows): the cells that hold a scale.
   for (unsigned row = 0; row < 128; ++row)
-    for (unsigned c = 0; c < rows / 32; ++c)
-      result.push_back({EncodeCellByteOffset(row, column + c) + selector, vector_bytes});
+    for (unsigned c = 0; c < width; ++c)
+      if (32 * c + row % 32 < rows)
+        result.push_back({EncodeCellByteOffset(row, column + c) + selector, vector_bytes});
   return result;
 }
 std::vector<ByteInterval> DecodeSparseMetadataFootprint(std::uint64_t idesc,
     std::uint64_t taddr, unsigned group, std::string_view kind,
     std::optional<std::uint32_t> columns) {
-  if (kind != "f16" && kind != "f8f6f4") Fail("unsupported sparse metadata kind");
+  // PTX ISA 9.7.18.10.9.4 (sparsity selector), M = 128 / 256: .kind::f16 (Figure 288) and .kind::tf32
+  // (Figure 290) have the same layout, two 32-bit columns of which the selector (0 or 1) picks one;
+  // .kind::f8f6f4 and .kind::i8 share Figure 292, both columns, and their selector "must be 0".
+  if (kind != "f16" && kind != "tf32" && kind != "f8f6f4" && kind != "i8")
+    Fail("unsupported sparse metadata kind");
+  const bool one_column = kind == "f16" || kind == "tf32";
   const auto desc = DecodeMmaDescriptor(kind, idesc);
   if (!desc.sparse || (group != 1 && group != 2) || desc.m != 128 * group ||
-      (idesc & 3) > (kind == "f16" ? 1U : 0U)) Fail("unsupported sparse metadata layout");
+      (idesc & 3) > (one_column ? 1U : 0U)) Fail("unsupported sparse metadata layout");
   const auto [lane, column] = DecodeTmemAddress(taddr);
   std::vector<ByteInterval> result;
-  Rectangle(result, lane, column + (idesc & 3), 128, kind == "f16" ? 1 : 2, columns.value_or(512));
+  Rectangle(result, lane, column + (idesc & 3), 128, one_column ? 1 : 2, columns.value_or(512));
   return result;
 }
+namespace {
+// Shared-memory descriptor layout field (bits 61-63) -> swizzle code of SwizzleByteAddress.
+// 0 none, 1 128B with 32B atomicity, 2 128B, 4 64B, 6 32B (PTX ISA tcgen05 shared memory descriptor).
+unsigned DescriptorSwizzle(unsigned layout) {
+  return layout == 0 ? 0 : layout == 1 ? kSwizzle128BAtom32 : layout == 2 ? 3 : layout == 4 ? 2 : 1;
+}
+// 16-byte units along one swizzle line (MN extent of the MN-major atom) and K lines per MN-major atom.
+// PTX ISA Table 67: MN-major atoms (128-bit elements) 8x8 (128B), 4x8 (64B), 2x8 (32B), 1x8 (none),
+// 8x4 for 128B swizzling with 32B atomicity (Figure 225: K line k of the atom is the 128-byte line k).
+unsigned SwizzleLineUnits(unsigned swizzle) {
+  return swizzle == kSwizzle128BAtom32 ? 8 : 1U << swizzle;
+}
+unsigned SwizzleAtomLines(unsigned swizzle) {
+  return swizzle == kSwizzle128BAtom32 ? 4 : 8;
+}
+}  // namespace
 SharedMemoryDescriptor DecodeSharedMemoryDescriptor(std::uint64_t value) {
   if (value & ((3ULL << 14) | (3ULL << 30) | (1ULL << 48) | (0xffULL << 53)))
     Fail("shared descriptor has reserved bits set");
@@ -468,13 +432,14 @@ DecodeSharedMatrixFootprint(std::uint64_t value, std::uint32_t mn,
     Fail("packed shared MMA input is not decoded");
   if ((major != "mn" && major != "k") || !mn || !k)
     Fail("invalid shared matrix dimensions or major mode");
-  if (d.leading_absolute || d.layout == 1)
+  if (d.leading_absolute)
     Fail("shared MMA descriptor requires unsupported canonical layout");
-  const unsigned bits = d.layout == 0   ? 0
-                        : d.layout == 2 ? 3
-                        : d.layout == 4 ? 2
-                                        : 1;
-  const unsigned atom = 1U << bits;
+  const unsigned bits = DescriptorSwizzle(d.layout);
+  // 128B swizzling with 32B atomicity: MN-major only (Table 67 has no K-major atom), and of the
+  // element sizes only 32-bit operands may use it (Table 65).
+  if (bits == kSwizzle128BAtom32 && (major != "mn" || element_bits != 32))
+    Fail("128B swizzle with 32B atomicity requires an MN-major 32-bit operand");
+  const unsigned atom = SwizzleLineUnits(bits), lines = SwizzleAtomLines(bits);
   if (d.base_offset)
     Fail("nonzero swizzle base offset requires a relative-origin mapping");
   const auto normalized = 128 / element_bits;
@@ -502,12 +467,12 @@ DecodeSharedMatrixFootprint(std::uint64_t value, std::uint32_t mn,
   };
   if (major == "mn") {
     const auto chunks = mn / normalized;
-    if (chunks % atom || k % 8)
+    if (chunks % atom || k % lines)
       Fail("MN-major matrix does not tile swizzle atom");
     for (unsigned outer = 0; outer < chunks / atom; ++outer)
       for (unsigned inner = 0; inner < atom; ++inner)
-        for (unsigned ko = 0; ko < k / 8; ++ko)
-          for (unsigned ki = 0; ki < 8; ++ki)
+        for (unsigned ko = 0; ko < k / lines; ++ko)
+          for (unsigned ki = 0; ki < lines; ++ki)
             add(!bits ? std::uint64_t{outer} * stride + ki +
                             std::uint64_t{ko} * leading
                       : inner + std::uint64_t{outer} * leading + ki * atom +
@@ -533,8 +498,9 @@ DecodeSharedMatrixElements(std::uint64_t descriptor, std::uint32_t mn,
   // The footprint decoder supplies the canonical-layout validity checks.
   (void)DecodeSharedMatrixFootprint(descriptor, mn, k, element_bits, major);
   const auto d = DecodeSharedMemoryDescriptor(descriptor);
-  const unsigned swizzle = d.layout == 0 ? 0 : d.layout == 2 ? 3 : d.layout == 4 ? 2 : 1;
-  const unsigned atom = 1u << swizzle, normalized = 128 / element_bits;
+  const unsigned swizzle = DescriptorSwizzle(d.layout);
+  const unsigned atom = SwizzleLineUnits(swizzle), lines = SwizzleAtomLines(swizzle),
+                 normalized = 128 / element_bits;
   const auto leading = d.leading_byte_offset / 16, stride = d.stride_byte_offset / 16;
   const auto bytes = element_bits / 8;
   std::vector<ByteInterval> result;
@@ -547,7 +513,7 @@ DecodeSharedMatrixElements(std::uint64_t descriptor, std::uint32_t mn,
       unsigned element;
       if (major == "mn") {
         const unsigned outer = row / (normalized * atom), inner = row / normalized % atom;
-        const unsigned ko = column / 8, ki = column % 8;
+        const unsigned ko = column / lines, ki = column % lines;
         chunk = !swizzle ? std::uint64_t{outer} * stride + ki + std::uint64_t{ko} * leading
                          : inner + std::uint64_t{outer} * leading + ki * atom + std::uint64_t{ko} * stride;
         element = row % normalized;
@@ -569,14 +535,15 @@ void ForEachSharedMatrixMapping(std::uint64_t descriptor, std::uint32_t mn,
   // physical chunks, not individual numerical elements.
   (void)DecodeSharedMatrixFootprint(descriptor,mn,k,element_bits,major);
   const auto d=DecodeSharedMemoryDescriptor(descriptor);
-  const unsigned swizzle=d.layout==0?0:d.layout==2?3:d.layout==4?2:1;
-  const unsigned atom=1u<<swizzle, normalized=128/element_bits, bytes=element_bits/8;
+  const unsigned swizzle=DescriptorSwizzle(d.layout);
+  const unsigned atom=SwizzleLineUnits(swizzle), lines=SwizzleAtomLines(swizzle),
+      normalized=128/element_bits, bytes=element_bits/8;
   const auto leading=d.leading_byte_offset/16,stride=d.stride_byte_offset/16;
   if(major=="mn") {
     for(unsigned row=0;row<mn;row+=normalized)
       for(unsigned column=0;column<k;++column) {
         const unsigned outer=row/(normalized*atom),inner=row/normalized%atom;
-        const unsigned ko=column/8,ki=column%8;
+        const unsigned ko=column/lines,ki=column%lines;
         const auto chunk=!swizzle?std::uint64_t{outer}*stride+ki+std::uint64_t{ko}*leading:
             inner+std::uint64_t{outer}*leading+ki*atom+std::uint64_t{ko}*stride;
         consume({SwizzleByteAddress(d.start_address+16*chunk,swizzle),
@@ -655,11 +622,17 @@ DecodeCopyFragments(std::uint64_t value, std::uint64_t taddr,
     Fail("copy fragment mapping is unavailable for this shape");
   const unsigned width = shape.row_bits / 8;
   const auto d = DecodeSharedMemoryDescriptor(value);
-  (void)DecodeSharedMatrixFootprint(value, shape.rows, width, 8, "k");
+  // The matrix base offset (bits 49-51) is the origin of the swizzle pattern's repeat: it changes
+  // which address bits a swizzle XORs. Without swizzling (layout 0) the mapping below is the
+  // identity on the canonical offsets and does not read it, so a nonzero field (Triton computes it
+  // from the start address, (address >> 7) & 7, for every layout) leaves the footprint unchanged.
+  // With a swizzle it is still refused by DecodeSharedMatrixFootprint. O(1).
+  const auto checked = d.layout == 0 ? value & ~(std::uint64_t{7} << 49) : value;
+  (void)DecodeSharedMatrixFootprint(checked, shape.rows, width, 8, "k");
   const auto [lane, column] = DecodeTmemAddress(taddr);
   std::vector<ByteInterval> bounds;
   Rectangle(bounds, lane, column, kTmemLanes, width / 4, columns.value_or(512));
-  const unsigned bits = d.layout == 0 ? 0 : d.layout == 2 ? 3 : d.layout == 4 ? 2 : 1;
+  const unsigned bits = DescriptorSwizzle(d.layout);
   std::vector<std::pair<ByteInterval, ByteInterval>> result;
   for (unsigned row = 0; row < kTmemLanes; ++row)
     for (unsigned chunk = 0; chunk < width / 16; ++chunk) {
@@ -767,21 +740,71 @@ ExactTmemFootprint DecodeMmaATmemFootprint(
               columns.value_or(512));
   return result;
 }
+namespace {
+// The destination CTAs of a TMA payload (multicast or one) and, for a load, its completions (one per
+// destination, cta_group::2 completions at the pair's barrier CTA). Shared by the tiled and the im2col
+// decoders. O(cluster size).
+std::vector<std::uint32_t> TmaRouting(const TmaTransferOptions &o, std::uint64_t size,
+                                      TmaTransferMapping &result) {
+  if (!o.cluster_size || o.cluster_size > 16 ||
+      o.destination_rank >= o.cluster_size)
+    Fail("TMA destination is outside <=16 CTA cluster");
+  if (o.cta_group != 1 && o.cta_group != 2)
+    Fail("TMA group must be one or two");
+  if (o.cta_group == 2 && (o.destination_rank ^ 1) >= o.cluster_size)
+    Fail("group2 TMA destination peer is absent");
+  if (o.store && (o.cta_group != 1 || o.completion_rank || o.multicast_mask))
+    Fail("TMA stores cannot use barrier/group2/multicast routing");
+  std::vector<std::uint32_t> destinations;
+  if (o.multicast_mask) {
+    if (!*o.multicast_mask || *o.multicast_mask >= (1U << o.cluster_size))
+      Fail("TMA multicast mask is empty or includes absent CTA");
+    for (unsigned destination = 0; destination < o.cluster_size; ++destination)
+      if (*o.multicast_mask & (1U << destination))
+        destinations.push_back(destination);
+  } else
+    destinations.push_back(o.destination_rank);
+  if (o.completion_rank) {
+    const auto completion = *o.completion_rank;
+    if (completion >= o.cluster_size ||
+        (o.cta_group == 1 && completion != o.destination_rank) ||
+        (o.cta_group == 2 && completion / 2 != o.destination_rank / 2))
+      Fail("TMA completion barrier is outside permitted destination/peer CTA");
+    result.completions.reserve(destinations.size());
+    for (const auto destination : destinations) {
+      const auto target = o.cta_group == 1
+                              ? destination
+                              : (destination & ~1U) | (completion & 1);
+      if (target >= o.cluster_size)
+        Fail("TMA multicast completion peer is absent");
+      result.completions.push_back({target, size});
+    }
+  }
+  return destinations;
+}
+}  // namespace
+TmaTransferMapping DecodeTmaIm2colTransfer(const nlohmann::json &descriptor,
+                                           std::span<const std::int64_t> origins,
+                                           const TmaTransferOptions &o);
 TmaTransferMapping DecodeTmaTransfer(const nlohmann::json &descriptor,
                                      std::span<const std::int64_t> origins,
                                      const TmaTransferOptions &o) {
+  if (o.im2col != TmaIm2colMode::kNone ||
+      (descriptor.is_object() && descriptor.value("load_mode", std::string{"tile"}) == "im2col"))
+    return DecodeTmaIm2colTransfer(descriptor, origins, o);
   if (!descriptor.is_object() ||
       descriptor.value("interleave", std::string{}) != "none" ||
       descriptor.value("load_mode", std::string{"tile"}) != "tile")
     Fail("TMA requires explicit non-interleaved tiled descriptor");
   const auto swizzle = descriptor.value("swizzle", std::string{});
-  const unsigned bits = swizzle == "none"   ? 0
-                        : swizzle == "32B"  ? 1
-                        : swizzle == "64B"  ? 2
-                        : swizzle == "128B" ? 3
-                                            : 4;
-  if (bits == 4 || descriptor.value("swizzle_atomicity", 16) != 16)
-    Fail("unsupported TMA swizzle or atomicity");
+  // 128B_atom32B: the 128-byte swizzle mode with 32-byte atomicity (CU_TENSOR_MAP_SWIZZLE_128B_ATOM_32B;
+  // PTX ISA "Swizzling Modes": 32-byte unit u of 128-byte line r lands at u ^ (r % 4)).
+  const bool atom32 = swizzle == "128B_atom32B";
+  const auto swizzle_bits = SwizzleBits(swizzle);
+  if (!swizzle_bits || descriptor.value("swizzle_atomicity", 16) != 16)
+    Fail("unsupported TMA swizzle or atomicity (swizzle " + swizzle + ", atomicity " +
+         descriptor.value("swizzle_atomicity", nlohmann::json(16)).dump() + ")");
+  const unsigned bits = *swizzle_bits;
   auto optional_vector=[&](const char *key, unsigned minimum) {
     std::vector<std::optional<std::uint64_t>> result;
     if (!descriptor.contains(key) || !descriptor[key].is_array()) Fail(std::string("missing TMA ")+key);
@@ -812,10 +835,12 @@ TmaTransferMapping DecodeTmaTransfer(const nlohmann::json &descriptor,
   const auto packed_alignment = descriptor.value("packed_shared_alignment", 8U);
   // tile::gather4 (PTX ISA 8.6+): four rows of a 2D map, each box_shape[0]
   // elements from the column origin, land as the dense {box_shape[0], 4} box.
+  // tile::scatter4 (a store with gather_rows) writes the dense box's four rows to them (PTX ISA
+  // 5.5.3.4: the same four one-row bounding boxes; out-of-bounds elements of a store are not written).
   const bool gather = o.gather_rows.has_value();
-  if (gather && (rank != 2 || shape[1] != 1 || origins[1] != 0 || o.store ||
+  if (gather && (rank != 2 || shape[1] != 1 || origins[1] != 0 ||
                  packed || o.multicast_mask))
-    Fail("TMA gather4 requires an unpacked rank-2 load map with a one-row box and no multicast");
+    Fail("TMA gather4/scatter4 requires an unpacked rank-2 map with a one-row box and no multicast");
   if (gather)
     for (const auto row : *o.gather_rows)
       if (row < std::numeric_limits<std::int32_t>::min() ||
@@ -885,8 +910,9 @@ TmaTransferMapping DecodeTmaTransfer(const nlohmann::json &descriptor,
   // completion count stays the box bytes. Packed and gather4 boxes keep the
   // equal-span rule (not probed); the driver rejects rows wider than the span
   // or not a multiple of 16 bytes.
-  const std::uint64_t row_bytes = shape[0] * element * padding, span = 16U << bits;
-  const bool short_rows = bits && row_bytes < span && row_bytes % 16 == 0 && !packed && !gather;
+  // The 32-byte-atomicity mode spans 128 bytes and takes full rows only (its short-row pitch is unconfirmed).
+  const std::uint64_t row_bytes = shape[0] * element * padding, span = atom32 ? 128U : 16U << bits;
+  const bool short_rows = bits && !atom32 && row_bytes < span && row_bytes % 16 == 0 && !packed && !gather;
   const std::uint64_t pitch = short_rows ? span : row_bytes, rows = count / shape[0];
   if (size > (1ULL << 32) / padding || rows > (1ULL << 32) / pitch)
     Fail("TMA padded tile exceeds shared address space");
@@ -902,41 +928,9 @@ TmaTransferMapping DecodeTmaTransfer(const nlohmann::json &descriptor,
       descriptor.contains("base_byte_offset") && !descriptor["base_byte_offset"].is_null()
           ? Integer(descriptor["base_byte_offset"], "base_byte_offset")
           : 0;
-  if (!o.cluster_size || o.cluster_size > 16 ||
-      o.destination_rank >= o.cluster_size)
-    Fail("TMA destination is outside <=16 CTA cluster");
-  if (o.cta_group != 1 && o.cta_group != 2)
-    Fail("TMA group must be one or two");
-  if (o.cta_group == 2 && (o.destination_rank ^ 1) >= o.cluster_size)
-    Fail("group2 TMA destination peer is absent");
-  if (o.store && (o.cta_group != 1 || o.completion_rank || o.multicast_mask))
-    Fail("TMA stores cannot use barrier/group2/multicast routing");
-  std::vector<std::uint32_t> destinations;
-  if (o.multicast_mask) {
-    if (!*o.multicast_mask || *o.multicast_mask >= (1U << o.cluster_size))
-      Fail("TMA multicast mask is empty or includes absent CTA");
-    for (unsigned destination = 0; destination < o.cluster_size; ++destination)
-      if (*o.multicast_mask & (1U << destination))
-        destinations.push_back(destination);
-  } else
-    destinations.push_back(o.destination_rank);
+  const bool large_class = descriptor.value("alloc_class", std::string{}) == "large";
   TmaTransferMapping result{{}, size, {}, o.store};
-  if (o.completion_rank) {
-    const auto completion = *o.completion_rank;
-    if (completion >= o.cluster_size ||
-        (o.cta_group == 1 && completion != o.destination_rank) ||
-        (o.cta_group == 2 && completion / 2 != o.destination_rank / 2))
-      Fail("TMA completion barrier is outside permitted destination/peer CTA");
-    result.completions.reserve(destinations.size());
-    for (const auto destination : destinations) {
-      const auto target = o.cta_group == 1
-                              ? destination
-                              : (destination & ~1U) | (completion & 1);
-      if (target >= o.cluster_size)
-        Fail("TMA multicast completion peer is absent");
-      result.completions.push_back({target, size});
-    }
-  }
+  const auto destinations = TmaRouting(o, size, result);
   // Compute address correspondence once per payload, then replicate typed runs
   // for multicast targets. This avoids recomputing coordinates for each peer.
   std::vector<TmaTransferSegment> payload;
@@ -978,6 +972,12 @@ TmaTransferMapping DecodeTmaTransfer(const nlohmann::json &descriptor,
     }
     if (oob && !o.store && descriptor.value("oob_fill", std::string{}) != "zero")
       Fail("out-of-bounds TMA tile requires explicit zero-fill load");
+    // PTX ISA 9.5 (5.5.3.3): an out-of-boundary access through a map of the large allocation class
+    // needs [global_addr, global_addr + CU_DEVICE_ATTRIBUTE_TENSOR_MAP_LARGE_ALLOC_MIN_SIZE) to be
+    // accessible (else undefined behavior); that device attribute is not part of the input.
+    if ((oob || unknown_bounds) && large_class)
+      throw LayoutError("out-of-boundary TMA access through a large allocation class tensor map is not modeled",
+                        "tma_large_allocation_class_oob");
     std::optional<std::uint64_t> global;
     if (!oob && !abstract_address && !unknown_bounds) {
       // A tile ending exactly at 2^64 is valid. Subtract element-1 from
@@ -1009,6 +1009,175 @@ TmaTransferMapping DecodeTmaTransfer(const nlohmann::json &descriptor,
         break;
       delta[dim] = 0;
       if (!dim) ++box_row;
+    }
+  }
+  result.segments.reserve(payload.size() * destinations.size());
+  for (const auto destination : destinations)
+    for (auto segment : payload) {
+      segment.target_rank = destination;
+      result.segments.push_back(std::move(segment));
+    }
+  return result;
+}
+// im2col tensor maps (cuTensorMapEncodeIm2col) for cp.async.bulk.tensor .im2col loads and .im2col_no_offs
+// stores. PTX ISA 5.5.4 ("im2col mode", Figures 13-15): an N(D)(H)WC tensor; the bounding box lies in the
+// DHW space, from the lower corner to the upper corner: along spatial dimension k (tensor dimension k + 1,
+// W first) the filter base runs over lower_k .. size_k - 1 + upper_k. The tensor coordinates give the
+// channel start (C), the filter base (DHW, which "must be within the bounding box") and the image (N).
+// Pixels-per-Column pixels are taken from the filter base onwards through the bounding box, W fastest, then
+// H, D, then the next image (Figure 13: the traversal wraps from the box's last row to the first row of the
+// next image). Pixel p is read at its base plus the im2col offsets (.im2col only, {w, h, d}) and carries
+// Channels-per-Pixel channels from the channel start. A pixel or channel outside the tensor is out of
+// bounds: zero-filled for a load, not written for a store. In shared memory the pixels are rows of
+// Channels-per-Pixel elements (the tiled box {channels, pixels}) under the map's swizzle.
+// Refused (unsupported, never a verdict): traversal strides other than 1, a filter base outside the
+// bounding box, symbolic coordinates or offsets, an unknown global base, out-of-bounds loads without zero
+// fill, swizzled rows narrower than the swizzle span (unconfirmed for im2col), packed and interleaved maps,
+// gather rows. O(pixels x channels) per transfer, as a tiled box of the same bytes.
+TmaTransferMapping DecodeTmaIm2colTransfer(const nlohmann::json &descriptor,
+                                           std::span<const std::int64_t> origins,
+                                           const TmaTransferOptions &o) {
+  if (!descriptor.is_object() || descriptor.value("load_mode", std::string{"tile"}) != "im2col")
+    Fail("im2col TMA requires an explicit im2col tensor map (load_mode im2col)");
+  if (o.im2col == TmaIm2colMode::kNone)
+    Fail("im2col tensor map used by a tiled TMA mode");
+  if ((o.im2col == TmaIm2colMode::kOffsets) == o.store)
+    Fail("im2col TMA supports .im2col loads and .im2col_no_offs stores");
+  if (descriptor.value("interleave", std::string{}) != "none" || o.gather_rows ||
+      (descriptor.contains("packed_element_bits") && !descriptor["packed_element_bits"].is_null()))
+    Fail("im2col TMA requires an unpacked non-interleaved map");
+  const auto swizzle = descriptor.value("swizzle", std::string{});
+  const bool atom32 = swizzle == "128B_atom32B";
+  const auto swizzle_bits = SwizzleBits(swizzle);
+  if (!swizzle_bits || descriptor.value("swizzle_atomicity", 16) != 16)
+    Fail("unsupported im2col TMA swizzle (" + swizzle + ")");
+  const unsigned bits = *swizzle_bits;
+  auto known_vector = [&](const char *key, std::uint64_t minimum) {
+    if (!descriptor.contains(key) || !descriptor[key].is_array())
+      Fail(std::string("missing im2col TMA ") + key);
+    std::vector<std::uint64_t> result;
+    for (const auto &v : descriptor[key]) {
+      if (v.is_null()) Fail(std::string("im2col TMA ") + key + " must be known");
+      result.push_back(Integer(v, key, minimum));
+    }
+    return result;
+  };
+  auto signed_vector = [&](const char *key) {
+    if (!descriptor.contains(key) || !descriptor[key].is_array())
+      Fail(std::string("missing im2col TMA ") + key);
+    std::vector<std::int64_t> result;
+    for (const auto &v : descriptor[key]) {
+      if (!v.is_number_integer()) Fail(std::string("im2col TMA ") + key + " must be integers");
+      result.push_back(v.get<std::int64_t>());
+    }
+    return result;
+  };
+  const auto shape = known_vector("global_shape", 1), strides = known_vector("coordinate_strides_bytes", 0),
+             steps = known_vector("element_strides", 1);
+  const auto rank = shape.size(), spatial = rank >= 2 ? rank - 2 : 0;
+  if (rank < 3 || rank > 5 || strides.size() != rank || steps.size() != rank || origins.size() != rank)
+    Fail("im2col TMA needs a rank-3 to rank-5 map and matching coordinates");
+  if (descriptor.contains("rank") && Integer(descriptor["rank"], "rank") != rank)
+    Fail("TMA explicit rank disagrees with shape");
+  const auto lower = signed_vector("pixel_box_lower_corner"), upper = signed_vector("pixel_box_upper_corner");
+  if (lower.size() != spatial || upper.size() != spatial)
+    Fail("im2col bounding-box corners need one value per spatial dimension");
+  if (!descriptor.contains("channels_per_pixel") || !descriptor.contains("pixels_per_column"))
+    Fail("missing im2col channels_per_pixel or pixels_per_column");
+  const auto channels = Integer(descriptor["channels_per_pixel"], "channels_per_pixel", 1),
+             pixels = Integer(descriptor["pixels_per_column"], "pixels_per_column", 1);
+  if (channels > 256 || pixels > 1024)
+    Fail("im2col channels_per_pixel or pixels_per_column out of range");
+  // Traversal strides (element strides of the spatial dimensions) other than 1 are not decoded.
+  if (std::any_of(steps.begin() + 1, steps.end(), [](auto step) { return step != 1; }))
+    throw LayoutError("Nonunit im2col traversal strides are unsupported", "tma_element_stride_unsupported",
+                      {{"element_strides", steps}, {"supported_element_stride", 1}});
+  if (std::any_of(o.symbolic_coordinates.begin(), o.symbolic_coordinates.end(), [](bool v) { return v; }))
+    throw LayoutError("im2col TMA coordinates must be known", "tma_im2col_symbolic_coordinate");
+  const auto &offsets = o.im2col_offsets;
+  if (o.im2col == TmaIm2colMode::kOffsets ? offsets.size() != spatial : !offsets.empty())
+    Fail("im2col offsets disagree with the map's spatial dimensions");
+  for (const auto offset : offsets)
+    if (offset < 0 || offset > 65535)
+      Fail("im2col offsets are 16-bit unsigned values");
+  for (const auto origin : origins)
+    if (origin < std::numeric_limits<std::int32_t>::min() || origin > std::numeric_limits<std::int32_t>::max())
+      Fail("TMA coordinates must fit signed 32 bits");
+  if (!descriptor.contains("element_bytes"))
+    Fail("missing TMA element_bytes");
+  const auto element = Integer(descriptor["element_bytes"], "element_bytes", 1);
+  if ((element != 1 && element != 2 && element != 4 && element != 8 && element != 16) || strides[0] != element)
+    Fail("TMA dimension zero must have contiguous byte elements");
+  if (descriptor.value("symbolic_global", false) ||
+      (descriptor.contains("base_byte_offset") && descriptor["base_byte_offset"].is_null()))
+    Fail("im2col TMA needs a known global base");
+  const std::uint64_t global_base = descriptor.contains("base_byte_offset")
+      ? Integer(descriptor["base_byte_offset"], "base_byte_offset") : 0;
+  // The per-image grid of filter bases: extent_k positions from lower_k along spatial dimension k.
+  std::vector<std::int64_t> extent(spatial);
+  std::int64_t per_image = 1, start = 0, place = 1;
+  for (std::size_t k = 0; k < spatial; ++k) {
+    const auto size = static_cast<std::int64_t>(shape[k + 1]);
+    extent[k] = size + upper[k] - lower[k];
+    if (extent[k] <= 0 || extent[k] > (std::int64_t{1} << 31))
+      Fail("im2col bounding box is empty");
+    const auto base = origins[k + 1];
+    if (base < lower[k] || base >= lower[k] + extent[k])
+      throw LayoutError("im2col filter base is outside the bounding box (PTX ISA: it must be within)",
+                        "tma_im2col_base_outside_bounding_box",
+                        {{"dimension", k + 1}, {"base", base}, {"lower", lower[k]}, {"end", lower[k] + extent[k]}});
+    start += (base - lower[k]) * place;
+    place *= extent[k];
+    per_image *= extent[k];
+  }
+  if (!o.max_elements || pixels > o.max_elements / channels)
+    Fail("TMA enumeration exceeds explicit bound");
+  const auto row_bytes = channels * element, size = pixels * row_bytes;
+  const std::uint64_t span = atom32 ? 128U : 16U << bits;
+  if (bits && row_bytes != span)
+    Fail("im2col swizzled rows must equal the swizzle span");
+  if ((o.transfer_bytes && *o.transfer_bytes != size) ||
+      (descriptor.contains("transfer_bytes") && !descriptor["transfer_bytes"].is_null() &&
+       Integer(descriptor["transfer_bytes"], "transfer_bytes") != size))
+    Fail("TMA transfer count disagrees with the im2col column");
+  if (o.shared_base % 128 || size > (1ULL << 32) || o.shared_base > (1ULL << 32) - size)
+    Fail("TMA shared base must be aligned and tile fit u32");
+  if (o.store && std::any_of(origins.begin(), origins.end(), [](auto c) { return c < 0; }))
+    Fail("TMA store origins must be nonnegative");
+  TmaTransferMapping result{{}, size, {}, o.store};
+  const auto destinations = TmaRouting(o, size, result);
+  const bool zero_fill = descriptor.value("oob_fill", std::string{}) == "zero";
+  const auto images = static_cast<std::int64_t>(shape[rank - 1]),
+             channel_count = static_cast<std::int64_t>(shape[0]);
+  std::vector<TmaTransferSegment> payload;
+  payload.reserve(static_cast<std::size_t>(std::min<std::uint64_t>(pixels, 4096)));
+  for (std::uint64_t p = 0; p < pixels; ++p) {
+    const auto linear = start + static_cast<std::int64_t>(p);
+    const auto image = origins[rank - 1] + linear / per_image;
+    auto rest = linear % per_image;
+    bool pixel_oob = image < 0 || image >= images;
+    std::uint64_t pixel_offset = 0;
+    for (std::size_t k = 0; k < spatial; ++k) {
+      const auto position = lower[k] + rest % extent[k] + (offsets.empty() ? 0 : offsets[k]);
+      rest /= extent[k];
+      if (position < 0 || position >= static_cast<std::int64_t>(shape[k + 1])) pixel_oob = true;
+      else pixel_offset += static_cast<std::uint64_t>(position) * strides[k + 1];
+    }
+    if (!pixel_oob) pixel_offset += static_cast<std::uint64_t>(image) * strides[rank - 1];
+    for (std::uint64_t j = 0; j < channels; ++j) {
+      const auto channel = origins[0] + static_cast<std::int64_t>(j);
+      const bool oob = pixel_oob || channel < 0 || channel >= channel_count;
+      if (oob && !o.store && !zero_fill)
+        Fail("out-of-bounds TMA tile requires explicit zero-fill load");
+      std::optional<std::uint64_t> global;
+      if (!oob) {
+        const auto offset = global_base + pixel_offset + static_cast<std::uint64_t>(channel) * element;
+        if (offset < global_base) Fail("TMA global byte interval exceeds u64");
+        global = offset;
+      }
+      const auto logical = (p * channels + j) * element;
+      AppendSegment(payload, {global, SwizzleByteAddress(o.shared_base + logical, bits), element, logical,
+                              destinations.front(), false, 0});
     }
   }
   result.segments.reserve(payload.size() * destinations.size());

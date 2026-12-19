@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-#include "sentryward/algorithm/analysis/unordered_access_pairs.h"
+#include "sentryward/algorithm/memory/unordered_access_pairs.h"
 #include "sentryward/algorithm/checker/cross_unit_races.h"
 #include "sentryward/algorithm/checker/duplicate_tma_stores.h"
 #include "sentryward/algorithm/checker/family_memory_checker.h"
@@ -47,7 +47,7 @@ static Result<MemoryRaceResult, MemoryAnalysisError> RunQuotientMemoryCheck(
     std::optional<std::span<const MemoryAccessFamily>> supplied_families = std::nullopt,
     bool complete_candidates = false) {
   using Output = Result<MemoryRaceResult, MemoryAnalysisError>;
-  if (shared_hb && &shared_hb->graph() != &certificate.happensBeforeGraph)
+  if (shared_hb && &shared_hb->graph() != &certificate.happens_before_graph)
     return Output::Failure({"HB index must refer to the certificate graph", {}, {}});
   const auto scan_start = std::chrono::steady_clock::now();
   if (options.max_races == 0) {
@@ -78,7 +78,7 @@ static Result<MemoryRaceResult, MemoryAnalysisError> RunQuotientMemoryCheck(
   MemoryAccessRecords extracted_accesses;
   if (!supplied_accesses) {
     auto extracted = ProfileCall("memory.extract_accesses", [&] {
-      return ExtractMemoryAccesses(certificate.happensBeforeGraph, source);
+      return ExtractMemoryAccesses(certificate.happens_before_graph, source);
     });
     if (!extracted) return Output::Failure(std::move(extracted).error());
     extracted_accesses = std::move(extracted).value();
@@ -131,8 +131,12 @@ static Result<MemoryRaceResult, MemoryAnalysisError> RunQuotientMemoryCheck(
               result.status = MemoryRaceStatus::kUnresolved;
               return true;
             }
+            // One element (2, 4 or 8 bytes, naturally aligned) of two atom/red, or the same
+            // destination segment of two TMA tensor reductions (more than 8 bytes: each segment is
+            // atomic element-wise; the same bytes are the same elements). Anything else, a partial
+            // overlap included, stays a conflict.
             if (first.bytes && *first.bytes != 0 && region->bytes == *first.bytes &&
-                region->offset % *first.bytes == 0)
+                (*first.bytes > 8 || region->offset % *first.bytes == 0))
               break;
           }
           if (options.warn_duplicate_tma_stores && duplicate_stores.contains(first, second)) {
@@ -178,7 +182,7 @@ static Result<MemoryRaceResult, MemoryAnalysisError> RunQuotientMemoryCheck(
       }
       return false;
     };
-    const auto& graph = certificate.happensBeforeGraph;
+    const auto& graph = certificate.happens_before_graph;
     std::vector<std::size_t> ranks;
     auto prepare_ranks = [&] {
       if (!ranks.empty()) return;
@@ -204,7 +208,7 @@ static Result<MemoryRaceResult, MemoryAnalysisError> RunQuotientMemoryCheck(
         prepare_ranks();
         std::vector<AccessId> exempt_writes;
         for (const auto& access : accesses)
-          if (duplicate_stores.mayContain(access)) exempt_writes.push_back(access.id);
+          if (duplicate_stores.MayContain(access)) exempt_writes.push_back(access.id);
         auto candidates = memory.conflictCandidatesWithExemptions(accesses, ranks, exempt_writes);
         if (candidates) { hybrid = true; return candidates; }
       }
@@ -284,7 +288,7 @@ static Result<MemoryRaceResult, MemoryAnalysisError> RunQuotientMemoryCheck(
       auto storage_filter = ProfileCall("memory.storage_index", [&] {
         return memory.storageFilter(accesses);
       });
-      UnorderedAccessPairs candidates(certificate.happensBeforeGraph, accesses, {},
+      UnorderedAccessPairs candidates(certificate.happens_before_graph, accesses, {},
                                       std::move(storage_filter));
       while (auto pair = candidates.next()) {
         if (evaluate(accesses.at(pair->first.value()), accesses.at(pair->second.value())))
@@ -436,8 +440,8 @@ static Result<MemoryRaceResult, MemoryAnalysisError> RunMemoryCheck(
   // The analysed program's access families: for the relaxed-read rule below, and the cross-unit pass.
   std::vector<MemoryAccessFamily> extracted;
   if (!supplied_families) {
-    auto families = ExtractMemoryAccessFamilies(certificate.happensBeforeGraph, source);
-    if (!families) return Result<MemoryRaceResult, MemoryAnalysisError>::Failure(std::move(families).error());
+    auto families = ExtractMemoryAccessFamilies(certificate.happens_before_graph, source);
+    if (!families) return Fail(std::move(families).error());
     extracted = std::move(families).value();
   }
   const auto families = supplied_families.value_or(std::span<const MemoryAccessFamily>(extracted));
@@ -477,7 +481,25 @@ static Result<MemoryRaceResult, MemoryAnalysisError> RunMemoryCheck(
         parts.push_back({std::move(part), std::move(*footprint), write, cta});
         continue;
       }
-      // One footprint per member (its own offset, stride 0), unmerged.
+      // One footprint per member (its own offset, stride 0). Consecutive members with table lookups
+      // whose footprints differ only in an offset that advances by one step form one part (a run of
+      // the family, offset + step x member): the pass decides a family's members together. Other
+      // members stay single parts. O(members).
+      std::optional<CrossUnitPart> run;
+      const auto close = [&] {
+        if (run) parts.push_back(std::move(*run));
+        run.reset();
+      };
+      const auto same_form = [](const FamilyFootprint &x, const FamilyFootprint &y) {
+        const auto same_lookup = [](const GatherTerm &g, const GatherTerm &h) {
+          return g.symbol == h.symbol && g.object == h.object && g.arg == h.arg && g.coefficient == h.coefficient &&
+                 g.uniform == h.uniform;
+        };
+        return !x.gathers.empty() && x.space == y.space && x.allocation == y.allocation && x.alias == y.alias &&
+               x.symbolic == y.symbolic && x.bytes == y.bytes && x.affine == y.affine && x.empty == y.empty &&
+               x.region_axes == y.region_axes && x.region_element == y.region_element &&
+               std::equal(x.gathers.begin(), x.gathers.end(), y.gathers.begin(), y.gathers.end(), same_lookup);
+      };
       for (std::size_t member = first; member < stop; ++member) {
         auto single = family;
         single.first = family.at(member);
@@ -485,19 +507,37 @@ static Result<MemoryRaceResult, MemoryAnalysisError> RunMemoryCheck(
         single.count = 1;
         auto footprint = memory.crossUnitFootprint(single);
         if (!footprint) {
+          close();
           FamilyFootprint none; // not placeable
           parts.push_back({std::move(single), std::move(none), write, cta});
           continue;
         }
-        footprint->offset += footprint->step * address_solver::Int(member);
+        using I = address_solver::Int;
+        footprint->offset += footprint->step * I(member);
         footprint->step = 0;
-        parts.push_back({std::move(single), std::move(*footprint), write, cta});
+        if (run && same_form(run->footprint, *footprint)) {
+          auto &f = run->footprint;
+          const auto start = I(run->family.first_member);
+          // A run of one member takes its step from the second; a longer run must continue it.
+          const I step = run->family.count == 1 ? footprint->offset - f.offset : f.step;
+          if (run->family.count == 1 || footprint->offset == f.offset + f.step * I(member)) {
+            if (run->family.count == 1) {
+              f.offset -= step * start;
+              f.step = step;
+            }
+            ++run->family.count;
+            continue;
+          }
+        }
+        close();
+        run = CrossUnitPart{std::move(single), std::move(*footprint), write, cta};
       }
+      close();
     }
   }
   if (options.units->Piecewise()) parts = SplitBySite(std::move(parts), source, *options.units);
   if (options.units->Contained()) MarkAbsent(parts, source, *options.units);
-  const auto outcome = CheckCrossUnit(parts, *options.units, memory);
+  const auto outcome = CheckCrossUnit(parts, *options.units, memory, options.cross_unit_limits);
   using Status = CrossUnitOutcome::Status;
   if (outcome.status == Status::kNone) return output;
   if (outcome.status == Status::kUnknown) throw UnitClassRestart{"cross_unit_unknown:" + outcome.reason};
@@ -514,7 +554,7 @@ static Result<MemoryRaceResult, MemoryAnalysisError> RunMemoryCheck(
   // representatives may be one write; its instances in two units are distinct writes, as
   // SameValueWrites::pair requires of the pair, so only the event test is left out.
   if (!options.continue_after_race && a.write && b.write &&
-      SameValueWrites(source).sameBytes(first, second, outcome.region_bytes))
+      SameValueWrites(source).SameBytes(first, second, outcome.region_bytes))
     throw UnitClassRestart{"cross_unit_same_value"};
   const auto& q = *options.units;
   OverlapEvidence evidence;

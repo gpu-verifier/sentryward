@@ -3,7 +3,7 @@
 #include <optional>
 
 #include "sentryward/algorithm/analysis/reachability.h"
-#include "sentryward/algorithm/checker/result.h"
+#include "sentryward/algorithm/checker/check_result.h"
 #include "sentryward/algorithm/source_ir/program.h"
 #include "sentryward/algorithm/event_ir/program.h"
 

@@ -17,10 +17,10 @@ struct RelationLabels {
   std::array<std::uint64_t,kRelationLabelWords> words;
   RelationLabels()=default;
   constexpr RelationLabels(std::uint64_t low):words{low} {}
-  static constexpr RelationLabels Bit(std::size_t i) {
+  static constexpr RelationLabels bit(std::size_t i) {
     RelationLabels r{};r.words[i/64]=std::uint64_t(1)<<(i%64);return r;
   }
-  static constexpr RelationLabels All() {
+  static constexpr RelationLabels all() {
     RelationLabels r{};for(auto& w:r.words)w=~std::uint64_t(0);return r;
   }
   constexpr explicit operator bool() const {for(auto w:words)if(w)return true;return false;}

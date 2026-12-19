@@ -1,5 +1,6 @@
 #pragma once
 #include "sentryward/algorithm/base/template_records.h"
+#include "sentryward/algorithm/base/record_delta.h"
 
 #include <cstdint>
 #include <array>
@@ -75,63 +76,27 @@ struct SourceRecordCodec {
   static std::optional<Binding> translate(const Binding& base,const Delta& delta,std::size_t index) {
     std::array<std::uint32_t,4> fields{base.id.value(),base.actor.value(),base.address.value(),base.occurrence};
     for(std::size_t i=0;i<fields.size();++i) {
-      if(delta[i]>=0) {
-        auto step=static_cast<std::uint64_t>(delta[i]);
-        if(step && index>(UINT32_MAX-fields[i])/step)return {};
-        fields[i]+=static_cast<std::uint32_t>(step*index);
-      } else {
-        auto step=static_cast<std::uint64_t>(-(delta[i]+1))+1;
-        if(index>fields[i]/step)return {};
-        fields[i]-=static_cast<std::uint32_t>(step*index);
-      }
+      const auto value=TranslateField(fields[i],delta[i],index);
+      if(!value)return {};
+      fields[i]=*value;
     }
-    auto operands = base.operands;
-    if (!delta.operands.empty()) {
-      if (delta.operands.size() != operands.size()) return {};
-      for (std::size_t i = 0; i < operands.size(); ++i) {
-        const auto step = delta.operands[i];
-        if (!step || !index) continue;
-        const auto magnitude = step > 0 ? std::uint64_t(step) : std::uint64_t(-(step+1))+1;
-        if (index > (step > 0 ? UINT32_MAX-operands[i] : operands[i]) / magnitude) return {};
-      }
-      if (index && std::any_of(delta.operands.begin(), delta.operands.end(),
-                              [](auto step) { return step != 0; }))
-        operands = operands.transformed([&](std::size_t i, std::uint32_t value) {
-          return static_cast<std::uint32_t>(value + delta.operands[i]*std::int64_t(index));
-        });
-    }
-    return Binding{InstId(fields[0]),ActorId(fields[1]),AddressId(fields[2]),fields[3],std::move(operands)};
+    auto operands = TranslateArray(base.operands, delta.operands, index);
+    if (!operands) return {};
+    return Binding{InstId(fields[0]),ActorId(fields[1]),AddressId(fields[2]),fields[3],std::move(*operands)};
   }
   // base + i*a + j*b, field by field, with the operands rewritten once; nullopt when a final field
   // is out of range. It agrees with translate(translate(base, a, i), b, j) whenever that succeeds,
   // and also accepts an out-of-range intermediate translate(base, a, i).
   static std::optional<Binding> translate(const Binding& base,const Delta& a,std::size_t i,const Delta& b,std::size_t j) {
-    const auto shifted=[&](std::uint32_t value,std::int64_t x,std::int64_t y)->std::optional<std::uint32_t> {
-      const auto result=static_cast<__int128>(value)+static_cast<__int128>(x)*static_cast<__int128>(i)+
-                        static_cast<__int128>(y)*static_cast<__int128>(j);
-      if(result<0 || result>UINT32_MAX)return {};
-      return static_cast<std::uint32_t>(result);
-    };
     std::array<std::uint32_t,4> fields{base.id.value(),base.actor.value(),base.address.value(),base.occurrence};
     for(std::size_t k=0;k<fields.size();++k) {
-      const auto value=shifted(fields[k],a[k],b[k]);
+      const auto value=TranslateField(fields[k],a[k],i,b[k],j);
       if(!value)return {};
       fields[k]=*value;
     }
-    auto operands=base.operands;
-    const auto moves=[&](const Delta& delta,std::size_t index) {
-      return index && std::any_of(delta.operands.begin(),delta.operands.end(),[](auto step){return step!=0;});
-    };
-    const bool by_a=moves(a,i),by_b=moves(b,j);
-    if((by_a && a.operands.size()!=operands.size()) || (by_b && b.operands.size()!=operands.size()))return {};
-    if(by_a || by_b) {
-      for(std::size_t k=0;k<operands.size();++k)
-        if(!shifted(operands[k],by_a?a.operands[k]:0,by_b?b.operands[k]:0))return {};
-      operands=operands.transformed([&](std::size_t k,std::uint32_t value) {
-        return *shifted(value,by_a?a.operands[k]:0,by_b?b.operands[k]:0);
-      });
-    }
-    return Binding{InstId(fields[0]),ActorId(fields[1]),AddressId(fields[2]),fields[3],std::move(operands)};
+    auto operands=TranslateArray(base.operands,a.operands,i,b.operands,j);
+    if(!operands)return {};
+    return Binding{InstId(fields[0]),ActorId(fields[1]),AddressId(fields[2]),fields[3],std::move(*operands)};
   }
   // The operands in binding order: `visit(id)` for every operand held by the operation (and its
   // effects' predecessor references), `accesses(array)` for each effect's access array, whose
@@ -141,7 +106,6 @@ struct SourceRecordCodec {
     const auto references = [&](auto& refs) { for (auto& ref : refs) visit(ref.instruction); };
     std::visit([&](auto& op) {
       if constexpr (requires { op.async_id; }) visit(op.async_id);
-      if constexpr (requires { op.source; op.destination; }) { visit(op.source); visit(op.destination); }
       if constexpr (requires { op.state; }) visit(op.state);
       if constexpr (requires { op.sync_id; }) visit(op.sync_id);
       if constexpr (requires { op.result; }) { if (op.result) visit(*op.result); }
@@ -210,12 +174,10 @@ struct SourceRecordCodec {
   static std::size_t effectCount(const SourceInstruction& inst) {
     if (const auto* op = std::get_if<AsyncOp>(&inst.op)) return op->effects.size();
     return std::holds_alternative<ImmediateLoad>(inst.op) ||
-           std::holds_alternative<ImmediateStore>(inst.op) ||
-           std::holds_alternative<AsyncLoad>(inst.op) ||
-           std::holds_alternative<AsyncStore>(inst.op) ? 1 : 0;
+           std::holds_alternative<ImmediateStore>(inst.op) ? 1 : 0;
   }
   static std::size_t hash(const SourceInstruction& inst){
-    auto h=inst.op.index();
+    auto h=static_cast<std::size_t>(TagOf(inst.op));
     HashCombine(h,std::hash<std::string_view>{}(inst.location.file.view()));
     HashCombine(h,inst.location.line);HashCombine(h,inst.location.column);
     std::visit([&](const auto& op) {
@@ -250,7 +212,7 @@ using SourceInstructions=TemplateRecords<SourceInstruction,SourceRecordCodec>;
 struct SourceHeader final {
   InstId id;
   ActorId actor;
-  std::size_t operation = 0; // the SourceOp alternative
+  std::size_t operation = 0; // the SourceOp alternative's SourceOpTag
   // The PTX instruction index and occurrence, for a record with a PTX origin.
   std::optional<std::pair<std::uint32_t, std::uint32_t>> origin;
 };
@@ -258,7 +220,7 @@ inline SourceHeader HeaderOf(const SourceInstructions& instructions, std::size_t
   return instructions.header(index, [](const SourceInstruction& prototype, const SourceRecordCodec::Binding* binding,
                                        const SourceRecordCodec::Delta* delta, std::size_t member,
                                        const SourceRecordCodec::Delta* step, std::size_t iteration) {
-    SourceHeader header{prototype.id, prototype.actor, prototype.op.index(), std::nullopt};
+    SourceHeader header{prototype.id, prototype.actor, static_cast<std::size_t>(TagOf(prototype.op)), std::nullopt};
     std::uint32_t occurrence = prototype.ptx_origin ? prototype.ptx_origin->occurrence : 0;
     if (binding) {
       // As SourceRecordCodec::translate (member, then iteration repetition), then bind.
@@ -343,10 +305,17 @@ struct CollectiveSpec final {
 // count. The phase cannot complete before the thread exits after `exit`, its
 // terminal instruction. Exits release nothing, so the gate is a scheduling
 // obligation for the well-synchronization checker, never an ordering edge.
+//
+// With `cluster_gate` set, the gate is a thread that exits instead of arriving at a
+// barrier.cluster phase (PTX ISA barrier.cluster.wait: "wait for all non-exited
+// threads of the cluster"): that phase's completion is the cluster gate's completion
+// (an AsyncOp the lowering joins the phase's arrivals into); `barrier` and `phase`
+// then only name it in reports.
 struct ExitGate final {
   BarrierLifetimeId barrier;
   std::uint32_t phase;
   InstId exit;
+  std::optional<InstId> cluster_gate = std::nullopt;
 
   friend bool operator==(const ExitGate&, const ExitGate&) = default;
 };

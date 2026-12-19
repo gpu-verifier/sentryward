@@ -28,6 +28,9 @@ std::optional<PointerBits> PointerFragment(const Scalar &value,unsigned source,u
   if (auto p=std::get_if<AllocationPointer>(&value)) pointer=std::make_shared<PointerValue>(*p);
   else if (auto p=std::get_if<ParameterPointer>(&value)) pointer=std::make_shared<PointerValue>(*p);
   else if (auto p=std::get_if<ClusterSharedPointer>(&value)) pointer=std::make_shared<PointerValue>(*p);
+  // A table-atom pointer is read by its plain value (PlainValue) before it is split.
+  else if (auto p=std::get_if<BoundedAllocationPointer>(&value); p && p->value && !p->value->exact)
+    pointer=std::make_shared<PointerValue>(*p);
   if (!pointer) return {};
   return PointerBits{std::move(pointer),source,width,0};
 }
@@ -62,9 +65,13 @@ std::optional<bool> GenericAddressInSpace(std::string_view space, const Scalar &
   return std::nullopt;
 }
 std::optional<Integer> ParseInteger(std::string_view text) {
-  text = TrimView(text);
+  text = TrimSpace(text);
   if (text.empty())
     return {};
+  // The PTX predefined identifier WARP_SZ (the warp size in threads) is 32, the warp size of
+  // every target and of this execution model (FrontendConfig::warp_size).
+  if (text == "WARP_SZ")
+    return Integer(32);
   const bool unsigned_literal=text.back()=='U';
   if(unsigned_literal)text.remove_suffix(1);
   if(text.empty())return {};
@@ -110,7 +117,7 @@ std::optional<Integer> ParseInteger(std::string_view text) {
 }
 std::optional<std::pair<std::string, Integer>>
 SplitAddress(std::string_view text) {
-  text = TrimView(text);
+  text = TrimSpace(text);
   if (text.empty())
     return {};
   if (auto number = ParseInteger(text))
@@ -126,7 +133,7 @@ SplitAddress(std::string_view text) {
       return {};
     return {{std::string(text), 0}};
   }
-  auto base = TrimView(text.substr(0, split));
+  auto base = TrimSpace(text.substr(0, split));
   std::string offset;
   for (unsigned char ch : text.substr(split))
     if (!std::isspace(ch))
@@ -139,7 +146,7 @@ SplitAddress(std::string_view text) {
 }
 std::vector<std::string> RegistersIn(std::string_view text) {
   std::vector<std::string> result;
-  text=TrimView(text);
+  text=TrimSpace(text);
   if(const auto separator=text.find('|');separator!=text.npos) {
     auto first=RegistersIn(text.substr(0,separator));
     auto second=RegistersIn(text.substr(separator+1));
@@ -169,13 +176,18 @@ std::vector<std::string> RegistersIn(std::string_view text) {
       if (i)
         --i;
     }
-  auto token = TrimView(text);
+  auto token = TrimSpace(text);
   if (result.empty() && !token.empty() && token != "_" && head(token.front()) &&
       std::all_of(token.begin(), token.end(), ident))
     result.emplace_back(token);
   return result;
 }
 namespace {
+// A verification run, with or without branch-scope capture (capture records are control observations only:
+// the run's tensor-map recovery is the same).
+bool Verifying(SpecializationPurpose purpose) {
+  return purpose == SpecializationPurpose::Verification || purpose == SpecializationPurpose::VerificationWithBranchScope;
+}
 ExecutionProgram SpecializeFunctionOnce(const Module &, const Function &, const FrontendConfig &,
                                         std::function<void()>, SpecializationPurpose);
 // Representative control flow is a last resort: it applies only after ordinary execution failed on an
@@ -234,7 +246,7 @@ ExecutionProgram SpecializeFunctionOnce(const Module &m, const Function &f,
     auto executor = std::make_shared<Executor>(m, f, c, poll, purpose);
     auto compressed = executor->RunTemplates();
     auto result = compressed ? std::move(*compressed) : executor->Run();
-    if (purpose == SpecializationPurpose::Verification) RecoverTensorMaps(result);
+    if (Verifying(purpose)) RecoverTensorMaps(result);
     return result;
   }
   catch (const ExecutionError &error) {
@@ -243,7 +255,9 @@ ExecutionProgram SpecializeFunctionOnce(const Module &m, const Function &f,
     if (cluster[0]*cluster[1]*cluster[2]!=1) throw;
     std::vector<ExecutionProgram> programs;
     try { SharedRoutingAttempt attempt(error); programs=Executor::RunCluster(m,f,{c},poll,purpose); }
-    catch (const ExecutionError &) {
+    catch (const ExecutionError &routed) {
+      // Undefined behavior the routed run reached (an uninitialized published tensor map) stands.
+      if (routed.code == "tensor_map_uninitialized_bytes") throw;
       if (!error.shared_routed) throw;
       // The routed run failed: this pass runs without routing, as before routing existed (its
       // result, or its error). A later pass of WithDataBranches (exact control, data branches)
@@ -252,7 +266,7 @@ ExecutionProgram SpecializeFunctionOnce(const Module &m, const Function &f,
       shared_routing_disabled = true;
       return SpecializeFunctionOnce(m,f,c,poll,purpose);
     }
-    if (purpose == SpecializationPurpose::Verification) RecoverTensorMaps(programs.front());
+    if (Verifying(purpose)) RecoverTensorMaps(programs.front());
     return std::move(programs.front());
   }
 }
@@ -273,7 +287,7 @@ std::vector<ExecutionProgram> SpecializeCluster(const Module &m, const Function 
   auto programs=WithDataOpaqueFallback([&]{
     return WithDataBranches(configs.front(),false,[&]{return Executor::RunCluster(m,f,configs,poll,purpose);});
   });
-  if (purpose == SpecializationPurpose::Verification)
+  if (Verifying(purpose))
     for (auto &program : programs) RecoverTensorMaps(program);
   return programs;
 }
@@ -300,6 +314,8 @@ Json ScalarJson(const Scalar &value) {
   }
   if (auto b = std::get_if<bool>(&value))
     return *b;
+  if (const auto *real = std::get_if<ExactReal>(&value))
+    return {{"kind", "exact_real"}, {"lower", real->lower.str()}, {"upper", real->upper.str()}};
   if (auto p = std::get_if<ParameterPointer>(&value))
     return {{"kind", "parameter_pointer"},
             {"region", p->region},

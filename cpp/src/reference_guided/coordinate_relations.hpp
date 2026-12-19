@@ -136,7 +136,7 @@ struct CoordinateRelations {
   // an ordinary derived_coordinate description with the same axis and scope.
   static bool resolve_sum(Arena &a, Arena &patterns, Id pattern, Id actual,
                           std::vector<Id> &captures, uint64_t &work) {
-    a.check(); if (++work > 1000000) throw Unsupported("local pattern matching work budget exceeded");
+    a.check(); if (sentryward::work_bounds::Over(++work, size_t(1000000))) throw Unsupported("local pattern matching work budget exceeded");
     const auto &node = patterns.nodes[pattern];
     if (node.op != "coordinate_sum" || node.args.empty() || node.args.size() > 4 ||
         node.data.size() != node.args.size() + 3 || !integer(a, actual)) return false;
@@ -149,7 +149,7 @@ struct CoordinateRelations {
     std::vector<Id> terms{a.constant(data[2])};
     std::optional<std::pair<Q, Q>> scope;
     for (size_t i = 0; i < node.args.size(); ++i) {
-      a.check(); if (++work > 1000000) throw Unsupported("local pattern matching work budget exceeded");
+      a.check(); if (sentryward::work_bounds::Over(++work, size_t(1000000))) throw Unsupported("local pattern matching work budget exceeded");
       const auto &relation = patterns.nodes[node.args[i]];
       if (relation.op != "derived_coordinate" || !valid(relation.data) ||
           relation.data[0] != data[0] || !within_axis(a, captures[axis], relation.data)) return false;
@@ -246,7 +246,7 @@ struct CoordinateRelations {
     if (constraints.size() > max_constraints) return false;
     std::map<std::vector<Q>, std::array<Id, 2>> pairs;
     for (const auto &[pattern, actual] : constraints) {
-      a.check(); if (++work > 1000000) throw Unsupported("local pattern matching work budget exceeded");
+      a.check(); if (sentryward::work_bounds::Over(++work, size_t(1000000))) throw Unsupported("local pattern matching work budget exceeded");
       const auto &data = patterns.nodes[pattern].data;
       if (!valid(data) || !integer(a, actual)) return false;
       if (data.size() != 7) continue;
@@ -276,7 +276,7 @@ struct CoordinateRelations {
     // ordinary coordinate anchored the same axis. No quotient/remainder slot
     // becomes an independent fixed parameter and no constraint is discarded.
     for (const auto &[pattern, actual] : constraints) {
-      a.check(); if (++work > 1000000) throw Unsupported("local pattern matching work budget exceeded");
+      a.check(); if (sentryward::work_bounds::Over(++work, size_t(1000000))) throw Unsupported("local pattern matching work budget exceeded");
       const auto &data = patterns.nodes[pattern].data;
       size_t axis = data[0].numerator().convert_to<size_t>();
       if (axis >= captures.size() || captures[axis] == invalid ||

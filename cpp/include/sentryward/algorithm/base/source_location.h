@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <string>
 
-#include "sentryward/algorithm/base/shared_string.h"
+#include "sentryward/support/shared_string.h"
 
 namespace sentryward::algorithm {
 

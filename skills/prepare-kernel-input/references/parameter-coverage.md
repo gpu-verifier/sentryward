@@ -8,6 +8,8 @@ input-only inspection; it does not specialize PTX or run verification.
 Inspect its parameter declarations, direct `ld.param` accesses, parameter address
 uses, calls, and tensor-map references. A vector load covers all its bytes:
 `ld.param.v2.b32 ... [params+16]` reads `[16,24)`, not just offset 16.
+PTX ISA 8.3 and later (as emitted by Triton) spells kernel-parameter reads `ld.param::entry`; they are the same
+reads. `ld.param::func` of a kernel parameter is undefined behavior and the auditor reports it.
 
 Match ordinal or named selectors to the same parameter. For each consumed field
 record its byte offset, type/width, role, chosen value or object, and source

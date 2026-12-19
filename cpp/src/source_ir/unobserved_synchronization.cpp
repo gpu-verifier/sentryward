@@ -67,8 +67,6 @@ UnobservedSynchronization EliminateUnobservedSynchronization(SourceProgram& prog
       } else if constexpr (std::is_same_v<T, MBarrierExpectTx> || std::is_same_v<T, MBarrierCompleteTx> ||
                            std::is_same_v<T, MBarrierAddArrivals>) {
         barriers[op.barrier].arrivals_only = false;
-      } else if constexpr (std::is_same_v<T, AsyncLoad> || std::is_same_v<T, AsyncStore>) {
-        if (op.completion) barriers[op.completion->barrier].arrivals_only = false;
       } else if constexpr (std::is_same_v<T, AsyncOp>) {
         for (const auto& effect : op.effects) {
           if (!effect.completion) continue;

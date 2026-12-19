@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include "sentryward/support/int128.h"
 #include <memory>
 #include <optional>
 #include <string>
@@ -11,7 +12,7 @@ namespace sentryward::algorithm::address_solver {
 
 // Checked 128-bit integers hold every u64/s64 offset and small coefficient
 // products; producers treat overflow as an unsupported (non-scalar) offset.
-__extension__ typedef __int128 Int;
+using Int = Int128;
 
 [[nodiscard]] std::string ToString(Int value);
 
@@ -51,13 +52,17 @@ struct Answer final {
   Verdict goal = Verdict::kUnknown;
   // Solver reason for kUnknown, or a candidate valuation for kSat.
   std::string detail;
+  // An unknown because the budget ran out (a larger budget may decide it).
+  bool exhausted = false;
 };
+// solve's budget for no limit: the run's time limit stops the query.
+inline constexpr unsigned kUnlimitedBudget = 0;
 
 class Solver {
  public:
   virtual ~Solver() = default;
   // Both checks share the budget, a positive number of solver resource units (z3's "rlimit"):
-  // deterministic, unlike a time limit. Implementations never throw.
+  // deterministic, unlike a time limit; kUnlimitedBudget: none. Implementations never throw.
   [[nodiscard]] virtual Answer solve(const Query& query, unsigned rlimit) = 0;
   // Environment-only satisfiability, used to reject inconsistent invariants.
   [[nodiscard]] virtual Verdict consistent(const Query& query, unsigned rlimit) = 0;

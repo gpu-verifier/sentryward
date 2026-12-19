@@ -19,8 +19,16 @@ class PreparedScopedPredicates {
     size_t max_template_edges = 16384;
     size_t max_preparation_work = 32768;
     size_t max_assumptions = 64;
+    // Route bounds (work_bounds): every bound at the comparison round's scale.
+    static Limits effective() {
+      Limits l;
+      for (auto *bound : {&l.max_match_work, &l.max_search_states, &l.max_template_nodes, &l.max_template_edges,
+                          &l.max_preparation_work, &l.max_assumptions})
+        *bound = sentryward::work_bounds::RouteBound(*bound);
+      return l;
+    }
   };
-  Limits limits;
+  Limits limits = Limits::effective();
   mutable uint64_t queries = 0, cache_hits = 0, match_work = 0,
                    exhausted_queries = 0;
   uint64_t preparation_work = 0;
@@ -29,6 +37,7 @@ class PreparedScopedPredicates {
   void add(Arena &a, const ScopedPredicateAssumption &premise) {
     if (owner_ && owner_ != &a)
       throw Unsupported("scoped predicate belongs to another Arena");
+    if (records_.size() >= limits.max_assumptions) sentryward::work_bounds::Hit();
     if (records_.size() >= limits.max_assumptions ||
         premise.predicate >= a.nodes.size() || premise.reason.empty() ||
         premise.bound_indices.empty() || premise.bound_indices.size() > 8)
@@ -58,7 +67,7 @@ class PreparedScopedPredicates {
     std::unordered_set<Id> seen, used;
     size_t edges = 0, preparation = 0;
     auto charge = [&](size_t count) {
-      if (count > limits.max_preparation_work - preparation)
+      if (count > limits.max_preparation_work - preparation && (sentryward::work_bounds::Hit(), true))
         throw Unsupported("scoped predicate preparation work cap");
       preparation += count;
     };
@@ -66,10 +75,10 @@ class PreparedScopedPredicates {
       charge(1);
       const Id id = todo.back(); todo.pop_back();
       if (!seen.insert(id).second) continue;
-      if (seen.size() > limits.max_template_nodes)
+      if (seen.size() > limits.max_template_nodes && (sentryward::work_bounds::Hit(), true))
         throw Unsupported("scoped predicate template size cap");
       const auto &node = a.nodes[id];
-      if (node.args.size() > limits.max_template_edges - edges)
+      if (node.args.size() > limits.max_template_edges - edges && (sentryward::work_bounds::Hit(), true))
         throw Unsupported("scoped predicate template edge cap");
       edges += node.args.size();
       // Charge before a.terms copies an operand list and before queue growth.
@@ -148,6 +157,24 @@ class PreparedScopedPredicates {
     return result;
   }
 
+  // The usage counters and per-premise matches, carried from one comparison segment's context
+  // into the next one's (rebuilt by the same steps, so record i is the same premise).
+  struct Usage {
+    uint64_t queries = 0, cache_hits = 0, match_work = 0, exhausted_queries = 0;
+    std::unordered_set<Id> applied_predicates;
+    std::vector<size_t> matches;
+  };
+  Usage usage() const {
+    Usage result{queries, cache_hits, match_work, exhausted_queries, applied_predicates, {}};
+    for (const auto &record : records_) result.matches.push_back(record.matches);
+    return result;
+  }
+  void restore(const Usage &usage) {
+    queries += usage.queries; cache_hits += usage.cache_hits;
+    match_work += usage.match_work; exhausted_queries += usage.exhausted_queries;
+    applied_predicates.insert(usage.applied_predicates.begin(), usage.applied_predicates.end());
+    for (size_t i = 0; i < records_.size() && i < usage.matches.size(); ++i) records_[i].matches += usage.matches[i];
+  }
   size_t configured_count() const { return records_.size(); }
   size_t applied_count() const {
     return std::count_if(records_.begin(), records_.end(),
@@ -188,24 +215,24 @@ class PreparedScopedPredicates {
     mutable size_t matches = 0;
   };
   struct Work {
-    Arena &a;
+    Arena &arena;
     const Limits &limits;
     size_t used = 0, states = 0;
     bool exhausted = false;
     std::unordered_map<Id, bool> integer_cache{};
     bool charge(size_t count = 1) {
-      a.check();
-      if (count > limits.max_match_work - used) { exhausted = true; return false; }
+      arena.check();
+      if (count > limits.max_match_work - used) { sentryward::work_bounds::Hit(); exhausted = true; return false; }
       used += count; return true;
     }
     bool branch() {
-      if (!charge() || states == limits.max_search_states) { exhausted = true; return false; }
+      if (!charge() || states == limits.max_search_states) { if (states == limits.max_search_states) sentryward::work_bounds::Hit(); exhausted = true; return false; }
       ++states; return true;
     }
     bool integer(Id id, unsigned depth = 0) {
-      if (!charge() || depth >= 128) { exhausted = true; return false; }
+      if (!charge() || sentryward::work_bounds::DeeperThan(depth + 1, 128u)) { exhausted = true; return false; }
       if (const auto found = integer_cache.find(id); found != integer_cache.end()) return found->second;
-      const auto &node = a.nodes[id];
+      const auto &node = arena.nodes[id];
       bool valid = false;
       if (node.op == "const") valid = node.data[0].denominator() == 1;
       else if (node.op == "var")
@@ -260,7 +287,7 @@ class PreparedScopedPredicates {
 
   static bool capture(const Record &record, const Affine &affine, Id candidate,
                       std::vector<Id> &captures, Work &work) {
-    const auto &node = work.a.nodes[candidate];
+    const auto &node = work.arena.nodes[candidate];
     if (!node.bounds || !node.facts.finite || !work.integer(candidate)) return false;
     const Q first = (node.bounds->first - affine.offset) / affine.coefficient;
     const Q last = (node.bounds->second - affine.offset) / affine.coefficient;
@@ -268,8 +295,8 @@ class PreparedScopedPredicates {
     if (std::min(first, last) < domain.first || std::max(first, last) > domain.second) return false;
     if (!work.charge(node.args.size() + 4)) return false;
     const Id value = affine.coefficient == 1 && affine.offset == 0 ? candidate :
-        work.a.mul({work.a.constant(Q(1) / affine.coefficient),
-                    work.a.sub(candidate, work.a.constant(affine.offset))});
+        work.arena.mul({work.arena.constant(Q(1) / affine.coefficient),
+                    work.arena.sub(candidate, work.arena.constant(affine.offset))});
     if (!work.integer(value)) return false;
     auto &prior = captures[affine.slot];
     if (prior != invalid) return prior == value;
@@ -281,7 +308,7 @@ class PreparedScopedPredicates {
   // one opposite orientation without rebuilding any numerical ancestors.
   // These are the same stored Add/Mul shells, not a second normalizer.
   static Id negate_comparison_shell(Id id, Work &work) {
-    const auto &node = work.a.nodes[id];
+    const auto &node = work.arena.nodes[id];
     if (!node.facts.finite) return invalid;
     constexpr size_t max_terms = 32;
     if ((node.op == "add" || node.op == "mul") &&
@@ -289,7 +316,7 @@ class PreparedScopedPredicates {
     const size_t copied = (node.op == "add" || node.op == "mul")
                               ? node.args.size() + node.data.size() : 1;
     if (!work.charge(copied + 1)) return invalid;
-    if (const auto value = work.a.value(id)) return work.a.constant(-*value);
+    if (const auto value = work.arena.value(id)) return work.arena.constant(-*value);
     Bounds bounds;
     if (node.bounds) bounds = std::pair(Q(-node.bounds->second), Q(-node.bounds->first));
     Facts facts{true, bounds && bounds->first > 0, bounds && bounds->first >= 0};
@@ -297,15 +324,15 @@ class PreparedScopedPredicates {
       if (node.data.size() != node.args.size()) return invalid;
       auto coefficients = node.data;
       for (auto &coefficient : coefficients) coefficient = -coefficient;
-      return work.a.intern("add", node.args, std::move(coefficients), "", facts, bounds);
+      return work.arena.intern("add", node.args, std::move(coefficients), "", facts, bounds);
     }
     if (node.op == "mul") {
       if (node.data.size() != 1) return invalid;
       const Q coefficient = -node.data[0];
       if (coefficient == 1 && node.args.size() == 1) return node.args[0];
-      return work.a.intern("mul", node.args, {coefficient}, "", facts, bounds);
+      return work.arena.intern("mul", node.args, {coefficient}, "", facts, bounds);
     }
-    return work.a.intern("mul", {id}, {Q(-1)}, "", facts, bounds);
+    return work.arena.intern("mul", {id}, {Q(-1)}, "", facts, bounds);
   }
 
   static bool match_comparison(const Record &record, const Node &pattern,
@@ -340,10 +367,10 @@ class PreparedScopedPredicates {
 
   static bool match(const Record &record, Id pattern, Id candidate,
                     std::vector<Id> &captures, Work &work, unsigned depth) {
-    if (!work.charge() || depth >= 128) { work.exhausted = true; return false; }
+    if (!work.charge() || sentryward::work_bounds::DeeperThan(depth + 1, 128u)) { work.exhausted = true; return false; }
     if (const auto affine = record.affine.find(pattern); affine != record.affine.end())
       return capture(record, affine->second, candidate, captures, work);
-    const auto &p = work.a.nodes[pattern], &c = work.a.nodes[candidate];
+    const auto &p = work.arena.nodes[pattern], &c = work.arena.nodes[candidate];
     if (p.op == "compare" && c.op == "compare")
       return match_comparison(record, p, c, captures, work, depth);
     if (p.op != c.op || p.tag != c.tag || p.args.size() != c.args.size()) return false;
@@ -362,7 +389,7 @@ class PreparedScopedPredicates {
   static bool match_ac(const Record &record, const Node &pattern, const Node &candidate,
                        size_t position, std::vector<bool> &used,
                        std::vector<Id> &captures, Work &work, unsigned depth) {
-    if (!work.charge() || depth >= 128) { work.exhausted = true; return false; }
+    if (!work.charge() || sentryward::work_bounds::DeeperThan(depth + 1, 128u)) { work.exhausted = true; return false; }
     if (position == pattern.args.size()) return true;
     for (size_t i = 0; i < candidate.args.size(); ++i) {
       if (!work.charge()) return false;

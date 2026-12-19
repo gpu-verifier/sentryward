@@ -269,7 +269,7 @@
     ],
     "ptx": "corpus/flash_attention__fwd_varlen_bf16_h128__sm_100a.ptx",
     "optimized_input": "examples/flash_attention__fwd_varlen_bf16_h128__sm_100a/input.json",
-    "optimized_input_sha256": "c1fde9e7e8d2f156f705b8b8d986e54faab21682c020500ca0ea6ff472df2bb4",
+    "optimized_input_sha256": "fdef3e0107872ee8b98f6a2f2c84cd81a2b2a0a13dd5cb0997959614fae8b2e8",
     "ptx_sha256": "86d6b81bd5c92cf28b9e64b716ab1d4032d2eb7b55579e1326dbe866abc30633",
     "semantics": "ideal_real; fixed saved configuration (shape_arrays fix cu_seqlens_q=[0,128,256], cu_seqlens_k=[0,160,320]); output O only (mLSE is None); O shape/strides declared at param 3 (shape.3.*, stride.3.0=1024, stride.3.2=128 elements)",
     "evidence": "flash_fwd_sm100.py varlen: Q/K/V/O are (total, h, d); seqlen_info.py offsets/lengths from cu_seqlens; non-causal (PTX masks only kv index >= seqlen_k); pointer epilogue guarded by seqlen_q.",

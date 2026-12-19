@@ -4,11 +4,11 @@
   "assumptions": [
     {
       "category": "analysis assumption",
-      "enabled": true,
+      "enabled": false,
       "key": "duplicate_tma_store_benign",
       "label": "Duplicate TMA stores",
       "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
-      "triggered": null
+      "triggered": false
     },
     {
       "category": "analysis assumption",
@@ -44,7 +44,7 @@
     },
     {
       "category": "analysis assumption",
-      "enabled": false,
+      "enabled": true,
       "key": "order_independent_atomics",
       "label": "Order-independent atomics",
       "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
@@ -306,103 +306,6 @@
               "memory": "not_run",
               "synchronization": "incomplete"
             },
-            "prerequisite_diagnostics": [
-              {
-                "code": "distributed_shared_access_before_owner_exit_not_proven",
-                "details": {
-                  "constraint": "distributed_shared_access_before_owner_exit",
-                  "count": 3,
-                  "witnesses": [
-                    {
-                      "failed_target_count": 1,
-                      "from_effects": [
-                        2
-                      ],
-                      "from_effects_count": 1,
-                      "from_effects_truncated": false,
-                      "from_instruction": 14069,
-                      "from_site": {
-                        "location": {
-                          "column": 16,
-                          "file": "/home/mengdi/spverify/upstream-survey/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
-                          "line": 383
-                        },
-                        "ptx": {
-                          "instruction_index": 555,
-                          "occurrence": 0,
-                          "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
-                        }
-                      },
-                      "kind": "distributed_shared_access_before_owner_exit",
-                      "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
-                      "to_instruction": 29752,
-                      "to_site": {
-                        "location": {
-                          "column": 1,
-                          "file": "/home/mengdi/spverify/upstream-survey/ThunderKittens/kernels/gemm/bf16_b200/bf16_b200_gemm.cu",
-                          "line": 253
-                        }
-                      }
-                    },
-                    {
-                      "failed_target_count": 1,
-                      "from_instruction": 29110,
-                      "from_site": {
-                        "location": {
-                          "column": 15,
-                          "file": "/home/mengdi/spverify/upstream-survey/ThunderKittens/include/ops/thread/memory/tile/../../util/tma.cuh",
-                          "line": 256
-                        },
-                        "ptx": {
-                          "instruction_index": 435,
-                          "occurrence": 0,
-                          "opcode": "mbarrier.arrive.shared::cluster.b64"
-                        }
-                      },
-                      "kind": "distributed_shared_access_before_owner_exit",
-                      "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
-                      "to_instruction": 14943,
-                      "to_site": {
-                        "location": {
-                          "column": 1,
-                          "file": "/home/mengdi/spverify/upstream-survey/ThunderKittens/kernels/gemm/bf16_b200/bf16_b200_gemm.cu",
-                          "line": 253
-                        }
-                      }
-                    },
-                    {
-                      "failed_target_count": 1,
-                      "from_instruction": 29309,
-                      "from_site": {
-                        "location": {
-                          "column": 15,
-                          "file": "/home/mengdi/spverify/upstream-survey/ThunderKittens/include/ops/thread/memory/tile/../../util/tma.cuh",
-                          "line": 256
-                        },
-                        "ptx": {
-                          "instruction_index": 373,
-                          "occurrence": 0,
-                          "opcode": "mbarrier.arrive.shared::cluster.b64"
-                        }
-                      },
-                      "kind": "distributed_shared_access_before_owner_exit",
-                      "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
-                      "to_instruction": 14943,
-                      "to_site": {
-                        "location": {
-                          "column": 1,
-                          "file": "/home/mengdi/spverify/upstream-survey/ThunderKittens/kernels/gemm/bf16_b200/bf16_b200_gemm.cu",
-                          "line": 253
-                        }
-                      }
-                    }
-                  ],
-                  "witnesses_truncated": false
-                },
-                "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
-                "stage": "lifecycle_check"
-              }
-            ],
             "prerequisite_result": "invalid_lifecycle"
           },
           "stage": "equivalence_check"
@@ -414,220 +317,13 @@
       "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits."
     },
     "frontend": {
-      "address_value_bridge": {
-        "diagnostics": [],
-        "first_unavailable_reason": "",
-        "queries": 0,
-        "resolved": 0,
-        "source": "value_lowering",
-        "unavailable": 0,
-        "value_view_complete": true
-      },
       "cluster_completion_joins": 1,
       "cta_count": 2,
-      "dependency_compression": {
-        "bulk_read_wait": {
-          "consumers": 512,
-          "emitted_references": 0,
-          "original_references": 0,
-          "prefix_effects": 0
-        },
-        "tcgen_commit": {
-          "consumers": 2,
-          "emitted_references": 13,
-          "original_references": 32,
-          "prefix_effects": 2
-        },
-        "tcgen_load_wait": {
-          "consumers": 256,
-          "emitted_references": 1024,
-          "original_references": 1024,
-          "prefix_effects": 0
-        }
-      },
       "diagnostic_sample_count": 0,
-      "discharged_codes": [
-        "mma_memory_effect_refinement",
-        "tcgen_pipeline_effect_refinement",
-        "tcgen_commit_notification_order_refinement"
-      ],
       "executed_records": 73725,
-      "frontend_assumptions": {
-        "assertion_failure_forms": [
-          "trap",
-          "__assertfail"
-        ],
-        "assertion_uses": 0,
-        "atomic_uses": 0,
-        "bounded_loop_uses": 0,
-        "clc_failure": true,
-        "clc_uses": 262,
-        "data_branch_decisions": [],
-        "election_policy": {
-          "fallback": "lowest_member",
-          "preferred_lane": 0,
-          "strategy": "preferred_member"
-        },
-        "election_uses": 224,
-        "fixed_election": true,
-        "isolated_launch": true,
-        "noalias_unbounded": false,
-        "opaque_compute_regions": [],
-        "pointer_contract": {
-          "aliasing": "distinct_objects_noalias",
-          "extent_bytes": "unbounded"
-        },
-        "representative_branch_uses": 0,
-        "trap_only_equality_assertions_hold": true
-      },
-      "group2_progress": {
-        "blocked": [],
-        "checked_pairs": 3,
-        "premises": [
-          "Baseline synchronization and asynchronous work must independently make progress.",
-          "Resident peer CTAs must be scheduled fairly and have admitted TMEM capacity.",
-          "Allocation placement and retirement RequiredOrders are separate obligations.",
-          "Source references, actor ordering, and collective participation must be validated."
-        ]
-      },
       "implementation": "cpp",
-      "input_objects": [
-        {
-          "bytes": 8,
-          "object": "A",
-          "offset": 0,
-          "parameter": "_Z6kernelI6configILi256ELi64ELi128ELi4ELb1ELi5ELi2EEEv7globalsIT_E_param_0",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "B",
-          "offset": 384,
-          "parameter": "_Z6kernelI6configILi256ELi64ELi128ELi4ELb1ELi5ELi2EEEv7globalsIT_E_param_0",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "D",
-          "offset": 768,
-          "parameter": "_Z6kernelI6configILi256ELi64ELi128ELi4ELb1ELi5ELi2EEEv7globalsIT_E_param_0",
-          "source": "declaration"
-        }
-      ],
       "lowered_instruction_count": 29803,
-      "mma_refinement": {
-        "blocked": [],
-        "discharged": 8
-      },
-      "reached_opcodes": {
-        "add.s32": 7737,
-        "add.s64": 2075,
-        "add.u64": 512,
-        "and.b32": 3409,
-        "and.b64": 2050,
-        "bar.sync": 1792,
-        "barrier.cluster.arrive.release.aligned": 512,
-        "barrier.cluster.wait.acquire": 5,
-        "barrier.cluster.wait.acquire.aligned": 256,
-        "bra": 5171,
-        "bra.uni": 262,
-        "clusterlaunchcontrol.query_cancel.is_canceled.pred.b128": 261,
-        "clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.multicast::cluster::all.b128": 1,
-        "cp.async.bulk.commit_group": 4,
-        "cp.async.bulk.tensor.5d.global.shared::cta.tile.bulk_group.L2::cache_hint": 4,
-        "cp.async.bulk.tensor.5d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.cta_group::2.multicast::cluster": 4,
-        "cp.async.bulk.wait_group.read": 512,
-        "createpolicy.fractional.L2::evict_first.b64": 4,
-        "cvt.rn.bf16x2.f32": 8192,
-        "cvt.u16.u32": 2,
-        "cvt.u32.u64": 260,
-        "cvt.u64.u32": 1090,
-        "cvta.param.u64": 260,
-        "cvta.shared.u64": 1088,
-        "cvta.to.shared.u64": 260,
-        "div.s32": 516,
-        "elect.sync": 224,
-        "fence.proxy.async.shared::cta": 5,
-        "griddepcontrol.launch_dependents": 2,
-        "griddepcontrol.wait": 2,
-        "ld.local.b32": 257,
-        "ld.param.b32": 512,
-        "ld.param.v4.b32": 512,
-        "ld.shared.b128": 261,
-        "ld.shared.b32": 257,
-        "mapa.shared::cluster.u32": 15,
-        "mbarrier.arrive.expect_tx.shared::cta.b64": 3,
-        "mbarrier.arrive.release.cta.shared::cta.b64": 2,
-        "mbarrier.arrive.shared::cluster.b64": 11,
-        "mbarrier.init.shared::cta.b64": 34,
-        "mbarrier.try_wait.parity.shared::cta.b64": 843,
-        "mov.b16": 2,
-        "mov.b32": 4591,
-        "mov.b64": 1024,
-        "mov.u32": 1282,
-        "mul.hi.s32": 1,
-        "mul.hi.u32": 2,
-        "mul.lo.s32": 519,
-        "mul.wide.s32": 2,
-        "mul.wide.u32": 257,
-        "neg.s32": 1,
-        "not.b32": 260,
-        "or.b32": 764,
-        "or.b64": 2,
-        "prefetch.tensormap": 6,
-        "ret": 512,
-        "selp.b32": 258,
-        "selp.u32": 485,
-        "setmaxnreg.dec.sync.aligned.u32": 256,
-        "setp.eq.b32": 999,
-        "setp.eq.b64": 1536,
-        "setp.eq.u32": 8,
-        "setp.ge.s32": 258,
-        "setp.lt.s32": 3,
-        "setp.lt.u32": 2,
-        "setp.ne.b32": 4098,
-        "shl.b32": 2845,
-        "shr.s32": 3335,
-        "shr.u32": 4619,
-        "shr.u64": 2,
-        "st.local.v2.b32": 257,
-        "stmatrix.sync.aligned.m8n8.x4.shared::cta.b16": 2048,
-        "sub.s32": 779,
-        "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32": 64,
-        "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64": 2,
-        "tcgen05.dealloc.cta_group::2.sync.aligned.b32": 64,
-        "tcgen05.ld.sync.aligned.16x256b.x4.b32": 1024,
-        "tcgen05.mma.cta_group::2.kind::f16": 8,
-        "tcgen05.relinquish_alloc_permit.cta_group::2.sync.aligned": 64,
-        "tcgen05.wait::ld.sync.aligned": 256,
-        "xor.b32": 2051
-      },
-      "shared_constant_propagation": {
-        "read_from_dependencies": 0,
-        "representation": "sparse_known_bytes",
-        "validation": "pending_backend"
-      },
-      "source_binding_storage": {
-        "binding_templates": 22,
-        "generated_address_rows": 0,
-        "generated_body_rows": 0,
-        "generated_memory_instances": 0,
-        "logical_instructions": 29803,
-        "stored_bindings": 3256
-      },
-      "source_edge_storage": {
-        "binding_templates": 597,
-        "logical_edges": 29291,
-        "stored_bindings": 598
-      },
-      "tcgen_history_refinement": {
-        "blocked": [],
-        "notifications": 2,
-        "operations": 8
-      },
-      "thread_count": 512,
-      "unsupported_occurrence_counts": {},
-      "user_branch_decisions": []
+      "thread_count": 512
     },
     "hb_queries": {
       "required_orders": {
@@ -649,15 +345,15 @@
     "memory_analysis_complete": false,
     "mma_operand_ordering": {},
     "mode": "verify",
-    "peak_footprint_mib": 166.234375,
+    "peak_footprint_mib": 152.703125,
     "required_order_domains": 1866,
     "required_orders": 91868,
     "semantic_assumptions": {
       "bounded_computation_loops": false,
       "clc_always_fails": true,
-      "duplicate_tma_store_benign": true,
+      "duplicate_tma_store_benign": false,
       "floating_values_in_range": true,
-      "order_independent_atomics": false,
+      "order_independent_atomics": true,
       "representative_branches": false,
       "representative_election": true
     },
@@ -673,7 +369,7 @@
       "synchronization_groups": 1039,
       "synchronization_groups_materialized": true,
       "synthetic_synchronization_nodes": 101,
-      "thread_prefix_groups": 39064,
+      "thread_prefix_groups": 33680,
       "value_diagnostic_count": 0,
       "value_diagnostics": []
     },
@@ -716,103 +412,6 @@
               "memory": "not_run",
               "synchronization": "incomplete"
             },
-            "prerequisite_diagnostics": [
-              {
-                "code": "distributed_shared_access_before_owner_exit_not_proven",
-                "details": {
-                  "constraint": "distributed_shared_access_before_owner_exit",
-                  "count": 3,
-                  "witnesses": [
-                    {
-                      "failed_target_count": 1,
-                      "from_effects": [
-                        2
-                      ],
-                      "from_effects_count": 1,
-                      "from_effects_truncated": false,
-                      "from_instruction": 14069,
-                      "from_site": {
-                        "location": {
-                          "column": 16,
-                          "file": "/home/mengdi/spverify/upstream-survey/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
-                          "line": 383
-                        },
-                        "ptx": {
-                          "instruction_index": 555,
-                          "occurrence": 0,
-                          "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
-                        }
-                      },
-                      "kind": "distributed_shared_access_before_owner_exit",
-                      "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
-                      "to_instruction": 29752,
-                      "to_site": {
-                        "location": {
-                          "column": 1,
-                          "file": "/home/mengdi/spverify/upstream-survey/ThunderKittens/kernels/gemm/bf16_b200/bf16_b200_gemm.cu",
-                          "line": 253
-                        }
-                      }
-                    },
-                    {
-                      "failed_target_count": 1,
-                      "from_instruction": 29110,
-                      "from_site": {
-                        "location": {
-                          "column": 15,
-                          "file": "/home/mengdi/spverify/upstream-survey/ThunderKittens/include/ops/thread/memory/tile/../../util/tma.cuh",
-                          "line": 256
-                        },
-                        "ptx": {
-                          "instruction_index": 435,
-                          "occurrence": 0,
-                          "opcode": "mbarrier.arrive.shared::cluster.b64"
-                        }
-                      },
-                      "kind": "distributed_shared_access_before_owner_exit",
-                      "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
-                      "to_instruction": 14943,
-                      "to_site": {
-                        "location": {
-                          "column": 1,
-                          "file": "/home/mengdi/spverify/upstream-survey/ThunderKittens/kernels/gemm/bf16_b200/bf16_b200_gemm.cu",
-                          "line": 253
-                        }
-                      }
-                    },
-                    {
-                      "failed_target_count": 1,
-                      "from_instruction": 29309,
-                      "from_site": {
-                        "location": {
-                          "column": 15,
-                          "file": "/home/mengdi/spverify/upstream-survey/ThunderKittens/include/ops/thread/memory/tile/../../util/tma.cuh",
-                          "line": 256
-                        },
-                        "ptx": {
-                          "instruction_index": 373,
-                          "occurrence": 0,
-                          "opcode": "mbarrier.arrive.shared::cluster.b64"
-                        }
-                      },
-                      "kind": "distributed_shared_access_before_owner_exit",
-                      "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
-                      "to_instruction": 14943,
-                      "to_site": {
-                        "location": {
-                          "column": 1,
-                          "file": "/home/mengdi/spverify/upstream-survey/ThunderKittens/kernels/gemm/bf16_b200/bf16_b200_gemm.cu",
-                          "line": 253
-                        }
-                      }
-                    }
-                  ],
-                  "witnesses_truncated": false
-                },
-                "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
-                "stage": "lifecycle_check"
-              }
-            ],
             "prerequisite_result": "invalid_lifecycle",
             "prerequisite_status": "unsafe_lifecycle"
           },
@@ -820,22 +419,14 @@
         }
       ],
       "equivalence_check": "blocked",
-      "prerequisite_status": "unsafe_lifecycle",
-      "scalar_fold": {
-        "diagnostics": [
-          {
-            "code": "memory_elimination_not_completed",
-            "stage": "pipeline"
-          }
-        ]
-      }
+      "prerequisite_status": "unsafe_lifecycle"
     },
-    "value_ir_instance_count": 262827,
-    "value_ir_node_count": 35359,
+    "value_ir_instance_count": 263083,
+    "value_ir_node_count": 30447,
     "value_view_complete": true
   },
-  "peak_rss_mib": 198.46484375,
-  "pipeline_elapsed_seconds": 0.56162637,
+  "peak_rss_mib": 162.54296875,
+  "pipeline_elapsed_seconds": 0.482435132,
   "result": "invalid_lifecycle",
   "rss_limit_mib": 85274,
   "schema": "spverify.native-result/v1",
@@ -844,6 +435,6 @@
   },
   "verification_limitations": [],
   "warnings": [],
-  "wellsync_timeout_seconds": 1000.0,
-  "whole_pipeline_timeout_seconds": 998.572
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.56
 }

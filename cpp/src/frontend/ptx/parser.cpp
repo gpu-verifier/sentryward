@@ -1,17 +1,54 @@
-#include "sentryward/frontend/ptx/module.h"
-#include "sentryward/frontend/ptx/operands.h"
+#include "module.h"
+#include "operands.h"
 
 #include <algorithm>
 #include <cctype>
+#include <functional>
+#include <optional>
 #include <limits>
 #include <map>
 #include <regex>
 #include <sstream>
 #include <stdexcept>
+#include <unordered_map>
 #include <unordered_set>
 
 namespace sentryward::frontend::ptx {
 namespace {
+// Spellings that denote the same instruction as a canonical modifier list (PTX ISA 9.5):
+// - .param::entry / .param::func (ISA 8.3). For ld, an unqualified .param already means ::entry
+//   for kernel parameters of an entry function and ::func otherwise, so both become "param" and
+//   Instruction::param_subqualifier keeps the spelling; execution checks that the address is of
+//   that kind (otherwise behavior is undefined). st.param defaults to ::func and cvta/isspacep
+//   .param to ::entry: only those defaults are canonical; the other spelling stays as written
+//   (an unknown state space for every consumer).
+// - tcgen05.mma .collector::{a,b,b0..b3}::{discard,fill}: the collector buffer is an operand
+//   reuse cache, and reuse is opportunistic ("the TensorCore may reload a matrix even when it
+//   has permission to reuse it"). discard is the default; fill reads the operand from memory as
+//   the default does and only adds a buffer fill, which only ::use/::lastuse can observe. Those
+//   two read the buffer and stay in the list, where the MMA lowering rejects them
+//   (tcgen_mma_collector_reuse). O(modifiers).
+void CanonicalQualifiers(Instruction &i) {
+  for (auto &m : i.modifiers) {
+    if (m != "param::entry" && m != "param::func") continue;
+    const bool entry = m == "param::entry";
+    if (i.opcode == "ld") {
+      i.param_subqualifier = entry ? Instruction::ParamSpace::entry : Instruction::ParamSpace::func;
+      m = "param";
+    } else if ((i.opcode == "st" && !entry) || ((i.opcode == "cvta" || i.opcode == "isspacep") && entry))
+      m = "param";
+  }
+  if (i.opcode == "tcgen05" && std::find(i.modifiers.begin(), i.modifiers.end(), "mma") != i.modifiers.end())
+    std::erase_if(i.modifiers, [](const std::string &m) {
+      if (!m.starts_with("collector::")) return false;
+      const auto op = std::string_view(m).substr(m.rfind("::") + 2);
+      const auto buffer = std::string_view(m).substr(11, m.rfind("::") - 11);
+      const bool known = buffer == "a" || buffer == "b" || buffer == "b0" || buffer == "b1" ||
+                         buffer == "b2" || buffer == "b3";
+      return known && (op == "discard" || op == "fill");
+    });
+}
+
 bool Space(char c) { return std::isspace(static_cast<unsigned char>(c)); }
 bool Head(char c) {
   return std::isalpha(static_cast<unsigned char>(c)) || c == '_' || c == '$';
@@ -29,7 +66,7 @@ public:
     Mask();
   }
   void Run() {
-    std::unordered_set<std::string> names;
+    std::unordered_map<std::string, std::size_t> names;
     std::size_t at = 0;
     while (at < masked.size()) {
       if (masked[at] == '"') {
@@ -227,9 +264,31 @@ private:
     }
     return result;
   }
+  // Records a parsed function. A declaration (a prototype without a body) and the matching
+  // definition, in either order, or repeated matching declarations, are one function: the
+  // definition when there is one. Two definitions, or a declaration whose kind, return and
+  // parameter lists (state space, types, alignment, array size; names may differ) differ from
+  // another, are an error. O(parameters) per repeated name.
+  void AddFunction(Function f, std::unordered_map<std::string, std::size_t> &names, std::size_t at) {
+    const auto [found, inserted] = names.emplace(f.name, m.functions.size());
+    if (inserted) {
+      m.functions.push_back(std::move(f));
+      return;
+    }
+    auto &existing = m.functions[found->second];
+    const auto same = [](const std::vector<Parameter> &a, const std::vector<Parameter> &b) {
+      return std::equal(a.begin(), a.end(), b.begin(), b.end(), [](const Parameter &x, const Parameter &y) {
+        return x.storage == y.storage && x.array == y.array && x.alignment == y.alignment && x.types == y.types;
+      });
+    };
+    if (existing.has_body && f.has_body) Error("duplicate function", at);
+    if (existing.kind != f.kind || !same(existing.parameters, f.parameters) || !same(existing.returns, f.returns))
+      Error("function declaration does not match its definition", at);
+    if (f.has_body) existing = std::move(f);
+  }
   std::size_t FunctionAt(std::size_t start, std::size_t prefix,
                          const std::string &kind,
-                         std::unordered_set<std::string> &names) {
+                         std::unordered_map<std::string, std::size_t> &names) {
     Function f;
     f.kind = kind;
     auto at = Ws(start + prefix, masked.size());
@@ -246,8 +305,7 @@ private:
     while (at < masked.size() && Ident(masked[at]))
       ++at;
     f.name = masked.substr(begin, at - begin);
-    if (!names.insert(f.name).second)
-      Error("duplicate function", begin);
+    const auto name_at = begin;
     at = Ws(at, masked.size());
     if (at < masked.size() && masked[at] == '(') {
       auto end = Match(at, masked.size());
@@ -280,7 +338,7 @@ private:
       }
       if (masked[at] == ';') {
         f.header = {start, at + 1};
-        m.functions.push_back(std::move(f));
+        AddFunction(std::move(f), names, name_at);
         return at + 1;
       }
       if (masked[at] == '{') {
@@ -289,7 +347,7 @@ private:
         f.body = {at + 1, end};
         f.has_body = true;
         Body(f);
-        m.functions.push_back(std::move(f));
+        AddFunction(std::move(f), names, name_at);
         return end + 1;
       }
     }
@@ -430,9 +488,35 @@ private:
           break;
         part = next + 1;
       } while (true);
+      // Qualifiers separated from the opcode by white space (TileLang emits
+      // "cp.async.bulk.tensor.4d.global.shared::cta.bulk_group .L2::cache_hint"; ptxas accepts
+      // it) continue the opcode: no operand begins with '.' and a letter.
+      while (true) {
+        const auto look = Ws(at, end);
+        if (look == at || look + 1 >= end || masked[look] != '.' ||
+            !std::isalpha(static_cast<unsigned char>(masked[look + 1])))
+          break;
+        at = look + 1;
+        const auto start = at;
+        while (at < end && (Ident(masked[at]) || masked[at] == '.' || masked[at] == ':'))
+          ++at;
+        const auto more = masked.substr(start, at - start);
+        std::size_t from = 0;
+        while (true) {
+          const auto next = more.find('.', from);
+          const auto token = more.substr(from, next == std::string::npos ? next : next - from);
+          if (token.empty())
+            Error("empty opcode component", start + from);
+          i.modifiers.push_back(token);
+          if (next == std::string::npos)
+            break;
+          from = next + 1;
+        }
+      }
       if (at < end && !Space(masked[at]) && masked[at] != '[' &&
           masked[at] != '{')
         Error("unexpected character after opcode", at);
+      CanonicalQualifiers(i);
       begin = Ws(at, end);
       for (auto cursor = begin; cursor < end; ++cursor) {
         if (masked[cursor] == '"') {
@@ -557,12 +641,31 @@ private:
     }
   }
 };
+#include "call_inliner.hpp"
 } // namespace
+// Parses the module; when an entry calls .func bodies in the call-sequence form, the calls are expanded inline
+// (call_inliner.hpp) and the expanded text is parsed instead, with every instruction keeping its original line.
+// An expansion that does not parse leaves the module as written.
 Module Parse(std::string text, std::string source_name) {
   Module result;
   result.text = std::move(text);
   result.source_name = std::move(source_name);
   Parser(result).Run();
+  if (auto expanded = inliner::Inliner(result).Run()) {
+    Module inlined;
+    inlined.text = std::move(expanded->first);
+    inlined.source_name = result.source_name;
+    try {
+      Parser(inlined).Run();
+    } catch (const ParserError &) {
+      return result;
+    }
+    const auto &origin = expanded->second;
+    for (auto &f : inlined.functions)
+      for (auto &i : f.instructions)
+        if (i.line >= 1 && i.line <= origin.size()) i.line = origin[i.line - 1];
+    return inlined;
+  }
   return result;
 }
 } // namespace sentryward::frontend::ptx

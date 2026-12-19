@@ -7,9 +7,9 @@ std::optional<WaitIdentity> Executor::Identity(const Decoded &d,
                                                const State &s) const {
   if (d.operands.size() < 3)
     return {};
-  auto text = TrimView(d.operands[1].text);
+  auto text = TrimSpace(d.operands[1].text);
   if (text.starts_with('[') && text.ends_with(']'))
-    text = TrimView(text.substr(1, text.size() - 2));
+    text = TrimSpace(text.substr(1, text.size() - 2));
   auto split = SplitAddress(text);
   if (!split)
     return {};
@@ -78,6 +78,97 @@ Executor::Fallback(const Decoded &branch, const State &state,
   }
   return {};
 }
+// The fallback of a branch decided by several nonblocking probes (taken, i.e. skipping the
+// fallback, only when every probe returned true; checked by the caller). The block from the
+// branch to its target is side-effect-free computation and blocking waits, at most 40 steps:
+// - each wait is a collapsed wait loop or a segment of a multi-barrier wait loop (decoded in
+//   execution_prepare.hpp: wait_loop->second == the segment's own index + 1); its result is set
+//   to "satisfied", as the lane executor does, and the walk goes on at the loop exit (or, for a
+//   replayed result, at the next instruction);
+// - a predicated direct branch must be decided not taken in that state (the back edge of a wait
+//   loop whose waits are satisfied); an unpredicated one may only jump forward inside the block;
+// - the waits are exactly the probed barriers and phases: every identity waited at least once,
+//   no other identity waited (an extra wait would give the executed path an ordering edge that
+//   the skip path lacks);
+// - no register that carries probe outcomes (`probe_registers`) is read before the block writes
+//   it, so every probe outcome that runs the block runs the same computation.
+// Returns per identity the index of its first wait, and the registers the block writes.
+// Cost: one State copy and at most 40 decoded instructions.
+std::optional<std::pair<std::vector<std::uint32_t>, std::set<std::uint32_t>>>
+Executor::FallbackAll(const Decoded &branch, const State &state, std::uint32_t target,
+                      const std::vector<WaitIdentity> &identities,
+                      const std::set<std::uint32_t> &probe_registers, std::uint32_t warp,
+                      std::uint32_t lane, WarpContext &context) const {
+  const auto pc = branch.instruction->id;
+  if (target <= pc || identities.empty())
+    return {};
+  State shadow = state;
+  std::set<std::uint32_t> changed;
+  std::vector<std::optional<std::uint32_t>> waits(identities.size());
+  std::uint32_t index = pc + 1;
+  for (std::uint32_t steps = 0; index != target; ++steps) {
+    if (steps >= 40 || index > target || index >= decoded_.size())
+      return {};
+    const auto &d = decoded_[index];
+    const auto &i = *d.instruction;
+    const auto carried = [&](std::uint32_t reg) {
+      return reg != kMissing && !changed.contains(reg) && probe_registers.contains(reg);
+    };
+    if (carried(d.predicate))
+      return {};
+    for (std::size_t operand = d.destinations.empty() ? 0 : 1; operand < d.operands.size(); ++operand)
+      for (auto reg : d.operands[operand].registers)
+        if (carried(reg))
+          return {};
+    if (d.wait_loop) {
+      if (i.predicate)
+        return {};
+      const auto same = Identity(d, shadow);
+      if (!same)
+        return {};
+      const auto found = std::find(identities.begin(), identities.end(), *same);
+      if (found == identities.end())
+        return {};
+      auto &first = waits[found - identities.begin()];
+      if (!first)
+        first = index;
+      Set(d, shadow, {true});
+      changed.insert(d.destinations.begin(), d.destinations.end());
+      index = d.replay_wait_result ? index + 1 : d.wait_loop->second;
+      continue;
+    }
+    if (i.control == "direct_branch") {
+      if (!i.branch_target)
+        return {};
+      if (i.predicate) {
+        const auto taken = Truth(shadow.registers[d.predicate]);
+        if (!taken || *taken != i.predicate_negated)
+          return {};
+        ++index;
+        continue;
+      }
+      if (*i.branch_target <= index || *i.branch_target > target)
+        return {};
+      index = *i.branch_target;
+      continue;
+    }
+    if (i.predicate || i.control != "none" || i.semantics.category != "compute" ||
+        !In(i.opcode,
+            {"mov", "cvt", "cvta", "add", "sub", "mul", "mad", "shl", "shr",
+             "and", "or", "xor", "not", "neg", "setp", "selp"}))
+      return {};
+    Data(d, shadow, warp, lane, state.occurrences[index], Json::object(), context);
+    changed.insert(d.destinations.begin(), d.destinations.end());
+    ++index;
+  }
+  std::vector<std::uint32_t> first;
+  for (const auto &w : waits) {
+    if (!w)
+      return {};
+    first.push_back(*w);
+  }
+  return {{std::move(first), std::move(changed)}};
+}
 bool Executor::SharedData(const Decoded &d, State &state, std::uint32_t warp,
     std::uint32_t lane, std::uint64_t occurrence, const Json &contract,
     WarpContext &context, const LaneTrace &trace, bool wait) const {
@@ -88,7 +179,7 @@ bool Executor::SharedData(const Decoded &d, State &state, std::uint32_t warp,
   const SharedActor actor=(std::uint64_t(rank)<<32) | (warp*32+lane);
   const DynamicKey key{i.id,occurrence};
   const SharedValueSite site{c_.fixed_input.value("cta_coordinate",Coordinates{0,0,0}),warp*32+lane,key};
-  auto value=[&](std::string_view text) { return ValueText(TrimView(text),state); };
+  auto value=[&](std::string_view text) { return ValueText(TrimSpace(text),state); };
   auto number=[&](std::string_view text) -> std::int64_t {
     auto n=ScalarInteger(value(text));
     if (!n) throw ExecutionError("shared_control_operand",i.line,"unknown shared-control operand: "+std::string(text));
@@ -96,8 +187,8 @@ bool Executor::SharedData(const Decoded &d, State &state, std::uint32_t warp,
   };
   const auto record=Record(d,state,occurrence,true);
   auto address=[&](std::string_view text) -> std::optional<std::uint64_t> {
-    text=TrimView(text);
-    if (text.starts_with('[') && text.ends_with(']')) text=TrimView(text.substr(1,text.size()-2));
+    text=TrimSpace(text);
+    if (text.starts_with('[') && text.ends_with(']')) text=TrimSpace(text.substr(1,text.size()-2));
     auto split=SplitAddress(text); if (!split) return {};
     auto v=value(split->first); auto owner=rank; std::optional<Integer> offset;
     if (auto p=std::get_if<ClusterSharedPointer>(&v)) { owner=p->target_rank; offset=Integer(p->local_address+split->second); }
@@ -115,6 +206,21 @@ bool Executor::SharedData(const Decoded &d, State &state, std::uint32_t warp,
     if (!offset) return {};
     if (*offset<0 || *offset>UINT32_MAX)
       throw ExecutionError("shared_control_operand",i.line,"shared address outside u32");
+    // A shared address held as an integer (shared::cta or a generic address's shared offset, never
+    // a mapa result: that is a ClusterSharedPointer) names the executing CTA's own shared memory.
+    // At or past the window bound it is outside that memory in every legal placement; the ISA
+    // defines another CTA's shared::cluster address only through mapa (Triton Gluon multicta forms
+    // one by XOR-ing bit 24 of a local address): undefined behavior, with the line that formed it.
+    if (!std::holds_alternative<ClusterSharedPointer>(v) && *offset>=Integer(c_.SharedWindowBound())) {
+      std::string formed;
+      if (const auto reg=ids_.find(std::string(split->first)); reg!=ids_.end() && state.origins[reg->second])
+        formed=", formed by "+f_.instructions[state.origins[reg->second]->instruction].opcode+" at PTX line "+
+               std::to_string(f_.instructions[state.origins[reg->second]->instruction].line);
+      throw ExecutionError("shared_address_outside_window",i.line,
+          "shared address 0x"+offset->str(0,std::ios_base::hex)+formed+" is outside the CTA's shared window (every placement ends below 0x"+
+          Integer(c_.SharedWindowBound()).str(0,std::ios_base::hex)+"); only mapa yields another CTA's shared::cluster address "
+          "(PTX ISA 'Distributed Shared Memory', mapa: undefined behavior)");
+    }
     return (std::uint64_t(owner)<<32) | offset->convert_to<std::uint32_t>();
   };
   auto required_address=[&](std::string_view text) {
@@ -124,11 +230,11 @@ bool Executor::SharedData(const Decoded &d, State &state, std::uint32_t warp,
   };
   auto operand=[&](unsigned index) -> const std::string & { return d.operands.at(index).text; };
   auto encoded_values=[&](std::string_view text,unsigned width) {
-    text=TrimView(text);
+    text=TrimSpace(text);
     if (text.starts_with('{') && text.ends_with('}')) text=text.substr(1,text.size()-2);
     std::vector<std::string_view> parts;
     for (;;) {
-      auto comma=text.find(','); parts.push_back(TrimView(text.substr(0,comma)));
+      auto comma=text.find(','); parts.push_back(TrimSpace(text.substr(0,comma)));
       if (comma==text.npos) break;
       text.remove_prefix(comma+1);
     }
@@ -147,22 +253,40 @@ bool Executor::SharedData(const Decoded &d, State &state, std::uint32_t warp,
   }
   if (i.opcode=="tensormap" && Has(i,"replace") && Has(i,"tile")) {
     // Table atoms (class mode) as their plain values: DecodeTensorMap reads integers and pointers.
-    auto v=PlainValue(value(operand(d.operands.size()-1)));
+    auto v=TensorMapReplaceHasValue(i)?PlainValue(value(operand(d.operands.size()-1))):Scalar{};
     std::optional<std::int64_t> ordinal;
     if (d.operands.size()==3) ordinal=number(operand(1));
     const auto target=required_address(operand(0));
     if (!runtime.tensor_fields.contains(target)) {
+      runtime.tensor_writers[target]=runtime.constants.Writers(target,128);
       auto original=runtime.Read(site,target,128);
       if (auto fragment=std::get_if<DescriptorFragment>(&original);
           fragment && fragment->offset==0 && fragment->bytes==128 && c_.tma_descriptors.contains(fragment->descriptor))
         runtime.tensor_templates[target]=c_.tma_descriptors.at(fragment->descriptor);
+      // A template the kernel wrote itself: its 128 bytes equal an input device template's.
+      else if (auto matched=MatchTensorMapTemplate(c_.fixed_input,original))
+        runtime.tensor_templates[target]=std::move(*matched);
     }
-    runtime.tensor_fields[target][{i.modifiers.at(2),ordinal}]=std::move(v);
+    ApplyTensorMapReplace(runtime.tensor_fields[target],i,ordinal,std::move(v));
     runtime.constants.Invalidate(target,128);
     return true;
   }
   if (i.opcode=="tensormap" && Has(i,"cp_fenceproxy")) {
-    auto text=TrimView(operand(0)); if (text.starts_with('[') && text.ends_with(']')) text=TrimView(text.substr(1,text.size()-2));
+    // A copy that publishes bytes no write of this run has initialized is undefined behavior
+    // (tensor_map_uninitialized_bytes): this run is one legal execution in which the published map
+    // holds uninitialized bytes.
+    if (const auto slot=address(operand(1)))
+      if (!runtime.Unwritten(*slot,128).empty()) {
+        SharedExecution::UninitializedPublish publish{*slot,i.line,{}};
+        std::set<std::uint32_t> lines;
+        for (const auto id:runtime.constants.Writers(*slot,128)) lines.insert(f_.instructions.at(id).line);
+        if (const auto found=runtime.tensor_writers.find(*slot);found!=runtime.tensor_writers.end())
+          for (const auto id:found->second) lines.insert(f_.instructions.at(id).line);
+        publish.writer_lines.assign(lines.begin(),lines.end());
+        runtime.NotePublish(std::move(publish));
+        runtime.CheckTensorMapInitialization();
+      }
+    auto text=TrimSpace(operand(0)); if (text.starts_with('[') && text.ends_with(']')) text=TrimSpace(text.substr(1,text.size()-2));
     const auto split=SplitAddress(text);
     auto v=split?PlainValue(value(split->first)):Scalar{};
     auto *destination=std::get_if<AllocationPointer>(&v);
@@ -190,7 +314,10 @@ bool Executor::SharedData(const Decoded &d, State &state, std::uint32_t warp,
   }
   if (i.opcode=="mbarrier") {
     if (Has(i,"init")) runtime.Init(required_address(operand(0)),number(operand(1)));
-    else if (Has(i,"inval")) { runtime.barriers.erase(required_address(operand(0))); ++runtime.revision; }
+    else if (Has(i,"inval")) {
+      const auto target=required_address(operand(0));
+      runtime.barriers.erase(target); ++runtime.revision; runtime.TouchBarrier(target);
+    }
     else if (Has(i,"arrive")) {
       auto arrivals=std::int64_t(1), tx=std::int64_t(0);
       if (Has(i,"expect_tx")) tx=number(operand(2));
@@ -246,6 +373,16 @@ bool Executor::SharedData(const Decoded &d, State &state, std::uint32_t warp,
   }
   if (In(i.opcode,{"ld","st"}) && (Has(i,"shared") || Has(i,"shared::cta") || Has(i,"shared::cluster"))) {
     const bool store=i.opcode=="st"; auto pointer=address(operand(store?0:1));
+    if (store && Has(i,"bulk")) {
+      // st.bulk [a], size, initval: size bytes of zero (initval is 0, the only value the PTX ISA
+      // allows). A known size writes those zero bytes; otherwise every byte is forgotten.
+      const auto size=d.operands.size()==3?ScalarInteger(value(operand(1))):std::nullopt;
+      const auto init=d.operands.size()==3?ScalarInteger(value(operand(2))):std::nullopt;
+      if (!pointer || !size || !init || *init!=0 || *size<0 || *size>(Integer(1)<<20)) runtime.Clear();
+      else if (*size>0) runtime.Write({site,*pointer,SharedBytes(Scalar(Integer(0)),size->convert_to<unsigned>())});
+      ++runtime.revision;
+      return true;
+    }
     if (store) {
       if (!pointer || !i.memory_width) runtime.Clear();
       else {
@@ -283,7 +420,7 @@ bool Executor::SharedData(const Decoded &d, State &state, std::uint32_t warp,
       const auto [kind,owner,identity]=adapter.interner().Location(id);
       if (kind!="physical") throw ExecutionError("shared_control_operand",i.line,"nonphysical TMA completion address");
       const auto target=(std::uint64_t(adapter.frame.RankOf(owner).value)<<32) | std::stoull(identity);
-      if (!runtime.barriers.contains(target)) throw SharedBlocked{};
+      if (!runtime.barriers.contains(target)) {runtime.blocked_on=SharedExecution::BlockWatch{false,target,{}}; throw SharedBlocked{};}
       completions.emplace_back(target,bytes);
     }
     for (const auto &pair : transfer.pairs) if (pair.destination) {
@@ -332,7 +469,7 @@ bool Executor::SharedData(const Decoded &d, State &state, std::uint32_t warp,
       if (!In(std::to_string(width),{"4","8","16"}) || (source_width && (*source_width<0 || *source_width>width)))
         throw ExecutionError("shared_control_operand",i.line,"invalid cp.async width");
       Scalar loaded;
-      auto text=TrimView(operand(1)); text=text.substr(1,text.size()-2);
+      auto text=TrimSpace(operand(1)); text=text.substr(1,text.size()-2);
       if (auto split=SplitAddress(text)) {
         auto source=value(split->first);
         if (auto p=std::get_if<AllocationPointer>(&source);p && constant_inputs_.contains(p->resource) && source_width && *source_width) {
@@ -344,6 +481,34 @@ bool Executor::SharedData(const Decoded &d, State &state, std::uint32_t warp,
       if (source_width) bytes.resize(width,std::uint8_t(0));
       pending.push_back({site,required_address(operand(0)),std::move(bytes)}); return true;
     }
+  }
+  if (i.opcode=="cp" && Has(i,"async") && Has(i,"bulk") && !Has(i,"tensor") && !Has(i,"prefetch") &&
+      Has(i,"mbarrier::complete_tx::bytes") && Has(i,"global") && !Has(i,"multicast::cluster") &&
+      (Has(i,"shared::cta") || Has(i,"shared::cluster")) && (d.operands.size()==4 || d.operands.size()==5)) {
+    // cp.async.bulk.shared::{cta,cluster}.global.mbarrier::complete_tx::bytes [dst], [src], size,
+    // [mbar] (optional L2 cache hint): `size` bytes copied from global memory to the destination
+    // CTA's shared memory; their completion completes `size` transaction bytes on the mbarrier of
+    // the destination CTA (PTX ISA cp.async.bulk). As for TMA, the copy is published at that
+    // completion. The bytes are an input constant's when the source is one (as for cp.async),
+    // otherwise unknown. O(size).
+    const auto destination=required_address(operand(0));
+    const auto barrier=required_address(operand(3));
+    const auto size=number(operand(2));
+    if (size<=0 || size%16 || size>(std::int64_t(1)<<20))
+      throw ExecutionError("shared_control_operand",i.line,"invalid bulk copy size");
+    if ((destination>>32)!=(barrier>>32))
+      throw ExecutionError("shared_control_operand",i.line,"bulk copy barrier outside the destination CTA");
+    std::vector<SharedByte> bytes(static_cast<std::size_t>(size));
+    auto text=TrimSpace(operand(1)); text=text.substr(1,text.size()-2);
+    if (auto split=SplitAddress(text)) {
+      auto source=value(split->first);
+      if (auto p=std::get_if<AllocationPointer>(&source);p && constant_inputs_.contains(p->resource))
+        for (std::int64_t k=0;k<size;++k)
+          if (auto n=constant_inputs_.at(p->resource).ReadInteger(Int64(p->offset+split->second+k,"source address"),1,false))
+            bytes[std::size_t(k)]=n->convert_to<std::uint8_t>();
+    }
+    runtime.Defer(barrier,0,-size,{{site,destination,std::move(bytes)}});
+    return true;
   }
   if (i.opcode=="tcgen05" && Has(i,"commit")) {
     const auto target=required_address(operand(0));
@@ -366,8 +531,8 @@ bool Executor::SharedData(const Decoded &d, State &state, std::uint32_t warp,
     if (untracked->generic) {
       // Only an executor shared address (an integer below 2^32, as cvta keeps it, or a cluster
       // shared pointer) is shared memory; a pointer into a global object or a parameter is not.
-      auto inner=TrimView(text);
-      if (inner.starts_with('[') && inner.ends_with(']')) inner=TrimView(inner.substr(1,inner.size()-2));
+      auto inner=TrimSpace(text);
+      if (inner.starts_with('[') && inner.ends_with(']')) inner=TrimSpace(inner.substr(1,inner.size()-2));
       const auto split=SplitAddress(inner);
       const auto base=split?PlainValue(value(split->first)):Scalar{};
       if (std::holds_alternative<AllocationPointer>(base) || std::holds_alternative<ParameterPointer>(base) ||

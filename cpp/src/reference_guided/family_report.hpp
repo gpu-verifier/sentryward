@@ -33,7 +33,7 @@ public:
       else sums[key] = sums.value(key, 0.0) + seconds;
     }
   }
-  void addFailureExpressions(J &row, const Arena &arena, Id left, Id right) {
+  void add_failure_expressions(J &row, const Arena &arena, Id left, Id right) {
     ++failed_;
     if (sampled_ < expression_sample_limit) {
       row["left"] = arena.render_shared(left, 5, 4096);
@@ -44,8 +44,8 @@ public:
     }
   }
   const std::vector<J> &groups() const { return groups_; }
-  std::vector<J> takeGroups() { return std::move(groups_); }
-  J expressionSamples() const {
+  std::vector<J> take_groups() { return std::move(groups_); }
+  J expression_samples() const {
     return {{"failed_families", failed_}, {"sampled_families", sampled_},
             {"omitted_families", failed_ - sampled_},
             {"sample_limit", expression_sample_limit}, {"render_byte_limit_per_side", 4096}};

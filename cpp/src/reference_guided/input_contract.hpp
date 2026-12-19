@@ -57,6 +57,14 @@ struct InputContract {
     InputRegion region;
   };
   std::map<std::pair<std::string,std::string>, Rule> rules;
+  // Objects/types whose elements are pairwise distinct ("injective": true, whole object only):
+  // different elements of the object hold different values. Used only by the exclusive-arm
+  // reordering of injective_select_chain.hpp; it bounds no read and adds no element assumption.
+  std::set<std::pair<std::string,std::string>> injective;
+  // Objects/types injective within rows ("injective_rows": {"row_elements": R, "distinct_elements": D}, whole
+  // object): elements r R + i and r R + i' (i != i', both < D) hold different values. Used
+  // only by injective_select_chain.hpp, like `injective`.
+  std::map<std::pair<std::string,std::string>,std::pair<Z,Z>> injective_rows;
   J declaration = J::array();
   mutable std::set<std::tuple<std::string,std::string,std::string>> applied;
   static InputContract parse(const J &json) {
@@ -66,7 +74,8 @@ struct InputContract {
       if (!item.is_object()) throw Unsupported("input contract entry must be object");
       for (auto it=item.begin();it!=item.end();++it)
         if (it.key()!="object" && it.key()!="element_type" && it.key()!="source" &&
-            it.key()!="region" && it.key()!="finite" && it.key()!="min_inclusive" && it.key()!="max_inclusive")
+            it.key()!="region" && it.key()!="finite" && it.key()!="min_inclusive" && it.key()!="max_inclusive" &&
+            it.key()!="injective" && it.key()!="injective_rows")
           throw Unsupported("unknown input contract field: " + it.key());
       Rule r{item.at("object").get<std::string>(),item.at("element_type").get<std::string>(),item.at("source").get<std::string>(), false, {}, {}, {}, {}};
       if(r.object.empty() || r.source.empty() || !item.contains("region"))
@@ -89,6 +98,23 @@ struct InputContract {
         }
         r.range=std::pair(lo,hi);r.finite=true;
       }
+      if(item.contains("injective_rows")) {
+        const auto &rows=item.at("injective_rows");
+        if(!r.region.whole() || !rows.is_object() || !rows.contains("row_elements") || !rows.contains("distinct_elements"))
+          throw Unsupported("input contract row injectivity requires a whole_object region, row_elements and distinct_elements");
+        const Q row=jq(rows.at("row_elements")), distinct=jq(rows.at("distinct_elements"));
+        if(row.denominator()!=1 || distinct.denominator()!=1 || row<1 || distinct<1 || distinct>row)
+          throw Unsupported("invalid input contract row injectivity");
+        if(!result.injective_rows.emplace(std::pair(r.object,r.element_type),std::pair(row.numerator(),distinct.numerator())).second)
+          throw Unsupported("duplicate input contract row injectivity");
+        if(!item.value("injective",false) && !r.finite && !r.range) continue; // row injectivity only: no element rule
+      }
+      if(item.value("injective",false)) {
+        if(!r.region.whole()) throw Unsupported("input contract injectivity requires a whole_object region");
+        if(!result.injective.emplace(r.object,r.element_type).second)
+          throw Unsupported("duplicate input contract injectivity");
+        if(!r.finite && !r.range) continue; // injectivity only: no element rule
+      }
       if(!r.finite && !r.range) throw Unsupported("empty input contract premise");
       if(!result.rules.emplace(std::pair(r.object,r.element_type),r).second)
         throw Unsupported("duplicate input contract object/type");
@@ -100,12 +126,17 @@ struct InputContract {
     auto it=rules.find({object,type});return it==rules.end()?nullptr:&it->second;
   }
   void validate_mapping(const J &mapping) const {
-    for(const auto &[key,rule]:rules) for(const auto *side:{"left_inputs","right_inputs"}) {
-      bool found=false;
-      for(const auto &name:mapping.at(side).value("allocations",J::object()))
-        found |= name==rule.object;
-      if(!found) throw Unsupported("input contract object not mapped on both sides: "+rule.object);
-    }
+    auto require=[&](const std::string &object) {
+      for(const auto *side:{"left_inputs","right_inputs"}) {
+        bool found=false;
+        for(const auto &name:mapping.at(side).value("allocations",J::object()))
+          found |= name==object;
+        if(!found) throw Unsupported("input contract object not mapped on both sides: "+object);
+      }
+    };
+    for(const auto &[key,rule]:rules) require(rule.object);
+    for(const auto &[object,type]:injective) require(object);
+    for(const auto &[key,rows]:injective_rows) require(key.first);
   }
 };
 }

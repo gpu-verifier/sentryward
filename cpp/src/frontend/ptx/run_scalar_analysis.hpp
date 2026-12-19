@@ -1,24 +1,86 @@
 #pragma once
 #include "run_support.hpp"
+#include "sentryward/scalar_fold/consolidate_outputs.h"
 
 namespace {
+// The decided branch conditions' observations: one request per observed visit of a
+// decided branch (BranchScopeObservation), or the reason some visit has none.
+struct BranchConditionCapture {
+  std::vector<sentryward::value_analysis::BranchConditionRequest> requests;
+  std::string failure;
+};
+// The semantic builder's branch-scope observations, before Finish moves its graph (the values stay valid:
+// they name the graph by identity). The decided line of an observation is its user decision's. A capture
+// that failed, or an incomplete value view, gives the failure only. O(observations).
+BranchConditionCapture TakeBranchConditions(const ptx::SemanticProgramBuilder& builder, const Json& decisions) {
+  BranchConditionCapture capture;
+  try {
+    const auto& observed = builder.BranchScopeForExport();
+    capture.requests.reserve(observed.observations().size());
+    for (const auto& o : observed.observations()) {
+      const auto index = o.decision.user_decision;
+      if (index >= decisions.size()) throw std::invalid_argument("an observation names no user decision");
+      capture.requests.push_back({o.predicate, o.reached_group, decisions[index].at("line").get<std::uint64_t>(),
+                                  o.decision.visit, index, o.PredicateTruth()});
+    }
+  } catch (const std::exception& error) {
+    capture.requests.clear();
+    capture.failure = error.what();
+  }
+  return capture;
+}
+// The scalar fold's projection-cache retention size (ScalarFoldOptions::retained_projection_nodes)
+// unless --scalar-fold-retained-nodes is given: the nodes the enforced memory limit affords at
+// kRetainedNodeBytes = 4 KiB each; 0 without a known limit. While the graph is below it (and at least
+// below the pressure point, three quarters of the node threshold) the collections keep every cached
+// projection, so a projection that later outputs request again is built once. A graph node with its
+// interned projection key and matcher and builder state takes about 2 KiB, so a graph at the retention
+// size stays within about half of the memory limit. Only cache survival depends on it: the collections
+// run at the same points, the node threshold chooses the representations, and a collection never
+// changes a value. O(1).
+std::size_t ProjectionRetentionNodes(const Options& options, const Monitor& monitor) {
+  constexpr std::uint64_t kRetainedNodeBytes = 4096;
+  if (options.scalar_fold_retained_nodes) return *options.scalar_fold_retained_nodes;
+  if (!monitor.memory_limit_mib) return 0;
+  return std::size_t(std::min<std::uint64_t>(*monitor.memory_limit_mib * (std::uint64_t(1) << 20) / kRetainedNodeBytes,
+                                             std::numeric_limits<std::size_t>::max() / 4));
+}
 Json AnalyzeScalarFold(const sentryward::value_ir::Graph& values,
                        const sentryward::value_analysis::MemoryEliminationResult& eliminated,
                        const Options& options, Monitor& monitor,
                        std::optional<sentryward::scalar_fold::Artifact>& artifact,
                        const sentryward::value_analysis::UnitLifting* lifting,
-                       const std::map<std::string, sentryward::scalar_fold::ComparedOutput>* compared) {
+                       const std::map<std::string, sentryward::scalar_fold::ComparedOutput>* compared,
+                       const BranchConditionCapture* conditions = nullptr) {
   namespace sf = sentryward::scalar_fold;
   Json report;
   try {
     monitor.Stage("value_analysis.scalar_fold");
-    auto folded = alg::ProfileCall("value_analysis.scalar_fold", [&] {
+    const auto shared_operands_before = sf::outerBinderSharedOperands();
+    const auto skipped_partners_before = sf::skippedRowPartners();
+    const auto fold_options_of = [&] {
       sentryward::value_analysis::ScalarFoldOptions fold_options;
       fold_options.compact_output_families=true;
+      fold_options.max_nodes=options.scalar_fold_max_nodes;
+      // Terminal bounds are off (work_bounds.h): max_nodes only paces collections and chooses
+      // representations; the output and pending-projection counts do not stop the lowering. The
+      // nesting guards bound recursion for the call stack, scaled to the analysis thread's stack;
+      // a lowering that needs more ends as a memory limit (call stack), not a budget.
+      fold_options.unbounded_nodes=true;
+      fold_options.max_outputs=sentryward::work_bounds::Bound(fold_options.max_outputs);
+      fold_options.max_pending_projections=sentryward::work_bounds::Bound(fold_options.max_pending_projections);
+      fold_options.max_recursion=sentryward::work_bounds::Scaled(fold_options.max_recursion, sentryward::work_bounds::StackFactor());
+      fold_options.copies_first=options.scalar_fold_copies_first;
+      fold_options.retained_projection_nodes=ProjectionRetentionNodes(options, monitor);
       fold_options.unit_lifting=lifting;
       fold_options.compared_outputs=compared;
-      return sentryward::value_analysis::lowerScalarFold(values, eliminated,fold_options);
-    });
+      return fold_options;
+    };
+    const auto fold = [&] {
+      return sentryward::value_analysis::lowerScalarFold(values, eliminated, fold_options_of());
+    };
+    auto folded = alg::ProfileCall("value_analysis.scalar_fold", fold);
+    if (lifting && RetryFoldWithInvariantCoordinates(*lifting, folded)) folded = alg::ProfileCall("value_analysis.scalar_fold", fold);
     // Reachable undefined behavior: its witness is an instance of an analysed unit, so it
     // is one of the launch whether or not the representatives stand for their members.
     const bool undefined = folded.diagnostic &&
@@ -30,22 +92,41 @@ Json AnalyzeScalarFold(const sentryward::value_ir::Graph& values,
         // run's first failure is reported as computed; any other refusal restarts.
         bool matches = false;
         if (folded.diagnostic) matches = FirstFailureMatchesPerUnit(values, eliminated, folded, *lifting);
-        if (!matches) return RefuseLifting(ValueInstances(values), *lifting, "lowering", LiftingStopOf(folded.diagnostic));
+        if (!matches) RefuseLifting();
       }
       // The fold's own row maps (audited row widths) after the value passes' ones.
-      if (RowModulusViolation(*lifting)) return RefuseLifting(ValueInstances(values), *lifting, "lowering");
+      if (RowModulusViolation(*lifting)) RefuseLifting();
     }
     report = {{"status", folded.complete ? "ready" : "unsupported"},
               {"source_outputs", folded.source_outputs},
               {"construction_collections", folded.construction_collections},
+              {"projection_retention_nodes", ProjectionRetentionNodes(options, monitor)},
+              {"fold_domain_retries", folded.fold_domain_retries},
               {"peak_construction_nodes", folded.peak_construction_nodes},
               {"shared_view_projection_hits", folded.shared_view_projection_hits}};
+    if (folded.planned_fold_cuts)
+      report["planned_fold_cuts"] = folded.planned_fold_cuts;
+    if (folded.native_fragment_reuses)
+      report["native_fragment_reuses"] = folded.native_fragment_reuses;
+    if (folded.native_fragment_proof_reuses)
+      report["native_fragment_proof_reuses"] = folded.native_fragment_proof_reuses;
     if (folded.narrowing_slice_projections)
       report["narrowing_slice_projections"] = folded.narrowing_slice_projections;
+    // Binder-free subtrees the output merges kept in place (consolidate_outputs.h), only when nonzero.
+    if (const auto shared = sf::outerBinderSharedOperands() - shared_operands_before)
+      report["outer_binder_shared_operands"] = shared;
+    if (const auto skipped = sf::skippedRowPartners() - skipped_partners_before)
+      report["skipped_row_partners"] = skipped;
     if (folded.diagnostic) {
       const auto& diagnostic = *folded.diagnostic;
       report["diagnostic"] = {{"code", diagnostic.code}, {"message", diagnostic.message}};
-      if (diagnostic.code.ends_with("_limit_exceeded")) {
+      if (diagnostic.code == "expression_nesting_limit_exceeded" || diagnostic.code == "layout_nesting_limit_exceeded" ||
+          diagnostic.code == "domain_refinement_limit_exceeded") {
+        // A nesting guard (the call stack of the analysis thread): a memory limit, not a verdict.
+        report["status"] = "memory_limit_exceeded";
+        report["resource"] = {{"origin","call_stack"},{"kind",diagnostic.code},
+            {"stack_mib", sentryward::work_bounds::AnalysisStackBytes() >> 20},{"depth_limit", sentryward::work_bounds::Scaled(sentryward::value_analysis::ScalarFoldOptions{}.max_recursion, sentryward::work_bounds::StackFactor())}};
+      } else if (diagnostic.code.ends_with("_limit_exceeded")) {
         report["status"] = "analysis_budget_exceeded";
         report["resource"] = {{"origin","algorithm_budget"},{"kind",diagnostic.code}};
       } else if (diagnostic.code == "index_representation_overflow") {
@@ -54,6 +135,9 @@ Json AnalyzeScalarFold(const sentryward::value_ir::Graph& values,
       } else if (diagnostic.code == "invalid_analysis_budget") report["status"] = "invalid_configuration";
       else if (diagnostic.code == "source_dependency_cycle") report["status"] = "internal_error";
       else if (undefined) report["status"] = "undefined_behavior";
+      // An output depends on an undefined shfl.sync result: the outputs are not determined, so the
+      // equivalence is not proved.
+      else if (diagnostic.code == "undefined_shuffle_result_dependence") report["status"] = "not_proven";
       if (diagnostic.operation) {
         const auto& operation = *diagnostic.operation;
         report["diagnostic"]["value_node"] = operation.node;
@@ -106,9 +190,25 @@ Json AnalyzeScalarFold(const sentryward::value_ir::Graph& values,
     report["output_root_count"] = roots.size();
     report["output_family_count"] = folded.output_families.size();
     report["output_families_merged"] = folded.output_families_merged;
-    // Reported only when it happened, so that reports of other lowerings are unchanged.
+    // The counts below are reported only when nonzero.
     if (folded.pending_output_merges) report["pending_output_merges"] = folded.pending_output_merges;
+    if (folded.lifting.shifted_positions) report["lifting_shifted_positions"] = folded.lifting.shifted_positions;
+    if (folded.lifting.merged_reduced_classes)
+      report["merged_reduced_classes"] = folded.lifting.merged_reduced_classes;
+    // Class mode: the member-family lifting, reported only when it happened.
+    if (folded.lifting.member_family_classes || folded.lifting.copied_box_classes || folded.lifting.strided_copied_classes) {
+      report["member_family_lifting"] = {{"member_family_classes", folded.lifting.member_family_classes},
+          {"copies_fit", folded.lifting.copies_fit}, {"copied_box_classes", folded.lifting.copied_box_classes}};
+      // Reported only when strided member boxes were involved.
+      if (folded.lifting.strided_box_classes)
+        report["member_family_lifting"]["strided_box_classes"] = folded.lifting.strided_box_classes;
+      if (folded.lifting.strided_copied_classes)
+        report["member_family_lifting"]["strided_copied_classes"] = folded.lifting.strided_copied_classes;
+    }
+    if (const auto guards = sentryward::value_analysis::ExactRegionProjectionGuards().load())
+      report["exact_region_projection_guards"] = guards;
     report["spatial_families_projected"] = folded.spatial_families_projected;
+    if (folded.scattered_outputs) report["scattered_outputs"] = folded.scattered_outputs;
     report["spatial_outputs_projected"] = folded.spatial_outputs_projected;
     report["spatial_template_operations"] = folded.spatial_template_operations;
     report["statistics"] = {
@@ -123,10 +223,6 @@ Json AnalyzeScalarFold(const sentryward::value_ir::Graph& values,
         {"range_descriptions", stats.range_descriptions},
         {"logical_iterations", stats.logical_iterations},
         {"logical_iterations_overflow", stats.logical_iterations_overflow}};
-
-#ifdef SENTRYWARD_DEVELOPMENT_EXPORTS
-#include "sentryward/development/runner/fold_export.inc"
-#endif
     if (options.reference_stdin) {
       artifact.emplace();
       artifact->graph = std::move(folded.graph);
@@ -134,6 +230,39 @@ Json AnalyzeScalarFold(const sentryward::value_ir::Graph& values,
       for (const auto& output : folded.outputs)
         artifact->outputs.push_back({output.region.allocation, output.region.offset,
                                     output.region.bytes, output.value});
+      // The decided branch conditions, after the outputs' lowering is complete and accepted (a lifting
+      // refusal returned above): their own lowering and graph; a failure only makes the set unavailable.
+      if (conditions) {
+        const auto started = std::chrono::steady_clock::now();
+        auto set = std::make_shared<sf::BranchConditions>();
+        if (!conditions->failure.empty()) set->unavailable = "branch_scope_capture: " + conditions->failure;
+        else {
+          try {
+            monitor.Stage("value_analysis.branch_conditions");
+            *set = alg::ProfileCall("value_analysis.branch_conditions", [&] {
+              // At most 5 % of the run so far, between 0.5 s and 30 s, and at most as many nodes as the outputs'
+              // expression (at least 2^16, at most 2^20): a predicate over a large computation is not worth more
+              // than a small part of the run (the probe then leaves its candidates unchecked).
+              const double seconds = std::min(30.0, std::max(0.5, 0.05 * monitor.Elapsed()));
+              const std::size_t nodes = std::min<std::size_t>(std::size_t(1) << 20,
+                  std::max<std::size_t>(std::size_t(1) << 16, artifact->graph.size()));
+              return sentryward::value_analysis::lowerBranchConditions(values, eliminated, fold_options_of(),
+                  conditions->requests, std::size_t(1) << 22, seconds, nodes);
+            });
+          } catch (const std::bad_alloc&) {
+            *set = sf::BranchConditions{};
+            set->unavailable = "branch_condition_allocation_failed";
+          }
+        }
+        report["branch_conditions"] = {{"status", set->unavailable.empty() ? "complete" : "unavailable"},
+            {"observations", conditions->requests.size()}, {"representative_instances", set->representative_instances},
+            {"member_instances", set->member_instances}, {"entries", set->entries.size()},
+            {"duplicate_visits", set->duplicate_visits},
+            {"nodes", set->graph.size()},
+            {"seconds", std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count()}};
+        if (!set->unavailable.empty()) report["branch_conditions"]["unavailable"] = set->unavailable;
+        artifact->branch_conditions = std::move(set);
+      }
     }
   } catch (const std::bad_alloc& error) {
     artifact.reset();
@@ -147,8 +276,10 @@ Json AnalyzeScalarFold(const sentryward::value_ir::Graph& values,
 }
 // The bounds of tensor_properties are equivalence premises too, as input-contract ranges of
 // the mapped objects on both sides (the same trusted premises the race check and memory
-// elimination use; injectivity is not one). Records without a bound beyond their type's
-// range, objects the mapping does not name on both sides, and objects/types the mapping
+// elimination use). Injectivity is passed as the entry's "injective" flag (whole object): the
+// comparison uses it only to reorder select arms whose conditions it makes pairwise exclusive
+// (injective_select_chain.hpp). Records with neither a bound beyond their type's range nor
+// injectivity, objects the mapping does not name on both sides, and objects/types the mapping
 // already declares are skipped.
 // Shape arrays (verified fixed read-only inputs) that neither side of the mapping names: the
 // reference reads them as no tensor and receives their values only as scalars bound to these same
@@ -208,6 +339,32 @@ void AppendKernelOnlyFixedInputs(Json& mapping, const Json& input, const Json& r
     right["fixed_only"].push_back(raw);
   }
 }
+// The kernel input's uncompared outputs: one record per object whose pointer declarations carry
+// "compare": false (ParseKernelInput checked the form and that every pointer declaration of the
+// object carries it): the object, its allocation identity and its first declaration's path.
+// O(declarations).
+Json UncomparedOutputs(const Json& input) {
+  Json result = Json::array();
+  if (!input.contains("declarations") || !input["declarations"].is_array()) return result;
+  std::set<std::string> seen;
+  const auto& declarations = input["declarations"];
+  for (std::size_t i = 0; i < declarations.size(); ++i) {
+    const auto& d = declarations[i];
+    if (!d.is_object() || !d.contains("compare") || !d.contains("object")) continue;
+    const auto object = d["object"].get<std::string>();
+    if (!seen.insert(object).second) continue;
+    result.push_back({{"object", object}, {"allocation", sentryward::value_analysis::AllocationIdentity("global", object)},
+                      {"declaration", "$.declarations[" + std::to_string(i) + "]"}});
+  }
+  return result;
+}
+// The uncompared outputs' allocation identities, for the equivalence import (rg::alignOutputs drops
+// their output families; it refuses one the binding maps or the kernel does not write).
+void AppendUncomparedOutputs(Json& mapping, const Json& uncompared) {
+  if (!uncompared.is_array() || uncompared.empty() || !mapping.is_object()) return;
+  auto& list = mapping["uncompared_outputs"] = Json::array();
+  for (const auto& u : uncompared) list.push_back(u.at("allocation"));
+}
 void AppendTensorPropertyContract(Json& mapping, const Json& properties) {
   if (!properties.is_array() || properties.empty() || !mapping.is_object()) return;
   auto& context = mapping["checker_context"];
@@ -232,12 +389,22 @@ void AppendTensorPropertyContract(Json& mapping, const Json& properties) {
     const auto lower = ptx::JsonInteger(record.at("lower_bound")), upper = ptx::JsonInteger(record.at("upper_bound"));
     const ptx::Integer type_lower = sign ? ptx::Integer(-(ptx::Integer(1) << (bits - 1))) : ptx::Integer(0);
     const ptx::Integer type_upper = (ptx::Integer(1) << (bits - unsigned(sign))) - 1;
-    if (lower <= type_lower && upper >= type_upper) continue;
+    const bool bounded = !(lower <= type_lower && upper >= type_upper);
+    const bool injective = record.value("injective", false);
+    // Row injectivity (injective_within_rows) is passed as "injective_rows".
+    const bool rows = record.contains("injective_rows");
+    if (!bounded && !injective && !rows) continue;
     const auto identity = sentryward::value_analysis::AllocationIdentity("global", object);
     const auto left = mapped("left_inputs", identity), right = mapped("right_inputs", identity);
     if (!left || !right || *left != *right || !declared.emplace(*left, type).second) continue;
-    contract.push_back({{"object", *left}, {"element_type", type}, {"source", "tensor_properties"},
-        {"region", "whole_object"}, {"min_inclusive", record.at("lower_bound")}, {"max_inclusive", record.at("upper_bound")}});
+    Json entry = {{"object", *left}, {"element_type", type}, {"source", "tensor_properties"}, {"region", "whole_object"}};
+    if (bounded) {
+      entry["min_inclusive"] = record.at("lower_bound");
+      entry["max_inclusive"] = record.at("upper_bound");
+    }
+    if (injective) entry["injective"] = true;
+    if (rows) entry["injective_rows"] = record["injective_rows"];
+    contract.push_back(std::move(entry));
   }
   if (contract.empty()) context.erase("input_contract");
   if (context.empty()) mapping.erase("checker_context");

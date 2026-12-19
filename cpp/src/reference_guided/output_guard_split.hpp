@@ -13,7 +13,7 @@ namespace rg {
 // depend on v) each (Checker::restrict_axis); at most max_points parts.
 class OutputGuardSplit {
   Checker &checker;
-  Arena &a;
+  Arena &arena;
   uint64_t serial = 0;
 
 public:
@@ -31,19 +31,19 @@ public:
     Z first = 0, last = 0;  // the interval of v's domain where the condition holds
   };
   std::string last_failure;
-  explicit OutputGuardSplit(Checker &owner) : checker(owner), a(owner.a) {}
+  explicit OutputGuardSplit(Checker &owner) : checker(owner), arena(owner.arena) {}
 
   // The coordinate guard of a root Select, if its condition compares one output coordinate with a
   // constant and holds on one interval of the coordinate's domain.
   std::optional<Guard> guard(Id root) const {
-    const auto &n = a.nodes[root];
+    const auto &n = arena.nodes[root];
     if (n.op != "select" || n.args.size() != 3) return {};
-    const auto &c = a.nodes[n.args[0]];
+    const auto &c = arena.nodes[n.args[0]];
     if (c.op != "compare" || c.args.size() != 2 || !c.data.empty()) return {};
     for (unsigned side = 0; side != 2; ++side) {
       const Id v = c.args[side];
-      const auto &axis = a.nodes[v];
-      const auto constant = a.value(c.args[1 - side]);
+      const auto &axis = arena.nodes[v];
+      const auto constant = arena.value(c.args[1 - side]);
       if (axis.op != "var" || !axis.tag.starts_with("output:") || !axis.bounds || !constant ||
           axis.bounds->first.denominator() != 1 || axis.bounds->second.denominator() != 1)
         continue;
@@ -76,17 +76,17 @@ public:
   // (k >= 2, integer c_j, each v_j a distinct output coordinate with an integer domain) with a
   // constant, when the product of their domain sizes is at most max_points; else nothing.
   std::vector<Id> point_axes(Id root) const {
-    const auto &n = a.nodes[root];
+    const auto &n = arena.nodes[root];
     if (n.op != "select" || n.args.size() != 3) return {};
-    const auto &c = a.nodes[n.args[0]];
+    const auto &c = arena.nodes[n.args[0]];
     if (c.op != "compare" || c.args.size() != 2 || !c.data.empty()) return {};
     for (unsigned side = 0; side != 2; ++side) {
-      if (!a.value(c.args[1 - side])) continue;
-      const auto &sum = a.nodes[c.args[side]];
+      if (!arena.value(c.args[1 - side])) continue;
+      const auto &sum = arena.nodes[c.args[side]];
       if (sum.op != "add" || sum.args.size() < 2 || sum.data.size() != sum.args.size()) continue;
       std::vector<Id> axes; Z points = 1; bool ok = true;
       for (size_t j = 0; j < sum.args.size() && ok; ++j) {
-        const auto &v = a.nodes[sum.args[j]];
+        const auto &v = arena.nodes[sum.args[j]];
         ok = sum.data[j].denominator() == 1 && v.op == "var" && v.tag.starts_with("output:") && v.bounds &&
              v.bounds->first.denominator() == 1 && v.bounds->second.denominator() == 1 &&
              v.bounds->first <= v.bounds->second &&
@@ -106,8 +106,8 @@ public:
   std::optional<std::vector<Part>> split_points(Id left, Id right, const std::vector<Id> &axes) {
     std::vector<Z> lo, hi, at;
     for (Id v : axes) {
-      lo.push_back(a.nodes[v].bounds->first.numerator());
-      hi.push_back(a.nodes[v].bounds->second.numerator());
+      lo.push_back(arena.nodes[v].bounds->first.numerator());
+      hi.push_back(arena.nodes[v].bounds->second.numerator());
     }
     at = lo;
     std::vector<Part> parts;
@@ -115,7 +115,7 @@ public:
       for (Z index = 0;; ++index) {
         Id l = left, r = right;
         for (size_t j = 0; j < axes.size(); ++j) {
-          const Id value = a.constant(Q(at[j]));
+          const Id value = arena.constant(Q(at[j]));
           l = checker.restrict_axis(l, axes[j], value);
           r = checker.restrict_axis(r, axes[j], value);
         }
@@ -129,7 +129,7 @@ public:
       last_failure = "restriction";
       return {};
     }
-    ++a.stats["output_guard_point_splits"];
+    ++arena.stats["output_guard_point_splits"];
     return parts;
   }
   // The two restricted pairs of (left, right) for the first root coordinate guard of either side;
@@ -144,7 +144,7 @@ public:
       if (axes.empty()) return {};
       return split_points(left, right, axes);
     }
-    const auto &bounds = *a.nodes[g->axis].bounds;
+    const auto &bounds = *arena.nodes[g->axis].bounds;
     const Z lo = bounds.first.numerator(), hi = bounds.second.numerator();
     std::vector<std::pair<Z, Z>> intervals;
     if (hi - lo < Z(max_points))
@@ -159,13 +159,13 @@ public:
     try {
       for (const auto &[first, last] : intervals) {
         Id value;
-        if (first == last) value = a.constant(Q(first));
+        if (first == last) value = arena.constant(Q(first));
         else {
           // A fresh coordinate: a node that already existed would alias another scope's variable.
           size_t before;
           do {
-            before = a.nodes.size();
-            value = a.var("output-guard-split:" + std::to_string(serial++), Q(first), Q(last));
+            before = arena.nodes.size();
+            value = arena.var("output-guard-split:" + std::to_string(serial++), Q(first), Q(last));
           } while (value < before);
         }
         parts.push_back({checker.restrict_axis(left, g->axis, value),
@@ -175,7 +175,7 @@ public:
       last_failure = "restriction";
       return {};
     }
-    ++a.stats["output_guard_splits"];
+    ++arena.stats["output_guard_splits"];
     return parts;
   }
   // The pairs whose equality implies left == right: two Selects with the same condition are equal
@@ -183,7 +183,7 @@ public:
   // `pairs` (no duplicates). Exact sufficient condition; O(depth).
   void obligations(Id left, Id right, std::vector<std::pair<Id, Id>> &pairs, unsigned depth = 0) const {
     if (left == right) return;
-    const auto &l = a.nodes[left], &r = a.nodes[right];
+    const auto &l = arena.nodes[left], &r = arena.nodes[right];
     if (depth < max_select_depth && l.op == "select" && r.op == "select" && l.args.size() == 3 &&
         r.args.size() == 3 && l.args[0] == r.args[0]) {
       const Id lt = l.args[1], lf = l.args[2], rt = r.args[1], rf = r.args[2];

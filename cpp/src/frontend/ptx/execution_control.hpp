@@ -341,16 +341,171 @@ Executor::ControlChoice Executor::ClassifyControl(std::uint32_t pc) const {
   control_choices_.emplace(pc, result);
   return result;
 }
+// Group-leader atomics (warp-aggregated counters):
+//   m = activemask; g = match.any.sync(v, m); leader = bfind.shiftamt(brev(g)) (the lowest lane
+//   of g); if (laneid == leader) { c = popc(g); [fence;] old = atom.add [a], (+c | -c);
+//   [if (old == c) { last }] }
+// with the matched value v the atomic's address a (checked when the atomic executes). The
+// lanes that reach activemask together form some partition of the arriving lanes into groups
+// (activemask and match.any.sync do not fix it: convergence is not assumed); each group's leader
+// adds its group's size times one lane-invariant constant, so the counter's sum over every
+// partition equals each arriving lane adding its own share once (add is commutative and
+// associative). With -c the test old == c is the leader's "the counter reaches 0 here", which
+// holds for exactly one group in every partition, as old == 1 does for exactly one lane in the
+// per-lane form; the "last" code after it is the same code either way. So the singleton
+// partition (activemask = the lane's own bit: every lane its own leader, c = 1) is one legal
+// execution that stands for all of them, provided nothing else depends on the partition:
+// - the region from the leader test to the join holds only popc, an optional neg, an optional
+//   fence (no ordering edge in the model), side-effect-free address arithmetic and the atomic
+//   add (u32/s32) whose operand is c or -c; non-leaders go straight to the join;
+// - m, g, the leader, laneid, c, -c, the old value and the predicates are read nowhere else
+//   (the old value only by the old == c test after -c, whose branch skips the last code);
+// - the instructions from activemask to the leader test are plain integer computations.
+// Atomics are modeled as unordered read-modify-writes (order_independent_atomics; fence.sc is an
+// ordering-free await), so per-lane atomics add no ordering a real leader lacks. Returns the
+// atomic's index and v's register. O(region length + instructions) per activemask.
+std::optional<std::pair<std::uint32_t, std::uint32_t>> Executor::GroupElection(std::uint32_t a) const {
+  const auto &A = decoded_[a];
+  if (A.instruction->predicate || A.destinations.size() != 1) return {};
+  const auto m = A.destinations[0];
+  const auto reg = [&](std::uint32_t k, std::size_t j) {
+    const auto &o = decoded_[k].operands;
+    return j < o.size() ? o[j].reg : kMissing;
+  };
+  const auto label = [&](std::uint32_t k) { return label_entries_.contains(k); };
+  std::set<std::uint32_t> pattern{a}, sensitive{m};
+  std::uint32_t k = a + 1, M = kMissing;
+  for (; k < decoded_.size() && k < a + 16; ++k) {
+    const auto &i = *decoded_[k].instruction;
+    if (label(k) || i.predicate || i.control != "none") return {};
+    if (i.opcode == "match") { M = k; break; }
+    if (i.semantics.category != "compute") return {};
+    for (const auto r : decoded_[k].destinations) if (r == m) return {};
+  }
+  if (M == kMissing) return {};
+  const auto &mi = *decoded_[M].instruction;
+  if (mi.modifiers.empty() || mi.modifiers[0] != "any" || decoded_[M].destinations.size() != 1 ||
+      decoded_[M].operands.size() != 3 || reg(M, 2) != m || reg(M, 1) == kMissing)
+    return {};
+  const auto g = decoded_[M].destinations[0], v = reg(M, 1);
+  pattern.insert(M);
+  sensitive.insert(g);
+  std::uint32_t r1 = kMissing, r2 = kMissing, l = kMissing, p = kMissing;
+  bool eq = false;
+  for (k = M + 1; k < decoded_.size(); ++k) {
+    const auto &d = decoded_[k];
+    const auto &i = *d.instruction;
+    if (label(k)) return {};
+    if (i.control != "none") break;
+    if (i.predicate) return {};
+    const auto one = d.destinations.size() == 1 ? d.destinations[0] : kMissing;
+    if (i.opcode == "brev" && reg(k, 1) == g && one != kMissing && r1 == kMissing) r1 = one;
+    else if (i.opcode == "bfind" && Has(i, "shiftamt") && r1 != kMissing && reg(k, 1) == r1 && one != kMissing &&
+             r2 == kMissing) r2 = one;
+    else if (i.opcode == "mov" && d.operands.size() == 2 && TrimSpace(d.operands[1].text) == "%laneid" &&
+             one != kMissing && l == kMissing) l = one;
+    else if (i.opcode == "setp" && (Has(i, "eq") || Has(i, "ne")) && one != kMissing && d.operands.size() == 3 &&
+             r2 != kMissing && l != kMissing && p == kMissing &&
+             ((reg(k, 1) == l && reg(k, 2) == r2) || (reg(k, 1) == r2 && reg(k, 2) == l))) {
+      p = one;
+      eq = Has(i, "eq");
+    } else {
+      if (i.semantics.category != "compute") return {};
+      for (const auto r : d.destinations) if (sensitive.contains(r) || r == v || r == l || r == r1 || r == r2) return {};
+      continue;
+    }
+    pattern.insert(k);
+    for (const auto r : d.destinations) if (r == v || r == m || r == g) return {};
+    sensitive.insert(one);
+  }
+  if (p == kMissing || k >= decoded_.size()) return {};
+  const auto &B = *decoded_[k].instruction;
+  if (B.control != "direct_branch" || !B.branch_target || decoded_[k].predicate != p) return {};
+  const bool leader_taken = eq != B.predicate_negated;
+  std::uint32_t start, join;
+  pattern.insert(k);
+  if (!leader_taken) {
+    start = k + 1;
+    join = *B.branch_target;
+  } else {
+    if (*B.branch_target != k + 2 || k + 1 >= decoded_.size()) return {};
+    const auto &U = *decoded_[k + 1].instruction;
+    if (U.control != "direct_branch" || U.predicate || !U.branch_target) return {};
+    start = k + 2;
+    join = *U.branch_target;
+    pattern.insert(k + 1);
+  }
+  if (join <= start) return {};
+  std::uint32_t c = kMissing, c2 = kMissing, old = kMissing, atom = kMissing, q = kMissing;
+  bool q_eq = false, closed = false;
+  for (k = start; k < decoded_.size() && k != join; ++k) {
+    const auto &d = decoded_[k];
+    const auto &i = *d.instruction;
+    if (k != start && label(k)) return {};
+    const auto one = d.destinations.size() == 1 ? d.destinations[0] : kMissing;
+    if (i.control != "none") {
+      // The last-group test's branch: skips the last code unless the counter reached 0.
+      if (atom != kMissing && q != kMissing && i.control == "direct_branch" && i.branch_target &&
+          *i.branch_target == join && d.predicate == q && i.predicate_negated == q_eq) {
+        pattern.insert(k);
+        closed = true;
+        break;
+      }
+      return {};
+    }
+    if (i.predicate) return {};
+    if (atom != kMissing) {
+      // Only the old == c test (after an add of -c: the counter reaches 0) may follow.
+      if (q == kMissing && c2 != kMissing && i.opcode == "setp" && (Has(i, "eq") || Has(i, "ne")) &&
+          (Has(i, "b32") || Has(i, "u32") || Has(i, "s32")) && one != kMissing && d.operands.size() == 3 &&
+          ((reg(k, 1) == old && reg(k, 2) == c) || (reg(k, 1) == c && reg(k, 2) == old))) {
+        q = one;
+        q_eq = Has(i, "eq");
+        pattern.insert(k);
+        continue;
+      }
+      return {};
+    }
+    if (i.opcode == "popc" && reg(k, 1) == g && one != kMissing && c == kMissing) c = one;
+    else if (i.opcode == "neg" && c != kMissing && reg(k, 1) == c && one != kMissing && c2 == kMissing &&
+             (Has(i, "s32") || Has(i, "b32"))) c2 = one;
+    else if (i.semantics.category == "fence" && !Has(i, "proxy")) {}
+    else if (i.opcode == "atom" && c != kMissing && Has(i, "add") && (Has(i, "u32") || Has(i, "s32")) &&
+             one != kMissing && d.operands.size() == 3 && d.operands[1].address &&
+             (reg(k, 2) == c || (c2 != kMissing && reg(k, 2) == c2))) {
+      atom = k;
+      old = one;
+      if (reg(k, 2) == c) c2 = kMissing;  // the old == c test is the reach-0 test only after -c
+    } else if (i.semantics.category == "compute" &&
+               In(i.opcode, {"mov", "cvt", "cvta", "add", "sub", "shl", "and", "or"})) {
+      for (const auto r : d.destinations) if (sensitive.contains(r) || r == v || r == c || r == c2) return {};
+      continue;
+    } else return {};
+    pattern.insert(k);
+  }
+  if (atom == kMissing || (!closed && k != join)) return {};
+  for (const auto r : {c, c2, old, q}) if (r != kMissing) sensitive.insert(r);
+  // Nothing outside the pattern reads a partition-dependent register.
+  for (std::uint32_t x = 0; x < decoded_.size(); ++x) {
+    if (pattern.contains(x)) continue;
+    for (const auto u : decoded_[x].uses)
+      if (sensitive.contains(u)) return {};
+  }
+  return std::pair{atom, v};
+}
 std::optional<std::pair<std::string, std::uint32_t>>
 Executor::WaitLoop(const Instruction &i) const {
   if (!IsWait(i) || i.destinations.empty())
     return {};
-  // A retry may branch to a short, idempotent address/parity setup before
-  // the wait. Every value overwritten by the loop must be defined before
-  // being read in this prefix: no carried counter, address, or probe result.
+  // A retry may branch to an idempotent address/parity setup before the
+  // wait. Every value overwritten by the loop must be defined before being
+  // read in this prefix: no carried counter, address, or probe result. The
+  // prefix is one straight-line, label-free block of plain integer moves and
+  // arithmetic (checked below); its length does not change the argument, so
+  // it is not bounded. Cost O(loop length) once per wait instruction.
   const auto stable_prefix=[&](std::uint32_t target,std::uint32_t branch) {
     if(target==i.id)return true;
-    if(target>i.id || i.id-target>8)return false;
+    if(target>i.id)return false;
     const auto entry=label_entries_.upper_bound(target);
     if(entry!=label_entries_.end() && *entry<=i.id)return false;
     std::set<std::string> overwritten,defined;
@@ -361,7 +516,7 @@ Executor::WaitLoop(const Instruction &i) const {
       if(setup.predicate || setup.control!="none" || Has(setup,"cc") || setup.destinations.size()!=1 ||
          !In(setup.opcode,{"mov","cvt","cvta","add","sub","shl","shr","and","or","xor"}))return false;
       for(std::size_t k=1;k<setup.operands.size();++k) {
-        const auto value=std::string(TrimView(m_.view(setup.operands[k])));
+        const auto value=std::string(TrimSpace(m_.view(setup.operands[k])));
         if(value.find_first_of("!{}[]| ")!=std::string::npos)return false;
         // Special registers sampled inside the loop need their own stability
         // proof. Ordinary declared registers are invariant unless overwritten.
@@ -377,21 +532,40 @@ Executor::WaitLoop(const Instruction &i) const {
   // Accept only this side-effect-free, same-target loop. Replay the conversion
   // instructions after successful waiting so live-out flag/predicate values
   // and their value origins are retained in both execution paths.
+  // The flag may be typed b32, u32 or s32 (e.g. `selp.u32` in
+  // inline-asm wrappers): selecting the constants 1/0 and comparing equal to 0 are the same
+  // bit operations for all three 32-bit integer types.
   if(i.id+3<f_.instructions.size()) {
     const auto &select=f_.instructions[i.id+1];
     const auto &compare=f_.instructions[i.id+2];
     const auto &branch=f_.instructions[i.id+3];
     const auto operand=[&](const Instruction &inst,std::size_t index) {
-      return TrimView(m_.view(inst.operands.at(index)));
+      return TrimSpace(m_.view(inst.operands.at(index)));
     };
-    if(select.opcode=="selp" && Has(select,"b32") && !select.predicate && select.operands.size()==4 &&
-       compare.opcode=="setp" && Has(compare,"eq") && Has(compare,"b32") && !compare.predicate && compare.operands.size()==3 &&
+    const auto integer32=[&](const Instruction &inst) {
+      return Has(inst,"b32") || Has(inst,"u32") || Has(inst,"s32");
+    };
+    if(select.opcode=="selp" && integer32(select) && !select.predicate && select.operands.size()==4 &&
+       compare.opcode=="setp" && Has(compare,"eq") && integer32(compare) && !compare.predicate && compare.operands.size()==3 &&
        branch.control=="direct_branch" && branch.branch_target && stable_prefix(*branch.branch_target,i.id+3) && branch.predicate && !branch.predicate_negated &&
        select.destinations.size()==1 && compare.destinations.size()==1 &&
        operand(select,1)=="1" && operand(select,2)=="0" && operand(select,3)==i.destinations.front() &&
        operand(compare,1)==select.destinations.front() && operand(compare,2)=="0" &&
        *branch.predicate==compare.destinations.front())
       return {{"pc:"+std::to_string(i.id+4),i.id+4}};
+  }
+  // CuTe DSL encodes !ready as not.pred(retry, ready); @retry bra back, also after a probe with a
+  // suspend-time hint (try_wait ... , time_limit): the hint only bounds how long one probe waits
+  // before it returns false, and a false probe is retried, so the loop is the same blocking wait.
+  // The negation is replayed after successful waiting, like the selp form.
+  if(i.id+2<f_.instructions.size()) {
+    const auto &negate=f_.instructions[i.id+1];
+    const auto &branch=f_.instructions[i.id+2];
+    if(negate.opcode=="not" && Has(negate,"pred") && !negate.predicate && negate.operands.size()==2 &&
+       negate.destinations.size()==1 && TrimSpace(m_.view(negate.operands.at(1)))==i.destinations.front() &&
+       branch.control=="direct_branch" && branch.branch_target && branch.predicate && !branch.predicate_negated &&
+       *branch.predicate==negate.destinations.front() && stable_prefix(*branch.branch_target,i.id+2))
+      return {{"pc:"+std::to_string(i.id+3),i.id+3}};
   }
   std::optional<std::pair<std::string, std::uint32_t>> success;
   for (std::uint32_t offset = 1; offset <= 8; ++offset) {

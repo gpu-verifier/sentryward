@@ -425,7 +425,7 @@
     ],
     "ptx": "corpus/flash_attention__fwd_block_sparse_bf16_h128__sm_100a.ptx",
     "optimized_input": "examples/flash_attention__fwd_block_sparse_bf16_h128__sm_100a/input.json",
-    "optimized_input_sha256": "8a5636e6dcbb9c8e7612d50cee732f7e8b3bde9b7743a4668766377cfac48de2",
+    "optimized_input_sha256": "126fa56dc646a4b814c5595707e9053215d8fe0d5094fba44f36c9e437599335",
     "ptx_sha256": "8c5b600629d599bb8109177c97beee80d87d9ad25c08172a809ccf0160e3cd41",
     "semantics": "ideal_real; fixed saved configuration (shape_arrays fix mask_block_cnt=0, full_block_cnt=1); output O only (mLSE is None)",
     "evidence": "block_sparse_utils.py softmax_block_sparse_sm100/_list + load_block_list_sm100: each listed coarse KV block j<cnt covers physical n tiles idx*kv_subtile_factor+s (PTX: cnt<<1, idx<<1 => kv_subtile_factor=2, coarse block 256 keys); mask_mod is None (PTX mask-block path applies only the seqlen_k r2p mask); empty tiles write O=0; O = softmax(QK^T*scale) V over listed blocks with per-listing multiplicity.",

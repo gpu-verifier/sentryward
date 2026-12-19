@@ -10,7 +10,7 @@ bool idealScalarOperation(std::string_view operation,std::size_t arity) {
         operation=="ReciprocalSqrt" || operation=="Negate" || operation=="Absolute" || operation=="Reciprocal" ||
         operation=="Sin" || operation=="Cos" || operation=="Log" || operation=="Log2") && arity==1);
 }
-std::optional<std::string_view> legacyIdealPrimitive(
+std::optional<std::string_view> ptxPrimitiveIdealName(
     std::string_view operation,std::string_view type,
     std::string_view attributes,std::string_view operand_type) {
   std::string_view name;

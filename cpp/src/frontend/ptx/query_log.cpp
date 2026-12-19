@@ -1,6 +1,6 @@
-#include "sentryward/frontend/ptx/query_log.h"
+#include "query_log.h"
 
-#include "sentryward/frontend/ptx/resources.h"
+#include "resources.h"
 
 #include <algorithm>
 #include <atomic>
@@ -8,6 +8,7 @@
 #include <cstring>
 #include <limits>
 #include <mutex>
+#include <tuple>
 #include <typeinfo>
 #include <unordered_map>
 #include <unordered_set>
@@ -146,7 +147,7 @@ struct UniformEntry {
 struct SpecialEntry {
   std::uint32_t name, answer;
 };
-struct LegacyEntry {
+struct SharedTemplateUniformEntry {
   std::uint32_t lane, pos, members, name, answer;
 };
 struct MemoEntry {
@@ -174,10 +175,19 @@ struct SlotEntry {
   std::uint32_t valued_begin, valued_count;
   // A TMA load's read-relaxed form (CanonicalizeTmaRead; a string id), kNone otherwise.
   std::uint32_t relaxed;
+  // The slot's exact form (ExactForm; its shape's string id), kNone when it has none. Its offsets
+  // are RankLog::exact[exact_begin, + exact_count), or, when exact_count is kNone, the slot's plain
+  // global offsets (`offsets_*`: a concrete outcome's endpoints are its placements, in order).
+  std::uint32_t exact_shape, exact_begin, exact_count;
+  // The recorded (representative's) slot site: its record's PTX instruction and occurrence (the
+  // UnitSite the members' replays name, with the rank), for the pieces' footprints (Pieces).
+  std::uint32_t instruction, occurrence;
 };
 struct GlobalOffset {
   std::uint32_t object;
   std::uint64_t offset;
+  // The bytes the slot accesses there (Canon::global_bytes); 0: not known.
+  std::uint64_t bytes = 0;
 };
 // A bounded-pointer footprint's signed offset term (Canon::shifts).
 struct SignedOffset {
@@ -196,7 +206,7 @@ struct RankLog {
   std::vector<ValueEntry> values;
   std::vector<UniformEntry> uniforms;
   std::vector<SpecialEntry> specials;
-  std::vector<LegacyEntry> legacy;
+  std::vector<SharedTemplateUniformEntry> shared_template_uniforms;
   std::vector<MemoEntry> memos;
   std::vector<AlignEntry> aligns;
   std::vector<PartitionEntry> partitions;
@@ -204,6 +214,14 @@ struct RankLog {
   std::vector<GlobalOffset> offsets;
   std::vector<SignedOffset> shifts;
   std::vector<SignedOffset> valued; // Canon::valued
+  // SlotEntry's exact offsets (ExactForm) that are not its plain global offsets: (allocation,
+  // exact offset, bytes accessed there).
+  struct ExactOffset {
+    std::uint32_t object;
+    std::int64_t offset;
+    std::uint64_t bytes;
+  };
+  std::vector<ExactOffset> exact;
   // For the tensormap locality rule: this CTA's tensormap.cp_fenceproxy global destinations.
   std::vector<GlobalOffset> fences;
   bool fence_nonconstant = false;
@@ -227,6 +245,9 @@ struct UnitLog {
   std::vector<RequestCopy> requests;
   std::unordered_map<std::string, std::uint32_t> request_ids;
   std::uint64_t request_bytes = 0;
+  // Some recorded slot had a table-atom valued offset (Canon::valued): from then on the recorder
+  // keeps memory slots' exact forms (SlotEntry::exact_shape).
+  bool valued_forms = false;
   // Why this log can never admit a member (the first reason).
   std::string closed;
   std::uint32_t Slice(std::span<const RegId> regs) {
@@ -249,10 +270,11 @@ struct UnitLog {
     for (const auto &m : member_lists) bytes += 2 * m.size() * sizeof(std::uint32_t) + 64;
     for (const auto &r : ranks) {
       bytes += r.values.size() * sizeof(ValueEntry) + r.uniforms.size() * sizeof(UniformEntry) +
-               r.specials.size() * sizeof(SpecialEntry) + r.legacy.size() * sizeof(LegacyEntry) +
+               r.specials.size() * sizeof(SpecialEntry) + r.shared_template_uniforms.size() * sizeof(SharedTemplateUniformEntry) +
                r.memos.size() * sizeof(MemoEntry) + r.aligns.size() * sizeof(AlignEntry) +
                r.slots.size() * sizeof(SlotEntry) + r.offsets.size() * sizeof(GlobalOffset) +
-               (r.shifts.size() + r.valued.size()) * sizeof(SignedOffset) + r.fences.size() * sizeof(GlobalOffset);
+               (r.shifts.size() + r.valued.size()) * sizeof(SignedOffset) + r.fences.size() * sizeof(GlobalOffset) +
+               r.exact.size() * sizeof(RankLog::ExactOffset);
       for (const auto &p : r.partitions)
         bytes += sizeof(PartitionEntry) + p.classes.size() * 4 + p.shuffles.size() * sizeof(p.shuffles[0]);
     }
@@ -268,6 +290,11 @@ struct UnitLog {
 struct Canon {
   std::string shape;
   std::vector<std::pair<std::string, std::uint64_t>> globals;
+  // Per `globals` entry: the bytes the slot accesses at that offset when the form states them (a
+  // concrete TMA fragment's pair bytes; a constant memory footprint's bytes), else 0. Recorded for
+  // the representative only (value lifting's per-piece footprints, UnitClasses Pieces); never
+  // compared by admission.
+  std::vector<std::uint64_t> global_bytes;
   std::vector<std::pair<std::string, std::int64_t>> shifts;
   // A table-atom footprint's or region's exact offset (object, value): equal to the representative's
   // up to one δ per allocation (with `globals`) for value lifting only, never for admission.
@@ -394,6 +421,13 @@ void PutTmaTail(std::string &out, const ResolvedTma &resolved) {
       Put(out, pair.place->region);
       Put(out, pair.place->offset ? *pair.place->offset + 1 : 0);
       Put(out, pair.place->in_bounds ? 1 : 0);
+      Put(out, pair.place->rows ? 1 : 0);
+      if (pair.place->rows) {
+        Put(out, pair.place->rows->first);
+        Put(out, pair.place->rows->bytes);
+        Put(out, pair.place->rows->stride);
+        Put(out, pair.place->rows->count);
+      }
     }
   }
   out += '|';
@@ -616,6 +650,144 @@ std::optional<TmaRead> CanonicalizeTmaRead(const SlotOutcome<ResolvedTma> &outco
   read.shape = std::move(out);
   return read;
 }
+// A slot's exact form (class admission's second comparison, Replay): the outcome with each global
+// endpoint at its exact byte offset in its allocation instead of its form. A table-atom form
+// (CanonicalizeAffine, CanonicalizeAffineTma) names the elements it reads by an element function;
+// two units whose accesses differ only by those functions' literals (a persistent scheduler's tile
+// index) have different forms but exact offsets one δ apart. `shape` holds everything else that
+// the form compares exactly (allocation keys, byte counts, the TMA request, every non-global step,
+// each pair's shared step, bytes, logical offset and target rank, completions); `offsets` holds the
+// global endpoints' (allocation, exact offset) in order, `bytes` the bytes accessed there. A
+// concrete endpoint is its placement's offset; an abstract one (a table-atom form) its form's value
+// at the unit's own elements, only where that value is the access's: every symbolic coordinate a
+// table atom (`valued`), the region's place contiguous and proved inside the tensor (TmaRegionPlace)
+// at offset 0 of a Plain global allocation. nullopt otherwise (a fallback, an error, an opaque or
+// row-split region, a step this form does not describe).
+struct ExactForm {
+  std::string shape;
+  std::vector<std::pair<std::string, std::int64_t>> offsets;
+  std::vector<std::uint64_t> bytes;
+};
+bool PlainGlobal(const ConstantStep &step) {
+  return step.key.kind == AllocationKey::Kind::Plain && step.key.space == "global";
+}
+std::optional<std::int64_t> SignedOffset(std::uint64_t offset) {
+  if (offset > static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max())) return std::nullopt;
+  return static_cast<std::int64_t>(offset);
+}
+// A memory footprint: a concrete one (its base's offset) or a bounded-pointer footprint with its
+// exact offset (ResolvedFootprint::valued). O(1).
+std::optional<ExactForm> Exact(const SlotOutcome<ResolvedFootprint> &outcome) {
+  if (outcome.fallback != FallbackUse::None) return std::nullopt;
+  const auto *resolved = std::get_if<0>(&outcome.terminal);
+  if (!resolved || !resolved->base || !PlainGlobal(*resolved->base)) return std::nullopt;
+  const auto &base = *resolved->base;
+  std::optional<std::int64_t> offset;
+  if (resolved->kind == FootprintKind::Constant && !resolved->expression && outcome.prefix.empty()) {
+    offset = SignedOffset(base.offset);
+  } else if (resolved->affine && resolved->valued && base.offset == 0 && outcome.prefix.size() == 1) {
+    const auto *placement = std::get_if<ConstantStep>(&outcome.prefix.front().step);
+    if (!placement || !PlainGlobal(*placement) || placement->offset != 0 || placement->key.object != base.key.object)
+      return std::nullopt;
+    offset = resolved->valued;
+  }
+  if (!offset || *offset < 0) return std::nullopt;
+  ExactForm form;
+  form.shape += 'M';
+  PutKey(form.shape, base.key);
+  Put(form.shape, resolved->bytes);
+  form.offsets.emplace_back(base.key.object, *offset);
+  form.bytes.push_back(resolved->bytes);
+  return form;
+}
+// A TMA: each pair's global endpoint at its exact offset. O(steps + pairs).
+std::optional<ExactForm> Exact(const SlotOutcome<ResolvedTma> &outcome) {
+  if (outcome.fallback != FallbackUse::None) return std::nullopt;
+  const auto *resolved = std::get_if<0>(&outcome.terminal);
+  if (!resolved) return std::nullopt;
+  const auto &steps = resolved->steps;
+  // Per step: a non-global step's canonical text; a global endpoint's allocation and exact base
+  // (a placement's offset; a region's value, to which a pair adds its place's offset).
+  std::vector<std::string> step_form(steps.size());
+  struct Global {
+    const AllocationKey *key = nullptr;
+    std::int64_t base = 0;
+    std::optional<std::uint32_t> region; // an abstract region's index (TmaRegionPlace::region)
+  };
+  std::vector<std::optional<Global>> global(steps.size());
+  std::vector<bool> used(steps.size());
+  std::size_t regions = 0;
+  for (std::size_t k = 0; k < steps.size(); ++k) {
+    const auto &step = steps[k].step;
+    if (const auto *expression = std::get_if<ExpressionStep>(&step)) {
+      // An abstract region: expression, offset-0 placement, patch (CanonicalizeAffineTma).
+      if (expression->space != "global" || k + 2 >= steps.size() || regions >= resolved->region_valued.size() ||
+          resolved->region_valued.size() != resolved->region_affine.size() || !resolved->region_valued[regions])
+        return std::nullopt;
+      const auto *placement = std::get_if<ConstantStep>(&steps[k + 1].step);
+      const auto *patch = std::get_if<PatchStep>(&steps[k + 2].step);
+      if (!placement || !patch || patch->target != k || placement->offset != 0 || !PlainGlobal(*placement))
+        return std::nullopt;
+      global[k] = Global{&placement->key, *resolved->region_valued[regions], static_cast<std::uint32_t>(regions)};
+      used[k] = used[k + 1] = used[k + 2] = true;
+      ++regions;
+      k += 2;
+      continue;
+    }
+    if (std::holds_alternative<PatchStep>(step)) return std::nullopt;
+    if (const auto *constant = std::get_if<ConstantStep>(&step); constant && PlainGlobal(*constant)) {
+      const auto offset = SignedOffset(constant->offset);
+      if (!offset) return std::nullopt;
+      global[k] = Global{&constant->key, *offset, std::nullopt};
+      used[k] = true;
+      continue;
+    }
+    Canon one;
+    PutStep(one, step);
+    if (!one.unliftable.empty() || !one.globals.empty()) return std::nullopt;
+    step_form[k] = std::move(one.shape);
+  }
+  ExactForm form;
+  auto &out = form.shape;
+  out += 'E';
+  Put(out, resolved->store ? 1 : 0);
+  Put(out, resolved->descriptor);
+  for (std::size_t k = 0; k < steps.size(); ++k)
+    if (!used[k]) out += step_form[k]; // the non-global steps in order (shared bindings, barriers)
+  out += '|';
+  for (const auto &pair : resolved->pairs) {
+    if (pair.shared >= steps.size() || used[pair.shared]) return std::nullopt;
+    Put(out, pair.global ? 1 : 0);
+    Put(out, step_form[pair.shared]);
+    Put(out, pair.bytes);
+    Put(out, pair.logical_offset);
+    Put(out, pair.target_rank);
+    if (!pair.global) continue;
+    if (*pair.global >= steps.size() || !global[*pair.global]) return std::nullopt;
+    const auto &endpoint = *global[*pair.global];
+    std::int64_t offset = endpoint.base;
+    if (endpoint.region) {
+      const auto &place = pair.place;
+      if (!place || place->region != *endpoint.region || !place->offset || !place->in_bounds || place->rows)
+        return std::nullopt;
+      const auto within = SignedOffset(*place->offset);
+      if (!within || __builtin_add_overflow(offset, *within, &offset)) return std::nullopt;
+    } else if (pair.place) return std::nullopt;
+    if (offset < 0) return std::nullopt;
+    out += 'G';
+    PutKey(out, *endpoint.key);
+    form.offsets.emplace_back(endpoint.key->object, offset);
+    form.bytes.push_back(pair.bytes);
+  }
+  out += '|';
+  for (const auto &[step, bytes] : resolved->completions) {
+    if (step >= steps.size() || used[step]) return std::nullopt;
+    Put(out, step_form[step]);
+    Put(out, bytes);
+  }
+  if (form.offsets.empty()) return std::nullopt;
+  return form;
+}
 // `self`: the executing CTA's coordinates ([x, y, z]), for the opaque TMA form.
 template <class T> void Canonicalize(const SlotOutcome<T> &outcome, const Json &self, Canon &canon) {
   if constexpr (std::is_same_v<T, ResolvedTma>) {
@@ -642,14 +814,35 @@ template <class T> void Canonicalize(const SlotOutcome<T> &outcome, const Json &
     canon.shape += 'F';
     Put(canon.shape, std::uint64_t(resolved.kind));
     Put(canon.shape, resolved.bytes);
+    const auto before = canon.globals.size();
     if (resolved.base) PutStep(canon, InternStep(*resolved.base));
+    // A constant footprint is its base's bytes: [offset, offset + bytes) of the base allocation.
+    if (resolved.kind == FootprintKind::Constant && !resolved.expression && canon.globals.size() == before + 1) {
+      canon.global_bytes.resize(before);
+      canon.global_bytes.push_back(resolved.bytes);
+    }
     if (resolved.expression && canon.unliftable.empty()) canon.unliftable = "slot_expression";
   } else {
     if (CanonicalizeAffineTma(resolved, canon)) return;
     canon.shape += 'T';
     Put(canon.shape, resolved.store ? 1 : 0);
     Put(canon.shape, resolved.descriptor);
-    for (const auto &step : resolved.steps) PutStep(canon, step.step);
+    // Each concrete fragment's global step is its placement; its bytes are its pairs' (one
+    // fragment per placement step: the largest pair naming the step).
+    const auto first = canon.globals.size();
+    std::vector<std::size_t> global_steps;
+    for (std::size_t k = 0; k < resolved.steps.size(); ++k) {
+      const auto before = canon.globals.size();
+      PutStep(canon, resolved.steps[k].step);
+      if (canon.globals.size() != before) global_steps.push_back(k);
+    }
+    if (canon.globals.size() == first + global_steps.size()) {
+      canon.global_bytes.resize(canon.globals.size());
+      for (std::size_t g = 0; g < global_steps.size(); ++g)
+        for (const auto &pair : resolved.pairs)
+          if (pair.global && *pair.global == global_steps[g] && !pair.place)
+            canon.global_bytes[first + g] = std::max(canon.global_bytes[first + g], pair.bytes);
+    }
     PutTmaTail(canon.shape, resolved);
   }
 }
@@ -683,8 +876,10 @@ struct PairHash {
 
 class Recorder final : public QuerySink {
 public:
-  Recorder(UnitLog &log, std::uint32_t rank, const CtaFacts &facts)
-      : log_(log), rank_(log.ranks.at(rank)), facts_(facts) {}
+  // `exact_memory`: keep every memory slot's exact form (SlotEntry::exact_shape), not only once the
+  // log has seen a table-atom form.
+  Recorder(UnitLog &log, std::uint32_t rank, const CtaFacts &facts, bool exact_memory = false)
+      : log_(log), rank_(log.ranks.at(rank)), facts_(facts), exact_memory_(exact_memory) {}
   void On(const QueryEvent &event, ConsumerTag consumer, bool in_slot, bool in_partition) noexcept override {
     try {
       if (consumer.kind == Consumer::Driver || consumer.kind == Consumer::Executor) return;
@@ -765,16 +960,16 @@ private:
     if (in_slot || in_partition || Closed()) return;
     Value(e.at, e.reg, ReadKind::At, 0, e.answer ? log_.answers.Id(&*e.answer) : kNone);
   }
-  void Handle(const query::LegacyUniform &e, ConsumerTag, bool in_slot, bool in_partition) {
+  void Handle(const query::SharedTemplateUniform &e, ConsumerTag, bool in_slot, bool in_partition) {
     if (in_slot || in_partition || Closed()) return;
     std::uint32_t pos;
     if (!Position(e.leader.pos, pos)) return;
-    const LegacyEntry entry{e.leader.lane.index, pos, log_.Members(e.members), log_.strings.Id(e.name),
+    const SharedTemplateUniformEntry entry{e.leader.lane.index, pos, log_.Members(e.members), log_.strings.Id(e.name),
                             log_.answers.Id(e.answer)};
-    if (!First(legacy_seen_, {(std::uint64_t(entry.lane) << 32) | pos, (std::uint64_t(entry.members) << 32) | entry.name},
+    if (!First(shared_template_uniform_seen_, {(std::uint64_t(entry.lane) << 32) | pos, (std::uint64_t(entry.members) << 32) | entry.name},
                entry.answer))
       return;
-    rank_.legacy.push_back(entry);
+    rank_.shared_template_uniforms.push_back(entry);
   }
   void Handle(const query::UniformBinding &e, ConsumerTag, bool in_slot, bool in_partition) {
     if (in_slot || in_partition || Closed()) return;
@@ -853,7 +1048,9 @@ private:
     entry.shape = log_.strings.Id(canon.shape);
     entry.offsets_begin = static_cast<std::uint32_t>(rank_.offsets.size());
     entry.offsets_count = static_cast<std::uint32_t>(canon.globals.size());
-    for (const auto &[object, offset] : canon.globals) rank_.offsets.push_back({log_.strings.Id(object), offset});
+    for (std::size_t k = 0; k < canon.globals.size(); ++k)
+      rank_.offsets.push_back({log_.strings.Id(canon.globals[k].first), canon.globals[k].second,
+                               k < canon.global_bytes.size() ? canon.global_bytes[k] : 0});
     entry.shifts_begin = static_cast<std::uint32_t>(rank_.shifts.size());
     entry.shifts_count = static_cast<std::uint32_t>(canon.shifts.size());
     for (const auto &[object, value] : canon.shifts) rank_.shifts.push_back({log_.strings.Id(object), value});
@@ -861,9 +1058,35 @@ private:
     entry.valued_count = static_cast<std::uint32_t>(canon.valued.size());
     for (const auto &[object, value] : canon.valued) rank_.valued.push_back({log_.strings.Id(object), value});
     entry.line = i.line;
+    entry.instruction = static_cast<std::uint32_t>(instruction);
+    entry.occurrence = static_cast<std::uint32_t>(q.site.occurrence());
     entry.relaxed = kNone;
     if constexpr (std::is_same_v<T, ResolvedTma>)
       if (const auto read = CanonicalizeTmaRead(outcome)) entry.relaxed = log_.strings.Id(read->shape);
+    entry.exact_shape = entry.exact_begin = entry.exact_count = kNone;
+    // The exact form (a member's slot whose form differs is compared on it, Replay). Its offsets
+    // are stored only where they are not the plain global offsets already logged (a table-atom
+    // form's): O(steps + pairs) per slot, no extra offsets for a concrete outcome. TMA slots always;
+    // memory slots (one per lane and access) in a class founded while the classes admit form-only
+    // units (the table-atom attempt from its start: UnitClasses::AdmitFormOnly), else once the log
+    // has seen a table-atom form (a cost bound: a slot without one is only compared on its form).
+    if (!canon.valued.empty()) log_.valued_forms = true;
+    std::optional<ExactForm> exact;
+    if (!memory || exact_memory_ || log_.valued_forms) exact = Exact(outcome);
+    if (exact) {
+        entry.exact_shape = log_.strings.Id(exact->shape);
+        bool plain = exact->offsets.size() == canon.globals.size();
+        for (std::size_t k = 0; plain && k < canon.globals.size(); ++k)
+          plain = exact->offsets[k].first == canon.globals[k].first &&
+                  exact->offsets[k].second >= 0 && std::uint64_t(exact->offsets[k].second) == canon.globals[k].second &&
+                  k < canon.global_bytes.size() && canon.global_bytes[k] == exact->bytes[k];
+        if (!plain) {
+          entry.exact_begin = static_cast<std::uint32_t>(rank_.exact.size());
+          entry.exact_count = static_cast<std::uint32_t>(exact->offsets.size());
+          for (std::size_t k = 0; k < exact->offsets.size(); ++k)
+            rank_.exact.push_back({log_.strings.Id(exact->offsets[k].first), exact->offsets[k].second, exact->bytes[k]});
+        }
+      }
     rank_.slots.push_back(entry);
   }
   void Handle(const query::SlotMemory &e, ConsumerTag, bool, bool) { Slot(*e.query, *e.outcome); }
@@ -921,10 +1144,11 @@ private:
   UnitLog &log_;
   RankLog &rank_;
   const CtaFacts &facts_;
+  bool exact_memory_ = false;
   std::unordered_map<UniformKey, std::uint32_t, UniformKeyHash> uniform_seen_;
   std::unordered_map<LaneKey, std::uint32_t, LaneKeyHash> lane_seen_;
   std::unordered_map<std::uint32_t, std::uint32_t> special_seen_;
-  std::unordered_map<std::pair<std::uint64_t, std::uint64_t>, std::uint32_t, PairHash> legacy_seen_;
+  std::unordered_map<std::pair<std::uint64_t, std::uint64_t>, std::uint32_t, PairHash> shared_template_uniform_seen_;
   std::unordered_map<std::pair<std::uint64_t, std::uint64_t>, std::uint32_t, PairHash> fills_;
   std::unordered_set<std::pair<std::uint64_t, std::uint64_t>, PairHash> align_seen_;
 };
@@ -1042,29 +1266,54 @@ public:
     const __int128 d = __int128(member) - __int128(rep);
     if (d < std::numeric_limits<std::int64_t>::min() || d > std::numeric_limits<std::int64_t>::max()) {
       liftable_ = false;
+      hard_ = true;
       return;
     }
     Put(object, static_cast<std::int64_t>(d));
   }
   void AddSigned(const std::string &object, std::int64_t member, std::int64_t rep) {
     std::int64_t d;
-    if (__builtin_sub_overflow(member, rep, &d)) liftable_ = false;
+    if (__builtin_sub_overflow(member, rep, &d)) { liftable_ = false; hard_ = true; }
     else Put(object, d);
   }
-  void Fail() noexcept { liftable_ = false; }
+  void Fail() noexcept { liftable_ = false; hard_ = true; }
+  // A slot site's form δ of `object` is not its exact δ (UnitDelta::inexact). O(log allocations).
+  void Inexact(const std::string &object) { inexact_.insert(object); }
+  [[nodiscard]] const std::set<std::string> &InexactObjects() const noexcept { return inexact_; }
   // The unit's valued δ per allocation, or nullopt when it is not one δ per allocation.
   [[nodiscard]] std::optional<std::map<std::string, std::int64_t>> Table() && {
     if (!liftable_) return std::nullopt;
     return std::move(delta_);
   }
+  // A unit with a piecewise δ (`pieces`, its allocations): the valued δ of every other allocation,
+  // or nullopt when one of those is not one δ (or a replay failed it outright). The piecewise
+  // allocations have no entry: value lifting refuses any cell, slot or region of one (the
+  // lowering's deltaIn), so their sites never need a δ. O(allocations log).
+  template <class Pieces>
+  [[nodiscard]] std::optional<std::map<std::string, std::int64_t>> Lift(const Pieces &pieces) const {
+    if (hard_) return std::nullopt;
+    for (const auto &object : conflicts_)
+      if (!pieces.contains(object)) return std::nullopt;
+    auto lift = delta_;
+    for (const auto &[object, sites] : pieces) lift.erase(object);
+    return lift;
+  }
 
 private:
   void Put(const std::string &object, std::int64_t d) {
-    if (!liftable_) return;
+    if (hard_) return;
     const auto [found, added] = delta_.try_emplace(object, d);
-    if (!added && found->second != d) liftable_ = false;
+    if (!added && found->second != d) {
+      liftable_ = false;
+      conflicts_.insert(object);
+    }
   }
   bool liftable_ = true;
+  std::set<std::string> inexact_;
+  // A replay failed the valued δ for a reason other than two δ of one allocation (hard_), or
+  // these allocations have two δ (conflicts_).
+  bool hard_ = false;
+  std::set<std::string> conflicts_;
   std::map<std::string, std::int64_t> delta_;
 };
 // The logged answers (special, uniform, memo, Partition and value reads), then
@@ -1080,9 +1329,9 @@ bool Replay(const UnitLog &log, std::uint32_t rank, const CtaFacts &facts, Delta
     for (const auto &e : r.uniforms) {
       if (facts.PathUniformBinding({{e.lane}, e.pos}, e.reg) != e.present) return false;
     }
-    for (const auto &e : r.legacy) {
+    for (const auto &e : r.shared_template_uniforms) {
       const auto &members = log.member_lists.at(e.members);
-      if (!log.answers.Same(e.answer, facts.LegacyUniformOnlyValue({{e.lane}, e.pos}, members, log.strings.At(e.name))))
+      if (!log.answers.Same(e.answer, facts.SharedTemplateUniformValue({{e.lane}, e.pos}, members, log.strings.At(e.name))))
         return false;
     }
     for (const auto &e : r.memos) {
@@ -1164,18 +1413,57 @@ bool Replay(const UnitLog &log, std::uint32_t rank, const CtaFacts &facts, Delta
       }
       const auto site = MemberRecord(facts, {{e.site_lane}, e.site_pos}, kind, slice, holder);
       Canon canon;
+      // The member's exact form, computed only when its form differs from the representative's.
+      std::optional<ExactForm> exact;
+      const auto same_form = [&](const auto &outcome) {
+        Canonicalize(outcome, self, canon);
+        if (canon.unliftable.empty() && canon.shape == log.strings.At(e.shape) && canon.globals.size() == e.offsets_count &&
+            canon.shifts.size() == e.shifts_count)
+          return true;
+        if (e.exact_shape != kNone) exact = Exact(outcome);
+        return false;
+      };
+      bool same;
       if (e.memory) {
         const MemoryRequest copy(request.operand, request.contract, request.bytes, request.space);
-        Canonicalize(resources.ReplayMemory(site, copy), self, canon);
+        same = same_form(resources.ReplayMemory(site, copy));
       } else {
         const TmaRequest copy(request.contract, request.store, nullptr);
-        Canonicalize(resources.ReplayTma(site, copy), self, canon);
+        same = same_form(resources.ReplayTma(site, copy));
       }
-      if (!canon.unliftable.empty() || canon.shape != log.strings.At(e.shape) || canon.globals.size() != e.offsets_count ||
-          canon.shifts.size() != e.shifts_count)
-        return false;
       const algorithm::UnitSite at{rank, static_cast<std::uint32_t>(site.instruction_id()),
                                    static_cast<std::uint32_t>(site.occurrence())};
+      if (!same) {
+        // The forms differ: compare the exact forms instead (a monotone second route; equal forms
+        // were compared above). Equal exact shapes, and each global endpoint the representative's
+        // moved by the δ of its allocation at this site (one δ per allocation and site, or the
+        // replay fails: DeltaAnswers). The δ is the exact one, so value lifting's valued δ and the
+        // site's δ agree.
+        if (!exact || exact->shape != log.strings.At(e.exact_shape)) return false;
+        const bool plain = e.exact_count == kNone;
+        const auto count = plain ? e.offsets_count : e.exact_count;
+        if (exact->offsets.size() != count) return false;
+        for (std::uint32_t k = 0; k < count; ++k) {
+          std::uint32_t object_id;
+          std::int64_t rep_offset;
+          if (plain) {
+            const auto &rep = r.offsets[e.offsets_begin + k];
+            const auto fitted = SignedOffset(rep.offset);
+            if (!fitted) return false;
+            object_id = rep.object;
+            rep_offset = *fitted;
+          } else {
+            const auto &rep = r.exact[e.exact_begin + k];
+            object_id = rep.object;
+            rep_offset = rep.offset;
+          }
+          const auto &object = log.strings.At(object_id);
+          if (exact->offsets[k].first != object || !delta.AddSigned(object, at, exact->offsets[k].second, rep_offset))
+            return false;
+          valued.AddSigned(object, exact->offsets[k].second, rep_offset);
+        }
+        continue;
+      }
       for (std::uint32_t k = 0; k < e.offsets_count; ++k) {
         const auto &rep = r.offsets[e.offsets_begin + k];
         const auto &object = log.strings.At(rep.object);
@@ -1195,7 +1483,21 @@ bool Replay(const UnitLog &log, std::uint32_t rank, const CtaFacts &facts, Delta
           const auto &rep = r.valued[e.valued_begin + k];
           const auto &object = log.strings.At(rep.object);
           if (canon.valued[k].first != object) valued.Fail();
-          else valued.AddSigned(object, canon.valued[k].second, rep.value);
+          else {
+            valued.AddSigned(object, canon.valued[k].second, rep.value);
+            // The site's δ of `object` came from the form (its constant's shift): where it is not
+            // the exact δ, the allocation's footprint is never built from exact offsets.
+            std::int64_t exact_d;
+            if (__builtin_sub_overflow(canon.valued[k].second, rep.value, &exact_d)) valued.Inexact(object);
+            else
+              for (std::uint32_t j = 0; j < e.shifts_count; ++j) {
+                if (canon.shifts[j].first != object) continue;
+                std::int64_t form_d;
+                if (__builtin_sub_overflow(canon.shifts[j].second, r.shifts[e.shifts_begin + j].value, &form_d) ||
+                    form_d != exact_d)
+                  valued.Inexact(object);
+              }
+          }
         }
     }
   } catch (const std::exception &) {
@@ -1241,9 +1543,11 @@ std::optional<UnitDelta> Admits(const UnitLog &log, std::span<const CtaFacts *co
     if (!Replay(log, rank, *facts[rank], answers, valued)) return std::nullopt;
   auto delta = std::move(answers).Table();
   if (!delta || !AlignOk(log, *delta)) return std::nullopt;
+  // A piecewise δ: value lifting may still lift the unit by the δ of its other allocations, as long
+  // as nothing of the piecewise ones is lifted (UnitDelta::lift).
+  if (!delta->pieces.empty()) delta->lift = valued.Lift(delta->pieces);
+  delta->inexact = valued.InexactObjects();
   delta->valued = std::move(valued).Table();
-  // A piecewise δ is never lifted (a value stage refuses a piecewise quotient), so its valued δ
-  // decides nothing.
   if (!delta->valued && !form_only && delta->pieces.empty()) return std::nullopt;
   return delta;
 }
@@ -1496,7 +1800,7 @@ bool ReplayContained(const UnitLog &log, std::uint32_t rank, const CtaFacts &fac
     // A value uniform over a cohort: uniform, with the representative's value, over the cohort's lanes
     // on each member path that keeps the record (asked there), the lanes that removed it aside.
     std::map<std::uint32_t, std::pair<std::size_t, std::vector<LaneRef>>> cohorts;
-    for (const auto &e : r.legacy) {
+    for (const auto &e : r.shared_template_uniforms) {
       const auto &members = log.member_lists.at(e.members);
       cohorts.clear();
       const auto add = [&](LaneRef lane) {
@@ -1512,7 +1816,7 @@ bool ReplayContained(const UnitLog &log, std::uint32_t rank, const CtaFacts &fac
       if (members.empty() ? !add(LaneRef{e.lane}) : !std::all_of(members.begin(), members.end(), add)) return false;
       for (const auto &[path, cohort] : cohorts) {
         const auto lanes = members.empty() ? std::span<const LaneRef>() : std::span<const LaneRef>(cohort.second);
-        if (!log.answers.Same(e.answer, facts.LegacyUniformOnlyValue({cohort.second.front(), cohort.first}, lanes,
+        if (!log.answers.Same(e.answer, facts.SharedTemplateUniformValue({cohort.second.front(), cohort.first}, lanes,
                                                                      log.strings.At(e.name))))
           return false;
       }
@@ -1928,6 +2232,13 @@ ContainmentPlan::Order ContainmentPlan::Plan(std::uint32_t units) const {
 }
 
 // ---- the classes of one launch ----------------------------------------------
+// The founders without an admission after which UnitClasses closes later logs (futility):
+// max(16, 2 ceil(sqrt(units))). O(sqrt(units)), once per founder.
+static std::size_t FutilityFounders(std::size_t units) {
+  std::size_t root = 0;
+  while (root * root < units) ++root;
+  return std::max<std::size_t>(16, 2 * root);
+}
 struct UnitClasses::Impl {
   const UnitPlan &plan;
   std::uint64_t budget;
@@ -1968,6 +2279,10 @@ struct UnitClasses::Impl {
   bool futility = false, piecewise = false, form_only = false;
   std::atomic<bool> containment{false}; // AdmitContainment was called (read by the driver's workers)
   std::size_t expected_founders = 0;     // ExpectFounders
+  // Founders' structure keys (their hashes per rank), and how many founders repeated an earlier
+  // founder's structure without being admitted (futility below).
+  std::set<std::vector<std::uint64_t>> founder_structures;
+  std::size_t repeated_founders = 0;
   // The classes with logs as of the last Found, for PreAdmit off the main thread.
   struct SnapshotClass {
     std::uint32_t klass;
@@ -1987,6 +2302,12 @@ struct UnitClasses::Impl {
 
   // The unit founds a class with its (sealed) log, unless the log is closed.
   void Found(std::uint32_t unit, Pending &p) {
+    {
+      std::vector<std::uint64_t> structure;
+      structure.reserve(p.keys.size());
+      for (const auto &key : p.keys) structure.push_back(key.hash);
+      if (!founder_structures.insert(std::move(structure)).second) ++repeated_founders;
+    }
     ClassInfo info;
     info.rep = unit;
     info.piecewise = piecewise;
@@ -2035,7 +2356,21 @@ struct UnitClasses::Impl {
     }
     membership.at(unit) = {static_cast<std::uint32_t>(classes.size()), 0};
     classes.push_back(std::move(info));
-    if (admitted == 0 && classes.size() >= 16 + expected_founders) futility = true;
+    // Futility: no admission after FutilityFounders founders closes every later log. A cost rule: it
+    // decides only which founders can take members (a unit that is not admitted is analysed as a
+    // founder either way), so every class it allows keeps the same structure-key, replay, alignment
+    // and δ checks. The count grows with the launch because a launch can repeat its CTA programs
+    // with a period longer than 16 units. A founder whose structure keys repeat an earlier founder's
+    // shows that the launch repeats its structure, as launches whose units run one program over
+    // outer coordinates do (one CTA per tile, the tiles of each (batch, head) in turn: no unit can
+    // join a class before the second coordinate starts); then futility waits for that many repeated
+    // founders, otherwise for that many founders beyond the expected ones (ExpectFounders). Replays
+    // only run against classes with the same structure keys, so open logs cost at most
+    // O(units x that count) replays, O(units^1.5) for a launch whose units never join.
+    const std::size_t futility_founders = FutilityFounders(plan.units.size());
+    if (admitted == 0 && (repeated_founders ? repeated_founders >= futility_founders
+                                            : classes.size() >= futility_founders + expected_founders))
+      futility = true;
     // Publish the class (the snapshot shares its keys and log).
     std::shared_ptr<const Snapshot> previous;
     {
@@ -2052,7 +2387,8 @@ struct UnitClasses::Impl {
   }
   void Join(std::uint32_t unit, std::uint32_t klass, UnitDelta delta) {
     ++admitted;
-    if (!delta.valued && delta.pieces.empty()) valued_unliftable = true;
+    // A unit with a piecewise δ lifts by its other allocations' valued δ (UnitDelta::lift).
+    if (!delta.valued && (delta.pieces.empty() || !delta.lift)) valued_unliftable = true;
     if (!delta.pieces.empty()) piecewise_admitted = true;
     if (delta.contained) containment_admitted = plan_useful = true;
     if (delta.hazard) marked_admitted = true;
@@ -2102,7 +2438,118 @@ struct UnitClasses::Impl {
         table.piece.push_back(it->second);
       }
     }
+    if (!result.empty() && c.log) {
+      std::set<std::string> inexact; // some member's form δ at some site is not the exact one
+      for (const auto &member : c.deltas) inexact.insert(member.inexact.begin(), member.inexact.end());
+      Footprints(*c.log, result, inexact);
+    }
     return result;
+  }
+  // Value lifting's per-iteration offset (PiecewiseDelta::footprint): per piecewise allocation, the
+  // representative's bytes that each piece's sites access, from the class log's recorded slots (the
+  // representative's own site and byte extents, Canon::global_bytes). Complete when every recorded
+  // slot that places the allocation does so only by plain global offsets with known bytes, or by a
+  // table-atom form whose exact offsets the log keeps (SlotEntry::exact_count: its exact form's
+  // endpoints with their bytes) while no member's form δ of the allocation differs from its exact δ
+  // at any site (`inexact`; so every piece's δ is the exact one at each of its sites); no other
+  // bounded-pointer or region form, no other table-atom valued offset of it. Disjoint when no byte
+  // is in two pieces. Sorted, coalesced intervals. O(recorded global and exact offsets x log pieces
+  // + intervals x log intervals) per class.
+  static void Footprints(const UnitLog &log, std::map<std::string, algorithm::PiecewiseDelta> &pieces,
+                         const std::set<std::string> &inexact) {
+    struct Span {
+      std::uint64_t begin, end;
+      std::uint32_t piece;
+    };
+    std::map<std::string, std::vector<Span>> spans;
+    std::set<std::string> incomplete;
+    for (const auto &object : inexact) incomplete.insert(object);
+    for (std::uint32_t rank = 0; rank < log.ranks.size(); ++rank) {
+      const auto &r = log.ranks[rank];
+      for (const auto &e : r.slots) {
+        const algorithm::UnitSite site{rank, e.instruction, e.occurrence};
+        // A slot whose exact offsets the log keeps apart from its plain ones: its bytes are its
+        // exact endpoints' (the form's shifts and valued offsets name the same accesses).
+        if (e.exact_shape != kNone && e.exact_count != kNone) {
+          std::set<std::string> covered;
+          for (std::uint32_t k = 0; k < e.exact_count; ++k) {
+            const auto &o = r.exact.at(e.exact_begin + k);
+            const auto &object = log.strings.At(o.object);
+            covered.insert(object);
+            const auto table = pieces.find(object);
+            if (table == pieces.end()) continue;
+            const auto piece = table->second.PieceOf(site);
+            if (!piece || !o.bytes || o.offset < 0 || std::uint64_t(o.offset) > UINT64_MAX - o.bytes) {
+              incomplete.insert(object);
+              continue;
+            }
+            spans[object].push_back({std::uint64_t(o.offset), std::uint64_t(o.offset) + o.bytes, *piece});
+          }
+          // The plain offsets of such a slot are steps of the same endpoints (or none); any other
+          // allocation it names through its form stays incomplete.
+          for (std::uint32_t k = 0; k < e.offsets_count; ++k)
+            if (const auto &object = log.strings.At(r.offsets.at(e.offsets_begin + k).object); !covered.contains(object))
+              incomplete.insert(object);
+          for (std::uint32_t k = 0; k < e.shifts_count; ++k)
+            if (const auto &object = log.strings.At(r.shifts.at(e.shifts_begin + k).object); !covered.contains(object))
+              incomplete.insert(object);
+          for (std::uint32_t k = 0; k < e.valued_count; ++k)
+            if (const auto &object = log.strings.At(r.valued.at(e.valued_begin + k).object); !covered.contains(object))
+              incomplete.insert(object);
+          continue;
+        }
+        for (std::uint32_t k = 0; k < e.offsets_count; ++k) {
+          const auto &o = r.offsets.at(e.offsets_begin + k);
+          const auto &object = log.strings.At(o.object);
+          const auto table = pieces.find(object);
+          if (table == pieces.end()) continue;
+          const auto piece = table->second.PieceOf(site);
+          if (!piece || !o.bytes || o.offset > UINT64_MAX - o.bytes) {
+            incomplete.insert(object);
+            continue;
+          }
+          spans[object].push_back({o.offset, o.offset + o.bytes, *piece});
+        }
+        for (std::uint32_t k = 0; k < e.shifts_count; ++k) incomplete.insert(log.strings.At(r.shifts.at(e.shifts_begin + k).object));
+        for (std::uint32_t k = 0; k < e.valued_count; ++k) incomplete.insert(log.strings.At(r.valued.at(e.valued_begin + k).object));
+      }
+    }
+    for (auto &[object, table] : pieces) {
+      auto found = spans.find(object);
+      if (incomplete.contains(object) || found == spans.end()) continue;
+      auto &list = found->second;
+      std::sort(list.begin(), list.end(), [](const Span &a, const Span &b) {
+        return std::tie(a.begin, a.end, a.piece) < std::tie(b.begin, b.end, b.piece);
+      });
+      bool disjoint = true;
+      std::vector<Span> merged;
+      for (const auto &span : list) {
+        if (!merged.empty() && span.begin < merged.back().end && span.piece != merged.back().piece) {
+          disjoint = false;
+          break;
+        }
+        if (!merged.empty() && span.begin <= merged.back().end && span.piece == merged.back().piece)
+          merged.back().end = std::max(merged.back().end, span.end);
+        else merged.push_back(span);
+      }
+      // A later span of another piece may still overlap an earlier coalesced one (a long span
+      // followed by short ones): the coalesced list must itself be disjoint.
+      for (std::size_t k = 1; disjoint && k < merged.size(); ++k)
+        if (merged[k].begin < merged[k - 1].end) disjoint = false;
+      if (!disjoint) {
+        table.footprint_overlap = true;
+        continue;
+      }
+      table.footprint_begin.reserve(merged.size());
+      table.footprint_end.reserve(merged.size());
+      table.footprint_piece.reserve(merged.size());
+      for (const auto &span : merged) {
+        table.footprint_begin.push_back(span.begin);
+        table.footprint_end.push_back(span.end);
+        table.footprint_piece.push_back(span.piece);
+      }
+      table.footprint = true;
+    }
   }
   // The tensormap locality rule over every unit's cp_fenceproxy regions (representative + δ for members).
   struct Region {
@@ -2255,7 +2702,7 @@ QuerySink *UnitClasses::Record(std::uint32_t unit, std::uint32_t rank, const Cta
   auto &p = s.pending.at(unit);
   if (s.futility) return nullptr; // futile: no new log
   if (!p.log) p.log = std::make_unique<UnitLog>(s.plan.UnitSize());
-  p.recorder = std::make_unique<Recorder>(*p.log, rank, facts);
+  p.recorder = std::make_unique<Recorder>(*p.log, rank, facts, s.form_only);
   return p.recorder.get();
 }
 
@@ -2297,6 +2744,8 @@ algorithm::UnitQuotient UnitClasses::Quotient() const {
     for (const auto &d : c.deltas) entry.delta.push_back(d.uniform);
     entry.valued_delta.emplace_back(std::map<std::string, std::int64_t>{});
     for (const auto &d : c.deltas) entry.valued_delta.push_back(d.valued);
+    entry.lift_delta.emplace_back(std::map<std::string, std::int64_t>{});
+    for (const auto &d : c.deltas) entry.lift_delta.push_back(d.valued ? d.valued : d.lift);
     // (Members are in admission order: unit order, unless the loop took planned founders first.)
     entry.contained.push_back(false);
     entry.removed.emplace_back();

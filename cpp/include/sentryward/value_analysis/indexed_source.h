@@ -94,6 +94,26 @@ struct IndexedSourceTemplate final {
 std::shared_ptr<const IndexedSourceUse> bindSourceUse(
     const value_ir::Graph&, value_ir::Value operand, value_ir::Value consumer,
     std::int64_t base = 0, std::int64_t stride = 1);
+// One maximal run of consumer members [begin, next run's begin) on which the producer member of a
+// same-thread operand is affine in the consumer member (map, as Graph::threadBindingMap).
+struct ThreadBindingRun final {
+  std::size_t begin = 0;
+  value_ir::Graph::ThreadBindingMap map;
+};
+// Graph::threadBindingMap restricted to the consumer members [first, last]: the same relation
+// (the operand instance of consumer member k is the producer instance of k's thread, in the
+// consumer's CTA and uniform template), but the producer member need be affine only piecewise.
+// The maximal runs in member order; empty when the relation does not hold at some member.
+// O(last - first + 1) member-table lookups; no operand, value or ancestor traversal.
+std::vector<ThreadBindingRun> threadBindingRuns(
+    const value_ir::Graph&, value_ir::Value operand, value_ir::Value consumer,
+    std::size_t first, std::size_t last);
+// bindSourceUse for the consumer members [first, last] only: an operand without a whole-domain
+// member map binds with its single affine run over that range (threadBindingRuns). The use is
+// valid for that range only; callers must not cache it for other domains.
+std::shared_ptr<const IndexedSourceUse> bindSourceUseOn(
+    const value_ir::Graph&, value_ir::Value operand, value_ir::Value consumer,
+    std::int64_t base, std::int64_t stride, std::size_t first, std::size_t last);
 // Partition stored source records by their existing node/result/interpretation
 // identity and affine member mapping. Does not compare operand expressions.
 // No logical members are created. Contiguous planning is linear in records
@@ -125,6 +145,12 @@ class IndexedSourceMatcher {
   // Exact finite validation of one native operand layout, including packed
   // scalar fields. Failure does not trigger element-wise math construction.
   std::optional<IndexedSource> matchSlices(std::span<const IndexedSourceSlice>);
+  // matchSlices calls answered from an earlier call on an equal slice list (Value ==, offset,
+  // bytes): the same result, not a new proof (one MMA fragment feeding several instances).
+  std::size_t sliceDomainReuses() const;
+  // Proof-memo hits in a finite-slice domain on entries an earlier such domain proved (runSlices
+  // keeps its proof tables across consecutive domains with the same member count).
+  std::size_t sliceProofReuses() const;
   // Prove a rectangular source grid, optionally with one diagonal zero mask.
   // Validate all existing records, including every zero and every active use;
   // the retained representation has two coordinate coefficients per use.

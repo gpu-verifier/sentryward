@@ -4,7 +4,7 @@
   "assumptions": [
     {
       "category": "analysis assumption",
-      "enabled": true,
+      "enabled": false,
       "key": "duplicate_tma_store_benign",
       "label": "Duplicate TMA stores",
       "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
@@ -44,7 +44,7 @@
     },
     {
       "category": "analysis assumption",
-      "enabled": false,
+      "enabled": true,
       "key": "order_independent_atomics",
       "label": "Order-independent atomics",
       "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
@@ -153,503 +153,42 @@
     },
     "equivalence": {
       "access_validity": "no_unresolved_symbolic_byte_reads",
-      "arena_nodes": 90261,
-      "comparison_elapsed_seconds": 0.957687152,
-      "context_declaration": {
-        "assumptions": [
-          {
-            "input": "state_batch_indices",
-            "interpretation": "s64",
-            "interval": {
-              "lower": "0",
-              "lower_inclusive": true,
-              "upper": "63",
-              "upper_inclusive": true
-            },
-            "kind": "input_elements",
-            "reason": "tensor_properties"
-          }
-        ],
-        "fixed_inputs": [],
-        "inputs": [],
-        "predicate_nodes": []
-      },
+      "arena_nodes": 90257,
+      "comparison_elapsed_seconds": 1.329847817,
       "context_policy": "explicit native caller premises; no implied provenance certification",
-      "counters": {
-        "add_term_visits": 943853,
-        "affine_state_banks": 1,
-        "affine_state_certified_updates": 0,
-        "affine_state_collect_work": 164414,
-        "affine_state_segments": 0,
-        "call_definition_node_visits": 89,
-        "canonical_factor_visits": 32,
-        "canonical_node_visits": 34461,
-        "certified_state_pattern_cache_hits": 6,
-        "certified_state_pattern_decline_no_certified_state": 2,
-        "certified_state_pattern_work": 121,
-        "coefficient_normalizations": 1,
-        "completed_reductions": 8,
-        "constant_binary32_bitcasts": 16,
-        "coordinate_digit_node_visits": 1150,
-        "coverage_polynomial_peak": 2,
-        "coverage_polynomial_visits": 1032,
-        "coverage_stored_piece_visits": 1024,
-        "ep_body_anchor_edges": 36983,
-        "ep_body_anchor_nodes": 39056,
-        "ep_body_instance_cache_entries": 1024,
-        "ep_body_obligations": 1024,
-        "ep_body_pattern_anchor_cache_hits": 3100,
-        "ep_body_proofs": 1024,
-        "ep_body_read_anchor_rejections": 3102,
-        "ep_body_target_anchor_cache_hits": 5,
-        "ep_identity_proofs": 5800,
-        "ep_scalar_attempts": 5800,
-        "ep_scalar_proofs": 5800,
-        "exact_exponential_base_changes": 2,
-        "finite_bilinear_banks": 1,
-        "finite_state_reuse_banks": 1,
-        "fp_idiom_power_constructions": 0,
-        "fp_idiom_rm_producers": 0,
-        "ideal_compiler_log1p_polynomials": 1,
-        "ideal_compiler_log2_polynomials": 0,
-        "ideal_compiler_lse_sequences": 0,
-        "ideal_rounded_constants": 2,
-        "imported_context_nodes": 93023,
-        "importer_occurrence_binder_hits": 15,
-        "importer_scope_banks": 1,
-        "importer_scope_binders_created": 1,
-        "importer_scope_leaf_lookups": 1,
-        "intern_requests": 2718674,
-        "known_bits_cache_hits": 28846,
-        "known_bits_edges": 0,
-        "known_bits_nodes": 2391,
-        "linear_reduction_case_nonfinite_identities": 0,
-        "local_pattern_candidates": 4126,
-        "masked_sum_prefix_queries": 8,
-        "normalization_cache_context_changes": 3,
-        "normalization_node_visits": 159038,
-        "offset_multiple_quotients": 17769,
-        "parametric_state_attempts": 0,
-        "pattern_build_peak_nodes": 18,
-        "pattern_build_unique_nodes": 144,
-        "pattern_node_visits": 54302,
-        "predicate_integer_affine_normalizations": 2,
-        "proved_select_arms_imported": 4777,
-        "select_max_probe_ancestor_nodes": 0,
-        "select_max_probe_calls": 23840,
-        "select_max_probe_temporary_nodes": 0,
-        "summary_concat_nodes": 1016,
-        "symbolic_byte_reads_without_extent_proof": 0
-      },
       "definedness": {
         "partial_equivalence_families": 0,
         "proved_families": 4776,
         "status": "proved"
       },
       "diagnostics": [],
-      "elapsed_s": 0.685792356,
+      "elapsed_s": 1.134205115,
       "engine": "reference_guided_cpp",
-      "ep_profile": {
-        "body_instantiation_s": 0.0,
-        "body_scalar_s": 0.0,
-        "candidate_discovery_and_bookkeeping_s": 0.0,
-        "cross_product_s": 0.0,
-        "enabled": false,
-        "equal_s": 0.0,
-        "fraction": {
-          "computations": 0,
-          "previously_completed": 0,
-          "repeated_across_queries": 0,
-          "requests": 0,
-          "shared_hits": 0,
-          "unique_query_nodes": 0
-        },
-        "fraction_witness_s": 0.0,
-        "match_total_s": 0.0,
-        "normal": {
-          "computations": 0,
-          "previously_completed": 0,
-          "repeated_across_queries": 0,
-          "requests": 0,
-          "shared_hits": 0,
-          "unique_query_nodes": 0
-        },
-        "ordinary_polynomial_s": 0.0,
-        "polynomial": {
-          "computations": 0,
-          "previously_completed": 0,
-          "repeated_across_queries": 0,
-          "requests": 0,
-          "shared_hits": 0,
-          "unique_query_nodes": 0
-        },
-        "query_count": 5800,
-        "reset_s": 0.0,
-        "reuse_cache": true,
-        "shared_evictions": 0
-      },
-      "equivalence_context": {
-        "applied_predicates": 0,
-        "element_assumptions": 1,
-        "fixed_input_elements": 0,
-        "scoped_predicates": 0
-      },
       "equivalence_contract": "same_domain_and_equal_values; total definedness reported separately",
       "equivalent_families": 4776,
-      "failure_expression_samples": {
-        "failed_families": 0,
-        "omitted_families": 0,
-        "render_byte_limit_per_side": 4096,
-        "sample_limit": 8,
-        "sampled_families": 0
-      },
       "finished_families": 4776,
-      "idealizations_applied": [
-        "complete typed RN-FMA binary32 log1pf polynomial with exponent-field reduction and exceptional guards is ideal Log(1+u) on proved finite nonnegative input",
-        "a binary32/binary64 literal equal to the rounded ln(2) or log2(e) of its operation's format is that exact constant in floating Add/Subtract/Multiply/Fma/Divide/Reciprocal"
-      ],
-      "input_contract": [
-        {
-          "element_type": "s64",
-          "max_inclusive": 63,
-          "min_inclusive": 0,
-          "object": "state_batch_indices",
-          "region": "whole_object",
-          "source": "tensor_properties"
-        }
-      ],
-      "input_contract_applied_reads": [
-        {
-          "element_type": "s64",
-          "object": "state_batch_indices",
-          "side": "left"
-        },
-        {
-          "element_type": "s64",
-          "object": "state_batch_indices",
-          "side": "right"
-        }
-      ],
-      "mapping_input_memory_constraints": {},
       "native_context": null,
       "normalized_reachable_nodes": 29066,
       "numerical_result": "verified",
-      "pattern_nodes": 59,
-      "peak_rss_kib": 936344,
+      "pattern_nodes": 61,
+      "peak_rss_kib": 962468,
       "peak_rss_scope": "process_lifetime_not_comparison_delta",
       "piece_nodes": 2040,
-      "piece_union": {
-        "abstract_optimized_replacements": 0,
-        "abstract_reference_replacements": 0,
-        "abstraction": "schema-defined functions from sealed equalities; no additional input assumptions",
-        "collected_pieces": 0,
-        "late_certificates": "accepted_until_each_schema_is_complete",
-        "method": "complete_output_equalities_with_finite_piece_union",
-        "replacements": 0,
-        "schemas": [],
-        "stored_dag_work": 0,
-        "work_limit": 2000000
-      },
       "prerequisites": "caller must combine numerical proof with synchronization, memory and scope results",
-      "raw_nodes": [
-        303,
-        53099
-      ],
       "reference_term_patterns": 2,
-      "row_groups": [
-        {
-          "count": 4776,
-          "families": [
-            [
-              0,
-              4775
-            ]
-          ],
-          "record": {
-            "equivalence_contract": "existing_total_value_proof",
-            "status": "equivalent",
-            "total_definedness": "proved"
-          },
-          "timing_s": {
-            "affine_state_pattern_s": 0.005549037000001148,
-            "cumulative_elapsed_s": 0.654220666,
-            "left_import_s": 0.21210494000000102,
-            "left_normalize_s": 0.07842735900000156,
-            "parametric_state_s": 0.0003644320000019373,
-            "piece_union_record_s": 0.00015582000000083016,
-            "piece_union_seal_s": 0.00011352100000226739,
-            "right_import_s": 0.27402627100000176,
-            "right_normalize_s": 0.038565039000000176
-          }
-        }
-      ],
       "scalar_engine": "mandatory_exponential_polynomial",
       "semantics": "ideal_real numerical contract; exact word/index import; conditional on reported native premises, fixed input values and any input_contract",
-      "stages_s": {
-        "affine_state_pattern_s": 0.005549037000001148,
-        "exponential_polynomial_s": 0.0,
-        "left_import_s": 0.21210494000000102,
-        "left_normalize_s": 0.07842735900000156,
-        "parametric_state_s": 0.0003644320000019373,
-        "piece_union_record_s": 0.00015582000000083016,
-        "piece_union_reuse_s": 0.0,
-        "piece_union_seal_s": 0.00011352100000226739,
-        "proof_reuse_s": 0.0,
-        "right_import_s": 0.27402627100000176,
-        "right_normalize_s": 0.038565039000000176,
-        "state_pattern_s": 0.0
-      },
-      "timings": {
-        "load_and_scope_analysis": 0.00974961
-      },
       "total_output_families": 4776,
-      "transport": "in_memory_cpp_objects",
-      "unmatched_reasons": {}
+      "transport": "in_memory_cpp_objects"
     },
     "frontend": {
-      "address_value_bridge": {
-        "diagnostics": [],
-        "first_unavailable_reason": "",
-        "queries": 0,
-        "resolved": 0,
-        "source": "value_lowering",
-        "unavailable": 0,
-        "value_view_complete": true
-      },
       "cluster_completion_joins": 0,
       "cta_count": 1,
-      "dependency_compression": {
-        "cp_async_wait": {
-          "consumers": 128,
-          "emitted_references": 96,
-          "original_references": 96,
-          "prefix_effects": 0
-        }
-      },
       "diagnostic_sample_count": 0,
       "executed_records": 182151,
-      "frontend_assumptions": {
-        "assertion_failure_forms": [
-          "trap",
-          "__assertfail"
-        ],
-        "assertion_uses": 0,
-        "atomic_uses": 0,
-        "bounded_loop_uses": 0,
-        "clc_failure": true,
-        "clc_uses": 0,
-        "data_branch_decisions": [],
-        "election_policy": {
-          "fallback": "lowest_member",
-          "preferred_lane": 0,
-          "strategy": "preferred_member"
-        },
-        "election_uses": 0,
-        "fixed_election": true,
-        "isolated_launch": true,
-        "noalias_unbounded": false,
-        "opaque_compute_regions": [],
-        "pointer_contract": {
-          "aliasing": "distinct_objects_noalias",
-          "extent_bytes": "unbounded"
-        },
-        "representative_branch_uses": 0,
-        "tensor_properties": {
-          "kind": "fixed_read_only",
-          "origin": "tensor_properties",
-          "properties": [
-            {
-              "element_type": "s64",
-              "object": "state_batch_indices",
-              "property": "lower_bound",
-              "value": 0
-            },
-            {
-              "element_type": "s64",
-              "object": "state_batch_indices",
-              "property": "upper_bound",
-              "value": 63
-            }
-          ],
-          "regions": [
-            {
-              "allocation": "state_batch_indices",
-              "byte_offset": 0,
-              "bytes": "whole_object",
-              "resource": "input.arg9.0"
-            }
-          ],
-          "text": "Elements of these objects satisfy the stated bounds and injectivity (trusted, not checked); the objects are not written during the analyzed execution."
-        },
-        "tensor_property_decisions": [
-          {
-            "lines": [
-              225,
-              248
-            ],
-            "object": "state_batch_indices"
-          }
-        ],
-        "trap_only_equality_assertions_hold": true
-      },
       "implementation": "cpp",
-      "input_objects": [
-        {
-          "bytes": 8,
-          "object": "state",
-          "offset": 0,
-          "parameter": "kernel_cake_selective_state_update_mtp_short_param_0",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "x",
-          "offset": 0,
-          "parameter": "kernel_cake_selective_state_update_mtp_short_param_1",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "dt",
-          "offset": 0,
-          "parameter": "kernel_cake_selective_state_update_mtp_short_param_2",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "A",
-          "offset": 0,
-          "parameter": "kernel_cake_selective_state_update_mtp_short_param_3",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "B",
-          "offset": 0,
-          "parameter": "kernel_cake_selective_state_update_mtp_short_param_4",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "C",
-          "offset": 0,
-          "parameter": "kernel_cake_selective_state_update_mtp_short_param_5",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "D",
-          "offset": 0,
-          "parameter": "kernel_cake_selective_state_update_mtp_short_param_6",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "dt_bias",
-          "offset": 0,
-          "parameter": "kernel_cake_selective_state_update_mtp_short_param_7",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "output",
-          "offset": 0,
-          "parameter": "kernel_cake_selective_state_update_mtp_short_param_8",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "state_batch_indices",
-          "offset": 0,
-          "parameter": "kernel_cake_selective_state_update_mtp_short_param_9",
-          "source": "declaration"
-        }
-      ],
       "lowered_instruction_count": 15843,
-      "reached_opcodes": {
-        "add.ftz.f32": 2178,
-        "add.rz.ftz.f32": 1,
-        "add.s32": 8323,
-        "add.s64": 2946,
-        "and.b32": 26753,
-        "and.pred": 256,
-        "bar.sync": 128,
-        "bra": 1151,
-        "bra.uni": 512,
-        "cp.async.cg.shared::cta.global": 96,
-        "cp.async.commit_group": 128,
-        "cp.async.wait_group": 128,
-        "cvt.f32.bf16": 640,
-        "cvt.rn.bf16.f32": 128,
-        "cvt.rn.bf16x2.f32": 8192,
-        "cvt.rn.f32.s32": 1,
-        "cvt.s64.s32": 1024,
-        "cvta.to.global.u64": 1538,
-        "div.s32": 384,
-        "ex2.approx.ftz.f32": 129,
-        "fence.proxy.async": 128,
-        "fma.rn.ftz.f32": 139,
-        "fma.rn.ftz.f32x2": 16384,
-        "ld.global.nc.b32": 258,
-        "ld.global.nc.b64": 128,
-        "ld.global.v4.b32": 2048,
-        "ld.param.b32": 768,
-        "ld.param.b64": 1536,
-        "ld.shared.b16": 640,
-        "ld.shared.b32": 128,
-        "ld.shared.v4.b32": 4096,
-        "mad.lo.s32": 1025,
-        "mad.lo.s64": 1024,
-        "mov.b32": 17666,
-        "mov.b64": 34944,
-        "mov.u32": 256,
-        "mul.ftz.f32": 771,
-        "mul.lo.s32": 384,
-        "mul.rn.ftz.f32x2": 8192,
-        "mul.wide.s32": 513,
-        "mul.wide.u32": 1153,
-        "not.pred": 128,
-        "or.b32": 256,
-        "ret": 128,
-        "selp.b32": 640,
-        "setp.eq.b32": 257,
-        "setp.eq.b64": 512,
-        "setp.ge.s32": 256,
-        "setp.lt.s32": 640,
-        "setp.lt.u32": 129,
-        "setp.ne.b32": 1408,
-        "setp.ne.b64": 128,
-        "shfl.sync.down.b32": 1024,
-        "shfl.sync.idx.b32": 128,
-        "shl.b32": 25985,
-        "shl.b64": 1024,
-        "shr.u32": 384,
-        "st.global.b16": 128,
-        "st.global.v4.b32": 2048,
-        "st.shared.b32": 1,
-        "sub.s32": 130
-      },
-      "shared_constant_propagation": {
-        "read_from_dependencies": 0,
-        "representation": "sparse_known_bytes",
-        "validation": "pending_backend"
-      },
-      "source_binding_storage": {
-        "binding_templates": 11,
-        "generated_address_rows": 0,
-        "generated_body_rows": 0,
-        "generated_memory_instances": 0,
-        "logical_instructions": 15843,
-        "stored_bindings": 4267
-      },
-      "source_edge_storage": {
-        "binding_templates": 128,
-        "logical_edges": 15715,
-        "stored_bindings": 128
-      },
-      "thread_count": 128,
-      "unsupported_occurrence_counts": {},
-      "user_branch_decisions": []
+      "thread_count": 128
     },
     "hb_queries": {
       "memory": {
@@ -697,7 +236,7 @@
       "hb_filtered_queries": 0,
       "hb_peak_index_bytes": 0,
       "hb_queries": 11305,
-      "hb_query_seconds": 0.008320823,
+      "hb_query_seconds": 0.007583776999999999,
       "overlap_queries": 10,
       "strategy": "conflict-family",
       "unordered_candidates_examined": 10
@@ -705,7 +244,7 @@
     "memory_analysis_complete": true,
     "mma_operand_ordering": {},
     "mode": "verify",
-    "peak_footprint_mib": 915.3125,
+    "peak_footprint_mib": 922.53125,
     "required_order_domains": 0,
     "required_orders": 0,
     "same_value_writes": {
@@ -719,9 +258,9 @@
     "semantic_assumptions": {
       "bounded_computation_loops": false,
       "clc_always_fails": true,
-      "duplicate_tma_store_benign": true,
+      "duplicate_tma_store_benign": false,
       "floating_values_in_range": true,
-      "order_independent_atomics": false,
+      "order_independent_atomics": true,
       "representative_branches": false,
       "representative_election": true
     },
@@ -757,7 +296,7 @@
       "splits": 10,
       "template_steps": 13662,
       "thread_memberships": 128,
-      "value_nodes": 12648
+      "value_nodes": 12847
     },
     "thread_record_compression": {
       "completed_ctas": 1,
@@ -776,104 +315,11 @@
       "equivalence_check": "equivalent",
       "initial_memory_regions": 53,
       "initial_read_families": 4979,
-      "memory_action_storage": {
-        "logical_actions": 34243,
-        "stored_runs": 29337
-      },
       "output_region_families": 0,
       "output_regions": 8320,
-      "passes": [
-        {
-          "name": "packing",
-          "rewritten_instances": 16384,
-          "rewritten_nodes": 1408,
-          "semantics": "exact_fixed_width"
-        },
-        {
-          "abstraction": "matched approximation and clamp replaced by ideal Exp2",
-          "name": "software_exp2",
-          "rewritten_instances": 0,
-          "rewritten_nodes": 0,
-          "semantics": "ideal_exp2"
-        },
-        {
-          "converted_instances": 170092,
-          "name": "type_edges",
-          "removed_nodes": 14838
-        },
-        {
-          "name": "memory_elimination"
-        },
-        {
-          "elements": 0,
-          "identities": 8203,
-          "layouts": 0,
-          "mapping_blocks": 13440,
-          "name": "view_normalization",
-          "original_pieces": 0,
-          "reused_initial_reads": 131,
-          "reused_views": 13184,
-          "segmented": 0,
-          "slices": 13440,
-          "stored_mapping_blocks": 256,
-          "typed_output_pieces": 0,
-          "typed_output_regions": 0
-        }
-      ],
       "processed_memory_actions": 34243,
       "processed_memory_families": 0,
       "read_substitutions": 25826,
-      "scalar_fold": {
-        "construction_collections": 0,
-        "diagnostics": [],
-        "narrowing_slice_projections": 563,
-        "output_count": 8320,
-        "output_families_merged": 168,
-        "output_family_count": 2392,
-        "output_root_count": 2392,
-        "peak_construction_nodes": 122371,
-        "shared_view_projection_hits": 46918,
-        "source_outputs": 8320,
-        "spatial_families_projected": 2388,
-        "spatial_outputs_projected": 8252,
-        "spatial_template_operations": 0,
-        "statistics": {
-          "constants": 3226,
-          "edges": 69936,
-          "folds": 0,
-          "indices": 1,
-          "initial_cells": 6177,
-          "logical_iterations": 0,
-          "logical_iterations_overflow": false,
-          "max_fold_nesting": 0,
-          "nodes": 37897,
-          "nodes_before_final_collection": 230451,
-          "nodes_reclaimed": 192554,
-          "operations": 28493,
-          "parameters": 0,
-          "range_descriptions": 0,
-          "storage_nodes": 37897,
-          "unique_fold_bodies": 0
-        }
-      },
-      "serialization": {
-        "action_patterns": 29337,
-        "binding_patterns": 29337,
-        "domain_refinements": 343924,
-        "elapsed_seconds": 0.339651795,
-        "event_families": 55427,
-        "expanded_event_records": 0,
-        "largest_batch_members": 48,
-        "logical_actions": 34243,
-        "logical_events": 540928,
-        "peak_rss_mib_at_completion": 272.7890625,
-        "reachability_queries": 0,
-        "relations": 250001,
-        "rss_mib_at_completion": 208.3828125,
-        "scheduled_batches": 55427,
-        "singleton_batches": 4485,
-        "value_families": 41337
-      },
       "shared_read_families": 808,
       "shared_read_instances": 4052,
       "stored_read_substitutions": 21774
@@ -881,11 +327,11 @@
     "value_ir_instance_count": 317248,
     "value_ir_node_count": 27318,
     "value_view_complete": true,
-    "verification_elapsed_seconds": 0.376975478,
+    "verification_elapsed_seconds": 0.335051311,
     "verification_result": "race_free"
   },
-  "peak_rss_mib": 915.3125,
-  "pipeline_elapsed_seconds": 5.915149546,
+  "peak_rss_mib": 939.91015625,
+  "pipeline_elapsed_seconds": 4.637013975,
   "result": "verified",
   "rss_limit_mib": 85274,
   "schema": "spverify.native-result/v1",
@@ -944,6 +390,6 @@
       }
     }
   ],
-  "wellsync_timeout_seconds": 1000.0,
-  "whole_pipeline_timeout_seconds": 998.467
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.47
 }

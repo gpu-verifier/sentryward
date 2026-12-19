@@ -1,9 +1,11 @@
 #pragma once
-#include "sentryward/frontend/ptx/execution.h"
+#include "execution.h"
+#include "sentryward/support/text.h"
 #include "template_execution.h"
-#include "sentryward/frontend/ptx/shared_execution.h"
-#include "sentryward/frontend/ptx/layouts.h"
-#include "sentryward/frontend/ptx/resources.h"
+#include "shared_execution.h"
+#include "layouts.h"
+#include "resources.h"
+#include "sentryward/algorithm/memory/symbolic_address_model.h"
 #include "sentryward/algorithm/diagnostics/performance_profile.h"
 
 #include <algorithm>
@@ -44,6 +46,17 @@ bool Assumed(const FrontendConfig &c, const char *key) {
   return c.raw.value("semantic_assumptions", nlohmann::json::object()).value(key, false);
 }
 bool DataBranchesAssumed(const FrontendConfig &c) { return Assumed(c, "representative_branches") || Assumed(c, "bounded_computation_loops"); }
+// Election and CLC outcomes are modelled only under their semantic assumptions
+// (representative_election, clc_always_fails): an `elect` or `clusterlaunchcontrol` without its
+// assumption is an ExecutionError. `assumptions` is the configuration's semantic_assumptions.
+void RequireOutcomeAssumptions(const Instruction &i, const nlohmann::json &assumptions) {
+  if (i.opcode == "elect" && !assumptions.at("representative_election").get<bool>())
+    throw ExecutionError("assumption_required_representative_election", i.line,
+        "Election outcomes are unsupported. Enable Representative election (representative_election) to analyze one representative lane.");
+  if (i.opcode == "clusterlaunchcontrol" && !assumptions.at("clc_always_fails").get<bool>())
+    throw ExecutionError("assumption_required_clc_always_fails", i.line,
+        "CLC outcomes are unsupported. Enable Failed launch cancellation (clc_always_fails) to analyze failed requests.");
+}
 } // namespace
 class TensorPropertyDecisions {
 public:
@@ -175,16 +188,6 @@ namespace {
 using Json = nlohmann::json;
 using sentryward::algorithm::ProfileScope;
 constexpr std::uint32_t kMissing = UINT32_MAX;
-std::string_view TrimView(std::string_view x) {
-  while (!x.empty() && std::isspace(static_cast<unsigned char>(x.front())))
-    x.remove_prefix(1);
-  while (!x.empty() && std::isspace(static_cast<unsigned char>(x.back())))
-    x.remove_suffix(1);
-  return x;
-}
-bool In(std::string_view x, std::initializer_list<std::string_view> xs) {
-  return std::find(xs.begin(), xs.end(), x) != xs.end();
-}
 // An instruction an opaque compute region may skip: register computation or a private read.
 // Warp-level operations depend on which lanes reach them, so a region never holds one.
 bool OpaqueRegionInstruction(const Instruction &i) {
@@ -194,7 +197,7 @@ bool OpaqueRegionInstruction(const Instruction &i) {
   return i.control == "none" && (private_read || (s.category == "compute" && !WarpLevelOpcode(i.opcode)));
 }
 bool Unknown(const Scalar &s) {
-  return std::holds_alternative<std::monostate>(s);
+  return std::holds_alternative<std::monostate>(s) || std::holds_alternative<LowBitsInteger>(s);
 }
 std::optional<bool> Truth(const Scalar &s) {
   auto n = ScalarInteger(s);
@@ -451,11 +454,225 @@ bool DataPredicate(const Scalar &v) {
   const auto *b = PinnedInteger(v);
   return b && b->identity == "data-predicate";
 }
+// ---- element-function normal forms (exact rewrites of non-affine bounded values) ----------
+// The text of an element atom as an operand of an element function: `x` for the element value.
+std::string FunctionOperand(const ElementAtom &atom) { return atom.function.empty() ? "x" : atom.function; }
+// The element atom `op(lin(k,a,inner),c)` of the same element as `of`, within [lower, upper].
+ElementAtom FunctionAtom(const ElementAtom &of, std::string_view op, const Integer &k, const Integer &a,
+                         const std::string &inner, const Integer &c, Integer lower, Integer upper) {
+  ElementAtom atom{of.object, of.element_type, of.byte_offset};
+  atom.function = std::string(op) + "(lin(" + k.str() + "," + a.str() + "," + inner + ")," + c.str() + ")";
+  atom.lower = std::move(lower);
+  atom.upper = std::move(upper);
+  return atom;
+}
+// The largest t <= limit with 2^t | n (limit when n == 0).
+unsigned TwoAdicOrder(const Integer &n, unsigned limit) {
+  if (n == 0) return limit;
+  return std::min<unsigned>(limit, boost::multiprecision::lsb(n < 0 ? Integer(-n) : n));
+}
+// floor((k + a*F) / 2^s) (arithmetic shr, and logical shr of a nonnegative value, are floor) in
+// normal form, within [lower, upper]: an inner floor shr(lin(k2,a2,G),s2) with k = 0, a = 1 merges
+// (floor(floor(y/2^s2)/2^s) = floor(y/2^(s2+s))); a common power of two of k, a and 2^s cancels;
+// no shift left is the affine k + a*F. Exact; O(text).
+AffineForm FloorShift(Integer k, Integer a, const ElementAtom &f, unsigned s, const Integer &lower,
+                      const Integer &upper) {
+  const auto reduce = [&](Integer &kk, Integer &aa, unsigned &ss) {
+    const unsigned t = TwoAdicOrder(kk, TwoAdicOrder(aa, ss));
+    kk /= Integer(1) << t; // exact: 2^t divides both
+    aa /= Integer(1) << t;
+    ss -= t;
+  };
+  std::string inner = FunctionOperand(f);
+  if (k == 0 && a == 1 && !f.function.empty())
+    if (const auto nested = algorithm::ParseElementFunction(f.function);
+        nested && nested->op == "shr" && nested->constant_right) {
+      Integer k2(nested->k), a2(nested->a), s2(nested->constant);
+      if (s2 >= 0 && s2 + s < 128) {
+        unsigned merged = s2.convert_to<unsigned>() + s;
+        reduce(k2, a2, merged);
+        // A merged form that is affine names G as a term, whose bounds this text does not carry:
+        // keep the unmerged form then.
+        if (merged > 0)
+          return AffineForm{0, {{FunctionAtom(f, "shr", k2, a2, nested->inner, Integer(merged), lower, upper),
+                                 Integer(1)}}};
+      }
+    }
+  reduce(k, a, s);
+  if (s == 0) {
+    AffineForm form{k, {}};
+    if (a != 0) form.terms.emplace_back(f, a);
+    return form;
+  }
+  return AffineForm{0, {{FunctionAtom(f, "shr", k, a, inner, Integer(s), lower, upper), Integer(1)}}};
+}
+// trunc((k + a*F) / c), c > 0, within [lower, upper], with a common factor of k, a and c cancelled
+// (exact: the rational quotient is unchanged); c = 1 is the affine k + a*F.
+AffineForm TruncatedQuotient(Integer k, Integer a, const ElementAtom &f, Integer c, const Integer &lower,
+                             const Integer &upper) {
+  const Integer g = boost::multiprecision::gcd(boost::multiprecision::gcd(k, a), c);
+  if (g > 1) { k /= g; a /= g; c /= g; }
+  if (c == 1) {
+    AffineForm form{k, {}};
+    if (a != 0) form.terms.emplace_back(f, a);
+    return form;
+  }
+  return AffineForm{0, {{FunctionAtom(f, "div", k, a, FunctionOperand(f), c, lower, upper), Integer(1)}}};
+}
+// The exact range of element atom `x` when known: its own bounds for an element function, else
+// from an operand whose form is K + alpha*x alone (its bounds divided back).
+std::optional<std::pair<Integer, Integer>> AtomRange(const ElementAtom &x, const Scalar &a, const Scalar &b) {
+  if (!x.function.empty()) return std::pair{x.lower, x.upper};
+  for (const auto *operand : {&a, &b}) {
+    const auto *o = std::get_if<BoundedInteger>(operand);
+    const auto form = o ? AbstractOf(*operand) : std::nullopt;
+    if (!form || form->terms.size() != 1 || !(form->terms.front().first == x)) continue;
+    const Integer alpha = form->terms.front().second;
+    Integer lo = (*o)->lower - form->constant, hi = (*o)->upper - form->constant;
+    if (alpha < 0) { std::swap(lo, hi); lo = -lo; hi = -hi; }
+    const Integer m = alpha < 0 ? Integer(-alpha) : alpha;
+    // x in [ceil(lo/m), floor(hi/m)] (boost division truncates).
+    Integer xl = lo / m, xh = hi / m;
+    if (xl * m < lo) ++xl;
+    if (xh * m > hi) --xh;
+    return std::pair{xl, xh};
+  }
+  return std::nullopt;
+}
+// The quotient-remainder identity in a sum: alpha*X + beta*Q with Q = floor(y/c) (shr) or
+// trunc(y/c) (div), y = k + a*X, alpha = m*a and beta = -m*c, is m*(y - c*Q) - m*k, and y - c*Q is
+// the remainder R: and(y, c-1) for floor (in [0, c-1] for every y), rem(y, c) for trunc (in
+// [0, c-1] when y >= 0, else in [-(c-1), c-1]). A shift Q = floor(M*X/2^s) is floor(X/d) for
+// 0 <= X <= hi when e = M*d - 2^s >= 0 and hi*e < 2^s (Granlund-Montgomery), which gives
+// R = X - d*Q = rem(X, d) with alpha = m and beta = -m*d. These are the forms that x / c,
+// x % c and x - (x / c) * c (also by a magic-number multiply) take. The new form is exact and
+// replaces the pair; the result range is tightened when R is its only term. O(terms^2).
+struct RemainderForm { AffineForm form; std::optional<std::pair<Integer, Integer>> range; };
+std::optional<RemainderForm> QuotientRemainder(const AffineForm &form, const Scalar &a, const Scalar &b) {
+  for (const auto &[q, beta] : form.terms) {
+    if (q.function.empty()) continue;
+    const auto parsed = algorithm::ParseElementFunction(q.function);
+    if (!parsed || !parsed->constant_right || (parsed->op != "shr" && parsed->op != "div")) continue;
+    const Integer kq(parsed->k), aq(parsed->a), constant(parsed->constant);
+    if (aq == 0 || constant <= 0 || (parsed->op == "shr" && constant >= 64)) continue;
+    const Integer c = parsed->op == "shr" ? Integer(1) << constant.convert_to<unsigned>() : constant;
+    for (const auto &[x, alpha] : form.terms) {
+      if (x.object != q.object || x.element_type != q.element_type || x.byte_offset != q.byte_offset ||
+          FunctionOperand(x) != parsed->inner)
+        continue;
+      std::optional<ElementAtom> remainder;
+      Integer m, shift = 0; // the new form: form - alpha*X - beta*Q + m*R - shift
+      if (alpha % aq == 0 && beta == -(alpha / aq) * c) {
+        m = alpha / aq;
+        shift = m * kq;
+        if (parsed->op == "shr") {
+          remainder = FunctionAtom(q, "and", kq, aq, parsed->inner, c - 1, Integer(0), c - 1);
+        } else {
+          const auto range = AtomRange(x, a, b);
+          const bool nonnegative = range && kq + aq * (aq > 0 ? range->first : range->second) >= 0;
+          remainder = FunctionAtom(q, "rem", kq, aq, parsed->inner, c, nonnegative ? Integer(0) : Integer(1) - c,
+                                   c - 1);
+        }
+      } else if (parsed->op == "shr" && kq == 0 && aq > 0 && beta % alpha == 0 && -beta / alpha > 0) {
+        const Integer d = -beta / alpha;
+        const auto range = AtomRange(x, a, b);
+        const Integer e = aq * d - c;
+        if (!range || range->first < 0 || e < 0 || range->second * e >= c) continue;
+        m = alpha;
+        remainder = FunctionAtom(q, "rem", Integer(0), Integer(1), parsed->inner, d, Integer(0), d - 1);
+      }
+      if (!remainder) continue;
+      std::map<ElementAtom, Integer> terms;
+      for (const auto &[atom, coefficient] : form.terms) terms[atom] += coefficient;
+      terms[x] -= alpha;
+      terms[q] -= beta;
+      terms[*remainder] += m;
+      RemainderForm result{AffineForm{form.constant - shift, {}}, std::nullopt};
+      for (const auto &[atom, coefficient] : terms)
+        if (coefficient != 0) result.form.terms.emplace_back(atom, coefficient);
+      if (result.form.terms.size() == 1 && result.form.terms.front().first == *remainder) {
+        const Integer &f = result.form.terms.front().second;
+        Integer lo = result.form.constant + f * remainder->lower, hi = result.form.constant + f * remainder->upper;
+        if (lo > hi) std::swap(lo, hi);
+        result.range = std::pair{lo, hi};
+      }
+      return result;
+    }
+  }
+  return std::nullopt;
+}
+// The quotient-remainder identity in the other direction: beta*Q + gamma*R, where Q and R are the
+// quotient and remainder of one dividend y = k + a*F by one divisor, is gamma*y when beta = c*gamma:
+//  - Q = div(y, c) = trunc(y/c) and R = rem(y, c) (PTX div and rem truncate, so R = y - c*Q for
+//    every integer y, whatever its sign);
+//  - Q = shr(y, s) = floor(y/2^s) and R = and(y, 2^s - 1), c = 2^s (two's complement: the low s bits
+//    are y - 2^s*Q for every integer y).
+// Both atoms name the same element, k, a and F (equal canonical text), so they are the exact
+// quotient and remainder of the same integer. F is the element (text `x`) or an element function
+// that is itself a term of the form (its bounds are part of its identity; another F declines). This
+// is the form a paged address takes, (s / c) * (c * K) + (s % c) * K = s * K, when the block stride
+// is the block size times the row stride. Exact; the pair is replaced. O(terms^2).
+std::optional<AffineForm> QuotientRemainderSum(const AffineForm &form) {
+  for (const auto &[q, beta] : form.terms) {
+    if (q.function.empty()) continue;
+    const auto quotient = algorithm::ParseElementFunction(q.function);
+    if (!quotient || !quotient->constant_right || (quotient->op != "div" && quotient->op != "shr")) continue;
+    const Integer divisor_text(quotient->constant);
+    if (divisor_text <= 0 || (quotient->op == "shr" && divisor_text >= 64)) continue;
+    const Integer c = quotient->op == "shr" ? Integer(1) << divisor_text.convert_to<unsigned>() : divisor_text;
+    const std::string_view remainder_op = quotient->op == "div" ? "rem" : "and";
+    const Integer remainder_constant = quotient->op == "div" ? c : c - 1;
+    for (const auto &[r, gamma] : form.terms) {
+      if (r.function.empty() || r.object != q.object || r.element_type != q.element_type ||
+          r.byte_offset != q.byte_offset || beta != c * gamma)
+        continue;
+      const auto remainder = algorithm::ParseElementFunction(r.function);
+      if (!remainder || !remainder->constant_right || remainder->op != remainder_op || remainder->k != quotient->k ||
+          remainder->a != quotient->a || remainder->inner != quotient->inner ||
+          Integer(remainder->constant) != remainder_constant)
+        continue;
+      std::optional<ElementAtom> dividend;
+      if (quotient->inner == "x") {
+        dividend = ElementAtom{q.object, q.element_type, q.byte_offset};
+      } else {
+        for (const auto &[f, ignored] : form.terms)
+          if (f.object == q.object && f.element_type == q.element_type && f.byte_offset == q.byte_offset &&
+              f.function == quotient->inner) dividend = f;
+      }
+      if (!dividend) continue;
+      std::map<ElementAtom, Integer> terms;
+      for (const auto &[atom, coefficient] : form.terms) terms[atom] += coefficient;
+      terms[q] -= beta;
+      terms[r] -= gamma;
+      terms[*dividend] += gamma * Integer(quotient->a);
+      AffineForm result{form.constant + gamma * Integer(quotient->k), {}};
+      for (const auto &[atom, coefficient] : terms)
+        if (coefficient != 0) result.terms.emplace_back(atom, coefficient);
+      return result;
+    }
+  }
+  return std::nullopt;
+}
+// x | c and x ^ c are x + c when their set bits are disjoint (two's complement): when
+// 0 <= c < 2^t and 2^t divides the constant and every coefficient of x's exact form (x's low t
+// bits are zero), or when 0 <= x < 2^t for every value and c's low t bits are zero. Exact.
+bool DisjointBits(const AffineForm &form, const Integer &lower, const Integer &upper, const Integer &c) {
+  unsigned t = TwoAdicOrder(form.constant, 64);
+  for (const auto &[atom, coefficient] : form.terms) t = TwoAdicOrder(coefficient, t);
+  if (c >= 0 && t > 0 && c < (Integer(1) << t)) return true;
+  if (lower < 0) return false;
+  unsigned width = 0;
+  while ((Integer(1) << width) <= upper) ++width;
+  return width < 64 && TwoAdicOrder(c, 64) >= width;
+}
 // The form of `result`, a fresh non-affine bounded result of `op` on (a, b): the operands'
-// linear combination for add, sub, and mul and shl by a constant; otherwise, when one operand
-// is a constant and the other k + c x atom, a new element function of that atom (the result
-// is the exact value of op on exact operands, so a function of the element), bounded by the
-// result's range. Any other result keeps no form.
+// linear combination for add, sub, and mul and shl by a constant (with the quotient-remainder
+// identity applied); x | c and x ^ c over disjoint bits as x + c; shr and div by a constant in
+// their normal forms (FloorShift, TruncatedQuotient); otherwise, when one operand is a constant
+// and the other k + c x atom, a new element function of that atom (the result is the exact
+// value of op on exact operands, so a function of the element), bounded by the result's range.
+// A rewrite that determines the result's range exactly tightens its bounds. Any other result
+// keeps no form.
 Scalar WithAbstract(std::string_view op, const Scalar &a, const Scalar &b, Scalar result) {
   const auto *r = std::get_if<BoundedInteger>(&result);
   if (!r || (*r)->affine || (*r)->abstract) return result;
@@ -466,8 +683,17 @@ Scalar WithAbstract(std::string_view op, const Scalar &a, const Scalar &b, Scala
   const auto x = std::holds_alternative<BoundedInteger>(a) ? std::nullopt : ScalarInteger(a);
   const auto y = std::holds_alternative<BoundedInteger>(b) ? std::nullopt : ScalarInteger(b);
   std::optional<AffineForm> form;
+  std::optional<std::pair<Integer, Integer>> range;
   if (op == "add" || op == "sub") {
-    if (fa && fb) form = AffineSum(*fa, *fb, Integer(op == "add" ? 1 : -1));
+    if (fa && fb) {
+      form = AffineSum(*fa, *fb, Integer(op == "add" ? 1 : -1));
+      if (auto remainder = QuotientRemainder(*form, a, b)) {
+        form = std::move(remainder->form);
+        range = std::move(remainder->range);
+      } else if (auto dividend = QuotientRemainderSum(*form)) {
+        form = std::move(dividend);
+      }
+    }
   } else if (op == "mul") {
     if (fa && y) form = AffineScale(*fa, *y);
     else if (fb && x) form = AffineScale(*fb, *x);
@@ -477,19 +703,41 @@ Scalar WithAbstract(std::string_view op, const Scalar &a, const Scalar &b, Scala
     const bool left = std::holds_alternative<BoundedInteger>(a);
     const auto &operand = left ? fa : fb;
     const auto &constant = left ? y : x;
-    if (operand && constant && operand->terms.size() == 1) {
-      auto atom = operand->terms.front().first;
-      const auto inner = "lin(" + operand->constant.str() + "," + operand->terms.front().second.str() + "," +
-                         (atom.function.empty() ? std::string("x") : atom.function) + ")";
-      atom.function = std::string(op) + "(" + (left ? inner + "," + constant->str() : constant->str() + "," + inner) + ")";
-      atom.lower = (*r)->lower;
-      atom.upper = (*r)->upper;
-      form = AffineForm{0, {{std::move(atom), Integer(1)}}};
+    const auto *bounded = std::get_if<BoundedInteger>(left ? &a : &b);
+    if (operand && constant && bounded && In(op, {"or", "xor"}) &&
+        DisjointBits(*operand, (*bounded)->lower, (*bounded)->upper, *constant)) {
+      form = AffineSum(*operand, AffineForm{*constant, {}});
+      range = std::pair{(*bounded)->lower + *constant, (*bounded)->upper + *constant};
+    } else if (operand && constant && operand->terms.size() == 1) {
+      const auto &[atom, coefficient] = operand->terms.front();
+      if (op == "shr" && left && *constant >= 0 && *constant < 128)
+        form = FloorShift(operand->constant, coefficient, atom, constant->convert_to<unsigned>(), (*r)->lower,
+                          (*r)->upper);
+      else if (op == "div" && left && *constant > 0)
+        form = TruncatedQuotient(operand->constant, coefficient, atom, *constant, (*r)->lower, (*r)->upper);
+      else {
+        auto function = atom;
+        const auto inner = "lin(" + operand->constant.str() + "," + coefficient.str() + "," +
+                           FunctionOperand(atom) + ")";
+        function.function = std::string(op) + "(" + (left ? inner + "," + constant->str() : constant->str() + "," + inner) + ")";
+        function.lower = (*r)->lower;
+        function.upper = (*r)->upper;
+        form = AffineForm{0, {{std::move(function), Integer(1)}}};
+      }
     }
   }
   if (!form) return result;
   auto value = *r->value;
-  value.abstract = std::move(form);
+  // A form without element functions is affine in element atoms.
+  if (std::all_of(form->terms.begin(), form->terms.end(), [](const auto &t) { return t.first.function.empty(); }))
+    value.affine = std::move(form);
+  else
+    value.abstract = std::move(form);
+  if (range && range->first <= range->second) {
+    value.lower = std::max(value.lower, range->first);
+    value.upper = std::min(value.upper, range->second);
+    if (value.lower > value.upper) return result; // the rules disagree: keep the unrewritten value
+  }
   return BoundedInteger{std::make_shared<const BoundedValue>(std::move(value))};
 }
 Scalar IntegerBinary(std::string_view op, const Scalar &a, const Scalar &b, const Instruction *i);
@@ -583,6 +831,11 @@ std::optional<Scalar> BoundedBinaryValue(std::string_view op, const Scalar &a, c
   // A nonnegative value masked by a nonnegative constant stays within [0, min(value, mask)];
   // a low-bit mask that covers the whole range leaves the value unchanged.
   if (op == "and" && !q && *y >= 0 && al >= 0) {
+    // Every bit of a value in [0, ah] lies below the bit length L of ah: a mask without bits
+    // below 2^L clears them all, exactly (the sign-bit test x & 0x80000000 of a small element).
+    unsigned length = 0;
+    while (length < 4096 && (Integer(1) << length) <= ah) ++length;
+    if ((*y & ((Integer(1) << length) - 1)) == 0) return Integer(0);
     if (((*y + 1) & *y) == 0 && ah <= *y) return a;
     return MakeBounded(Integer(0), std::min(ah, *y), identity, sources);
   }
@@ -634,6 +887,15 @@ std::optional<Scalar> BoundedBinaryValue(std::string_view op, const Scalar &a, c
 }
 Scalar IntegerBinary(std::string_view op, const Scalar &a, const Scalar &b,
                      const Instruction *i = nullptr) {
+  // min.relu.s32 / max.relu.s32 clamp a negative result to 0 (PTX ISA, integer min/max); other
+  // .relu forms (packed s16x2 / s8x4) are not modeled here: unknown.
+  if (i && Has(*i, "relu") && (op == "min" || op == "max")) {
+    auto x = ScalarInteger(a), y = ScalarInteger(b);
+    if (!x || !y || !Has(*i, "s32")) return {};
+    const Integer p = Reduce(*x, 32, true), q = Reduce(*y, 32, true);
+    const Integer r = op == "min" ? std::min(p, q) : std::max(p, q);
+    return Integer(r < 0 ? Integer(0) : r);
+  }
   if (auto bounded = BoundedBinary(op, a, b, i)) return *bounded;
   auto x = ScalarInteger(a), y = ScalarInteger(b);
   if (op == "mul" && (Unknown(a) || x) && (Unknown(b) || y) &&
@@ -819,6 +1081,122 @@ bool AtomSource(const FrontendConfig &c, const std::string &resource) {
         if (entry.value("resource", "") == resource) return true;
   return false;
 }
+// n modulo 2^bits in [0, 2^bits).
+Integer LowResidue(const Integer &n, unsigned bits) {
+  const Integer modulus = Integer(1) << bits;
+  Integer r = n % modulus;
+  return r < 0 ? Integer(r + modulus) : r;
+}
+// The stated base alignment bits m of `resource` (base = 0 mod 2^m, input allocation_alignments),
+// else nothing.
+std::optional<unsigned> AlignmentBits(const std::string &resource, const FrontendConfig &c) {
+  const auto found = c.resource_alignment.find(resource);
+  if (found == c.resource_alignment.end() || found->second < 2) return std::nullopt;
+  return std::min(64u, static_cast<unsigned>(std::countr_zero(found->second)));
+}
+// The value of `v` modulo 2^k for the largest k its kind fixes (at most 64): an Integer all
+// 64 bits, a pointer into an allocation with stated base alignment 2^m (input
+// allocation_alignments) its offset modulo 2^m (base = 0 mod 2^m), a bounded pointer into such an
+// allocation (tensor_properties) its exact offset form's constant modulo 2^j, j <= m the bits that
+// divide every coefficient of the form (offset = constant mod 2^j for every element value), a
+// LowBitsInteger its own bits. Nothing for any other value. O(terms).
+std::optional<LowBitsInteger> KnownLowBits(const Scalar &v, const FrontendConfig &c) {
+  if (const auto *n = std::get_if<Integer>(&v)) return LowBitsInteger{LowResidue(*n, 64), 64};
+  if (const auto *l = std::get_if<LowBitsInteger>(&v)) return *l;
+  if (const auto *p = std::get_if<AllocationPointer>(&v)) {
+    const auto bits = AlignmentBits(p->resource, c);
+    if (!bits) return std::nullopt;
+    return LowBitsInteger{LowResidue(p->offset, *bits), *bits};
+  }
+  if (const auto *q = std::get_if<BoundedAllocationPointer>(&v)) {
+    auto bits = AlignmentBits((*q)->resource, c);
+    if (!bits) return std::nullopt;
+    if ((*q)->exact) return LowBitsInteger{LowResidue(*(*q)->exact, *bits), *bits};
+    const AffineForm *form = (*q)->offset_identity.empty() ? &(*q)->offset
+                             : (*q)->abstract               ? &*(*q)->abstract
+                                                            : nullptr;
+    if (!form) return std::nullopt;
+    unsigned j = *bits;
+    for (const auto &[atom, coefficient] : form->terms) j = TwoAdicOrder(coefficient, j);
+    if (j == 0) return std::nullopt;
+    return LowBitsInteger{LowResidue(form->constant, j), j};
+  }
+  return std::nullopt;
+}
+// Exact low bits of `op` (and, or, xor, add, sub, mul, shl by a constant) on operands one of
+// which is an aligned pointer or a LowBitsInteger (KnownLowBits), at the instruction's width:
+// each of these operators' low k result bits depends only on the operands' low k bits. An and
+// with a nonnegative constant below 2^k is the exact Integer; another result keeps k bits.
+// Nothing (the unknown value) for other operands or operators. O(1).
+// shl by a known amount k of a value without known low bits (any value: an unknown one, an
+// uninitialized register): PTX shl fills the low k bits with zeros, so they are known zero
+// (LowBitsInteger{0, k}); an amount of at least the width gives 0 (PTX clamps the amount to the
+// width). A packed register whose undefined upper part is shifted in above known low bits
+// (a warp index | undef << 8, broadcast by shfl.sync.idx, masked to its low byte) keeps those
+// bits exact.
+std::optional<Scalar> AlignedBits(std::string_view op, const Scalar &a, const Scalar &b,
+                                  const FrontendConfig &c, std::optional<unsigned> width) {
+  if (op == "shl" && width && *width <= 64)
+    if (const auto *k = std::get_if<Integer>(&b); k && *k > 0 && !KnownLowBits(a, c)) {
+      if (*k >= *width) return Scalar(Integer(0));
+      return Scalar(LowBitsInteger{0, k->convert_to<unsigned>()});
+    }
+  const auto aligned = [](const Scalar &v) {
+    return std::holds_alternative<AllocationPointer>(v) || std::holds_alternative<LowBitsInteger>(v) ||
+           std::holds_alternative<BoundedAllocationPointer>(v);
+  };
+  if (!aligned(a) && !aligned(b)) return std::nullopt;
+  if (!In(op, {"and", "or", "xor", "add", "sub", "mul", "shl", "shr"})) return std::nullopt;
+  const auto *pointer = std::get_if<AllocationPointer>(&a);
+  const auto *amount = std::get_if<Integer>(&b);
+  // A device allocation with a stated base alignment has addresses below 2^63 (device virtual
+  // addresses have at most 57 bits), so its 64-bit address shifted right by 63 (arithmetic or
+  // logical) is 0: the sign test of a signed remainder idiom on the address.
+  if (op == "shr" && pointer && amount && *amount == 63 && width == 64u && AlignmentBits(pointer->resource, c))
+    return Scalar(Integer(0));
+  // A pointer masked by -2^k with 2^k dividing its allocation's base is the pointer rounded down
+  // within the allocation: base + offset - (offset mod 2^k). Exact.
+  for (const auto *side : {&a, &b}) {
+    const auto *p = std::get_if<AllocationPointer>(side);
+    const auto *mask = std::get_if<Integer>(side == &a ? &b : &a);
+    if (op != "and" || !p || !mask || width != 64u || *mask >= 0 || ((-*mask) & (-*mask - 1)) != 0) continue;
+    const auto bits = AlignmentBits(p->resource, c);
+    const unsigned k = boost::multiprecision::lsb(Integer(-*mask));
+    if (bits && k <= *bits) return Scalar(AllocationPointer{p->resource, p->offset - LowResidue(p->offset, k), p->extent_bytes});
+  }
+  const auto x = KnownLowBits(a, c), y = KnownLowBits(b, c);
+  if (!x || !y) return std::nullopt;
+  unsigned bits = std::min({x->bits, y->bits, width.value_or(64u), 64u});
+  Integer value;
+  if (op == "shr") {
+    // Result bit i is source bit i + s (arithmetic or logical) below the width: the known low
+    // bits above s move down.
+    if (!amount || *amount < 0 || *amount >= 64) return std::nullopt;
+    const auto shift = amount->convert_to<unsigned>();
+    const unsigned known = std::min({x->bits, width.value_or(64u), 64u});
+    if (known <= shift) return std::nullopt;
+    bits = known - shift;
+    value = x->value >> shift;
+  } else if (op == "shl") {
+    if (!std::holds_alternative<Integer>(b) || std::get<Integer>(b) < 0 || std::get<Integer>(b) >= 64) return std::nullopt;
+    const auto shift = std::get<Integer>(b).convert_to<unsigned>();
+    bits = std::min({x->bits + shift, width.value_or(64u), 64u});
+    value = x->value << shift;
+  } else if (op == "and") value = x->value & y->value;
+  else if (op == "or") value = x->value | y->value;
+  else if (op == "xor") value = x->value ^ y->value;
+  else if (op == "add") value = x->value + y->value;
+  else if (op == "sub") value = x->value - y->value;
+  else value = x->value * y->value;
+  if (bits == 0) return std::nullopt;
+  const Integer modulus = Integer(1) << bits;
+  value %= modulus;
+  if (value < 0) value += modulus;
+  if (op == "and")
+    for (const auto *mask : {&a, &b})
+      if (const auto *m = std::get_if<Integer>(mask); m && *m >= 0 && *m < modulus) return Scalar(value);
+  return Scalar(LowBitsInteger{value, bits});
+}
 std::optional<Scalar> PointerArithmetic(std::string_view op, const Scalar &a,
                                         const Scalar &b, const FrontendConfig &c) {
   // Table atoms: the plain result; a pointer pinned to the twins' bounded pointer when it has one
@@ -909,12 +1287,28 @@ Scalar IntegerProduct(const Instruction &i, const Scalar &a, const Scalar &b) {
     const auto *exact = std::get_if<BoundedInteger>(&product);
     if (!exact) return {};
     const auto identity = "hi(" + (*exact)->identity + ")";
+    Scalar high;
     if (auto table = (*exact)->table) {
       for (auto &value : table->values) value = Integer(value >> *width);
-      return TableValue(std::move(*table), identity, (*exact)->sources);
+      high = TableValue(std::move(*table), identity, (*exact)->sources);
+    } else
+      high = MakeBounded(Integer((*exact)->lower >> *width), Integer((*exact)->upper >> *width), identity,
+                         (*exact)->sources);
+    // The high half is floor(product / 2^width) (an arithmetic shift of the exact product), so a
+    // product k + a*F keeps the floor form of that shift (FloorShift).
+    const auto form = (*exact)->affine ? (*exact)->affine : (*exact)->abstract;
+    if (const auto *h = std::get_if<BoundedInteger>(&high); h && form && form->terms.size() == 1) {
+      auto shifted = FloorShift(form->constant, form->terms.front().second, form->terms.front().first, *width,
+                                (*h)->lower, (*h)->upper);
+      auto value = *h->value;
+      if (std::all_of(shifted.terms.begin(), shifted.terms.end(),
+                      [](const auto &t) { return t.first.function.empty(); }))
+        value.affine = std::move(shifted);
+      else
+        value.abstract = std::move(shifted);
+      return BoundedInteger{std::make_shared<const BoundedValue>(std::move(value))};
     }
-    return MakeBounded(Integer((*exact)->lower >> *width), Integer((*exact)->upper >> *width), identity,
-                       (*exact)->sources);
+    return high;
   }
   auto x = ScalarInteger(a), y = ScalarInteger(b);
   if ((Unknown(a) || x) && (Unknown(b) || y) &&
@@ -957,6 +1351,378 @@ Scalar CompareInteger(std::string_view relation, const Integer &a,
     return a > b;
   if (relation == "ge")
     return a >= b;
+  return {};
+}
+// ---- Floating values in the executor ----
+// A PTX .approx operation (div, rcp, sqrt, rsqrt, ex2, lg2, sin, cos, tanh) is the exact real
+// operation, everywhere; so is every operation the ISA defines as an approximation without the
+// suffix: div.full (at most 2 ulp error, no rounding mode) and the unsuffixed sin, cos, lg2,
+// ex2, tanh, rsqrt. The executor reads a floating register as its encoding (Integer bits of its
+// format) or, when the format holds no encoding of the exact real value, as an ExactReal. The rules:
+//  - an .approx operation's result is the exact real result of its operands' values: an encoding
+//    when the format holds it exactly, else an ExactReal (the rational value, or an outward-rounded
+//    enclosure when the real result is irrational); never rounded to the format, never widened by
+//    the PTX error bound; it never overflows (a real result beyond the format's range stays real);
+//  - .ftz keeps its PTX meaning (not an approximation): a subnormal operand of an .ftz operation is
+//    zero, and a subnormal result is a zero of its sign;
+//  - div and rcp with an explicit rounding (.rn, .rz, .rm, .rp) round the exact real result once to
+//    the format (IEEE 754), with the format's overflow;
+//  - every other floating operation is unknown here; f16/bf16 scalars are evaluated like f32
+//    (vector x2 forms stay unknown);
+//  - setp on floating operands compares the values exactly (NaN unordered); an enclosure decides
+//    a relation only when every value in it decides it the same way.
+// Cost: O(1) big-integer operations per instruction instance (an irrational result uses one libm
+// call and a rational error bound; sqrt an integer square root of about 128 bits).
+using Rational = boost::multiprecision::cpp_rational;
+struct RealFormat {
+  unsigned width, precision; // total bits; significand bits including the hidden one
+  int emin, emax;            // exponent of the smallest normal and of the largest finite value
+};
+std::optional<RealFormat> RealFormatOf(const Instruction &i) {
+  std::optional<RealFormat> format;
+  for (const auto &m : i.modifiers) {
+    std::optional<RealFormat> f;
+    if (m == "f32") f = RealFormat{32, 24, -126, 127};
+    else if (m == "f64") f = RealFormat{64, 53, -1022, 1023};
+    else if (m == "f16") f = RealFormat{16, 11, -14, 15};
+    else if (m == "bf16") f = RealFormat{16, 8, -126, 127};
+    else continue;
+    if (format && (format->width != f->width || format->precision != f->precision)) return {};
+    format = f;
+  }
+  return format;
+}
+Rational PowerOfTwo(long e) {
+  return e >= 0 ? Rational(Integer(1) << unsigned(e)) : Rational(Integer(1), Integer(1) << unsigned(-e));
+}
+// floor(log2 |q|) of a nonzero rational.
+long FloorLog2(const Rational &q) {
+  const Integer n = boost::multiprecision::abs(boost::multiprecision::numerator(q)),
+                d = boost::multiprecision::denominator(q);
+  long e = long(boost::multiprecision::msb(n)) - long(boost::multiprecision::msb(d));
+  if (Rational(n, d) < PowerOfTwo(e)) --e;
+  return e;
+}
+// A floating operand or result: NaN, an infinity of `sign`, or a finite value in [lower, upper].
+struct RealValue {
+  enum Kind { kNan, kInfinite, kFinite } kind = kFinite;
+  int sign = 1;
+  Rational lower, upper;
+  bool Point() const { return kind == kFinite && lower == upper; }
+};
+RealValue FiniteReal(Rational lower, Rational upper) {
+  RealValue v; v.lower = std::move(lower); v.upper = std::move(upper); return v;
+}
+RealValue SpecialReal(RealValue::Kind kind, int sign = 1) { RealValue v; v.kind = kind; v.sign = sign; return v; }
+// .ftz on a value of `format` (PTX ISA: f32, and rcp/rsqrt .approx.ftz.f64): a subnormal is zero;
+// an enclosure that meets the subnormal range also contains that zero.
+RealValue FlushSubnormal(RealValue v, const RealFormat &format, bool ftz) {
+  if (!ftz || v.kind != RealValue::kFinite) return v;
+  const Rational normal = PowerOfTwo(format.emin);
+  const auto subnormal = [&](const Rational &q) { return q != 0 && q > -normal && q < normal; };
+  if (v.lower > -normal && v.upper < normal) return FiniteReal(0, 0);
+  if (subnormal(v.lower) || subnormal(v.upper) || (v.lower < 0 && v.upper > 0)) {
+    if (v.lower > 0) v.lower = 0;
+    if (v.upper < 0) v.upper = 0;
+  }
+  return v;
+}
+// The value of a floating operand: its encoding (bits of `format`) or an ExactReal.
+std::optional<RealValue> DecodeReal(const Scalar &value, const RealFormat &format, bool ftz) {
+  if (const auto *real = std::get_if<ExactReal>(&value))
+    return FlushSubnormal(FiniteReal(real->lower, real->upper), format, ftz);
+  const auto number = ScalarInteger(value);
+  if (!number || std::holds_alternative<bool>(value)) return {};
+  const Integer bits = *number & ((Integer(1) << format.width) - 1);
+  const unsigned fraction_bits = format.precision - 1, exponent_bits = format.width - 1 - fraction_bits;
+  const int sign = ((bits >> (format.width - 1)) & 1) != 0 ? -1 : 1;
+  const Integer exponent = (bits >> fraction_bits) & ((Integer(1) << exponent_bits) - 1),
+                fraction = bits & ((Integer(1) << fraction_bits) - 1);
+  if (exponent == (Integer(1) << exponent_bits) - 1)
+    return fraction == 0 ? SpecialReal(RealValue::kInfinite, sign) : SpecialReal(RealValue::kNan);
+  Rational magnitude;
+  if (exponent == 0) magnitude = Rational(fraction) * PowerOfTwo(format.emin - long(fraction_bits));
+  else magnitude = Rational(fraction + (Integer(1) << fraction_bits)) *
+                   PowerOfTwo(exponent.convert_to<long>() - (format.emax) - long(fraction_bits));
+  const Rational q = sign < 0 ? Rational(-magnitude) : magnitude;
+  return FlushSubnormal(FiniteReal(q, q), format, ftz);
+}
+Integer EncodeSpecial(const RealFormat &format, bool nan, int sign) {
+  const unsigned fraction_bits = format.precision - 1, exponent_bits = format.width - 1 - fraction_bits;
+  const Integer inf = ((Integer(1) << exponent_bits) - 1) << fraction_bits;
+  if (nan) return inf | ((Integer(1) << fraction_bits) - 1);  // the canonical NaN
+  return sign < 0 ? Integer(inf | (Integer(1) << (format.width - 1))) : inf;
+}
+// q rounded once to `format` ('n' nearest even, 'z' toward zero, 'm' toward -inf, 'p' toward +inf),
+// IEEE 754 overflow; `negative_zero` gives the sign of a zero q.
+Integer RoundReal(const Rational &q, const RealFormat &format, char mode, bool negative_zero) {
+  const unsigned fraction_bits = format.precision - 1;
+  const Integer sign_bit = Integer(1) << (format.width - 1);
+  if (q == 0) return negative_zero ? sign_bit : Integer(0);
+  const bool negative = q < 0;
+  const Rational magnitude = negative ? Rational(-q) : q;
+  const long e = std::max<long>(FloorLog2(magnitude), format.emin);
+  const Rational scaled = magnitude / PowerOfTwo(e - long(fraction_bits));
+  Integer whole = boost::multiprecision::numerator(scaled) / boost::multiprecision::denominator(scaled);
+  const Rational rest = scaled - Rational(whole);
+  const bool up = mode == 'n' ? (rest > Rational(1, 2) || (rest == Rational(1, 2) && (whole & 1) != 0))
+                : mode == 'z' ? false : (rest != 0 && ((mode == 'p') != negative));
+  if (up) ++whole;
+  long exponent = e;
+  if (whole == (Integer(1) << format.precision)) { whole >>= 1; ++exponent; }
+  const Integer sign = negative ? sign_bit : Integer(0);
+  if (exponent > format.emax) {
+    const bool to_infinity = mode == 'n' || (mode == 'p' && !negative) || (mode == 'm' && negative);
+    if (to_infinity) return EncodeSpecial(format, false, negative ? -1 : 1);
+    return sign | (((Integer(1) << (format.width - 1 - fraction_bits)) - 2) << fraction_bits) |
+           ((Integer(1) << fraction_bits) - 1);
+  }
+  if (whole < (Integer(1) << fraction_bits)) return sign | whole;  // subnormal (or zero)
+  const Integer biased = Integer(exponent + format.emax);
+  return sign | (biased << fraction_bits) | (whole - (Integer(1) << fraction_bits));
+}
+// The encoding of q when `format` holds it exactly.
+std::optional<Integer> ExactEncoding(const Rational &q, const RealFormat &format) {
+  if (q == 0) return Integer(0);
+  const Rational magnitude = q < 0 ? Rational(-q) : q;
+  const long e = FloorLog2(magnitude);
+  if (e > format.emax) return {};
+  const Rational scaled = magnitude / PowerOfTwo(std::max<long>(e, format.emin) - long(format.precision - 1));
+  if (boost::multiprecision::denominator(scaled) != 1) return {};
+  return RoundReal(q, format, 'z', false);
+}
+// The register value of an exact real result of an .approx operation (see above).
+Scalar ApproximateResult(const RealValue &result, const RealFormat &format, bool ftz, int zero_sign = 1) {
+  if (result.kind != RealValue::kFinite)
+    return EncodeSpecial(format, result.kind == RealValue::kNan, result.sign);
+  const RealValue flushed = FlushSubnormal(result, format, ftz);
+  if (flushed.Point()) {
+    // A zero: the operation's own zero, or a subnormal result flushed to the zero of its sign.
+    if (flushed.lower == 0) return RoundReal(0, format, 'n', result.Point() && result.lower != 0 ? result.lower < 0 : zero_sign < 0);
+    if (auto bits = ExactEncoding(flushed.lower, format)) return *bits;
+  }
+  return ExactReal{flushed.lower, flushed.upper};
+}
+Rational DoubleRational(double x) {
+  int e = 0;
+  const double m = std::frexp(x, &e);
+  const auto n = static_cast<long long>(std::ldexp(m, 53));
+  return Rational(Integer(n)) * PowerOfTwo(e - 53);
+}
+// An enclosure of f(x) from libm's f(xd), xd = double(x): |f(x) - f(xd)| <= lipschitz |x - xd| over the
+// interval between them, and libm's own error is far below 2^-40 relative (glibc: a few ulp, 2^-50).
+std::optional<RealValue> LibmEnclosure(const Rational &x, double (*f)(double), const std::function<Rational(const Rational &, double)> &lipschitz) {
+  const double xd = x.convert_to<double>();
+  if (!std::isfinite(xd)) return {};
+  const double v = f(xd);
+  if (!std::isfinite(v)) return {};
+  const Rational value = DoubleRational(v), dx = boost::multiprecision::abs(x - DoubleRational(xd));
+  const Rational slope_error = lipschitz(dx, xd);
+  if (slope_error < 0) return {};  // the argument's double is too far from it for the bound
+  const Rational error = boost::multiprecision::abs(value) * PowerOfTwo(-40) + slope_error + PowerOfTwo(-1060);
+  return FiniteReal(value - error, value + error);
+}
+RealValue Hull(const RealValue &a, const RealValue &b) {
+  return FiniteReal(std::min(a.lower, b.lower), std::max(a.upper, b.upper));
+}
+// sqrt of a positive rational, enclosed between two rationals 2^-64 relative apart (exact when it is rational).
+RealValue SquareRoot(const Rational &q) {
+  const Integer n = boost::multiprecision::numerator(q), d = boost::multiprecision::denominator(q);
+  const Integer radicand = (n * d) << 128;
+  const Integer s = boost::multiprecision::sqrt(radicand);
+  const Rational scale = Rational(d) * PowerOfTwo(64);
+  if (s * s == radicand) return FiniteReal(Rational(s) / scale, Rational(s) / scale);
+  return FiniteReal(Rational(s) / scale, Rational(s + 1) / scale);
+}
+// The exact real result of an .approx operation `op` on finite or special operands.
+std::optional<RealValue> ApproximateOperation(std::string_view op, const std::vector<RealValue> &x) {
+  using K = RealValue::Kind;
+  const auto nan = SpecialReal(K::kNan);
+  for (const auto &v : x) if (v.kind == K::kNan) return nan;
+  const auto reciprocal = [&](const RealValue &v, int numerator_sign) -> std::optional<RealValue> {
+    if (v.kind == K::kInfinite) return FiniteReal(0, 0);
+    if (v.lower <= 0 && v.upper >= 0) {
+      if (v.Point()) return SpecialReal(K::kInfinite, numerator_sign);
+      return {};
+    }
+    return FiniteReal(Rational(1) / v.upper, Rational(1) / v.lower);
+  };
+  const auto product = [](const RealValue &a, const RealValue &b) {
+    const Rational c[4] = {a.lower * b.lower, a.lower * b.upper, a.upper * b.lower, a.upper * b.upper};
+    return FiniteReal(*std::min_element(c, c + 4), *std::max_element(c, c + 4));
+  };
+  if (op == "rcp" || op == "div") {
+    const RealValue numerator = op == "div" ? x.at(0) : FiniteReal(1, 1), denominator = x.at(op == "div" ? 1 : 0);
+    const int nsign = numerator.kind == K::kInfinite ? numerator.sign : numerator.lower > 0 ? 1 : numerator.upper < 0 ? -1 : 0;
+    if (numerator.kind == K::kInfinite) {
+      if (denominator.kind == K::kInfinite) return nan;
+      if (denominator.lower > 0) return SpecialReal(K::kInfinite, numerator.sign);
+      if (denominator.upper < 0) return SpecialReal(K::kInfinite, -numerator.sign);
+      return {};
+    }
+    if (numerator.Point() && numerator.lower == 0) {
+      if (denominator.Point() && denominator.lower == 0) return nan;
+      if (denominator.kind == K::kInfinite || denominator.lower > 0 || denominator.upper < 0) return FiniteReal(0, 0);
+      return {};
+    }
+    if (denominator.Point() && denominator.lower == 0) {
+      if (nsign == 0) return {};
+      return SpecialReal(K::kInfinite, nsign);
+    }
+    const auto inverse = reciprocal(denominator, 1);
+    if (!inverse) return {};
+    return product(numerator, *inverse);
+  }
+  const RealValue &a = x.at(0);
+  if (op == "sqrt" || op == "rsqrt") {
+    const bool r = op == "rsqrt";
+    if (a.kind == K::kInfinite) return a.sign < 0 ? nan : r ? FiniteReal(0, 0) : a;
+    if (a.upper < 0) return nan;
+    if (a.Point() && a.lower == 0) return r ? SpecialReal(K::kInfinite, 1) : FiniteReal(0, 0);
+    if (a.lower <= 0) return {};
+    RealValue root = Hull(SquareRoot(a.lower), SquareRoot(a.upper));
+    if (!r) return root;
+    return FiniteReal(Rational(1) / root.upper, Rational(1) / root.lower);
+  }
+  if (op == "ex2") {
+    if (a.kind == K::kInfinite) return a.sign < 0 ? FiniteReal(0, 0) : a;
+    if (a.Point() && boost::multiprecision::denominator(a.lower) == 1 &&
+        boost::multiprecision::abs(a.lower) <= 16384) {
+      const Rational p = PowerOfTwo(Integer(boost::multiprecision::numerator(a.lower)).convert_to<long>());
+      return FiniteReal(p, p);
+    }
+    const auto end = [](const Rational &q) {
+      return LibmEnclosure(q, +[](double t) { return std::exp2(t); }, [](const Rational &dx, double t) {
+        // d/dt 2^t = ln 2 2^t <= 2^(t + |dx|) on the interval: bounded by 2 2^t for |dx| < 1.
+        return dx < 1 ? Rational(Rational(2) * DoubleRational(std::exp2(t)) * dx) : Rational(-1);
+      });
+    };
+    const auto lo = end(a.lower), hi = end(a.upper);
+    if (!lo || !hi || lo->lower <= 0 || hi->upper <= 0) return {};
+    return Hull(*lo, *hi);
+  }
+  if (op == "lg2") {
+    if (a.kind == K::kInfinite) return a.sign < 0 ? nan : a;
+    if (a.upper < 0) return nan;
+    if (a.Point() && a.lower == 0) return SpecialReal(K::kInfinite, -1);
+    if (a.lower <= 0) return {};
+    if (a.Point()) {
+      const long e = FloorLog2(a.lower);
+      if (a.lower == PowerOfTwo(e)) return FiniteReal(Rational(e), Rational(e));
+    }
+    const auto end = [](const Rational &q) -> std::optional<RealValue> {
+      // d/dt log2 t = 1 / (t ln 2) <= 2 / t on [t - dx, t + dx] when dx <= t / 4.
+      const double t0 = q.convert_to<double>();
+      if (!(t0 > 0)) return {};
+      return LibmEnclosure(q, +[](double t) { return std::log2(t); }, [](const Rational &dx, double t) {
+        const Rational at = DoubleRational(t);
+        return dx * 4 <= at ? Rational(Rational(4) * dx / at) : Rational(-1);
+      });
+    };
+    const auto lo = end(a.lower), hi = end(a.upper);
+    if (!lo || !hi) return {};
+    return Hull(*lo, *hi);
+  }
+  if (op == "sin" || op == "cos" || op == "tanh") {
+    if (a.kind == K::kInfinite) return op == "tanh" ? std::optional(FiniteReal(a.sign, a.sign)) : std::optional(nan);
+    if (a.Point() && a.lower == 0) return op == "cos" ? FiniteReal(1, 1) : FiniteReal(0, 0);
+    double (*f)(double) = op == "sin" ? +[](double t) { return std::sin(t); }
+                        : op == "cos" ? +[](double t) { return std::cos(t); } : +[](double t) { return std::tanh(t); };
+    const auto unit = [](const Rational &dx, double) { return dx; };  // |f'| <= 1
+    if (op != "tanh" && !a.Point()) return {};  // not monotone: points only
+    const auto lo = LibmEnclosure(a.lower, f, unit), hi = LibmEnclosure(a.upper, f, unit);
+    if (!lo || !hi) return {};
+    return Hull(*lo, *hi);
+  }
+  return {};
+}
+// The value of a floating div, rcp, sqrt, rsqrt, ex2, lg2, sin, cos or tanh instruction (rules above),
+// or unknown.
+Scalar ExecuteFloating(const Instruction &i, const std::vector<Scalar> &operands) {
+  const auto format = RealFormatOf(i);
+  if (!format || Has(i, "sat")) return {};
+  // Approximations are exact with or without the .approx suffix (rules above).
+  const bool rounding = Has(i, "rn") || Has(i, "rz") || Has(i, "rm") || Has(i, "rp");
+  const bool ftz = Has(i, "ftz"), approx = Has(i, "approx") || (i.opcode == "div" && Has(i, "full")) ||
+      (!rounding && In(i.opcode, {"sin", "cos", "lg2", "ex2", "tanh", "rsqrt"}));
+  const auto &op = i.opcode;
+  const std::size_t arity = op == "div" ? 2 : 1;
+  if (operands.size() != arity) return {};
+  std::vector<RealValue> x;
+  for (const auto &operand : operands) {
+    auto v = DecodeReal(operand, *format, ftz);
+    if (!v) return {};
+    x.push_back(std::move(*v));
+  }
+  // The sign of an exact zero result (IEEE 754): a quotient's from its operands, sqrt, sin and tanh keep
+  // their operand's, every other zero is +0.
+  const auto negative = [&](std::size_t k) {
+    const auto &v = x[k];
+    if (v.kind == RealValue::kInfinite) return v.sign < 0;
+    if (v.kind != RealValue::kFinite || v.lower != 0 || v.upper != 0) return v.kind == RealValue::kFinite && v.upper < 0;
+    const auto n = ScalarInteger(operands[k]);
+    return n && !std::holds_alternative<ExactReal>(operands[k]) && ((*n >> (format->width - 1)) & 1) != 0;
+  };
+  const bool negative_zero = op == "div" ? negative(0) != negative(1)
+                           : In(op, {"rcp", "sqrt", "sin", "tanh"}) ? negative(0) : false;
+  // An infinity from a zero divisor (div, rcp, rsqrt) takes the zero's sign as IEEE 754 does.
+  const auto signed_pole = [&](std::optional<RealValue> result) {
+    const std::size_t pole = op == "div" ? 1 : 0;
+    if (result && result->kind == RealValue::kInfinite && In(op, {"div", "rcp", "rsqrt"}) &&
+        x[pole].Point() && x[pole].lower == 0 && negative(pole))
+      result->sign = -result->sign;
+    return result;
+  };
+  if (approx) {
+    const auto result = signed_pole(ApproximateOperation(op, x));
+    if (!result) return {};
+    return ApproximateResult(*result, *format, ftz, negative_zero ? -1 : 1);
+  }
+  char mode = 0;
+  for (const auto &[name, m] : {std::pair{"rn", 'n'}, std::pair{"rz", 'z'}, std::pair{"rm", 'm'}, std::pair{"rp", 'p'}})
+    if (Has(i, name)) mode = m;
+  if (!mode || (op != "div" && op != "rcp")) return {};  // sqrt.rn, ...: not read here
+  for (const auto &v : x) if (v.kind == RealValue::kFinite && !v.Point()) return {};
+  const auto result = signed_pole(ApproximateOperation(op, x));
+  if (!result) return {};
+  if (result->kind != RealValue::kFinite) return EncodeSpecial(*format, result->kind == RealValue::kNan, result->sign);
+  const Integer bits = RoundReal(result->lower, *format, mode, negative_zero);
+  // .ftz: a subnormal result is a zero of its sign.
+  if (ftz && format->width == 32 && (bits & 0x7f800000) == 0 && (bits & 0x7fffff) != 0) return Integer(bits & 0x80000000);
+  return bits;
+}
+// setp on floating operands (rules above), or unknown.
+Scalar RealCompare(const Instruction &i, std::string relation, const Scalar &a, const Scalar &b) {
+  const auto format = RealFormatOf(i);
+  if (!format) return {};
+  const bool ftz = Has(i, "ftz");
+  const auto x = DecodeReal(a, *format, ftz), y = DecodeReal(b, *format, ftz);
+  if (!x || !y) return {};
+  const bool nan = x->kind == RealValue::kNan || y->kind == RealValue::kNan;
+  if (relation == "num") return !nan;
+  if (relation == "nan") return nan;
+  if (In(relation, {"equ", "neu", "ltu", "leu", "gtu", "geu"})) {
+    if (nan) return true;
+    relation.pop_back();
+  } else if (nan) return false;
+  // Extended-real enclosures [lo, hi] as (infinity sign, value) pairs ordered by key.
+  const auto low = [](const RealValue &v) { return v.kind == RealValue::kInfinite ? std::pair{v.sign, Rational(0)} : std::pair{0, v.lower}; };
+  const auto high = [](const RealValue &v) { return v.kind == RealValue::kInfinite ? std::pair{v.sign, Rational(0)} : std::pair{0, v.upper}; };
+  const auto less = [](const std::pair<int, Rational> &p, const std::pair<int, Rational> &q) {
+    return p.first != q.first ? p.first < q.first : p.second < q.second;
+  };
+  const auto al = low(*x), ah = high(*x), bl = low(*y), bh = high(*y);
+  const bool points = !less(al, ah) && !less(bl, bh);
+  const bool equal = points && !less(al, bl) && !less(bl, al);
+  if (relation == "eq" || relation == "ne") {
+    if (equal) return relation == "eq";
+    if (less(ah, bl) || less(bh, al)) return relation == "ne";
+    return {};
+  }
+  if (relation == "lt") { if (less(ah, bl)) return true; if (!less(al, bh)) return false; }
+  if (relation == "le") { if (!less(bl, ah)) return true; if (less(bh, al)) return false; }
+  if (relation == "gt") { if (less(bh, al)) return true; if (!less(bl, ah)) return false; }
+  if (relation == "ge") { if (!less(al, bh)) return true; if (less(ah, bl)) return false; }
   return {};
 }
 Scalar ExactIntegerToFloat(const Scalar &value, const Instruction &instruction) {
@@ -1065,7 +1831,26 @@ Scalar Compare(const Instruction &i, std::string relation, const Scalar &a,
     const auto truth = Truth(exact);
     return truth ? MakeDataPredicate(*truth) : exact;
   }
+  // An exact real operand compares as a floating value (only under a floating setp; an integer
+  // comparison cannot read it), and so do the encodings of the floating types other than f32 (f64,
+  // f16, bf16), which the integer comparison below would misread.
+  if (std::holds_alternative<ExactReal>(a) || std::holds_alternative<ExactReal>(b))
+    return Floating(i) ? RealCompare(i, relation, a, b) : Scalar{};
+  if (Floating(i) && !Has(i, "f32")) return RealCompare(i, relation, a, b);
   auto x = ScalarInteger(a), y = ScalarInteger(b);
+  // Known low bits that differ decide eq and ne; equal low bits decide nothing.
+  if (In(relation, {"eq", "ne"}) && !Floating(i))
+    if (const auto *l = std::get_if<LowBitsInteger>(&a) ? std::get_if<LowBitsInteger>(&a) : std::get_if<LowBitsInteger>(&b)) {
+      const auto other = std::holds_alternative<LowBitsInteger>(a) ? y : x;
+      const unsigned bits = std::min(l->bits, Width(i).value_or(64u));
+      if (other && bits) {
+        const Integer modulus = Integer(1) << bits;
+        Integer r = *other % modulus;
+        if (r < 0) r += modulus;
+        if (r != l->value % modulus) return relation == "ne";
+      }
+      return {};
+    }
   if (Unknown(a) || Unknown(b))
     return {};
   if (std::holds_alternative<BoundedInteger>(a) || std::holds_alternative<BoundedInteger>(b))
@@ -1201,6 +1986,10 @@ struct Decoded {
   std::uint32_t predicate = kMissing;
   std::optional<std::pair<std::string, std::uint32_t>> wait_loop;
   bool replay_wait_result = false;
+  // activemask of a group-leader atomic (Executor::GroupElection): evaluated as the lane's own bit.
+  bool group_election = false;
+  // The group-leader atomic: the register holding the value match.any matched on (its address).
+  std::uint32_t election_value = kMissing;
 };
 // A thread's .local memory as its own exact stores left it: (allocation, byte offset) ->
 // one stored element. Slots of one allocation never overlap.
@@ -1261,12 +2050,12 @@ LocalTarget LocalTargetOf(const Instruction &i, const Scalar &pointer, const Int
 }
 // The elements of a vector operand ({a, b}), or the operand itself.
 std::vector<std::string_view> VectorElements(std::string_view text) {
-  text = TrimView(text);
+  text = TrimSpace(text);
   if (text.starts_with('{') && text.ends_with('}')) text = text.substr(1, text.size() - 2);
   std::vector<std::string_view> parts;
   for (;;) {
     const auto comma = text.find(',');
-    parts.push_back(TrimView(text.substr(0, comma)));
+    parts.push_back(TrimSpace(text.substr(0, comma)));
     if (comma == text.npos) break;
     text.remove_prefix(comma + 1);
   }
@@ -1283,6 +2072,56 @@ Scalar LocalLoaded(const Scalar &stored, unsigned bytes, bool sign) {
     return stored;
   if (const auto *b = std::get_if<BoundedInteger>(&stored); b && FitsType(*b, bytes * 8, sign)) return stored;
   return {};
+}
+// A load of `bytes` bytes at `at` from a thread's .local slots: the slot that holds those bytes,
+// either the slot stored at `at` with the same width or a wider slot that contains them (a
+// parameter struct copied to .local in 8-byte chunks and read back by field). Slots of one
+// allocation never overlap, so the containing slot is the last one that starts at or before `at`.
+// Returns the slot and the byte offset of `at` inside it. O(log slots).
+template <class V>
+std::optional<std::pair<const LocalSlot<V> *, unsigned>> ContainingLocal(const LocalSlots<V> &slots,
+                                                                      const LocalAddress &at, unsigned bytes) {
+  auto it = slots.upper_bound(at);
+  if (it == slots.begin()) return {};
+  --it;
+  if (it->first.first != at.first) return {};
+  const auto offset = at.second - it->first.second;
+  if (offset < 0 || offset + std::int64_t(bytes) > std::int64_t(it->second.bytes)) return {};
+  if (offset != 0 && bytes == it->second.bytes) return {};
+  return std::pair{&it->second, unsigned(offset)};
+}
+// The value a load of `bytes` bytes reads at byte `offset` of a slot of `slot_bytes` bytes holding
+// `stored`: the slot itself (LocalLoaded) when it is the whole slot, otherwise the little-endian
+// byte field of a known integer (PTX memory is little-endian), reduced to the load's type; any
+// other stored value (a pointer, a bounded or opaque value) gives an unknown part.
+Scalar LocalExtracted(const Scalar &stored, unsigned slot_bytes, unsigned offset, unsigned bytes, bool sign) {
+  if (offset == 0 && slot_bytes == bytes) return LocalLoaded(stored, bytes, sign);
+  const auto n = ScalarInteger(stored);
+  if (!n) return {};
+  const Integer whole = Reduce(*n, slot_bytes * 8, false);
+  return Reduce(whole >> (8 * offset), bytes * 8, sign);
+}
+// A load of `bytes` bytes at `at` that several stored slots tile exactly (each inside the
+// loaded bytes, contiguous, such as two b32 fields read back as one b64), every one
+// holding a known integer (`value_of`): the little-endian concatenation. O(slots read + log).
+template <class V, class F>
+std::optional<Integer> ComposedLocal(const LocalSlots<V> &slots, const LocalAddress &at, unsigned bytes,
+                                     const F &value_of) {
+  auto it = slots.find(at);
+  Integer result = 0;
+  std::int64_t position = at.second;
+  const std::int64_t end = at.second + std::int64_t(bytes);
+  while (position < end) {
+    if (it == slots.end() || it->first.first != at.first || it->first.second != position ||
+        position + std::int64_t(it->second.bytes) > end)
+      return std::nullopt;
+    const auto value = value_of(it->second.value);
+    if (!value) return std::nullopt;
+    result |= Reduce(*value, it->second.bytes * 8, false) << (8 * (position - at.second));
+    position += it->second.bytes;
+    ++it;
+  }
+  return result;
 }
 struct State {
   std::vector<Scalar> registers;
@@ -1528,6 +2367,21 @@ private:
   // order inside a block); false for irreducible control.
   bool StrictlyDominates(std::uint32_t definition, std::uint32_t use) const;
   bool StaticWarpUniform(std::uint32_t use, std::uint32_t reg, unsigned depth) const;
+  // A conditional branch whose outcome an input branch decision supplies while its predicate is
+  // unknown: when the predicate is defined in the branch's basic block by an unpredicated
+  // `setp.cmp.{s32,s64,u32,u64} p, x, K` (or K, x) with constant K and x unchanged up to the
+  // branch, the decided outcome states the comparison (or its negation) on x. NarrowDecided
+  // returns x and the bounded value of x narrowed by that fact; none for any other shape.
+  struct DecidedGuard {
+    std::uint32_t reg;
+    std::string relation;
+    Integer constant;
+    unsigned bits;
+    bool is_signed, register_left;
+  };
+  mutable std::map<std::uint32_t, std::optional<DecidedGuard>> decided_guards_;
+  const std::optional<DecidedGuard> &DecidedGuardAt(std::uint32_t pc) const;
+  std::optional<std::pair<std::uint32_t, Scalar>> NarrowDecided(std::uint32_t pc, bool taken, const Scalar &value) const;
   mutable ThreadRecordPool record_pool_;
   std::vector<std::string> names_;
   std::unordered_map<std::string, std::uint32_t> ids_;
@@ -1639,11 +2493,13 @@ private:
     return it->second;
   }
   void Prepare();
-  struct ShuffleSelection { std::uint32_t lane; bool valid; };
+  // undefined: the source lane is outside membermask, so the result is undefined (lane is the source).
+  struct ShuffleSelection { std::uint32_t lane; bool valid; bool undefined = false; };
   std::optional<ShuffleSelection> SelectShuffle(const Decoded&, const State&,
                                                std::uint32_t warp, std::uint32_t lane) const;
   std::optional<std::pair<std::string, std::uint32_t>>
   WaitLoop(const Instruction &) const;
+  std::optional<std::pair<std::uint32_t, std::uint32_t>> GroupElection(std::uint32_t activemask) const;
   enum class ControlLoop { None, Computation, Polling, Unknown };
   struct ControlBlock {
     std::uint32_t begin{}, end{};
@@ -1695,6 +2551,8 @@ private:
   void Data(const Decoded &, State &, std::uint32_t, std::uint32_t,
             std::uint64_t, const Json &, WarpContext &,
             bool probe = false) const;
+  bool LocalMemoryData(const Decoded &, State &, const Json &) const;
+  void ParamLoad(const Decoded &, State &, std::uint32_t, std::uint32_t, const Json &) const;
   LaneTask Lane(const WarpContract &, std::uint32_t, WarpContext &) const;
   bool SharedData(const Decoded &, State &, std::uint32_t, std::uint32_t,
       std::uint64_t, const Json &, WarpContext &, const LaneTrace &, bool wait = false) const;
@@ -1724,12 +2582,46 @@ private:
   // dynamic chain, restricted to the values the shared-memory model forwards. O(register uses) once
   // per function.
   bool SharedFedPredicate(std::uint32_t pc) const;
+  bool SharedFedRegister(std::uint32_t reg) const;
+  // Shared-memory routing of a tensor copy (cp.async.bulk.tensor): the registers of its tensor
+  // operand ([map, {coordinates}]) that may be computed from a shared-memory load (SharedFedRegister).
+  // A run without the shared-memory model that reaches the copy with one of them unknown routes to
+  // that model (TmaCoordinatesRoute), as an undecided shared-fed branch does: the shared-memory
+  // model forwards the stored integers (constants, pointers, bounded integers), so a coordinate
+  // staged through shared memory keeps its value or bounds. O(coordinates) per copy.
+  std::vector<std::uint32_t> TmaSharedFedCoordinates(const Decoded &d) const;
+  // A tensormap.replace on a shared::cta tensor map: the plain run routes it to the shared-memory
+  // model, which holds the map's bytes (its template: a parameter map's fragments or a declared device
+  // template) and which of them the program has written (tensor_map_uninitialized_bytes).
+  bool SharedTensorMapReplace(const Instruction &i) const {
+    return i.opcode == "tensormap" && !i.modifiers.empty() && i.modifiers[0] == "replace" &&
+           std::find(i.modifiers.begin(), i.modifiers.end(), "shared::cta") != i.modifiers.end();
+  }
   mutable std::vector<char> shared_fed_; // per register; empty until first use
   const std::vector<std::vector<std::uint32_t>> &RegisterUses() const;
   std::optional<WaitIdentity> Identity(const Decoded &, const State &) const;
   std::optional<std::pair<std::uint32_t, std::set<std::uint32_t>>>
   Fallback(const Decoded &, const State &, std::uint32_t, const WaitIdentity &,
            std::uint32_t, std::uint32_t, WarpContext &) const;
+  std::optional<std::pair<std::vector<std::uint32_t>, std::set<std::uint32_t>>> FallbackAll(const Decoded &, const State &, std::uint32_t, const std::vector<WaitIdentity> &, const std::set<std::uint32_t> &, std::uint32_t, std::uint32_t, WarpContext &) const;
+  // A warp collective's membermask `members` as the executor uses it: the lanes that exist in the
+  // CTA (FrontendConfig::ExistingLanes). A member lane that does not exist (a partial last warp) is
+  // undefined behavior (warp_collective_nonexistent_lane). O(1).
+  std::uint32_t ExistingMembers(const Instruction &i, std::uint32_t warp, std::uint32_t lane,
+                                std::uint32_t members) const {
+    const auto existing = c_.ExistingLanes(warp);
+    if (members & ~existing)
+      Error(i, warp, lane, "membermask 0x" + HexMask(members) + " names lanes that do not exist in the partial warp (existing lanes 0x" +
+            HexMask(existing) + "; CUDA warp __sync constraints: each non-calling thread must have its bit zero; undefined behavior)",
+            "warp_collective_nonexistent_lane");
+    return members & existing;
+  }
+  static std::string HexMask(std::uint32_t value) {
+    static constexpr char digits[] = "0123456789abcdef";
+    std::string text;
+    for (int shift = 28; shift >= 0; shift -= 4) text += digits[(value >> shift) & 15];
+    return text;
+  }
   [[noreturn]] void Error(const Instruction &i, std::uint32_t warp,
                           std::uint32_t lane, std::string message, std::string code = "ptx_execution_not_supported") const {
     throw ExecutionError(std::move(code), i.line, "warp " + std::to_string(warp) + " lane " +

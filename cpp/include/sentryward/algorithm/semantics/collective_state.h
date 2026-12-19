@@ -5,7 +5,7 @@
 #include <span>
 #include <vector>
 
-#include "sentryward/algorithm/base/result.h"
+#include "sentryward/support/result.h"
 #include "sentryward/algorithm/base/strong_id.h"
 
 namespace sentryward::algorithm {

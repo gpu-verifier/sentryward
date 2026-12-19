@@ -1,5 +1,6 @@
 #pragma once
 #include "execution_impl.hpp"
+#include "sentryward/algorithm/base/work_bounds.h"
 
 namespace sentryward::frontend::ptx {
 namespace {
@@ -24,6 +25,20 @@ const std::vector<std::vector<std::uint32_t>> &Executor::RegisterUses() const {
 bool Executor::SharedFedPredicate(std::uint32_t pc) const {
   const auto predicate = decoded_[pc].predicate;
   if (predicate == kMissing) return false;
+  return SharedFedRegister(predicate);
+}
+std::vector<std::uint32_t> Executor::TmaSharedFedCoordinates(const Decoded &d) const {
+  const auto &i = *d.instruction;
+  if (i.opcode != "cp" || !Has(i, "bulk") || !Has(i, "tensor") || Has(i, "prefetch")) return {};
+  // The tensor operand: operand 1 of a load (global to shared), operand 0 of a store.
+  const std::size_t tensor = Has(i, "bulk_group") ? 0 : 1;
+  if (tensor >= d.operands.size()) return {};
+  std::vector<std::uint32_t> result;
+  for (const auto reg : d.operands[tensor].registers)
+    if (SharedFedRegister(reg)) result.push_back(reg);
+  return result;
+}
+bool Executor::SharedFedRegister(std::uint32_t reg) const {
   if (shared_fed_.empty()) {
     const auto &uses = RegisterUses();
     shared_fed_.assign(names_.size(), 0);
@@ -54,7 +69,7 @@ bool Executor::SharedFedPredicate(std::uint32_t pc) const {
           for (const auto out : decoded_[index].destinations) mark(out);
     }
   }
-  return predicate < shared_fed_.size() && shared_fed_[predicate];
+  return reg < shared_fed_.size() && shared_fed_[reg];
 }
 void Executor::RouteToSharedModel(const Instruction &instruction) const {
   ExecutionError error("shared_controlled_branch", instruction.line,
@@ -79,7 +94,7 @@ bool Executor::DataOpaqueAdmitted(std::uint32_t pc) const {
       if (reg < register_uses_.size() && tainted.insert(reg).second) work.push_back(reg);
   constexpr std::size_t kTaintLimit = 1u << 16;
   while (!work.empty()) {
-    if (tainted.size() > kTaintLimit) return false;
+    if (tainted.size() > sentryward::work_bounds::Bound(kTaintLimit)) return false;
     const auto reg = work.back();
     work.pop_back();
     for (const auto index : register_uses_[reg]) {
@@ -157,6 +172,88 @@ std::optional<std::uint32_t> Executor::OpaqueRegionJoin(std::uint32_t pc, bool a
   const auto &last = decoded_[join - 1].instruction->scope, &after = decoded_[join].instruction->scope;
   if (last.size() > depth && after.size() > depth && last[depth] == after[depth]) return {};
   return admit();
+}
+// Rule (decided guard narrowing). PTX ISA setp: "compares two numeric values with a relational
+// operator" (signed: eq ne lt le gt ge; unsigned: eq ne lo ls hi hs). An input branch decision
+// fixes the outcome of `@p bra` (or `@!p bra`) where p is unknown to the run; every instruction
+// after the branch on the decided side then executes only in executions where p has the decided
+// value, so the comparison of x with K (or its negation) holds there. When x holds a bounded
+// integer (trusted tensor_properties) whose range lies inside the compared type's range (so the
+// register's bits read as that type are the bounded value), its range is intersected with the
+// relation's solution set. The identity and forms stay: the value is the same, only its proven
+// range is smaller. An empty intersection (a decision the bounds contradict) or a table atom
+// (exact value) is left unchanged. Static shape O(block length) once per branch, then O(1).
+const std::optional<Executor::DecidedGuard> &Executor::DecidedGuardAt(std::uint32_t pc) const {
+  auto [entry, inserted] = decided_guards_.try_emplace(pc);
+  if (!inserted) return entry->second;
+  const auto &branch = decoded_[pc];
+  if (branch.instruction->control != "direct_branch" || branch.predicate == kMissing) return entry->second;
+  const auto p = branch.predicate;
+  std::optional<std::uint32_t> definition;
+  for (auto index = pc; index-- > 0;) {
+    if (label_entries_.contains(index + 1)) return entry->second;
+    const auto &d = decoded_[index];
+    if (std::find(d.destinations.begin(), d.destinations.end(), p) != d.destinations.end()) { definition = index; break; }
+  }
+  if (!definition) return entry->second;
+  const auto &d = decoded_[*definition];
+  const auto &i = *d.instruction;
+  if (i.opcode != "setp" || d.predicate != kMissing || i.modifiers.size() != 2 || d.operands.size() != 3 ||
+      d.destinations.size() != 1 || i.operands.size() != 3)
+    return entry->second;
+  const auto &relation = i.modifiers[0], &type = i.modifiers[1];
+  const bool is_signed = type == "s32" || type == "s64";
+  if (!is_signed && type != "u32" && type != "u64") return entry->second;
+  if (is_signed ? !In(relation, {"eq", "ne", "lt", "le", "gt", "ge"}) : !In(relation, {"eq", "ne", "lo", "ls", "hi", "hs"}))
+    return entry->second;
+  const auto plain_register = [](const Operand &o) { return o.reg != kMissing && o.registers.size() <= 1 && !o.address; };
+  const auto constant = [](const Operand &o) { return o.reg == kMissing && o.registers.empty() && !o.address ? ScalarInteger(o.constant) : std::nullopt; };
+  const bool left = plain_register(d.operands[1]);
+  const auto k = left ? constant(d.operands[2]) : constant(d.operands[1]);
+  if (!k || (!left && !plain_register(d.operands[2]))) return entry->second;
+  const auto x = left ? d.operands[1].reg : d.operands[2].reg;
+  for (auto index = *definition + 1; index < pc; ++index)
+    if (const auto &w = decoded_[index].destinations; std::find(w.begin(), w.end(), x) != w.end()) return entry->second;
+  const unsigned bits = type.ends_with("64") ? 64 : 32;
+  const Integer modulus = Integer(1) << bits;
+  Integer value = *k % modulus;
+  if (value < 0) value += modulus;
+  if (is_signed && value >= modulus / 2) value -= modulus;
+  entry->second = DecidedGuard{x, relation, value, bits, is_signed, left};
+  return entry->second;
+}
+std::optional<std::pair<std::uint32_t, Scalar>> Executor::NarrowDecided(std::uint32_t pc, bool taken,
+                                                                       const Scalar &value) const {
+  const auto &guard = DecidedGuardAt(pc);
+  const auto *bounded = std::get_if<BoundedInteger>(&value);
+  if (!guard || !bounded || !bounded->value || (*bounded)->exact) return std::nullopt;
+  const Integer modulus = Integer(1) << guard->bits;
+  const Integer type_lower = guard->is_signed ? Integer(-(modulus / 2)) : Integer(0);
+  const Integer type_upper = guard->is_signed ? Integer(modulus / 2 - 1) : Integer(modulus - 1);
+  if ((*bounded)->lower < type_lower || (*bounded)->upper > type_upper) return std::nullopt;
+  // The predicate's decided value: the branch is taken exactly when the (possibly negated) guard holds.
+  const bool holds = taken != decoded_[pc].instruction->predicate_negated;
+  // The relation as "x rel K": swapped operands mirror it; a false predicate negates it.
+  std::string r = guard->relation;
+  static const std::map<std::string, std::string> mirror{{"eq", "eq"}, {"ne", "ne"}, {"lt", "gt"}, {"le", "ge"},
+      {"gt", "lt"}, {"ge", "le"}, {"lo", "hi"}, {"ls", "hs"}, {"hi", "lo"}, {"hs", "ls"}};
+  static const std::map<std::string, std::string> negation{{"eq", "ne"}, {"ne", "eq"}, {"lt", "ge"}, {"le", "gt"},
+      {"gt", "le"}, {"ge", "lt"}, {"lo", "hs"}, {"ls", "hi"}, {"hi", "ls"}, {"hs", "lo"}};
+  if (!guard->register_left) r = mirror.at(r);
+  if (!holds) r = negation.at(r);
+  Integer lower = (*bounded)->lower, upper = (*bounded)->upper;
+  const auto &k = guard->constant;
+  if (r == "lt" || r == "lo") upper = std::min(upper, Integer(k - 1));
+  else if (r == "le" || r == "ls") upper = std::min(upper, Integer(k));
+  else if (r == "gt" || r == "hi") lower = std::max(lower, Integer(k + 1));
+  else if (r == "ge" || r == "hs") lower = std::max(lower, Integer(k));
+  else if (r == "eq") { lower = std::max(lower, Integer(k)); upper = std::min(upper, Integer(k)); }
+  else if (r == "ne") { if (lower == k) lower += 1; if (upper == k) upper -= 1; }
+  if (lower > upper || (lower == (*bounded)->lower && upper == (*bounded)->upper)) return std::nullopt;
+  auto narrowed = std::make_shared<BoundedValue>(*bounded->value);
+  narrowed->lower = lower;
+  narrowed->upper = upper;
+  return std::pair{guard->reg, Scalar(BoundedInteger{std::move(narrowed)})};
 }
 bool Executor::StrictlyDominates(std::uint32_t definition, std::uint32_t use) const {
   PrepareControl();
@@ -261,7 +358,7 @@ std::string Executor::LocalStoreRefusal(std::uint32_t pc, const LocalRegionStore
     if (const auto found = values.find(reg); found != values.end()) return found->second;
     Scalar result;
     const auto definition = unique(reg);
-    if (definition && depth <= kSliceDepth && evaluated++ < kSliceLimit) {
+    if (definition && depth <= kSliceDepth && evaluated++ < sentryward::work_bounds::Bound(kSliceLimit)) {
       const auto &d = decoded_[*definition];
       const auto &i = *d.instruction;
       const bool compute = i.semantics.category == "compute" && !i.semantics.memory_effect &&
@@ -279,7 +376,31 @@ std::string Executor::LocalStoreRefusal(std::uint32_t pc, const LocalRegionStore
           const auto a = range(operand(1)), b = range(operand(2));
           if (a && b) result = fresh(reg, std::min(a->first, b->first), std::max(a->second, b->second));
         } else if (i.opcode == "shfl") {
-          if (const auto source = range(operand(1)); source && !d.destinations.empty() && d.destinations.front() == reg)
+          // The result is some member lane's operand, so it has the operand's range, unless a member
+          // lane's source is outside membermask: that result is undefined (no range). O(32).
+          const auto defined = [&] {
+            const auto mask = ScalarInteger(operand(4));
+            if (!mask) return false;
+            const auto members = (*mask & 0xffffffff).template convert_to<std::uint32_t>();
+            if (members == UINT32_MAX) return true;
+            const auto b = ScalarInteger(operand(2)), c = ScalarInteger(operand(3));
+            if (!b || !c || i.modifiers.size() < 2) return false;
+            const auto amount = (*b & 31).template convert_to<unsigned>();
+            const auto segment = ((*c >> 8) & 31).template convert_to<unsigned>();
+            for (unsigned lane = 0; lane < 32; ++lane) {
+              if (!(members & (1u << lane))) continue;
+              const auto maximum = (lane & segment) | ((*c & 31).template convert_to<unsigned>() & ~segment);
+              int from = (lane & segment) | (amount & ~segment);
+              if (i.modifiers[1] == "up") from = int(lane) - int(amount);
+              if (i.modifiers[1] == "down") from = int(lane + amount);
+              if (i.modifiers[1] == "bfly") from = int(lane ^ amount);
+              const bool valid = i.modifiers[1] == "up" ? from >= int(maximum) : from <= int(maximum);
+              if (valid && (from < 0 || from >= 32 || !(members & (1u << from)))) return false;
+            }
+            return true;
+          };
+          if (const auto source = range(operand(1)); source && !d.destinations.empty() && d.destinations.front() == reg &&
+              defined())
             result = fresh(reg, source->first, source->second);
         } else {
           try {

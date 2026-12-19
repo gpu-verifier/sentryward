@@ -1,4 +1,3 @@
-#include "sentryward/algorithm/diagnostics/development_trace.h"
 #include "sentryward/algorithm/analysis/family_relation_query.h"
 #include "sentryward/algorithm/diagnostics/performance_profile.h"
 #include <deque>
@@ -6,14 +5,12 @@
 #include <type_traits>
 #include <map>
 #include <cstdlib>
+#include <array>
 
 namespace sentryward::algorithm {
 FamilyRelationQuery::FamilyRelationQuery(const HappensBeforeGraph& graph)
     :graph_(graph),topology_owner_(graph.relationStorage()),topology_(*topology_owner_),chains_(graph,topology_) {
   scratch_slots_.resize(chains_.chainCount(),SIZE_MAX);
-  const auto* census=sentryward::debug::environment("SENTRYWARD_HB_INDEX_CENSUS");
-  visit_census_=census && std::string_view(census)!="0";
-  if(visit_census_)for(auto& visits:last_visit_batch_)visits.resize(topology_.relations().size());
   for(const auto& f:families().families())
     bounds_.push_back(graph.traceOrder()?graph.traceOrder()->rankBounds(f.first,f.stride,f.count):
         std::pair<std::size_t,std::size_t>{0,SIZE_MAX});
@@ -105,10 +102,6 @@ std::vector<std::uint8_t> FamilyRelationQuery::allReachGroups(
 void FamilyRelationQuery::checkOrderBatch(std::vector<FamilyRelationBatch>& batch,bool forward_only,bool strict) {
   if(batch.empty())return;
   if(batch.size()>kMaxRelationBatchSources)throw std::invalid_argument("family HB source-label chunk exceeds the label width");
-  if(visit_census_ && ++batch_serial_==0) {
-    for(auto& visits:last_visit_batch_)std::fill(visits.begin(),visits.end(),0);
-    ++batch_serial_;
-  }
   std::size_t extent=0;
   for(const auto& query:batch) {
     const auto count=families().families().at(query.source).count;
@@ -129,7 +122,7 @@ void FamilyRelationQuery::checkOrderBatch(std::vector<FamilyRelationBatch>& batc
   std::set<std::tuple<const CumulativeRelationCoverage*,RelationLabels,RelationLabels,std::size_t>> imported;
   for(std::size_t s=0;s<batch.size();++s)for(auto& request:batch[s].requests) {
     auto& bucket=proof_buckets[request.target];if(!bucket)bucket=std::make_shared<CumulativeRelationCoverage>();
-    const auto label=RelationLabels::Bit(s);
+    const auto label=RelationLabels::bit(s);
     if(request.coverage && imported.emplace(request.coverage.get(),request.source_label,label,request.target).second) {
       CumulativeRelationCoverage::Counters counts;
       request.visitProofs([&](const auto& relation) {
@@ -200,7 +193,6 @@ void FamilyRelationQuery::propagate(std::vector<FamilyRelationBatch>& batch,bool
   // Counters remain visible in an interrupted propagation. nodes: repeated
   // visits within this batch/direction; edges: first visit in a new batch to
   // a previously visited relation/direction; pruned: first-ever visits.
-  ProfileScope reuse("memory.family.hb_visit_reuse");
   ProfileScope pruning("memory.family.hb_demand_pruning");
   resetScratch();
   const auto initial_enumerations=stats_.member_enumerations;
@@ -227,7 +219,7 @@ void FamilyRelationQuery::propagate(std::vector<FamilyRelationBatch>& batch,bool
       if(!before(bounds_[source],bounds_[family]) ||
          (alternate_ && !before(alternate_->familyBounds(source),alternate_->familyBounds(family))))continue;
       scratch(chains_.chainOf(family)).targets.push_back({chains_.chainPosition(family,reverse),s,i});++remaining;
-      ++remaining_by_source[s];active_labels|=RelationLabels::Bit(s);
+      ++remaining_by_source[s];active_labels|=RelationLabels::bit(s);
       auto& d=demand[s];
       d.lo=std::min(d.lo,bounds_[family].first);d.hi=std::max(d.hi,bounds_[family].second);
       if(alternate_) {const auto b=alternate_->familyBounds(family);d.lo2=std::min(d.lo2,b.first);d.hi2=std::max(d.hi2,b.second);}
@@ -244,7 +236,7 @@ void FamilyRelationQuery::propagate(std::vector<FamilyRelationBatch>& batch,bool
     Horizon out;
     for(std::size_t s=0;s<batch.size();++s)if(active_labels.test(s)) {
       const auto& d=demand[s];
-      out.emplace_back(second?(reverse?d.lo2:d.hi2):(reverse?d.lo:d.hi),RelationLabels::Bit(s));
+      out.emplace_back(second?(reverse?d.lo2:d.hi2):(reverse?d.lo:d.hi),RelationLabels::bit(s));
     }
     std::sort(out.begin(),out.end());
     if(reverse)for(std::size_t i=1;i<out.size();++i)out[i].second|=out[i-1].second;
@@ -269,6 +261,15 @@ void FamilyRelationQuery::propagate(std::vector<FamilyRelationBatch>& batch,bool
     stats_.demand_pruned_labels+=removed;pruning.pruned+=removed;
     if(!labels || bounds_[family].second<lo || bounds_[family].first>hi)return RelationLabels(0);
     if(alternate_) {const auto b=alternate_->familyBounds(family);if(b.second<lo2 || b.first>hi2)return RelationLabels(0);}
+    return labels;
+  };
+  // The labels whose targets a chain family's members can still reach: a path only rises in
+  // both topological orders, so a label is kept only when its targets' rank horizon is not
+  // behind every member of the family (forward: lower bounds; reverse: upper bounds). Exact,
+  // a necessary condition as admit's, applied to the family an exit leaves from.
+  const auto reachable=[&](std::size_t family,RelationLabels labels) {
+    labels&=allowed(horizon,bounds_[family]);
+    if(labels && alternate_)labels&=allowed(horizon2,alternate_->familyBounds(family));
     return labels;
   };
   for(std::size_t i=0;i<used_scratch_;++i) {
@@ -330,7 +331,7 @@ void FamilyRelationQuery::propagate(std::vector<FamilyRelationBatch>& batch,bool
   };
   for(std::size_t s=0;s<batch.size();++s) {
     const auto source=batch[s].source,count=families().families()[source].count;
-    const auto labels=admit(source,RelationLabels::Bit(s));
+    const auto labels=admit(source,RelationLabels::bit(s));
     if(labels)add(source,MemberRelation::Diagonal(demand[s].members,count),labels);
   }
   // Keep ownership outside scratch_: add() may resize/move its chain slots.
@@ -350,7 +351,7 @@ void FamilyRelationQuery::propagate(std::vector<FamilyRelationBatch>& batch,bool
           target!=targets.end() && target->position<item.end;) {
         auto end=target;RelationLabels labels=0;
         while(end!=targets.end() && end->position==target->position) {
-          const auto bit=RelationLabels::Bit(end->source);
+          const auto bit=RelationLabels::bit(end->source);
           if((item.labels&bit) && batch[end->source].requests[end->index].pending())labels|=bit;
           ++end;
         }
@@ -365,7 +366,7 @@ void FamilyRelationQuery::propagate(std::vector<FamilyRelationBatch>& batch,bool
           if(changed)request.proofChanged(&target_stats);
           if(request.complete) {
             --remaining;
-            if(!--remaining_by_source[owner->source])active_labels&=~RelationLabels::Bit(owner->source);
+            if(!--remaining_by_source[owner->source])active_labels&=~RelationLabels::bit(owner->source);
           }
         }
         target=end;
@@ -376,24 +377,27 @@ void FamilyRelationQuery::propagate(std::vector<FamilyRelationBatch>& batch,bool
       const auto& exits=chains_.chainExits(chain,reverse);
       auto exit=std::lower_bound(exits.begin(),exits.end(),item.position,
           [](const auto& e,auto p){return e.first<p;});
+      // Exits leave from chain positions; the labels a position can still serve are computed once
+      // per position. Along a monotone chain they only shrink, so none left ends the scan.
+      std::size_t reach_position=SIZE_MAX;RelationLabels reach=0;
       for(;exit!=exits.end() && exit->first<item.end;++exit) {
         item.labels&=active_labels;
         if(!item.labels)break;
+        if(exit->first!=reach_position) {
+          reach_position=exit->first;
+          reach=reachable(chains_.familyAt(chain,reach_position,reverse),item.labels);
+          if(!reach && monotoneChain(chain,reverse))break;
+        }
+        const auto from=item.labels&reach;
+        if(!from)continue;
         auto edge=topology_.relations()[exit->second];
         if(reverse) {
           std::swap(edge.source,edge.target);std::swap(edge.first_source,edge.first_target);
           std::swap(edge.source_step,edge.target_step);
         }
-        const auto labels=admit(edge.target,item.labels);
+        const auto labels=admit(edge.target,from);
         if(!labels)continue;
         ++stats_.relation_visits;++profile.edges;
-        if(visit_census_) {
-          auto& previous=last_visit_batch_[reverse][exit->second];
-          if(previous==batch_serial_)++reuse.nodes;
-          else if(previous)++reuse.edges;
-          else ++reuse.pruned;
-          previous=batch_serial_;
-        }
         if((stats_.relation_visits&65535)==0){publish();ProfileSnapshot();}
         const auto source_range=MemberRange(current.right.extent(),edge.first_source,
             edge.first_source+(edge.source_step?edge.count:1));
@@ -430,5 +434,24 @@ void FamilyRelationQuery::propagate(std::vector<FamilyRelationBatch>& batch,bool
   candidates.nodes=frontier_stats.candidates;
   candidates.edges=frontier_stats.splits;
   candidates.pruned=frontier_stats.member_enumerations;
+}
+bool FamilyRelationQuery::monotoneChain(std::size_t chain,bool reverse) {
+  auto& known=monotone_[reverse];
+  if(known.empty())known.assign(chains_.chainCount(),-1);
+  auto& value=known[chain];
+  if(value<0) {
+    bool ok=true;
+    const auto n=chains_.chainLength(chain);
+    for(std::size_t p=1;ok && p<n;++p) {
+      const auto a=chains_.familyAt(chain,p-1,reverse),b=chains_.familyAt(chain,p,reverse);
+      ok=reverse?bounds_[b].second<=bounds_[a].second:bounds_[a].first<=bounds_[b].first;
+      if(ok && alternate_) {
+        const auto x=alternate_->familyBounds(a),y=alternate_->familyBounds(b);
+        ok=reverse?y.second<=x.second:x.first<=y.first;
+      }
+    }
+    value=ok;
+  }
+  return value;
 }
 } // namespace sentryward::algorithm

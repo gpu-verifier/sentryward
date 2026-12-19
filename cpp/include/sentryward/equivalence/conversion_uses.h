@@ -14,26 +14,8 @@ std::optional<ConversionPrefix> leadingConversion(
 struct BitcastPrefix { std::string target, remainder; };
 std::optional<BitcastPrefix> leadingBitcast(
     const std::string& source, const std::string& conversion);
-bool idealNumericConversion(const std::string& source, const std::string& target,
-                            const std::string& conversion, bool storage_tail = false);
-// Mathematical OUTPUT boundary only: floating quantization and saturation may
-// be erased here. Internal numeric, predicate, address and bit uses must keep
-// using idealNumericConversion or their exact conversion certificates.
-// Checks a bounded, complete typed chain and an optional final storage bitcast.
-bool idealNumericOutputConversion(const std::string& source, const std::string& target,
-                                 const std::string& conversion);
 // Every finite source value is exactly representable in the destination.
 bool exactFloatingWidening(const std::string& source, const std::string& target);
-
-// An explicit same-width storage Bitcast on an unchanged memory cell is a
-// typed floating read, not a numerical reinterpret of a computed producer.
-// This local certificate preserves the remaining use annotations verbatim;
-// their arithmetic eligibility is checked separately below. Metadata is
-// bounded and the address is inspected only as one typed edge, never walked.
-std::optional<BitcastPrefix> floatingStorageReadPrefix(
-    const scalar_fold::Graph&, const scalar_fold::Ref&);
-bool idealFloatingStorageReadUse(
-    const scalar_fold::Graph&, const scalar_fold::Ref&, bool storage_tail = false);
 
 // One typed integer edge preserves its mathematical value only when the
 // supplied interval fits the destination. Unsupported modifiers, wrapping,

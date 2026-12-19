@@ -8,7 +8,7 @@
 #include "sentryward/algorithm/analysis/phase_algebra.h"
 #include "sentryward/algorithm/analysis/phase_database.h"
 #include "sentryward/algorithm/base/dynamic_bitset.h"
-#include "sentryward/algorithm/base/result.h"
+#include "sentryward/support/result.h"
 #include "sentryward/algorithm/event_ir/dag.h"
 #include "sentryward/algorithm/solver/minimum_weight_ideal.h"
 
@@ -125,6 +125,43 @@ enum class PhaseBoundaryErrorCode {
   kArrivalPrefixOverflow,
 };
 
+// The name of `code` in the JSON report.
+[[nodiscard]] inline const char* ToString(PhaseBoundaryErrorCode code) {
+  switch (code) {
+    case PhaseBoundaryErrorCode::kUnknownPhase:
+      return "unknown_phase";
+    case PhaseBoundaryErrorCode::kWrongPhaseKind:
+      return "wrong_phase_kind";
+    case PhaseBoundaryErrorCode::kInvalidGraph:
+      return "invalid_graph";
+    case PhaseBoundaryErrorCode::kInvalidEffect:
+      return "invalid_effect";
+    case PhaseBoundaryErrorCode::kArrivalArithmeticOverflow:
+      return "arrival_arithmetic_overflow";
+    case PhaseBoundaryErrorCode::kTransactionArithmeticOverflow:
+      return "transaction_arithmetic_overflow";
+    case PhaseBoundaryErrorCode::kArrivalBalanceMismatch:
+      return "arrival_balance_mismatch";
+    case PhaseBoundaryErrorCode::kTransactionBalanceMismatch:
+      return "transaction_balance_mismatch";
+    case PhaseBoundaryErrorCode::kNegativeTransactionPrefix:
+      return "negative_transaction_prefix";
+    case PhaseBoundaryErrorCode::kPrematurePhaseCompletion:
+      return "premature_phase_completion";
+    case PhaseBoundaryErrorCode::kOpenPhaseArrivalOverflow:
+      return "open_phase_arrival_overflow";
+    case PhaseBoundaryErrorCode::kOpenPhaseNotStrictlyPositive:
+      return "open_phase_not_strictly_positive";
+    case PhaseBoundaryErrorCode::kIdealSolverFailure:
+      return "ideal_solver_failure";
+    case PhaseBoundaryErrorCode::kNegativeArrivalPrefix:
+      return "negative_arrival_prefix";
+    case PhaseBoundaryErrorCode::kArrivalPrefixOverflow:
+      return "arrival_prefix_overflow";
+  }
+  return "unknown";
+}
+
 struct PhaseBoundaryError final {
   PhaseBoundaryErrorCode code = PhaseBoundaryErrorCode::kUnknownPhase;
   PhaseBoundaryWitness witness;
@@ -133,24 +170,24 @@ struct PhaseBoundaryError final {
 class PhaseBoundaryChecker final {
  public:
   [[nodiscard]] Result<PhaseCertificate, PhaseBoundaryError>
-  CheckCompletedPhase(const EventDag& graph, const PhaseDatabase& phases,
+  checkCompletedPhase(const EventDag& graph, const PhaseDatabase& phases,
                       PhaseKey phase, bool build_witness_schedule = true,
                       bool reject_negative_tx = false,
                       bool retain_successful_ideals = true) const;
 
   [[nodiscard]] Result<PhaseCertificate, PhaseBoundaryError>
-  CheckCompletedPhase(const HappensBeforeGraph& graph, const PhaseDatabase& phases,
+  checkCompletedPhase(const HappensBeforeGraph& graph, const PhaseDatabase& phases,
                       PhaseKey phase, bool build_witness_schedule = true,
                       bool reject_negative_tx = false,
                       bool retain_successful_ideals = true) const;
 
-  [[nodiscard]] Result<OpenPhaseCertificate, PhaseBoundaryError> CheckOpenPhase(
+  [[nodiscard]] Result<OpenPhaseCertificate, PhaseBoundaryError> checkOpenPhase(
       const EventDag& graph, const PhaseDatabase& phases, PhaseKey phase,
       bool build_witness_schedule = true,
       bool reject_negative_tx = false,
       bool retain_successful_ideals = true) const;
 
-  [[nodiscard]] Result<OpenPhaseCertificate, PhaseBoundaryError> CheckOpenPhase(
+  [[nodiscard]] Result<OpenPhaseCertificate, PhaseBoundaryError> checkOpenPhase(
       const HappensBeforeGraph& graph, const PhaseDatabase& phases, PhaseKey phase,
       bool build_witness_schedule = true,
       bool reject_negative_tx = false,

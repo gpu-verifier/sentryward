@@ -13,7 +13,7 @@ inline auto Engine::affineBodyMapWithHeads(
     ScopedSumProof::Assignment* assignment,
     BodyScopeRegistry::Id reference_scope,BodyScopeRegistry::Id actual_scope,
     const ScopedSumProof::Environment* enclosing) -> std::optional<std::pair<std::uint64_t,std::uint64_t>> {
-  // ONE existing paired proof, shared by reduction coverage and Numeric SAT.
+  // ONE paired proof, shared by reduction coverage and Numeric SAT.
   // The optional source binder supports a sample Fold at another lexical depth.
   if(block_binder==UINT32_MAX)block_binder=binder;
   constexpr std::size_t max_pairs=4096,max_environments=4096,max_depth=8;
@@ -21,10 +21,9 @@ inline auto Engine::affineBodyMapWithHeads(
   constexpr std::size_t mapper_limit=131072;
   std::size_t mapper_remaining=mapper_limit;
   // Aggregate borrowing does not enlarge or refresh the physical epoch.
-  // Nested coverage and body calls reuse the original pointer. Legacy
-  // callers retain their old131k allowance unchanged.
+  // Nested coverage and body calls reuse the original pointer. Callers
+  // without an aggregate get the local mapper_limit allowance.
   std::size_t coverage_remaining=heads.remaining?*heads.remaining:mapper_limit;
-  const bool scoped_coverage=sum_context || heads.coverage_active;
   BodyHeadIndex::QueryBudget budget(heads,&mapper_remaining,&coverage_remaining,sum_context);
   if(bool(sums)!=bool(assignment) || (sum_context && (registry || initial || admitted ||
       &sums->heads!=&heads || !sums->valid(*assignment))))return {};
@@ -65,82 +64,15 @@ inline auto Engine::affineBodyMapWithHeads(
   }
   std::map<std::tuple<Class,Class,unsigned,bool,unsigned,
       BodyScopeRegistry::Id,BodyScopeRegistry::Id>,unsigned char> visited;
-  struct MapperTrace {
-    ScopedSumProof* sums;const decltype(visited)& pairs;std::size_t tasks=0;
-    ~MapperTrace(){if(sums){sums->mapper_visits+=pairs.size();sums->mapper_tasks+=tasks;}}
-  } mapper_report{sum_context && sums->trace_work?sums:nullptr,visited};
   // Validate only the heads actually chosen by this paired proof. No eager
   // ancestor walk: shared independent eclasses and exact affine summaries
   // are already certified opaque boundaries. A selected side may not reenter
   // an active class under a different counterpart or lexical environment.
   std::unordered_set<Class> active_left,active_right;
   std::optional<std::pair<std::uint64_t,std::uint64_t>> map;
-  const auto deny=[&](const char* reason,const Task& task,
-      std::optional<std::pair<Class,Class>> chosen=std::nullopt,
-      std::optional<std::pair<std::uint64_t,std::uint64_t>> observed=std::nullopt)
+  const auto deny=[&](const char*,const Task&,std::optional<std::pair<Class,Class>> =std::nullopt,
+      std::optional<std::pair<std::uint64_t,std::uint64_t>> =std::nullopt)
       ->std::optional<std::pair<std::uint64_t,std::uint64_t>> {
-    if(heads.denial_trace_remaining && *heads.denial_trace_remaining) {
-      --*heads.denial_trace_remaining;
-      SENTRYWARD_DEBUG_PRINT(egraph_102);
-      if(chosen)SENTRYWARD_DEBUG_PRINT(egraph_103);else SENTRYWARD_DEBUG_PRINT(egraph_104);
-      SENTRYWARD_DEBUG_PRINT(egraph_105);
-      // This walk already admits at most8 lexical bindings; no ancestor or
-      // expression rendering is used, and orientation probes do not spend
-      // this separate first16-denials-per-reducer/epoch ledger.
-      for(auto [a,b]:environments[task.environment])SENTRYWARD_DEBUG_PRINT(egraph_106);
-      SENTRYWARD_DEBUG_PRINT(egraph_107);
-      if(map)SENTRYWARD_DEBUG_PRINT(egraph_108);else SENTRYWARD_DEBUG_PRINT(egraph_109);
-      if(observed)SENTRYWARD_DEBUG_PRINT(egraph_110);
-      if(sum_context) {
-        SENTRYWARD_DEBUG_PRINT(egraph_111);
-        for(const auto& axis:geometry.assignment.axes) {
-          SENTRYWARD_DEBUG_PRINT(egraph_112);if(axis.actual)SENTRYWARD_DEBUG_PRINT(egraph_113);else SENTRYWARD_DEBUG_PRINT(egraph_114);
-          SENTRYWARD_DEBUG_PRINT(egraph_115);if(axis.stride)SENTRYWARD_DEBUG_PRINT(egraph_116);else SENTRYWARD_DEBUG_PRINT(egraph_117);
-          SENTRYWARD_DEBUG_PRINT(egraph_118);if(axis.offset)SENTRYWARD_DEBUG_PRINT(egraph_119);else SENTRYWARD_DEBUG_PRINT(egraph_120);
-          SENTRYWARD_DEBUG_PRINT(egraph_121);
-        }
-      }
-      const auto active_remaining=scoped_coverage?mapper_remaining:
-          (heads.query_remaining?*heads.query_remaining:mapper_remaining);
-      SENTRYWARD_DEBUG_PRINT(egraph_122);
-      // Read only these immutable stored headers. Never select a witness,
-      // inspect class members, render ancestors, or debit proof work merely
-      // to explain one of the existing first16 TRACE denials.
-      const auto text=[&](std::string_view value) {
-        SENTRYWARD_DEBUG_PRINT(egraph_123);
-        const auto size=std::min<std::size_t>(value.size(),128);
-        constexpr char hex[]="0123456789abcdef";
-        for(std::size_t i=0;i<size;++i) {
-          const auto c=static_cast<unsigned char>(value[i]);
-          if(c=='"' || c=='\\')SENTRYWARD_DEBUG_PRINT(egraph_124);
-          else if(c<32 || c==127)SENTRYWARD_DEBUG_PRINT(egraph_125);
-          else SENTRYWARD_DEBUG_PRINT(egraph_126);
-        }
-        SENTRYWARD_DEBUG_PRINT(egraph_127);
-        if(size<value.size())SENTRYWARD_DEBUG_PRINT(egraph_128);
-      };
-      const auto plain=[&](const char* label,Class id) {
-        SENTRYWARD_DEBUG_PRINT(egraph_129);
-        if(id>=snapshot.size()){SENTRYWARD_DEBUG_PRINT(egraph_130);return;}
-        const auto& k=snapshot[id];
-        SENTRYWARD_DEBUG_PRINT(egraph_131);text(k.name);
-        SENTRYWARD_DEBUG_PRINT(egraph_132);text(k.type);
-        SENTRYWARD_DEBUG_PRINT(egraph_133);text(k.attributes);
-        SENTRYWARD_DEBUG_PRINT(egraph_134);text(k.provenance);
-        SENTRYWARD_DEBUG_PRINT(egraph_135);
-        for(std::size_t i=0;i<std::min<std::size_t>(k.children.size(),4);++i)
-          SENTRYWARD_DEBUG_PRINT(egraph_136);
-        if(k.children.size()>4)SENTRYWARD_DEBUG_PRINT(egraph_137);
-        if(k.fold)SENTRYWARD_DEBUG_PRINT(egraph_138);
-        SENTRYWARD_DEBUG_PRINT(egraph_139);
-      };
-      plain("plain_left",heads.owner(task.a));
-      plain("plain_right",heads.owner(task.b));
-      if(chosen) {
-        plain("chosen_left",chosen->first);plain("chosen_right",chosen->second);
-      }
-      SENTRYWARD_DEBUG_PRINT(egraph_140);
-    }
     return {};
   };
   const auto independent=[&](Class cls,unsigned environment,bool substitute,unsigned fixed_mask,
@@ -171,7 +103,6 @@ inline auto Engine::affineBodyMapWithHeads(
     return true;
   };
   while(!work.empty()) {
-    if(mapper_report.sums)++mapper_report.tasks;
     if(!heads.charge())return deny("work",work.back());auto t=work.back();work.pop_back();t.a=heads.owner(t.a);t.b=heads.owner(t.b);
     if(t.a>=heads.memberCount() || t.b>=heads.memberCount())return deny("member_bounds",t);
     if(snapshot[t.a].type!=snapshot[t.b].type)return deny("type",t);
@@ -234,7 +165,7 @@ inline auto Engine::affineBodyMapWithHeads(
       }
       matched=selected.ordinary;
     }
-    // Reuse the ordinary fixed-radius witness selector before its existing
+    // Reuse the ordinary fixed-radius witness selector before its
     // root-only fallback. A certified alias may move a Fold's seed into an
     // Add; selecting the first common root header misses that valid witness.
     if(!matched)matched=heads.matched(t.a,t.b);
@@ -246,13 +177,13 @@ inline auto Engine::affineBodyMapWithHeads(
       return deny("head_match",t);
     }
     const auto& p=snapshot[matched->first];const auto& q=snapshot[matched->second];
-    if(p.kind==static_cast<int>(s::Kind::Index) || p.children.size()!=q.children.size())return deny("index_or_arity",t,matched);
+    if(p.kind==KeyKind::Index || p.children.size()!=q.children.size())return deny("index_or_arity",t,matched);
     unsigned body_environment=t.environment;
     auto reference_body_scope=t.reference_scope,actual_body_scope=t.actual_scope;
     auto body_mask=t.fixed_mask;
     if(p.fold) {
       if(!q.fold || p.fold->reducer!=q.fold->reducer || p.fold->count!=q.fold->count ||
-          p.children.size()!=2 || p.kind!=static_cast<int>(s::Kind::Fold))return deny("fold_metadata",t,matched);
+          p.children.size()!=2 || p.kind!=KeyKind::Fold)return deny("fold_metadata",t,matched);
       const auto& enclosing=environments[t.environment];
       if(enclosing.size()>=max_depth || (!enclosing.empty() &&
           (p.fold->binder_level<=enclosing.back().first || q.fold->binder_level<=enclosing.back().second)))return deny("fold_lexical_order",t,matched);
@@ -293,17 +224,16 @@ inline auto Engine::affineBodyMapWithHeads(
       const bool common_reverse=(p0==q1 && invariant(p0)) || (p1==q0 && invariant(p1));
       const auto root_orientation=[&]()->std::optional<bool> {
         if(!sum_context || heads.adapter)return {};
-        // At most FOUR existing complete-root selections. They schedule
-        // one orientation only; no child equality, affine assignment or
-        // invariant is inferred from a root header. Ambiguity retains the
-        // old hints BEFORE full child proof, never retries a failed walk.
-        ++heads.root_orientation_attempts;
+        // At most FOUR complete-root selections. They schedule one
+        // orientation only; no child equality, affine assignment or
+        // invariant is inferred from a root header. Ambiguity keeps the
+        // ordinary hints BEFORE full child proof, never retries a failed walk.
         const bool direct=bool(heads.rootMatched(p0,q0)) && bool(heads.rootMatched(p1,q1));
         const bool reverse=bool(heads.rootMatched(p0,q1)) && bool(heads.rootMatched(p1,q0));
         if(heads.exhausted || (remaining && !*remaining) ||
             heads.query_guards.exhausted())return {};
         if(direct!=reverse || (direct && (p0==p1 || q0==q1))) {
-          ++heads.root_orientation_hits;return !direct;
+          return !direct;
         }
         return {};
       };
@@ -374,7 +304,7 @@ inline auto Engine::affineBodyMapWithHeads(
     if(factor_pairs) {
       // Repeated equal-shape factors have identical actual Uses and checked
       // occurrence counts; one proof per distinct pair suffices. Different
-      // same-tag uses were denied by the EXISTING product group factory.
+      // same-tag uses are denied by the product group factory.
       for(const auto& [a,b]:*factor_pairs) {
         if(!heads.charge())return deny("product_child_work",t,matched);
         work.push_back({a.body,b.body,t.environment,t.substitute,false,
@@ -426,7 +356,7 @@ inline auto Engine::coalesceInterleavedFolds(Class id,const Key& root,const std:
       const auto& k=snapshot[member];
       if(!BodyHeadIndex::bounded(k) ||
           !heads.charge(1+k.type.size()+k.name.size()+k.attributes.size()+k.provenance.size()))return;
-      if(k.kind==static_cast<int>(s::Kind::Fold) && k.type==root.type && k.attributes.empty() &&
+      if(k.kind==KeyKind::Fold && k.type==root.type && k.attributes.empty() &&
           k.provenance.empty() && k.fold->reducer==s::Reducer::Sum && k.fold->count &&
           k.children.size()==2 && zero_[find(k.children[0])] && finite_[cls]){fold=member;break;}
       if(arithmetic(k) && k.type==root.type && k.name=="Add" && !add)add=member;
@@ -520,14 +450,14 @@ inline auto Engine::affineValue(Class id,AffineCache& cache,unsigned depth,
       if(remaining)*remaining=0;return {};
     }
     if((node.type=="exact:u64" || node.type=="u64") && node.provenance.empty()) {
-      if(node.kind==static_cast<int>(s::Kind::Index))
+      if(node.kind==KeyKind::Index)
         result=IndexAffine{0,{{node.index_level,1}}};
-      else if(node.kind==static_cast<int>(s::Kind::Constant)) {
+      else if(node.kind==KeyKind::Constant) {
         std::uint64_t value=0;
         auto parsed=std::from_chars(node.name.data(),node.name.data()+node.name.size(),value);
         if(parsed.ec==std::errc{} && parsed.ptr==node.name.data()+node.name.size())
           result=IndexAffine{value,{}};
-      } else if(node.kind==static_cast<int>(s::Kind::Operation) &&
+      } else if(node.kind==KeyKind::Operation &&
                 node.attributes.empty() && node.children.size()==2) {
         auto a=affineValue(node.children[0],cache,depth+1,remaining,max_entries,max_terms),
              b=affineValue(node.children[1],cache,depth+1,remaining,max_entries,max_terms);
@@ -560,14 +490,7 @@ inline auto Engine::shiftedProjectedBody(Class first,Class next,std::uint32_t bi
   if(auto found=shifted_body_matches_.find(query);found!=shifted_body_matches_.end())return found->second;
   constexpr std::size_t max_queries=4096,max_pairs=4096,max_affine_nodes=4096,max_terms=64;
   constexpr std::size_t max_local_work=131072;
-  const auto capped=[&](const char* ledger) {
-    if(!shifted_body_cap_reported_ && sentryward::debug::environment("SENTRYWARD_EGRAPH_TRACE")) {
-      shifted_body_cap_reported_=true;
-      SENTRYWARD_DEBUG_PRINT(egraph_142);
-    }
-    return false;
-  };
-  if(shifted_body_matches_.size()>=max_queries)return capped("queries");
+  if(shifted_body_matches_.size()>=max_queries)return false;
   // A body match visits template pairs, not reduction members. Memoization
   // lasts for one congruence epoch; a new union can expose a new match.
   const auto finish=[&](bool result){shifted_body_matches_.emplace(query,result);return result;};
@@ -576,7 +499,7 @@ inline auto Engine::shiftedProjectedBody(Class first,Class next,std::uint32_t bi
     if(amount>remaining){remaining=0;return false;}
     remaining-=amount;poll();
     if(options_.max_work && amount>1) {
-      if(amount-1>options_.max_work-work_)throw Limit{"work_budget"};
+      if(amount-1>options_.max_work-work_)throw BudgetExhausted{"work_budget"};
       work_+=amount-1;
     }
     return true;
@@ -591,7 +514,7 @@ inline auto Engine::shiftedProjectedBody(Class first,Class next,std::uint32_t bi
   if(options_.outer_index_extents.size()<64) {
   std::vector<bit::IndexExtent> extents;
   for(std::size_t level=0;level<options_.outer_index_extents.size();++level) {
-    if(!charge(1))return finish(capped("work"));
+    if(!charge(1))return finish(false);
     extents.push_back({static_cast<std::uint32_t>(level),options_.outer_index_extents[level]});
   }
   // One scoped dual-DAG session per body match. Only stored exact u64 heads
@@ -600,11 +523,11 @@ inline auto Engine::shiftedProjectedBody(Class first,Class next,std::uint32_t bi
     const auto& k=nodes_[find(id)];
     if(!boundedHead(k) || !k.attributes.empty() || !k.provenance.empty() || k.fold || k.children.size()>2)return {};
     bit::Node result;result.type=k.type;result.admitted=true;
-    if(k.kind==static_cast<int>(s::Kind::Constant)) {
+    if(k.kind==KeyKind::Constant) {
       result.kind=bit::Kind::Literal;result.literal=k.name;
-    } else if(k.kind==static_cast<int>(s::Kind::Index)) {
+    } else if(k.kind==KeyKind::Index) {
       result.kind=bit::Kind::Index;result.index_level=k.index_level;
-    } else if(k.kind==static_cast<int>(s::Kind::Operation)) {
+    } else if(k.kind==KeyKind::Operation) {
       if(k.name=="Add")result.kind=bit::Kind::Add;
       else if(k.name=="Multiply")result.kind=bit::Kind::Multiply;
       else if(k.name=="Divide")result.kind=bit::Kind::Divide;
@@ -621,7 +544,7 @@ inline auto Engine::shiftedProjectedBody(Class first,Class next,std::uint32_t bi
   // completed pairs may be reused; recursive pairs conservatively fail.
   std::map<std::pair<Class,Class>,unsigned char> visited;
   while(!work.empty()) {
-    if(!charge(1))return finish(capped("work"));
+    if(!charge(1))return finish(false);
     auto [a,b,ready]=work.back();work.pop_back();a=find(a);b=find(b);
     const auto pair=std::pair{a,b};
     if(ready){visited[pair]=2;continue;}
@@ -629,24 +552,24 @@ inline auto Engine::shiftedProjectedBody(Class first,Class next,std::uint32_t bi
       if(found->second==1)return finish(false);
       continue;
     }
-    if(visited.size()>=max_pairs)return finish(capped("pairs"));
+    if(visited.size()>=max_pairs)return finish(false);
     if(a==b && !dependsOn(a,binder)){visited[pair]=2;continue;}
     if(euclidean && euclidean->equivalent(a,b)){visited[pair]=2;continue;}
     auto x=affineValue(a,cache,0,&remaining,max_affine_nodes,max_terms),
          y=affineValue(b,cache,0,&remaining,max_affine_nodes,max_terms);
-    if(!remaining)return finish(capped("affine_or_work"));
+    if(!remaining)return finish(false);
     if(x && y) {
       if(!shiftedAffine(*x,*y,binder,shift))return finish(false);
       visited[pair]=2;
       continue;
     }
     const auto& lhs=nodes_[a];const auto& rhs=nodes_[b];
-    if(!boundedHead(lhs) || !boundedHead(rhs))return finish(capped("metadata"));
+    if(!boundedHead(lhs) || !boundedHead(rhs))return finish(false);
     if(lhs.kind!=rhs.kind || lhs.type!=rhs.type || lhs.name!=rhs.name ||
         lhs.attributes!=rhs.attributes || lhs.provenance!=rhs.provenance ||
         lhs.fold!=rhs.fold || lhs.index_level!=rhs.index_level ||
         lhs.children.size()!=rhs.children.size())return finish(false);
-    if(lhs.kind==static_cast<int>(s::Kind::Index) && lhs.index_level==binder && shift)return finish(false);
+    if(lhs.kind==KeyKind::Index && lhs.index_level==binder && shift)return finish(false);
     visited[pair]=1;work.push_back({a,b,true});
     const auto sameHead=[&](const Key& x,const Key& y) {
       return boundedHead(x) && boundedHead(y) && x.kind==y.kind && x.type==y.type && x.name==y.name && x.attributes==y.attributes &&
@@ -664,7 +587,7 @@ inline auto Engine::shiftedProjectedBody(Class first,Class next,std::uint32_t bi
       swapped=(!sameHead(x,u) || !sameHead(y,v)) && sameHead(x,v) && sameHead(y,u);
     }
     for(std::size_t i=0;i<lhs.children.size();++i) {
-      if(lhs.kind==static_cast<int>(s::Kind::Fold) && i==1 && lhs.fold->binder_level==binder) {
+      if(lhs.kind==KeyKind::Fold && i==1 && lhs.fold->binder_level==binder) {
         if(find(lhs.children[i])!=find(rhs.children[i]))return finish(false);
         continue;
       }
@@ -672,20 +595,6 @@ inline auto Engine::shiftedProjectedBody(Class first,Class next,std::uint32_t bi
     }
   }
   return finish(true);
-}
-
-inline auto Engine::concatenateProjectedFold(Key& key) -> void {
-  if(key.kind!=static_cast<int>(s::Kind::Fold) || key.type!="real" ||
-      key.children.size()!=2 || !key.provenance.empty())return;
-  const auto& prefix=nodes_[key.children[0]];
-  if(prefix.kind!=key.kind || prefix.type!=key.type || prefix.children.size()!=2 ||
-      !prefix.provenance.empty() || prefix.fold->reducer!=key.fold->reducer ||
-      prefix.fold->binder_level!=key.fold->binder_level ||
-      key.fold->count>UINT64_MAX-prefix.fold->count)return;
-  if(!shiftedProjectedBody(prefix.children[1],key.children[1],
-                           key.fold->binder_level,prefix.fold->count,key.fold->count))return;
-  key.fold->count+=prefix.fold->count;
-  key.children=prefix.children;
 }
 
 } // namespace

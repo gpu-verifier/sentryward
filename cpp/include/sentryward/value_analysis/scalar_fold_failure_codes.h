@@ -9,7 +9,7 @@
 // node id can enter the reported text. Codes outside this table are excluded.
 // The table covers every code of the lowering's fail() sites and of the two
 // foreign failure types it reports (IndexedSourceLimit,
-// frontend::ptx::LayoutError).
+// value_ir::LayoutError).
 #include <array>
 #include <cstdint>
 #include <string_view>
@@ -77,6 +77,7 @@ inline constexpr std::array kFoldFailureCodes{
     FoldFailureCode{"scalar_fold_unit_parameter_unsupported", FoldFailureKind::Lifting},
     FoldFailureCode{"scalar_fold_mma_descriptor", FoldFailureKind::Dynamic}, // LayoutError and two literal fail() sites
     FoldFailureCode{"unspecified_value_dependence", FoldFailureKind::Dynamic}, // names its provenance and line
+    FoldFailureCode{"undefined_shuffle_result_dependence", FoldFailureKind::Dynamic}, // names the shuffle and line
     FoldFailureCode{"sparse_metadata_validity_not_proven", FoldFailureKind::LaunchWide}, // a check over all sparse MMAs
     FoldFailureCode{"sparse_metadata_invalid", FoldFailureKind::UndefinedBehavior},
 };

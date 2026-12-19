@@ -4,21 +4,30 @@
 namespace sentryward::value_analysis {
 namespace {
 
-inline auto Lower::limit() -> void {
-  SENTRYWARD_AUDIT(audit->maximum(AuditCounter::max_graph_nodes,result.graph.size()));
+inline auto ScalarFoldLowering::checkBudget() -> void {
+  // The decided branch conditions' lowering is bounded in time (ScalarFoldOptions::deadline); checked every 1024
+  // calls. Unset (every other lowering): one test of an empty optional.
+  if(options.deadline && (++deadline_ticks&1023u)==0 && std::chrono::steady_clock::now()>*options.deadline)
+    fail("scalar_fold_time_limit","the decided branch conditions exceed their time allowance");
   result.peak_construction_nodes=std::max(result.peak_construction_nodes,result.graph.size());
-  if(!collecting && result.graph.size()>options.max_nodes) {
-    // Raw Ref locals must unwind before a moving collection. The explicit
-    // worklist and reduction cache own every value needed to resume.
-    if(projecting && options.construction_collection_interval)
-      throw CollectProjectionFrontier{};
-    fail("expression_node_limit_exceeded","scalar graph node limit exceeded");
+  // While the pending outputs are lifted at the end of the lowering, the nodes the lifting adds
+  // count against the budget on their own (lift_base, liftBudget).
+  if(!collecting && countedNodes()>options.max_nodes) {
+    if(copy_retry)throw CopiesOverBudget{};
+    if(family_retry)throw FamiliesOverBudget{};
+    if(countedNodes()>node_ceiling) {
+      // Raw Ref locals must unwind before a moving collection. The explicit
+      // worklist and reduction cache own every value needed to resume.
+      if(projecting && options.construction_collection_interval)
+        throw CollectProjectionFrontier{};
+      if(!options.unbounded_nodes)fail("expression_node_limit_exceeded","scalar graph node limit exceeded");
+    }
   }
   if(domains.size()>options.max_recursion)
     fail("expression_nesting_limit_exceeded","scalar/Fold binder nesting budget exceeded");
 }
 
-inline auto Lower::bounds(const Offset& x,std::size_t depth) const -> std::pair<std::int64_t,std::int64_t> {
+inline auto ScalarFoldLowering::bounds(const Offset& x,std::size_t depth) const -> std::pair<std::int64_t,std::int64_t> {
   if(depth>options.max_recursion)fail("layout_nesting_limit_exceeded","layout expression nesting budget exceeded");
   if(x.expression) {
     const auto& e=*x.expression;auto [lo,hi]=bounds(e.left,depth+1);
@@ -48,7 +57,7 @@ inline auto Lower::bounds(const Offset& x,std::size_t depth) const -> std::pair<
 // Visits the stored index expression, never the members of its domains.
 // Compound indices may require subtree bounds; the nesting budget bounds
 // this work independently of the number of tensor elements.
-inline auto Lower::digit(const Offset& x,std::int64_t d,std::size_t depth) const -> std::optional<std::pair<Offset,Offset>> {
+inline auto ScalarFoldLowering::digit(const Offset& x,std::int64_t d,std::size_t depth) const -> std::optional<std::pair<Offset,Offset>> {
   if(depth>options.max_recursion)fail("layout_nesting_limit_exceeded","layout digit nesting budget exceeded");
   const auto normalize=[&](Offset q,Offset r)->std::optional<std::pair<Offset,Offset>> {
     const auto [lo,hi]=bounds(r);
@@ -85,7 +94,7 @@ inline auto Lower::digit(const Offset& x,std::int64_t d,std::size_t depth) const
   return normalize(std::move(q),std::move(r));
 }
 
-inline auto Lower::quotient(const Offset& x,std::uint64_t width) const -> Offset {
+inline auto ScalarFoldLowering::quotient(const Offset& x,std::uint64_t width) const -> Offset {
   if(!width)fail("scalar_fold_invalid_index","zero index divisor");
   if(width==1)return x;
   const auto d=integer(width);
@@ -109,7 +118,7 @@ inline auto Lower::quotient(const Offset& x,std::uint64_t width) const -> Offset
   return compound(OffsetExpression::Quotient,x,{},d);
 }
 
-inline auto Lower::remainder(const Offset& x,std::uint64_t width) const -> Offset {
+inline auto ScalarFoldLowering::remainder(const Offset& x,std::uint64_t width) const -> Offset {
   if(!width)fail("scalar_fold_invalid_index","zero index divisor");
   const auto [lo,hi]=bounds(x);
   if(lo<0)fail("scalar_fold_invalid_index","negative view coordinate");
@@ -143,7 +152,7 @@ inline auto Lower::remainder(const Offset& x,std::uint64_t width) const -> Offse
 // by projection (notably ExtractBits). Inspect only direct literal operands
 // and their conversion edges; never search operand ancestors. The shared
 // constant evaluator preserves bit width, signedness and admitted modifiers.
-inline auto Lower::emitOperation(std::string name,std::string type,std::vector<s::Ref> operands,
+inline auto ScalarFoldLowering::emitOperation(std::string name,std::string type,std::vector<s::Ref> operands,
     std::string attr) -> s::Ref {
   const auto decoded=[&](const s::Ref& value)->std::optional<equivalence::ConstantValue> {
     const auto& expression=result.graph.node(value);
@@ -166,8 +175,14 @@ inline auto Lower::emitOperation(std::string name,std::string type,std::vector<s
   // The usual dynamic expression must not allocate a temporary literal
   // array. This pass reads only the fixed-arity operand headers twice.
   for(const auto& operand:operands)
-    if(result.graph.node(operand).kind!=s::Kind::Constant || !operand.pointer_provenance.empty())
+    if(result.graph.node(operand).kind!=s::Kind::Constant || !operand.pointer_provenance.empty()) {
+      // Lifting: an integral operation over unit-parameter expressions with one value in every unit
+      // is that literal, as the unlifted lowering folds it in each unit (uniformOverUnits).
+      if(options.unit_lifting && integralType(type))
+        if(auto value=uniformOverUnits(name,type,operands,attr))
+          return result.graph.constant(std::move(value->type),std::move(value->literal));
       return result.graph.operation(std::move(name),std::move(type),std::move(operands),std::move(attr));
+    }
   std::vector<equivalence::ConstantValue> constants;
   constants.reserve(operands.size());
   for(const auto& operand:operands) {
@@ -180,7 +195,130 @@ inline auto Lower::emitOperation(std::string name,std::string type,std::vector<s
   return result.graph.operation(std::move(name),std::move(type),std::move(operands),std::move(attr));
 }
 
-inline auto Lower::offsetValue(const Offset& x) -> s::Ref {
+inline auto ScalarFoldLowering::unitOrigins() -> const std::vector<CtaCoordinates>& {
+  if(!unit_origins) {
+    unit_origins.emplace();
+    const auto& lifting=*options.unit_lifting;
+    std::array<std::uint64_t,3> units{};
+    unsigned __int128 total=1;
+    for(unsigned axis=0;axis<3;++axis) {
+      if(!lifting.unit_shape[axis] || lifting.grid[axis]%lifting.unit_shape[axis])return *unit_origins;
+      units[axis]=lifting.grid[axis]/lifting.unit_shape[axis];
+      total*=units[axis];
+    }
+    if(!total || total>kUnitOrigins)return *unit_origins;
+    for(std::uint64_t z=0;z<units[2];++z)
+      for(std::uint64_t y=0;y<units[1];++y)
+        for(std::uint64_t x=0;x<units[0];++x)
+          unit_origins->push_back({x*lifting.unit_shape[0],y*lifting.unit_shape[1],z*lifting.unit_shape[2]});
+  }
+  return *unit_origins;
+}
+
+inline auto ScalarFoldLowering::unitValues(const s::Ref& operand) -> std::optional<std::vector<equivalence::ConstantValue>> {
+  using Values=std::vector<equivalence::ConstantValue>;
+  const auto& origins=unitOrigins();
+  if(origins.empty() || !operand.pointer_provenance.empty())return std::nullopt;
+  // The cone, at most kUnitCone nodes; node IDs are topological, so ascending order evaluates
+  // operands first.
+  std::vector<s::Id> cone;std::unordered_set<s::Id> seen;std::vector<s::Id> work{operand.node};
+  bool unit=false;
+  while(!work.empty()) {
+    const auto id=work.back();work.pop_back();
+    if(!seen.insert(id).second)continue;
+    if(cone.size()==kUnitCone)return std::nullopt;
+    cone.push_back(id);
+    const auto& node=result.graph.node(id);
+    if(node.kind==s::Kind::InputParameter) {
+      if(!node.name.starts_with(kUnitCoordinatePrefix))return std::nullopt;
+      unit=true;
+    } else if(node.kind==s::Kind::Operation) {
+      if(!integralType(node.type))return std::nullopt;
+      for(const auto& use:node.operands) {
+        if(!use.pointer_provenance.empty())return std::nullopt;
+        work.push_back(use.node);
+      }
+    } else if(node.kind!=s::Kind::Constant)return std::nullopt;
+  }
+  if(!unit)return std::nullopt;
+  std::sort(cone.begin(),cone.end());
+  std::unordered_map<s::Id,Values> values;
+  // A use's value in unit u: its node's, through the use's conversion.
+  const auto at=[&](const s::Ref& use,std::size_t u)->std::optional<equivalence::ConstantValue> {
+    const auto& v=values.at(use.node)[u];
+    if(use.conversion.empty() && use.converted_type.empty())return v;
+    return literalValue(v.type,v.literal,use.conversion,use.converted_type);
+  };
+  for(const auto id:cone) {
+    const auto& node=result.graph.node(id);
+    Values row;row.reserve(origins.size());
+    if(node.kind==s::Kind::Constant) {
+      const auto c=literalValue(node.type,node.name,{},{});
+      if(!c)return std::nullopt;
+      row.assign(origins.size(),*c);
+    } else if(node.kind==s::Kind::InputParameter) {
+      const auto [axis,offset]=unitParameter(node.name);
+      for(const auto& origin:origins) {
+        const auto c=equivalence::constantValue(node.type,std::to_string(origin[axis]+offset));
+        if(!c)return std::nullopt;
+        row.push_back(*c);
+      }
+    } else {
+      std::vector<equivalence::ConstantValue> operands(node.operands.size());
+      for(std::size_t u=0;u<origins.size();++u) {
+        for(std::size_t k=0;k<node.operands.size();++k) {
+          auto v=at(node.operands[k],u);
+          if(!v)return std::nullopt;
+          operands[k]=std::move(*v);
+        }
+        auto c=equivalence::constantOperation(node.name,node.type,node.attributes,operands);
+        if(!c)return std::nullopt;
+        row.push_back(std::move(*c));
+      }
+    }
+    values.emplace(id,std::move(row));
+  }
+  auto row=std::move(values.at(operand.node));
+  if(!operand.conversion.empty() || !operand.converted_type.empty())
+    for(auto& v:row) {
+      auto c=literalValue(v.type,v.literal,operand.conversion,operand.converted_type);
+      if(!c)return std::nullopt;
+      v=std::move(*c);
+    }
+  return row;
+}
+
+inline auto ScalarFoldLowering::uniformOverUnits(const std::string& name,const std::string& type,
+    const std::vector<s::Ref>& operands,const std::string& attr) -> std::optional<equivalence::ConstantValue> {
+  // Each operand: a literal (all units alike) or its value in each unit.
+  std::vector<std::optional<std::vector<equivalence::ConstantValue>>> rows(operands.size());
+  std::vector<equivalence::ConstantValue> fixed(operands.size());
+  bool any=false;
+  for(std::size_t k=0;k<operands.size();++k) {
+    const auto& node=result.graph.node(operands[k]);
+    if(node.kind==s::Kind::Constant && operands[k].pointer_provenance.empty()) {
+      const auto c=literalValue(node.type,node.name,operands[k].conversion,operands[k].converted_type);
+      if(!c)return std::nullopt;
+      fixed[k]=*c;
+      continue;
+    }
+    rows[k]=unitValues(operands[k]);
+    if(!rows[k])return std::nullopt;
+    any=true;
+  }
+  if(!any)return std::nullopt;
+  std::optional<equivalence::ConstantValue> first;
+  std::vector<equivalence::ConstantValue> values(operands.size());
+  for(std::size_t u=0;u<unitOrigins().size();++u) {
+    for(std::size_t k=0;k<operands.size();++k)values[k]=rows[k]?(*rows[k])[u]:fixed[k];
+    auto c=equivalence::constantOperation(name,type,attr,values);
+    if(!c || (first && (c->type!=first->type || c->literal!=first->literal)))return std::nullopt;
+    if(!first)first=std::move(c);
+  }
+  return first;
+}
+
+inline auto ScalarFoldLowering::offsetValue(const Offset& x) -> s::Ref {
   if(x.expression) {
     const auto& e=*x.expression;
     auto left=offsetValue(e.left);
@@ -204,18 +342,18 @@ inline auto Lower::offsetValue(const Offset& x) -> s::Ref {
 // on `axis`, so the name carries the CTA's offset from its unit's origin
 // (its %cluster_ctaid). Instantiation substitutes the literal the unlifted
 // lowering emits, of the type its site uses.
-inline auto Lower::unitCoordinate(v::Axis axis,std::uint64_t coordinate,std::string type) -> s::Ref {
+inline auto ScalarFoldLowering::unitCoordinate(v::Axis axis,std::uint64_t coordinate,std::string type) -> s::Ref {
   const auto a=static_cast<unsigned>(axis);
   const auto shape=options.unit_lifting->unit_shape.at(a);
   if(!shape)liftRefuse("empty unit shape");
   ++result.lifting.parameters;
-  return result.graph.parameter(std::move(type),UnitCoordinateParameter(a,coordinate%shape));
+  return result.graph.inputParameter(std::move(type),UnitCoordinateParameter(a,coordinate%shape));
 }
 
 // An indexed binding whose leaf is BlockIndex maps every position to that
 // leaf's own coordinate (stride 0): without lifting, one u64 literal.
 // Returns the leaf's BlockIndex operation when the binding is lifted; else null.
-inline auto Lower::liftedBindingCoordinate(const IndexedValueBinding& binding,const Offset& position) -> const v::CoordinateOp* {
+inline auto ScalarFoldLowering::liftedBindingCoordinate(const IndexedValueBinding& binding,const Offset& position) -> const v::CoordinateOp* {
   const auto* lifted=options.unit_lifting?liftedCoordinate(input.definingNode(binding.leaf).operation()):nullptr;
   if(!lifted)return nullptr;
   const auto coordinate=input.instanceOrigin(binding.leaf).coordinate_value;
@@ -225,29 +363,35 @@ inline auto Lower::liftedBindingCoordinate(const IndexedValueBinding& binding,co
   return lifted;
 }
 
-inline auto Lower::parametricCone(const s::Ref& root) const -> bool {
-  std::vector<s::Id> work{root.node};std::unordered_set<s::Id> seen;
-  while(!work.empty()) {
-    const auto id=work.back();work.pop_back();
-    if(!seen.insert(id).second)continue;
+inline auto ScalarFoldLowering::parameterCone(const s::Ref& root) const -> std::pair<bool,bool> {
+  // (node, under a cell): a unit parameter counts only when no cell lies between it and root.
+  std::vector<std::pair<s::Id,bool>> work{{root.node,false}};std::set<std::pair<s::Id,bool>> seen;
+  bool input=false,unit=false;
+  while(!work.empty() && !(input && unit)) {
+    const auto [id,under]=work.back();work.pop_back();
+    if(!seen.insert({id,under}).second)continue;
     const auto& node=result.graph.node(id);
-    if(node.kind==s::Kind::InputParameter && !node.name.starts_with(kUnitCoordinatePrefix))return true;
-    for(const auto& operand:node.operands)work.push_back(operand.node);
+    if(node.kind==s::Kind::InputParameter) {
+      if(!node.name.starts_with(kUnitCoordinatePrefix))input=true;
+      else if(!under)unit=true;
+    }
+    const bool cell=under || node.kind==s::Kind::InputValue;
+    for(const auto& operand:node.operands)work.emplace_back(operand.node,cell);
   }
-  return false;
+  return {input,unit};
 }
 
 // Bytes of an intermediate allocation that no store covered are opaque initial contents
 // (eliminateMemory). After the final collection every graph node is reachable from an output,
-// so an InitialCell of such an allocation means an output depends on bytes the kernel never
+// so an InputValue of such an allocation means an output depends on bytes the kernel never
 // wrote: refuse. A read whose value is discarded (e.g. by a selp on a known predicate) leaves
 // no cell. Such a cell has no finiteness fact, so 0 * cell keeps it (the bytes may be NaN).
 // O(graph nodes).
-inline auto Lower::refuseUnwrittenOutputs() -> void {
+inline auto ScalarFoldLowering::refuseUnwrittenOutputs() -> void {
   if(memory.unwritten_read_allocations.empty())return;
   for(s::Id id=0;id<result.graph.size();++id) {
     const auto& node=result.graph.node(id);
-    if(node.kind==s::Kind::InitialCell && memory.unwritten_read_allocations.contains(node.name))
+    if(node.kind==s::Kind::InputValue && memory.unwritten_read_allocations.contains(node.name))
       fail("uninitialized_memory_read","An output depends on bytes of intermediate allocation "+node.name+
           " that are read before a covering store.");
   }
@@ -255,8 +399,12 @@ inline auto Lower::refuseUnwrittenOutputs() -> void {
 
 // Every completed output enters here, with its CTA in lifting mode (its
 // offset is representative-absolute).
-inline auto Lower::pushOutput(ConstantRegion region,s::Ref body) -> void {
-  if(!output_base.empty())body=placed(std::move(body));
+inline auto ScalarFoldLowering::pushOutput(ConstantRegion region,s::Ref body) -> void {
+  // A symbolic output position moves its atoms by their δ and its region by δ(allocation); with a
+  // valued δ that already holds the atoms' change (liftShiftedBase) that would count it twice.
+  if(!output_base.empty() && liftShiftedBase(region.allocation,output_base))
+    liftRefuse("symbolic output position over a table-valued lifting δ");
+  if(!output_base.empty())body=withPlacement(std::move(body));
   result.outputs.push_back({std::move(region),std::move(body)});
   if(!options.unit_lifting)return;
   output_ctas.resize(result.outputs.size());
@@ -264,14 +412,13 @@ inline auto Lower::pushOutput(ConstantRegion region,s::Ref body) -> void {
 }
 
 // The body annotated with its symbolic position (output_family.h), one atom cell per term.
-inline auto Lower::placed(s::Ref body) -> s::Ref {
+inline auto ScalarFoldLowering::withPlacement(s::Ref body) -> s::Ref {
   std::vector<s::Ref> operands{body};std::vector<s::PlacementTerm> terms;
   for(const auto& term:output_base) {
-    const auto* fact=findTensorProperty(memory.tensor_properties,term);
-    if(!fact || !fact->lower || !fact->upper)
-      fail("symbolic_output_position_unbounded","a symbolic output position's element has no bounds");
+    const auto bounds=termBounds(memory.tensor_properties,term);
+    if(!bounds)fail("symbolic_output_position_unbounded","a symbolic output position's element has no bounds");
     operands.push_back(atomCell(term));
-    terms.push_back({term.coefficient,*fact->lower,*fact->upper});
+    terms.push_back({term.coefficient,bounds->first,bounds->second});
   }
   const auto type=result.graph.type(body);
   return result.graph.operation(std::string(s::kPlacementOperation),type,std::move(operands),s::placementAttributes(terms));
@@ -281,7 +428,7 @@ inline auto Lower::placed(s::Ref body) -> s::Ref {
 // one unit only if every record's store does; otherwise its unit is
 // unknown and lifting refuses at instantiation. Callers bound the records
 // by memory.outputs.size(). O(records), class mode only.
-inline auto Lower::includeRecordUnits(std::ranges::input_range auto&& records) -> void {
+inline auto ScalarFoldLowering::includeRecordUnits(std::ranges::input_range auto&& records) -> void {
   if(!options.unit_lifting || !output_cta.writer)return;
   const auto unit=unitOrigin(*output_cta.writer);
   for(const std::size_t k:records) {
@@ -295,7 +442,7 @@ inline auto Lower::includeRecordUnits(std::ranges::input_range auto&& records) -
 // type. The unlifted lowering evaluates such a conversion of a literal as the instruction
 // rounds (constantConversion), so lifting cannot rebuild one over a unit parameter. An
 // unparsed chain counts as such a conversion. O(conversion steps).
-inline auto Lower::realConversion(const s::Ref& use) const -> bool {
+inline auto ScalarFoldLowering::realConversion(const s::Ref& use) const -> bool {
   auto current=result.graph.node(use).type;
   auto rest=use.conversion;
   while(!rest.empty()) {
@@ -307,9 +454,21 @@ inline auto Lower::realConversion(const s::Ref& use) const -> bool {
   return false;
 }
 
+inline auto ScalarFoldLowering::liftShiftedBase(const std::string& allocation,std::span<const SymbolicAddressTerm> base) const -> bool {
+  if(!options.unit_lifting)return false;
+  const auto& shifted=options.unit_lifting->valued_shifted;
+  if(shifted.empty())return false;
+  if(shifted.contains(allocation))return true;
+  return std::ranges::any_of(base,[&](const SymbolicAddressTerm& term){
+    return shifted.contains(AllocationIdentity("global",term.object));});
+}
+inline auto ScalarFoldLowering::liftShiftedPosition(const SymbolicPosition& position) const -> bool {
+  return liftShiftedBase(position.constant.allocation,position.base);
+}
+
 // Lifting mode: whether every member unit has δ(allocation) = 0 (a class without members has
 // none to check). O(members) once per allocation (memoized).
-inline auto Lower::anchoredRegion(const std::string& allocation) -> bool {
+inline auto ScalarFoldLowering::anchoredRegion(const std::string& allocation) -> bool {
   const auto [found,added]=anchored_regions.try_emplace(allocation,true);
   if(added)
     for(const auto& [origin,members]:options.unit_lifting->members)
@@ -320,7 +479,7 @@ inline auto Lower::anchoredRegion(const std::string& allocation) -> bool {
   return found->second;
 }
 
-inline auto Lower::provenanceFields(std::string_view label) -> std::optional<ProvenanceFields> {
+inline auto ScalarFoldLowering::provenanceFields(std::string_view label) -> std::optional<ProvenanceFields> {
   ProvenanceFields f;std::size_t at=0;
   const auto field=[&](std::string_view key,std::string_view& out) {
     if(label.substr(at,key.size())!=key)return false;
@@ -339,7 +498,7 @@ inline auto Lower::provenanceFields(std::string_view label) -> std::optional<Pro
 }
 
 // A slot constant moved by `delta`, its decorations kept.
-inline auto Lower::moveSlot(s::Ref use,std::int64_t delta) -> s::Ref {
+inline auto ScalarFoldLowering::moveSlot(s::Ref use,std::int64_t delta) -> s::Ref {
   const auto& node=result.graph.node(use);
   const auto value=exactInteger<std::int64_t>(node.name);
   if(!value)liftRefuse("unparsed slot constant");
@@ -352,7 +511,7 @@ inline auto Lower::moveSlot(s::Ref use,std::int64_t delta) -> s::Ref {
 
 // A use's own changes for `unit`: its pointer provenance renamed to the
 // unit's CTA, and a slot constant moved by δ.
-inline auto Lower::instantiateUse(s::Ref use,const UnitInstance& unit) -> s::Ref {
+inline auto ScalarFoldLowering::instantiateUse(s::Ref use,const UnitInstance& unit) -> s::Ref {
   if(use.pointer_provenance.empty() || (!unit.delta && !unit.ctas))return use;
   const auto fields=provenanceFields(use.pointer_provenance);
   if(!fields)liftRefuse("unparsed pointer provenance");
@@ -366,17 +525,17 @@ inline auto Lower::instantiateUse(s::Ref use,const UnitInstance& unit) -> s::Ref
     if(renamed==unit.ctas->end())liftRefuse("provenance CTA outside the unit");
     use.pointer_provenance.replace(fields->cta_begin,cta.size(),std::to_string(renamed->second));
   }
-  if(slot)use=moveSlot(std::move(use),deltaOf(unit,*slot));
+  if(slot)use=moveSlot(std::move(use),slotDelta(unit,*slot));
   return use;
 }
 
 // plus(offset, Offset(δ)) on offsetValue's emitted form, for a
-// representative-absolute InitialCell offset: a plain Offset is a left-deep
+// representative-absolute InputValue offset: a plain Offset is a left-deep
 // Add chain from its (always emitted) constant base over Index and
 // Multiply(Index, c) terms; an expression Offset keeps a nonzero constant
 // displacement as Add(Constant c, R) and drops a zero one. Any other form
 // refuses (the rule was checked against members' own bodies).
-inline auto Lower::shiftOffset(const s::Ref& offset,std::int64_t delta) -> s::Ref {
+inline auto ScalarFoldLowering::shiftOffset(const s::Ref& offset,std::int64_t delta) -> s::Ref {
   if(!delta)return offset;
   if(!offset.conversion.empty() || !offset.converted_type.empty() || !offset.pointer_provenance.empty())
     liftRefuse("decorated representative-absolute offset");

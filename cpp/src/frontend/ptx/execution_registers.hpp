@@ -33,7 +33,7 @@ State Executor::Initial(const WarpContract &w, std::uint32_t lane) const {
   return s;
 }
 Scalar Executor::ValueText(std::string_view text, const State &s) const {
-  text = TrimView(text);
+  text = TrimSpace(text);
   if (auto n = ParseInteger(text))
     return *n;
   if (c_.parameter_regions.contains(std::string(text)))
@@ -79,8 +79,8 @@ ExecutedInstruction Executor::Record(const Decoded &d, const State &s,
                                      std::uint64_t occurrence,
                                      std::optional<bool> predicate) const {
   ExecutedInstruction out;
-  auto &metadata = out.mutableMetadata();
-  auto &bindings = out.mutableKnownRegisters();
+  auto &metadata = out.MutableMetadata();
+  auto &bindings = out.MutableKnownRegisters();
   metadata.instruction_id = d.instruction->id;
   metadata.occurrence = occurrence;
   metadata.predicate_value = predicate;
@@ -94,6 +94,12 @@ ExecutedInstruction Executor::Record(const Decoded &d, const State &s,
   }
   return out;
 }
+std::string Hex32(std::uint32_t value) {
+  static constexpr char digits[] = "0123456789abcdef";
+  std::string text;
+  for (int shift = 28; shift >= 0; shift -= 4) text += digits[(value >> shift) & 15];
+  return text;
+}
 std::optional<Executor::ShuffleSelection> Executor::SelectShuffle(
     const Decoded& d,const State& state,std::uint32_t warp,std::uint32_t lane) const {
   const auto& i=*d.instruction;
@@ -101,8 +107,11 @@ std::optional<Executor::ShuffleSelection> Executor::SelectShuffle(
   auto clamp=ScalarInteger(Value(d.operands[3],state));
   auto mask=ScalarInteger(Value(d.operands[4],state));
   if(!source || !clamp || !mask)return {};
-  const auto members=(*mask&0xffffffff).convert_to<std::uint32_t>();
-  if(!(members&(1u<<lane)))Error(i,warp,lane,"executing lane absent from shuffle membermask");
+  const auto named=(*mask&0xffffffff).convert_to<std::uint32_t>();
+  if(!(named&(1u<<lane)))Error(i,warp,lane,"executing lane absent from shuffle membermask 0x"+Hex32(named)+
+      " (PTX ISA shfl.sync: undefined behavior)","shfl_lane_outside_membermask");
+  // A nonexistent lane of a partial warp: undefined behavior (ExistingMembers).
+  const auto members=ExistingMembers(i,warp,lane,named);
   const auto b=(*source&31).convert_to<unsigned>();
   const auto c=(*clamp&31).convert_to<unsigned>();
   const auto segment=((*clamp>>8)&31).convert_to<unsigned>();
@@ -114,8 +123,10 @@ std::optional<Executor::ShuffleSelection> Executor::SelectShuffle(
   if(i.modifiers[1]=="bfly")from=lane^b;
   const bool valid=i.modifiers[1]=="up"?from>=int(maximum):from<=int(maximum);
   if(!valid)from=lane;
-  if(!(members&(1u<<from)))Error(i,warp,lane,"selected shuffle source absent from membermask");
-  return ShuffleSelection{static_cast<std::uint32_t>(from),valid};
+  // PTX ISA shfl.sync: the result is undefined when the source lane is outside membermask (read as
+  // an unconstrained value, not undefined behavior). The predicate depends only on the lane
+  // arithmetic and stays defined.
+  return ShuffleSelection{static_cast<std::uint32_t>(from),valid,!(members&(1u<<from))};
 }
 } // namespace
 } // namespace sentryward::frontend::ptx

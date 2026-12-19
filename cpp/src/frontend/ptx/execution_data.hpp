@@ -3,6 +3,139 @@
 
 namespace sentryward::frontend::ptx {
 namespace {
+// .local memory is private to the thread: an exact store fills slots that a load of the same
+// bytes, or of bytes inside one stored slot (ContainingLocal), reads back in program order; any
+// other write that may reach .local memory forgets every slot. A load without a filled slot keeps
+// the general handling (Data). Called for an access that may reach .local memory; true when the
+// load read filled slots and set its destinations, and the instruction is then complete.
+bool Executor::LocalMemoryData(const Decoded &d, State &s, const Json &contract) const {
+  const auto &i = *d.instruction;
+  const auto &op = i.opcode;
+  const auto n = d.operands.size();
+  const auto target = LocalSpace(i) ? Local(d, s) : LocalTarget{{}, true};
+  const auto width = i.memory_width.value_or(0);
+  if (op == "ld" && target.exact && !contract.contains("register_results")) {
+    const auto count = d.destination_slots.size();
+    if (count && width % count == 0) {
+      const auto bytes = static_cast<unsigned>(width / count);
+      const bool sign = Has(i, "s" + std::to_string(bytes * 8));
+      std::vector<Scalar> values;
+      bool known = false;
+      for (std::size_t k = 0; k < count; ++k) {
+        const LocalAddress at{target.exact->first, target.exact->second + std::int64_t(k * bytes)};
+        const auto slot = ContainingLocal(s.local, at, bytes);
+        if (slot) values.push_back(LocalExtracted(slot->first->value, slot->first->bytes, slot->second, bytes, sign));
+        else if (const auto composed = ComposedLocal(s.local, at, bytes, [](const Scalar &v) { return ScalarInteger(v); }))
+          values.push_back(Reduce(*composed, bytes * 8, sign));
+        else values.push_back(Scalar{});
+        known |= !Unknown(values.back());
+      }
+      if (known) {
+        Set(d, s, std::move(values));
+        return true;
+      }
+    }
+  } else if (MayWriteLocal(i) && target.may_alias) {
+    const auto parts = op == "st" && n >= 2 ? VectorElements(d.operands[1].text) : std::vector<std::string_view>{};
+    if (target.exact && width && !parts.empty() && width % parts.size() == 0) {
+      const auto bytes = static_cast<unsigned>(width / parts.size());
+      ForgetLocal(s.local, *target.exact, width);
+      for (std::size_t k = 0; k < parts.size(); ++k)
+        if (auto value = ValueText(parts[k], s); !Unknown(value))
+          s.local.insert_or_assign(LocalAddress{target.exact->first, target.exact->second + std::int64_t(k * bytes)},
+                                   LocalSlot<Scalar>{bytes, std::move(value)});
+    } else
+      s.local.clear();
+  }
+  return false;
+}
+// ld.param: the kernel or device-function parameter bytes, a pointer parameter's allocation, a
+// TMA descriptor fragment or a fixed register result, per destination.
+void Executor::ParamLoad(const Decoded &d, State &s, std::uint32_t warp, std::uint32_t lane,
+                         const Json &contract) const {
+  const auto &i = *d.instruction;
+  const auto n = d.operands.size();
+  if (n < 2)
+    Error(i, warp, lane, "malformed ld.param");
+  if (!i.memory_width || d.destinations.empty()) {
+    Invalidate(d, s);
+    return;
+  }
+  if (*i.memory_width % d.destinations.size())
+    Error(i, warp, lane, "parameter load cannot split across destinations");
+  auto width = *i.memory_width / d.destinations.size();
+  auto address = d.operands[1].text;
+  auto view = TrimSpace(address);
+  if (view.starts_with('[') && view.ends_with(']'))
+    view = TrimSpace(view.substr(1, view.size() - 2));
+  auto split = SplitAddress(view);
+  std::string name = split ? split->first : std::string(view);
+  Integer offset = split ? split->second : Integer(0);
+  auto base = ValueText(name, s);
+  if (auto p = std::get_if<ParameterPointer>(&base)) {
+    name = p->region;
+    offset += p->offset;
+  }
+  // PTX ISA, ld: "For ld.param::entry instruction, operand a must be a kernel parameter
+  // address, otherwise behavior is undefined. For ld.param::func instruction, operand a must
+  // be a device function parameter address". Every kernel parameter has a region.
+  if (i.param_subqualifier != Instruction::ParamSpace::unqualified &&
+      (i.param_subqualifier == Instruction::ParamSpace::entry) != c_.parameter_regions.contains(name))
+    Error(i, warp, lane,
+          std::string("ld.param::") + (i.param_subqualifier == Instruction::ParamSpace::entry ? "entry" : "func") +
+              " address " + name + " is not a " +
+              (i.param_subqualifier == Instruction::ParamSpace::entry ? "kernel" : "device function") +
+              " parameter (undefined behavior)",
+          "param_subqualifier_mismatch");
+  const bool sign = SignedModifier(i);
+  std::vector<Scalar> values;
+  for (std::size_t index = 0; index < d.destinations.size(); ++index) {
+    auto field = Int64(offset + index * width, "parameter offset");
+    if (field >= 0) {
+      auto pointer = pointers_.find({name, std::uint64_t(field), width});
+      if (pointer != pointers_.end()) {
+        const auto &p = *pointer->second;
+        values.emplace_back(AllocationPointer{p.resource, 0, p.extent_bytes});
+        continue;
+      }
+    }
+    const auto &reg = names_[d.destinations[index]];
+    std::optional<DescriptorFragment> descriptor_fragment;
+    for (auto it=c_.tma_descriptors.begin();it!=c_.tma_descriptors.end();++it) {
+      const auto &map=it.value();
+      if (!map.contains("parameter_location")) continue;
+      const auto &location=map.at("parameter_location");
+      const auto begin=location.at(1).get<std::int64_t>();
+      if (location.at(0)==name && field>=begin && Integer(field)+width<=Integer(begin)+128) {
+        descriptor_fragment=DescriptorFragment{it.key(),static_cast<unsigned>(field-begin),static_cast<unsigned>(width)};
+        break;
+      }
+    }
+    if (descriptor_fragment) { values.emplace_back(*descriptor_fragment); continue; }
+    if (contract.contains("register_results") &&
+        contract["register_results"].is_object() &&
+        contract["register_results"].contains(reg) &&
+        (contract["register_results"][reg].is_number_integer() ||
+         contract["register_results"][reg].is_boolean())) {
+      values.emplace_back(JsonInteger(contract["register_results"][reg]));
+      continue;
+    }
+    auto region = c_.parameter_regions.find(name);
+    if (region != c_.parameter_regions.end()) {
+      auto v = (field < 0 || std::uint64_t(field) < region->second.size_bytes)
+                   ? region->second.ReadInteger(field, width, sign)
+                   : std::optional<Integer>{};
+      values.push_back(v ? Scalar(*v) : Scalar{});
+      continue;
+    }
+    auto exact = c_.parameters.find(std::string(view));
+    values.push_back(d.destinations.size() == 1 &&
+                             exact != c_.parameters.end()
+                         ? Scalar(exact->second)
+                         : Scalar{});
+  }
+  Set(d, s, std::move(values));
+}
 void Executor::Data(const Decoded &d, State &s, std::uint32_t warp,
                     std::uint32_t lane, std::uint64_t occurrence,
                     const Json &contract, WarpContext &context,
@@ -10,9 +143,35 @@ void Executor::Data(const Decoded &d, State &s, std::uint32_t warp,
   const auto &i = *d.instruction;
   const auto &op = i.opcode;
   auto n = d.operands.size();
+  // An exact real is read only by a floating setp, by mov, selp and shfl
+  // (which move it) and by the floating operations ExecuteFloating evaluates; to any other
+  // instruction it is unknown.
+  const bool reads_reals = In(op, {"mov", "selp", "shfl"}) ||
+      (Floating(i) && In(op, {"setp", "div", "rcp", "sqrt", "rsqrt", "ex2", "lg2", "sin", "cos", "tanh"}));
   auto val = [&](std::size_t index) -> Scalar {
-    return index < n ? Value(d.operands[index], s) : Scalar{};
+    if (index >= n) return Scalar{};
+    auto value = Value(d.operands[index], s);
+    if (!reads_reals && std::holds_alternative<ExactReal>(value)) return Scalar{};
+    return value;
   };
+  // Group-leader atomics (GroupElection): activemask is the lane's own bit (the singleton
+  // partition), and the leader's atomic must target the value match.any matched on.
+  if (d.group_election && op == "activemask") {
+    Set(d, s, {Integer(std::uint64_t(1) << lane)});
+    return;
+  }
+  if (d.election_value != kMissing) {
+    const auto *o = AddressOperand(d);
+    const auto base = o && o->address ? ScalarInteger(ValueText(o->address->first, s)) : std::nullopt;
+    const auto matched = ScalarInteger(s.registers[d.election_value]);
+    if (!base || !matched || *base + o->address->second != *matched)
+      Error(i, warp, lane, "group-leader atomic does not target the matched address", "group_election_address");
+  }
+  // bar.warp.sync membermask in a CTA with a partial last warp: its membermask must not name a lane
+  // that does not exist (ExistingMembers). A CTA of full warps skips this. O(1).
+  if (op == "bar" && c_.Threads() % 32 && n >= 1 && Has(i, "warp") && Has(i, "sync"))
+    if (const auto mask = ScalarInteger(val(0)))
+      (void)ExistingMembers(i, warp, lane, (*mask & 0xffffffff).convert_to<std::uint32_t>());
   if (IsWait(i)) {
     if (contract.contains("register_results"))
       Error(i, warp, lane,
@@ -24,113 +183,10 @@ void Executor::Data(const Decoded &d, State &s, std::uint32_t warp,
       Invalidate(d, s);
     return;
   }
-  // .local memory is private to the thread: an exact store fills slots that a load of the same
-  // bytes reads back in program order; any other write that may reach .local memory forgets
-  // every slot. A load without a filled slot keeps the behaviour below.
-  if (local_memory_ && (LocalSpace(i) || MayWriteLocal(i))) {
-    const auto target = LocalSpace(i) ? Local(d, s) : LocalTarget{{}, true};
-    const auto width = i.memory_width.value_or(0);
-    if (op == "ld" && target.exact && !contract.contains("register_results")) {
-      const auto count = d.destination_slots.size();
-      if (count && width % count == 0) {
-        const auto bytes = static_cast<unsigned>(width / count);
-        const bool sign = Has(i, "s" + std::to_string(bytes * 8));
-        std::vector<Scalar> values;
-        bool known = false;
-        for (std::size_t k = 0; k < count; ++k) {
-          const auto slot = s.local.find(LocalAddress{target.exact->first, target.exact->second + std::int64_t(k * bytes)});
-          values.push_back(slot != s.local.end() && slot->second.bytes == bytes
-                               ? LocalLoaded(slot->second.value, bytes, sign) : Scalar{});
-          known |= !Unknown(values.back());
-        }
-        if (known) {
-          Set(d, s, std::move(values));
-          return;
-        }
-      }
-    } else if (MayWriteLocal(i) && target.may_alias) {
-      const auto parts = op == "st" && n >= 2 ? VectorElements(d.operands[1].text) : std::vector<std::string_view>{};
-      if (target.exact && width && !parts.empty() && width % parts.size() == 0) {
-        const auto bytes = static_cast<unsigned>(width / parts.size());
-        ForgetLocal(s.local, *target.exact, width);
-        for (std::size_t k = 0; k < parts.size(); ++k)
-          if (auto value = ValueText(parts[k], s); !Unknown(value))
-            s.local.insert_or_assign(LocalAddress{target.exact->first, target.exact->second + std::int64_t(k * bytes)},
-                                     LocalSlot<Scalar>{bytes, std::move(value)});
-      } else
-        s.local.clear();
-    }
-  }
+  if (local_memory_ && (LocalSpace(i) || MayWriteLocal(i)) && LocalMemoryData(d, s, contract))
+    return;
   if (op == "ld" && Has(i, "param")) {
-    if (n < 2)
-      Error(i, warp, lane, "malformed ld.param");
-    if (!i.memory_width || d.destinations.empty()) {
-      Invalidate(d, s);
-      return;
-    }
-    if (*i.memory_width % d.destinations.size())
-      Error(i, warp, lane, "parameter load cannot split across destinations");
-    auto width = *i.memory_width / d.destinations.size();
-    auto address = d.operands[1].text;
-    auto view = TrimView(address);
-    if (view.starts_with('[') && view.ends_with(']'))
-      view = TrimView(view.substr(1, view.size() - 2));
-    auto split = SplitAddress(view);
-    std::string name = split ? split->first : std::string(view);
-    Integer offset = split ? split->second : Integer(0);
-    auto base = ValueText(name, s);
-    if (auto p = std::get_if<ParameterPointer>(&base)) {
-      name = p->region;
-      offset += p->offset;
-    }
-    const bool sign = SignedModifier(i);
-    std::vector<Scalar> values;
-    for (std::size_t index = 0; index < d.destinations.size(); ++index) {
-      auto field = Int64(offset + index * width, "parameter offset");
-      if (field >= 0) {
-        auto pointer = pointers_.find({name, std::uint64_t(field), width});
-        if (pointer != pointers_.end()) {
-          const auto &p = *pointer->second;
-          values.emplace_back(AllocationPointer{p.resource, 0, p.extent_bytes});
-          continue;
-        }
-      }
-      const auto &reg = names_[d.destinations[index]];
-      std::optional<DescriptorFragment> descriptor_fragment;
-      for (auto it=c_.tma_descriptors.begin();it!=c_.tma_descriptors.end();++it) {
-        const auto &map=it.value();
-        if (!map.contains("parameter_location")) continue;
-        const auto &location=map.at("parameter_location");
-        const auto begin=location.at(1).get<std::int64_t>();
-        if (location.at(0)==name && field>=begin && Integer(field)+width<=Integer(begin)+128) {
-          descriptor_fragment=DescriptorFragment{it.key(),static_cast<unsigned>(field-begin),static_cast<unsigned>(width)};
-          break;
-        }
-      }
-      if (descriptor_fragment) { values.emplace_back(*descriptor_fragment); continue; }
-      if (contract.contains("register_results") &&
-          contract["register_results"].is_object() &&
-          contract["register_results"].contains(reg) &&
-          (contract["register_results"][reg].is_number_integer() ||
-           contract["register_results"][reg].is_boolean())) {
-        values.emplace_back(JsonInteger(contract["register_results"][reg]));
-        continue;
-      }
-      auto region = c_.parameter_regions.find(name);
-      if (region != c_.parameter_regions.end()) {
-        auto v = (field < 0 || std::uint64_t(field) < region->second.size_bytes)
-                     ? region->second.ReadInteger(field, width, sign)
-                     : std::optional<Integer>{};
-        values.push_back(v ? Scalar(*v) : Scalar{});
-        continue;
-      }
-      auto exact = c_.parameters.find(std::string(view));
-      values.push_back(d.destinations.size() == 1 &&
-                               exact != c_.parameters.end()
-                           ? Scalar(exact->second)
-                           : Scalar{});
-    }
-    Set(d, s, std::move(values));
+    ParamLoad(d, s, warp, lane, contract);
     return;
   }
   // Generic loads qualify too: the pointer must still resolve to a global
@@ -287,14 +343,14 @@ void Executor::Data(const Decoded &d, State &s, std::uint32_t warp,
       Set(d, s, {DataPredicate(value) ? value : integer ? Scalar(*integer != 0) : Scalar{}});
       return;
     }
-    auto destination = TrimView(d.operands[0].text);
+    auto destination = TrimSpace(d.operands[0].text);
     if (destination.starts_with('{') && destination.ends_with('}')) {
       std::vector<std::string> slots;
       auto text = destination.substr(1, destination.size() - 2);
       std::size_t begin = 0;
       while (true) {
         auto end = text.find(',', begin);
-        slots.emplace_back(TrimView(text.substr(begin, end == std::string_view::npos
+        slots.emplace_back(TrimSpace(text.substr(begin, end == std::string_view::npos
                                                        ? text.size() - begin
                                                        : end - begin)));
         if (end == std::string_view::npos)
@@ -305,11 +361,16 @@ void Executor::Data(const Decoded &d, State &s, std::uint32_t warp,
         std::vector<Scalar> result;
         auto part = *width / slots.size();
         Integer mask = (Integer(1) << part) - 1;
+        // A pointer split into registers: slot j holds the pointer's bits [j part, (j + 1) part)
+        // (PointerFragment: the bits of the symbolic address, as `shr ptr, 32` gives its high half;
+        // a table-atom pointer by its plain value, the one every consumer reads).
         for (std::size_t j = 0; j < slots.size(); ++j)
-          if (slots[j] != "_")
-            result.push_back(
-                integer ? Scalar(Integer((*integer >> (j * part)) & mask))
-                        : Scalar{});
+          if (slots[j] != "_") {
+            if (integer) result.push_back(Scalar(Integer((*integer >> (j * part)) & mask)));
+            else if (auto bits = PointerFragment(PlainValue(value), unsigned(j * part), unsigned(part)))
+              result.push_back(Scalar(*bits));
+            else result.push_back(Scalar{});
+          }
         Set(d, s, std::move(result));
         return;
       }
@@ -333,7 +394,7 @@ void Executor::Data(const Decoded &d, State &s, std::uint32_t warp,
       source.remove_prefix(1); source.remove_suffix(1);
       for (std::size_t begin = 0;;) {
         auto end = source.find(',', begin);
-        parts.emplace_back(TrimView(source.substr(begin, end == source.npos ? source.size() - begin : end - begin)));
+        parts.emplace_back(TrimSpace(source.substr(begin, end == source.npos ? source.size() - begin : end - begin)));
         if (end == source.npos) break;
         begin = end + 1;
       }
@@ -343,6 +404,26 @@ void Executor::Data(const Decoded &d, State &s, std::uint32_t warp,
         return;
       }
       auto part = *width / count;
+      // The consecutive bit fragments of one pointer, in order (mov.b64 {lo, hi} of a split
+      // pointer): that pointer's bits [first, first + width); all of a 64-bit pointer is the pointer.
+      {
+        std::optional<PointerBits> whole;
+        for (std::size_t j = 0; j < count; ++j) {
+          const auto v = ValueText(parts[j], s);
+          const auto *bits = std::get_if<PointerBits>(&v);
+          if (!bits || bits->destination_bit || bits->width != part ||
+              (whole && (*bits->pointer != *whole->pointer || bits->source_bit != whole->source_bit + j * part))) {
+            whole.reset();
+            break;
+          }
+          if (!whole) whole = *bits;
+        }
+        if (whole && whole->source_bit + *width <= 64) {
+          whole->width = unsigned(*width);
+          Set(d, s, {RestorePointer(*whole)});
+          return;
+        }
+      }
       Integer packed = 0, mask = (Integer(1) << part) - 1;
       for (std::size_t j = 0; j < count; ++j) {
         auto v = ScalarInteger(ValueText(parts[j], s));
@@ -389,6 +470,29 @@ void Executor::Data(const Decoded &d, State &s, std::uint32_t warp,
   if (op == "isspacep" && n == 2 && i.modifiers.size() == 1) {
     const auto inside = GenericAddressInSpace(i.modifiers[0], val(1), c_.resources);
     Set(d, s, {inside ? Scalar(*inside) : Scalar{}});
+    return;
+  }
+  // prmt.b32 d, a, b, c, default mode (PTX ISA prmt): the eight source bytes are a (bytes 0-3) and
+  // b (bytes 4-7); byte k of d is source byte c[4k+2:4k] of the nibble c[4k+3:4k], or, when the
+  // nibble's msb is set, that byte's sign bit replicated over the byte. Known operands only; the
+  // other modes (f4e, b4e, rc8, ecl, ecr, rc16) are not evaluated.
+  if (op == "prmt" && n == 4) {
+    const auto a = ScalarInteger(val(1)), b = ScalarInteger(val(2)), c = ScalarInteger(val(3));
+    if (i.modifiers != std::vector<std::string>{"b32"} || !a || !b || !c) {
+      Invalidate(d, s);
+      return;
+    }
+    const auto word = [](const Integer &x) { return (x & Integer(0xffffffffU)).convert_to<std::uint64_t>(); };
+    const std::uint64_t source = word(*a) | (word(*b) << 32);
+    const auto control = word(*c);
+    std::uint64_t result = 0;
+    for (unsigned k = 0; k < 4; ++k) {
+      const auto nibble = (control >> (4 * k)) & 0xf;
+      auto byte = (source >> (8 * (nibble & 7))) & 0xff;
+      if (nibble & 8) byte = (byte & 0x80) ? 0xff : 0;
+      result |= byte << (8 * k);
+    }
+    Set(d, s, {Integer(result)});
     return;
   }
   if (op == "bfe" && n == 4) {
@@ -469,7 +573,14 @@ void Executor::Data(const Decoded &d, State &s, std::uint32_t warp,
       if (m.size() > 1 && In(m.substr(0, 1), {"b", "u", "s"}) &&
           std::all_of(m.begin() + 1, m.end(), [](unsigned char c) { return std::isdigit(c); }))
         types.push_back(m);
-    if (const auto *bounded = std::get_if<BoundedInteger>(&value); bounded && op == "cvt" && types.size() == 2) {
+    // Integer conversion keeps the low bits up to the narrower of the two widths (above them
+    // a sign or zero extension, which the known bits need not decide).
+    if (auto *low = std::get_if<LowBitsInteger>(&value)) {
+      for (const auto &type : types) low->bits = std::min<unsigned>(low->bits, std::stoul(type.substr(1)));
+      if (op == "cvt" && types.size() != 2) value = Scalar{};
+      else if (low->bits == 0) value = Scalar{};
+      else low->value %= Integer(1) << low->bits;
+    } else if (const auto *bounded = std::get_if<BoundedInteger>(&value); bounded && op == "cvt" && types.size() == 2) {
       // Exact when the value fits both the source and the destination type.
       if (!FitsType(*bounded, std::stoul(types[1].substr(1)), types[1][0] == 's') ||
           !FitsType(*bounded, std::stoul(types[0].substr(1)), types[0][0] == 's'))
@@ -496,6 +607,16 @@ void Executor::Data(const Decoded &d, State &s, std::uint32_t warp,
     Set(d, s, {PredicateBinary(op, val(1), val(2))});
     return;
   }
+  // Floating div, rcp, sqrt, rsqrt, ex2, lg2, sin, cos and tanh: an
+  // .approx operation is the exact real operation, div and rcp with an explicit rounding round
+  // once (ExecuteFloating); any other floating operation stays unknown.
+  if (Floating(i) && In(op, {"div", "rcp", "sqrt", "rsqrt", "ex2", "lg2", "sin", "cos", "tanh"}) &&
+      d.destinations.size() == 1 && n >= 2 && !contract.contains("register_results")) {
+    std::vector<Scalar> operands;
+    for (std::size_t k = 1; k < n; ++k) operands.push_back(val(k));
+    Set(d, s, {ExecuteFloating(i, operands)});
+    return;
+  }
   if (op == "mul" && n > 2) {
     if (Floating(i))
       Invalidate(d, s);
@@ -512,7 +633,14 @@ void Executor::Data(const Decoded &d, State &s, std::uint32_t warp,
     }
     auto left = val(1), right = val(2);
     auto pointer = PointerArithmetic(op, left, right, c_);
-    Set(d, s, {pointer ? *pointer : IntegerBinary(op, left, right, &i)});
+    auto result = pointer ? *pointer : IntegerBinary(op, left, right, &i);
+    // Stated allocation alignments fix low address bits (an unknown value otherwise); a shift
+    // left fixes the low bits it fills with zeros, and known low bits propagate (AlignedBits).
+    if (Unknown(result) && (!c_.resource_alignment.empty() || op == "shl" ||
+                            std::holds_alternative<LowBitsInteger>(left) ||
+                            std::holds_alternative<LowBitsInteger>(right)))
+      if (auto low = AlignedBits(op, left, right, c_, Width(i))) result = std::move(*low);
+    Set(d, s, {std::move(result)});
     return;
   }
   // On a bounded operand, neg x = 0 - x and not x = -1 - x (exact, like Integer).
@@ -593,11 +721,12 @@ void Executor::Data(const Decoded &d, State &s, std::uint32_t warp,
       Error(i, warp, lane, "invalid or unresolved election mask");
     const auto mask = (*raw & 0xffffffff).convert_to<std::uint32_t>();
     if (!mask || !(mask & (1u << lane))) Error(i, warp, lane, "elect issuer is outside membermask");
+    const auto present = ExistingMembers(i, warp, lane, mask);
     auto chosen = c_.elect_lane;
     if (!chosen) {
-      if (std::popcount(mask) != 1) Error(i, warp, lane, "election policy not configured");
-      chosen = std::countr_zero(mask);
-    } else if (*chosen >= 32 || !(mask & (1u << *chosen))) chosen = std::countr_zero(mask);
+      if (std::popcount(present) != 1) Error(i, warp, lane, "election policy not configured");
+      chosen = std::countr_zero(present);
+    } else if (*chosen >= 32 || !(present & (1u << *chosen))) chosen = std::countr_zero(present);
     Set(d, s, {Integer(*chosen), lane == *chosen});
     return;
   }
@@ -608,6 +737,11 @@ void Executor::Data(const Decoded &d, State &s, std::uint32_t warp,
       const auto selected=SelectShuffle(d,s,warp,lane);
       if (!selected) {
         Invalidate(d, s);
+        return;
+      }
+      // An undefined result (source lane outside membermask): no value, and no wait for the source.
+      if (selected->undefined) {
+        Set(d, s, {Scalar{}, selected->valid});
         return;
       }
       const auto from=selected->lane;
@@ -631,28 +765,34 @@ void Executor::Data(const Decoded &d, State &s, std::uint32_t warp,
     Invalidate(d, s);
     return;
   }
+  // redux.sync d, a, membermask: only its membermask's lanes are checked here (the value is the
+  // value view's, ValueTemplateExtractor::LaneReduction); the rest of Data() handles it.
+  if (op == "redux" && !i.modifiers.empty() && i.modifiers[0] == "sync" && n == 3)
+    if (const auto mask = ScalarInteger(val(2)))
+      (void)ExistingMembers(i, warp, lane, (*mask & 0xffffffff).convert_to<std::uint32_t>());
   if (op == "vote" && i.modifiers.size() == 3 && i.modifiers[0] == "sync" &&
       In(i.modifiers[1], {"ballot", "all", "any", "uni"}) && n == 3) {
     auto mask = ScalarInteger(val(2));
     if (!mask) { Invalidate(d, s); return; }
-    const auto members = (*mask & 0xffffffff).convert_to<std::uint32_t>();
-    if (!(members & (1u << lane)))
+    const auto named = (*mask & 0xffffffff).convert_to<std::uint32_t>();
+    if (!(named & (1u << lane)))
       Error(i, warp, lane, "executing lane absent from vote membermask");
+    const auto members = ExistingMembers(i, warp, lane, named);
     auto predicate = val(1);
-    auto text = TrimView(d.operands[1].text);
+    auto text = TrimSpace(d.operands[1].text);
     if (text.starts_with('!')) {
       auto value = ScalarInteger(ValueText(text.substr(1), s));
       predicate = value ? Scalar(*value == 0) : Scalar{};
     }
     context.shuffle[{i.id, occurrence, lane}] = predicate;
-    context.vote_masks[{i.id, occurrence, lane}] = members;
+    context.vote_masks[{i.id, occurrence, lane}] = named;
     std::uint32_t bits = 0;
     bool unknown = false;
     for (unsigned peer = 0; peer < 32; ++peer) {
       if (!(members & (1u << peer))) continue;
       auto it = context.shuffle.find({i.id, occurrence, peer});
       if (it == context.shuffle.end()) throw Deferred{peer, i.id, occurrence};
-      if (context.vote_masks.at({i.id, occurrence, peer}) != members)
+      if (context.vote_masks.at({i.id, occurrence, peer}) != named)
         Error(i, warp, lane, "vote participants have different membermasks");
       auto value = ScalarInteger(it->second);
       if (!value) unknown = true;
@@ -670,19 +810,20 @@ void Executor::Data(const Decoded &d, State &s, std::uint32_t warp,
       n == 3) {
     auto mask = ScalarInteger(val(2));
     if (!mask) { Invalidate(d, s); return; }
-    const auto members = (*mask & 0xffffffff).convert_to<std::uint32_t>();
-    if (!(members & (1u << lane)))
+    const auto named = (*mask & 0xffffffff).convert_to<std::uint32_t>();
+    if (!(named & (1u << lane)))
       Error(i, warp, lane, "executing lane absent from match membermask");
+    const auto members = ExistingMembers(i, warp, lane, named);
     const auto own = val(1);
     context.shuffle[{i.id, occurrence, lane}] = own;
-    context.vote_masks[{i.id, occurrence, lane}] = members;
+    context.vote_masks[{i.id, occurrence, lane}] = named;
     std::uint32_t bits = 0;
     bool unknown = false, unequal = false;
     for (unsigned peer = 0; peer < 32; ++peer) {
       if (!(members & (1u << peer))) continue;
       auto it = context.shuffle.find({i.id, occurrence, peer});
       if (it == context.shuffle.end()) throw Deferred{peer, i.id, occurrence};
-      if (context.vote_masks.at({i.id, occurrence, peer}) != members)
+      if (context.vote_masks.at({i.id, occurrence, peer}) != named)
         Error(i, warp, lane, "match participants have different membermasks");
       const auto equal = Truth(Compare(i, "eq", own, it->second, c_));
       if (!equal) unknown = true;
@@ -705,13 +846,16 @@ void Executor::Data(const Decoded &d, State &s, std::uint32_t warp,
     const auto first = warp * c_.warp_size;
     bool known = convergence_ && !Unknown(position) && (!c_.analysis_thread_range ||
         (c_.analysis_thread_range->first <= first && first + c_.warp_size <= c_.analysis_thread_range->second));
+    // Inactive threads are 0 bits; a nonexistent lane of a partial last warp is one.
+    const auto existing = c_.ExistingLanes(warp);
     for (std::uint32_t peer = 0; known && peer < c_.warp_size; ++peer) {
+      if (!(existing & (1u << peer))) continue;
       const auto found = context.shuffle.find({i.id, occurrence, peer});
       if (found != context.shuffle.end()) known = found->second == position;
       else if (context.control[peer].diverged) known = false;
       else throw Deferred{peer, i.id, occurrence};
     }
-    Set(d, s, {known ? Scalar(Integer(0xffffffffu)) : Scalar{}});
+    Set(d, s, {known ? Scalar(Integer(existing)) : Scalar{}});
     return;
   }
   if (contract.contains("register_results") &&

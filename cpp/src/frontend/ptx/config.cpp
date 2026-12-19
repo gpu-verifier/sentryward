@@ -1,12 +1,13 @@
-#include "sentryward/frontend/ptx/config.h"
-#include "sentryward/frontend/ptx/module.h"
+#include "config.h"
+#include "module.h"
+#include "device_model.h"
 #include "sentryward/algorithm/source_ir/ptx_assumptions.h"
+#include "sentryward/support/sha256.h"
 
 #include <algorithm>
 #include <cctype>
 #include <fstream>
 #include <limits>
-#include <openssl/evp.h>
 #include <regex>
 #include <set>
 #include <sstream>
@@ -83,19 +84,10 @@ std::map<std::string, Integer> Integers(const Json &v, std::string_view where) {
   return out;
 }
 std::string Sha256(const std::vector<std::uint8_t> &bytes) {
-  unsigned char digest[EVP_MAX_MD_SIZE];
-  unsigned len = 0;
-  if (!EVP_Digest(bytes.data(), bytes.size(), digest, &len, EVP_sha256(),
-                  nullptr))
+  const auto digest = Sha256Of(bytes.data(), bytes.size());
+  if (!digest)
     Bad("SHA256 failed");
-  constexpr char hex[] = "0123456789abcdef";
-  std::string result;
-  result.reserve(64);
-  for (unsigned i = 0; i < len; ++i) {
-    result.push_back(hex[digest[i] >> 4]);
-    result.push_back(hex[digest[i] & 15]);
-  }
-  return result;
+  return HexDigest(*digest);
 }
 const Json &EmptyObject() {
   static const Json empty = Json::object();
@@ -154,6 +146,19 @@ std::optional<Integer> ParameterRegion::ReadInteger(std::int64_t offset,
 // (congruent to A modulo `modulus`), is a witness. An offset outside every object is decided at
 // its window placement alone. Placement capacity is not re-checked for the witness placement.
 // O(shared objects).
+std::uint64_t FrontendConfig::SharedWindowBound() const {
+  std::uint64_t packed = 0, stated = 0;
+  for (const auto &object : shared_objects) {
+    packed += object.bytes + (object.alignment ? object.alignment - 1 : 0);
+    stated = std::max(stated, object.base + object.bytes);
+  }
+  // The dynamic region's size reaches some configurations as 0 (no dynamic_shared_bytes in the
+  // fixed input), so the bound is never below the largest shared memory a CTA can have (CUDA
+  // compute capability 9.0/10.0: 227 KiB opt-in, cudaDevAttrMaxSharedMemoryPerBlockOptin): an
+  // offset at or past it is outside every CTA's window whatever the launch configured.
+  constexpr std::uint64_t kMaxCtaSharedBytes = 232448;
+  return std::max({packed, stated, kMaxCtaSharedBytes});
+}
 std::optional<nlohmann::json> FrontendConfig::SharedMisalignment(std::uint64_t offset,
                                                                  std::uint64_t modulus) const {
   const SharedObjectPlacement *holder = nullptr;
@@ -180,6 +185,11 @@ std::uint64_t FrontendConfig::Threads() const {
   if (threads > UINT64_MAX)
     Bad("block thread count exceeds uint64");
   return threads.convert_to<std::uint64_t>();
+}
+std::uint32_t FrontendConfig::ExistingLanes(std::uint32_t warp) const {
+  const auto threads = Threads(), first = std::uint64_t(warp) * 32;
+  if (first >= threads) return 0;
+  return threads - first >= 32 ? 0xffffffffu : (std::uint32_t{1} << (threads - first)) - 1;
 }
 const LoopBound *FrontendConfig::FindLoopBound(std::string_view header,
                                                std::uint32_t warp) const {
@@ -320,11 +330,13 @@ FrontendConfig ParseConfig(Json value, const std::filesystem::path &base_path) {
   if (warp_size != 32)
     Bad("CUDA warp size must be32");
   c.warp_size = warp_size;
-  if (c.warp_size != 32 || c.Threads() % 32)
-    Bad("CUDA block must have complete 32-thread warps");
+  if (c.warp_size != 32 || !c.Threads())
+    Bad("CUDA block must have a positive thread count and 32-thread warps");
   if (c.Threads() > UINT32_MAX)
     Bad("CTA thread count exceeds the native uint32 thread domain");
-  auto warp_count = c.Threads() / 32;
+  // A partial last warp (Threads() not a multiple of 32) is a warp whose lanes at or past the block
+  // size do not exist (ExistingLanes); the executors create no thread for them.
+  auto warp_count = (c.Threads() + 31) / 32;
   if (warp_count > UINT32_MAX)
     Bad("too many warps");
   Json warps = value.value("warps", Json::array());
@@ -503,6 +515,11 @@ FrontendConfig ParseConfig(Json value, const std::filesystem::path &base_path) {
           "shared::cta", "shared::cluster", "tmem"};
       if (!spaces.contains(r.value("space", "")))
         Bad("unmodeled memory space");
+      if (r.contains("allocation") && r["allocation"].is_object() && r["allocation"].contains("base_alignment_bytes")) {
+        const auto alignment = Positive(r["allocation"]["base_alignment_bytes"], "base_alignment_bytes");
+        if (alignment & (alignment - 1)) Bad("base_alignment_bytes must be a power of two");
+        c.resource_alignment[id] = alignment;
+      }
     } else if (kind == "mbarrier") {
       if (r.value("layout", "layout::v0") != "layout::v0")
         Bad("unsupported mbarrier layout");
@@ -881,6 +898,70 @@ FrontendConfig BindLaunchObjects(const Module &module, const Function &function,
     if (descriptor.contains("address"))
       Nonnegative(descriptor["address"], "tensor map address");
   }
+  // %smid: the SM a CTA runs on. When the register reaches only memory addresses (through mov /
+  // cvt / add / sub / shl / mul / mad), its value matters only by which CTAs share it. From the
+  // device's per-SM limits (device_model.h) and this launch's per-CTA use (static + dynamic shared
+  // memory, threads), either two CTAs can use one SM (two resident at once, or the grid exceeds what
+  // fits at once and later CTAs reuse SMs, with no happens-before between them): one legal schedule
+  // puts every CTA on SM 0 ("colocated"), so CTAs that index a slot by %smid write the same slot; or
+  // every CTA has an SM of its own: %smid is the CTA's linear index ("distinct"; the values are
+  // interchangeable because %smid reaches nothing but addresses). Any other use of %smid leaves its
+  // value unknown. Recorded in fixed_input.smid_model; ConfigForCta sets it.
+  {
+    const bool reads_smid = std::any_of(function.instructions.begin(), function.instructions.end(), [&](const Instruction &i) {
+      return std::any_of(i.operands.begin(), i.operands.end(),
+                         [&](const auto &o) { return std::string(module.view(o)).find("%smid") != std::string::npos; });
+    });
+    if (reads_smid) {
+      std::set<std::string> slice{"%smid"};
+      bool address_only = true;
+      for (bool changed = true; changed && address_only;) {
+        changed = false;
+        for (const auto &i : function.instructions) {
+          bool reads = false;
+          for (std::size_t k = 0; k < i.operands.size(); ++k) {
+            const std::string text(module.view(i.operands[k]));
+            const bool destination = k == 0 && !i.destinations.empty() && !text.starts_with('[');
+            if (destination) continue;
+            for (const auto &name : slice)
+              for (auto at = text.find(name); at != std::string::npos; at = text.find(name, at + 1)) {
+                const auto end = at + name.size();
+                if (end < text.size() && (std::isalnum(static_cast<unsigned char>(text[end])) || text[end] == '_' ||
+                                          text[end] == '.'))
+                  continue;
+                if (!text.starts_with('[')) reads = true;  // inside [...]: an address, a sink
+              }
+          }
+          if (!reads) continue;
+          const bool arithmetic = !i.predicate && i.destinations.size() == 1 &&
+              (i.opcode == "mov" || i.opcode == "cvt" || i.opcode == "add" || i.opcode == "sub" || i.opcode == "shl" ||
+               ((i.opcode == "mul" || i.opcode == "mad") &&
+                std::find(i.modifiers.begin(), i.modifiers.end(), "hi") == i.modifiers.end()));
+          if (!arithmetic) { address_only = false; break; }
+          changed = slice.insert(i.destinations.front()).second || changed;
+        }
+      }
+      if (address_only) {
+        // Static objects' extent plus the launch's dynamic shared memory (allocated per CTA whether or
+        // not the PTX declares it); alignment padding is left out (an underestimate: more co-residency).
+        Integer shared = JsonInteger(out.fixed_input.value("dynamic_shared_bytes", Json(0)));
+        Integer static_end = 0;
+        for (const auto &object : out.shared_objects)
+          if (!object.dynamic) static_end = std::max(static_end, Integer(object.base) + Integer(object.bytes));
+        shared += static_end;
+        const auto threads = std::uint64_t(out.block_dim[0]) * out.block_dim[1] * out.block_dim[2];
+        const auto per_sm = SmCoResidency(kB200, shared.convert_to<std::uint64_t>(), threads);
+        const auto [grid, cluster] = LaunchDimensions(out);
+        (void)cluster;
+        const auto ctas = std::uint64_t(grid[0]) * grid[1] * grid[2];
+        const bool colocated = per_sm >= 2 || ctas > std::uint64_t(kB200.sm_count) * std::max<std::uint64_t>(per_sm, 1);
+        out.fixed_input["smid_model"] = {{"mode", colocated ? "colocated" : "distinct"}, {"ctas_per_sm", per_sm},
+            {"shared_bytes_per_cta", shared.convert_to<std::uint64_t>()}, {"threads_per_cta", threads},
+            {"grid_ctas", ctas}, {"sm_count", kB200.sm_count}, {"device", "B200"}};
+        out.raw["fixed_input"] = out.fixed_input;
+      }
+    }
+  }
   return out;
 }
 std::pair<Coordinates, Coordinates> LaunchDimensions(const FrontendConfig &c) {
@@ -951,6 +1032,11 @@ FrontendConfig ConfigForCta(const FrontendConfig &c, Coordinates xyz) {
       std::uint64_t(cluster[0]) *
           (std::uint64_t(local[1]) + std::uint64_t(cluster[1]) * local[2]);
   out.special_registers["%cluster_ctarank"] = rank;
+  // %smid under the launch's SM model (BindLaunchObjects, smid_model): every CTA on SM 0, or the
+  // CTA's linear index (one SM per CTA).
+  if (const auto model = c.fixed_input.find("smid_model"); model != c.fixed_input.end())
+    out.special_registers["%smid"] = model->at("mode") == "colocated"
+        ? std::uint64_t(0) : std::uint64_t(xyz[0]) + std::uint64_t(grid[0]) * (std::uint64_t(xyz[1]) + std::uint64_t(grid[1]) * xyz[2]);
   out.special_registers["%cluster_nctarank"] =
       std::uint64_t(cluster[0]) * cluster[1] * cluster[2];
   out.cluster_dim = cluster;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include "sentryward/support/hash.h"
 #include <compare>
 #include <cstddef>
 #include <cstdint>
@@ -1054,5 +1055,4 @@ class TemplateRecords final {
   friend bool operator==(const TemplateRecords& a,const TemplateRecords& b){return a.size()==b.size()&&std::equal(a.begin(),a.end(),b.begin());}
 };
 
-inline void HashCombine(std::size_t& seed,std::size_t value){seed^=value+0x9e3779b9+(seed<<6)+(seed>>2);}
 } // namespace sentryward::algorithm

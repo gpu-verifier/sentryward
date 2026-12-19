@@ -1,7 +1,7 @@
 #pragma once
 #include "sentryward/algorithm/analysis/happens_before_graph.h"
 #include "sentryward/algorithm/analysis/hb_reachability.h"
-#include "sentryward/algorithm/analysis/member_relation.h"
+#include "sentryward/algorithm/base/member_relation.h"
 #include "sentryward/algorithm/event_ir/event_relations.h"
 #include "sentryward/algorithm/analysis/chain_frontier.h"
 #include "sentryward/algorithm/analysis/alternate_topological_order.h"
@@ -72,7 +72,7 @@ struct FamilyRelationRequest {
     const auto m=requested.empty()?0:requested.front().right.extent();
     return !coverage || bool(coverage->uncovered(MemberRelation::Rectangle(MemberRange(n,i,i+1),MemberRange(m,j,j+1)),nullptr,nullptr,source_label));
   }
-  // Write-obligation adapter only (A002 duplicate stores, same-value writes):
+  // Write-obligation adapter only (duplicate TMA stores, same-value writes):
   // the complete unordered part of a requested relation. Ordinary race and
   // lifecycle consumers must use witness/target coverage instead.
   std::vector<MemberRelation> obligationResidual(std::size_t domain,std::size_t& expanded) const {
@@ -126,6 +126,11 @@ class FamilyRelationQuery {
   void resetScratch();
   ChainScratch& scratch(std::size_t chain);
   void propagate(std::vector<FamilyRelationBatch>& batch,bool reverse,std::size_t source_extent);
+  // Whether the chain's families have nondecreasing trace-rank and alternate-rank lower bounds
+  // along its positions (upper bounds nonincreasing along reverse positions); computed once per
+  // chain and direction.
+  bool monotoneChain(std::size_t chain,bool reverse);
+  std::array<std::vector<std::int8_t>,2> monotone_;
   const HappensBeforeGraph& graph_;
   std::shared_ptr<const EventRelations> topology_owner_;
   const EventRelations& topology_;
@@ -134,10 +139,5 @@ class FamilyRelationQuery {
   std::unique_ptr<AlternateTopologicalOrder> alternate_;
   std::unordered_map<std::size_t,bool> opposite_members_;
   FamilyRelationQueryStats stats_;
-  // Diagnostic only: relation IDs, not logical events or member pairs. Separate
-  // directions so a reverse traversal is not counted as duplicate forward work.
-  bool visit_census_=false;
-  std::uint32_t batch_serial_=0;
-  std::array<std::vector<std::uint32_t>,2> last_visit_batch_;
 };
 } // namespace sentryward::algorithm

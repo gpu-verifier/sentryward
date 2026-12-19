@@ -3,22 +3,22 @@
 
 namespace rg {
 
-inline auto LinearReductionPattern::collect_targets(Id reference, Id optimized, bool reuse_existing) -> bool {
+inline auto LinearReductionPattern::collect_targets(Id reference, Id kernel, bool reuse_existing) -> bool {
   std::vector<Id> todo{reference}; std::unordered_set<Id> seen;
   std::map<std::pair<Id, std::vector<Id>>, Id> found;
   while (!todo.empty()) {
     tick(); Id id = todo.back(); todo.pop_back();
     if (!seen.insert(id).second) continue;
-    const auto &n = a.nodes[id];
+    const auto &n = arena.nodes[id];
     if (n.op == "call") {
       if (n.data.size() != 1 || n.data[0].denominator() != 1 || n.data[0] < 0 ||
           n.data[0] >= Q(checker.specs.size())) return false;
       Id sid = n.data[0].numerator().convert_to<Id>();
       const auto &spec = checker.specs[sid];
-      if (!checker.active.contains(sid) || spec.maximum || !spec.facts.finite || !n.facts.finite ||
+      if (!checker.active_specs.contains(sid) || spec.maximum || !spec.facts.finite || !n.facts.finite ||
           spec.count <= 0 || n.args.size() + 1 != spec.slots || !checker.literal_binder_free(sid)) return false;
       found.emplace(std::pair(sid, n.args), id);
-      if (found.size() > budget.targets) throw Miss{"target_budget"};
+      if (found.size() > budget.targets) { sentryward::work_bounds::Hit(); throw Miss{"target_budget"}; }
     } else if (n.op == "add" || n.op == "add_raw" || n.op == "mul") {
       todo.insert(todo.end(), n.args.begin(), n.args.end());
     }
@@ -36,11 +36,11 @@ inline auto LinearReductionPattern::collect_targets(Id reference, Id optimized, 
   // This scan records presence only; final polynomial equality still checks
   // every occurrence, parameter, coefficient, and surrounding operation.
   std::unordered_set<Id> existing_calls;
-  todo = {optimized}; seen.clear();
+  todo = {kernel}; seen.clear();
   while (!todo.empty()) {
     tick(); Id id = todo.back(); todo.pop_back();
     if (!seen.insert(id).second) continue;
-    const auto &n = a.nodes[id];
+    const auto &n = arena.nodes[id];
     if (n.op == "call") existing_calls.insert(id);
     else if (n.op == "add" || n.op == "add_raw" || n.op == "mul")
       todo.insert(todo.end(), n.args.begin(), n.args.end());
@@ -48,7 +48,7 @@ inline auto LinearReductionPattern::collect_targets(Id reference, Id optimized, 
   for (const auto &[key, id] : found) {
     if (existing_calls.contains(id)) {
       shared_targets_skipped = true;
-      ++a.stats["linear_reduction_existing_scalar_calls"];
+      ++arena.stats["linear_reduction_existing_scalar_calls"];
       continue;
     }
     targets.push_back({key.first, key.second});
@@ -60,13 +60,13 @@ inline auto LinearReductionPattern::collect_targets(Id reference, Id optimized, 
 // each selected product with the ordinary exact matcher. Binding later proves
 // that any extracted factor is independent of the reduction coordinate.
 inline auto LinearReductionPattern::match(Id value) -> std::optional<Candidate> {
-  const auto &n = a.nodes[value];
+  const auto &n = arena.nodes[value];
   if (!n.facts.finite) return {};
   if (n.op == "mul" && n.args.size() > 16) return {};
   std::optional<Candidate> best; bool ambiguous = false;
   size_t local_choices = 0;
   auto accept = [&](Candidate c) {
-    if (!a.nodes[c.coefficient].facts.finite) return;
+    if (!arena.nodes[c.coefficient].facts.finite) return;
     if (!best || c.specificity > best->specificity) { best = c; ambiguous = false; }
     else if (c.specificity == best->specificity &&
              std::tie(c.target, c.index, c.coefficient) !=
@@ -90,18 +90,18 @@ inline auto LinearReductionPattern::match(Id value) -> std::optional<Candidate> 
     for (size_t j = 0; j < take; ++j) selected[j] = j;
     while (true) {
       tick(); ++choices;
-      if (++local_choices > budget.factor_choices) throw Miss{"factor_budget"};
+      if (++local_choices > budget.factor_choices) { sentryward::work_bounds::Hit(); throw Miss{"factor_budget"}; }
       // Both product arity and the number of local subset choices are bounded.
-      std::vector<Id> chosen{a.constant(p.data[0])}, rest{a.constant(n.data[0] / p.data[0])};
+      std::vector<Id> chosen{arena.constant(p.data[0])}, rest{arena.constant(n.data[0] / p.data[0])};
       size_t cursor = 0;
       for (size_t j = 0; j < size; ++j) {
         if (cursor < take && selected[cursor] == j) { chosen.push_back(n.args[j]); ++cursor; }
         else rest.push_back(n.args[j]);
       }
-      Id candidate = a.mul(chosen);
+      Id candidate = arena.mul(chosen);
       for (const auto &m : checker.match_term(target.sid, candidate, target.parameters))
         if (m.params == target.parameters)
-          accept({t, specificity, m.index, a.mul({m.coef, a.mul(rest)})});
+          accept({t, specificity, m.index, arena.mul({m.coef, arena.mul(rest)})});
       size_t j = take;
       while (j && selected[j - 1] == size - take + j - 1) --j;
       if (j == 0) break;
@@ -109,7 +109,9 @@ inline auto LinearReductionPattern::match(Id value) -> std::optional<Candidate> 
       for (size_t k = j; k < take; ++k) selected[k] = selected[k - 1] + 1;
     }
   }
-  if (ambiguous) { ++a.stats["linear_reduction_ambiguous_terms"]; return {}; }
+  if (ambiguous) { ++arena.stats["linear_reduction_ambiguous_terms"]; return {}; }
+  // Flattened product-domain targets (product_domain_attempt only; empty in every other route).
+  if (!best && !product_domains.empty()) return product_domain_match(value);
   if (!best && nested_mode) return nested_match(value);
   return best;
 }
@@ -160,7 +162,7 @@ inline auto LinearReductionPattern::closes_as(Id value, const Target &target) ->
     Form form = inner.decompose(value);
     if (form.residual == invalid && form.groups.size() == 1) {
       const auto &[group_key, group] = *form.groups.begin();
-      closed = group_key.coefficient == a.one && inner.complete(group_key, group);
+      closed = group_key.coefficient == arena.one && inner.complete(group_key, group);
     }
   } catch (const Miss &miss) {
     const std::string_view reason = miss.reason;
@@ -175,7 +177,7 @@ inline auto LinearReductionPattern::closes_as(Id value, const Target &target) ->
 }
 
 inline auto LinearReductionPattern::nested_match(Id value) -> std::optional<Candidate> {
-  const auto &n = a.nodes[value];
+  const auto &n = arena.nodes[value];
   if (n.op != "mul" || n.data.size() != 1 || n.args.size() > 16 || !n.facts.finite) return {};
   for (size_t t = 0; t < targets.size(); ++t) {
     const auto &target = targets[t];
@@ -187,8 +189,9 @@ inline auto LinearReductionPattern::nested_match(Id value) -> std::optional<Cand
     for (const auto &cap : checker.body_candidates(spec, value, initial)) {
       tick();
       if (cap.size() != spec.slots || std::find(cap.begin(), cap.end(), invalid) != cap.end()) continue;
-      auto index = a.value(cap[spec.axis]);
-      if (!index || index->denominator() != 1 || *index < 0 || *index >= Q(spec.count)) continue;
+      auto index = arena.value(cap[spec.axis]);
+      if (index ? index->denominator() != 1 || *index < 0 || *index >= Q(spec.count)
+                : !nested_symbolic_index) continue;
       std::vector<Id> rest = n.args;
       bool present = true;
       for (Id factor : body->rest) {
@@ -199,11 +202,11 @@ inline auto LinearReductionPattern::nested_match(Id value) -> std::optional<Cand
       }
       if (!present || rest.empty()) continue;
       // The factors outside G(r) form S; a flattened product is one S too.
-      const Id inner = rest.size() == 1 ? rest.front() : a.mul(std::move(rest));
+      const Id inner = rest.size() == 1 ? rest.front() : arena.mul(std::move(rest));
       auto nested = nested_target(body->call, cap);
       if (!nested || !closes_as(inner, *nested)) continue;
-      ++a.stats["linear_reduction_nested_closures"]; ++attempt_nested_closures;
-      return Candidate{t, body->rest.size() + 1, cap[spec.axis], a.constant(scale)};
+      ++arena.stats["linear_reduction_nested_closures"]; ++attempt_nested_closures;
+      return Candidate{t, body->rest.size() + 1, cap[spec.axis], arena.constant(scale)};
     }
   }
   return {};
@@ -218,7 +221,7 @@ inline auto LinearReductionPattern::complete_with_nested_gaps(const Key &key, co
   const auto &target = targets[key.target];
   const Spec &spec = checker.specs[target.sid];
   auto body = nested_body(spec);
-  if (!body || group.multiplicity >= spec.count || spec.count > Z(max_nested_count)) return false;
+  if (!body || group.multiplicity >= spec.count || (spec.count > Z(sentryward::work_bounds::RouteBound(max_nested_count)) && (sentryward::work_bounds::Hit(), true))) return false;
   const size_t count = spec.count.convert_to<size_t>();
   std::vector<char> present(count, 0);
   std::vector<Id> todo{group.piece};
@@ -226,20 +229,20 @@ inline auto LinearReductionPattern::complete_with_nested_gaps(const Key &key, co
     tick(); const auto &p = checker.pieces[todo.back()]; todo.pop_back();
     if (p.kind == PieceNode::Concat) { todo.push_back(p.right); todo.push_back(p.left); continue; }
     if (p.kind != PieceNode::Leaf) return false;
-    auto index = a.value(p.index);
+    auto index = arena.value(p.index);
     if (!index || index->denominator() != 1 || *index < 0 || *index >= Q(spec.count) ||
         present[index->numerator().convert_to<size_t>()]++) return false;
   }
   size_t gaps = 0;
   for (size_t r = 0; r < count; ++r) {
     if (present[r]) continue;
-    if (++gaps > max_case_values) return false;
-    auto nested = nested_target(body->call, capture(target, a.constant(Q(Z(r)))));
+    if (sentryward::work_bounds::Over(++gaps, max_case_values)) return false;
+    auto nested = nested_target(body->call, capture(target, arena.constant(Q(Z(r)))));
     if (!nested) return false;
     const Z &inner = checker.specs[nested->sid].count;
     if (!zero_on_interval(*nested, Z(0), inner)) return false;
   }
-  ++a.stats["linear_reduction_nested_gap_completions"]; ++attempt_nested_gaps;
+  ++arena.stats["linear_reduction_nested_gap_completions"]; ++attempt_nested_gaps;
   return true;
 }
 
@@ -254,21 +257,21 @@ inline auto LinearReductionPattern::decompose(Id root) -> Form {
   struct Plan { Kind kind; std::vector<State> children; Id axis = invalid; Z count = 0; Id scale = invalid; };
   std::map<State, Form> memo;
   std::map<State, Plan> plans;
-  State start{root, a.one};
+  State start{root, arena.one};
   std::vector<std::pair<State, bool>> todo{{start, false}};
   while (!todo.empty()) {
     tick(); auto [state, ready] = todo.back(); todo.pop_back();
     if (memo.contains(state)) continue;
     auto [id, weight] = state;
-    const auto &n = a.nodes[id];
+    const auto &n = arena.nodes[id];
     if (!ready) {
-      ++a.stats["linear_reduction_weighted_states"];
-      Id weighted = weight == a.one ? id : a.mul({weight, id});
+      ++arena.stats["linear_reduction_weighted_states"];
+      Id weighted = weight == arena.one ? id : arena.mul({weight, id});
       Form form; bool identified = false;
       for (size_t t = 0; t < targets.size(); ++t) if (target_call(id, targets[t])) {
         const Z count = checker.specs[targets[t].sid].count;
-        Id var = a.var("linear-reduction-domain:" + std::to_string(targets[t].sid), 0, Q(count - 1));
-        insert(form, {t, weight}, {bind_piece(leaf(var), var, count), original(weighted), count, a.one});
+        Id var = arena.var("linear-reduction-domain:" + std::to_string(targets[t].sid), 0, Q(count - 1));
+        insert(form, {t, weight}, {bind_piece(leaf(var), var, count), original(weighted), count, arena.one});
         identified = true; break;
       }
       // Complete weighted summands still go through the ordinary mandatory
@@ -281,29 +284,29 @@ inline auto LinearReductionPattern::decompose(Id root) -> Form {
         // explicitly instead of asking a leaf pattern to absorb it. This
         // reuses the same exact body matcher; bound() still checks that the
         // resulting coefficient is independent of every crossed binder.
-        if (!candidate && weight != a.one && a.nodes[weight].facts.finite) {
+        if (!candidate && weight != arena.one && arena.nodes[weight].facts.finite) {
           candidate = match(id);
           if (candidate)
-            candidate->coefficient = a.mul({weight, candidate->coefficient});
+            candidate->coefficient = arena.mul({weight, candidate->coefficient});
         }
         // Rule: (m * r) * x = r * (m * x). A weight of several factors may hold the reference
         // summand's mask m (a zero-armed Select) next to factors that are not part of it (another
         // mask such as a guarded reciprocal, a scale). Each mask factor is tried alone with the
         // summand; the rest of the weight is the known outside coefficient, as above. At most
         // four more matches per summand, only where the two matches above found nothing.
-        if (!candidate && weight != a.one && a.nodes[weight].facts.finite) {
-          const auto &w = a.nodes[weight];
+        if (!candidate && weight != arena.one && arena.nodes[weight].facts.finite) {
+          const auto &w = arena.nodes[weight];
           if (w.op == "mul" && w.data.size() == 1 && w.args.size() >= 2 && w.args.size() <= 4) {
             const auto factors = w.args; const Q scalar = w.data[0];
             for (size_t j = 0; j < factors.size() && !candidate; ++j) {
-              const auto &m = a.nodes[factors[j]];
-              if (m.op != "select" || m.args.size() != 3 || (m.args[1] != a.zero && m.args[2] != a.zero)) continue;
-              candidate = match(a.mul({factors[j], id}));
+              const auto &m = arena.nodes[factors[j]];
+              if (m.op != "select" || m.args.size() != 3 || (m.args[1] != arena.zero && m.args[2] != arena.zero)) continue;
+              candidate = match(arena.mul({factors[j], id}));
               if (!candidate) continue;
-              std::vector<Id> rest{a.constant(scalar)};
+              std::vector<Id> rest{arena.constant(scalar)};
               for (size_t k = 0; k < factors.size(); ++k) if (k != j) rest.push_back(factors[k]);
-              candidate->coefficient = a.mul({a.mul(rest), candidate->coefficient});
-              ++a.stats["linear_reduction_single_mask_weights"];
+              candidate->coefficient = arena.mul({arena.mul(rest), candidate->coefficient});
+              ++arena.stats["linear_reduction_single_mask_weights"];
             }
           }
         }
@@ -316,63 +319,64 @@ inline auto LinearReductionPattern::decompose(Id root) -> Form {
       }
       if (identified) { memo.emplace(state, std::move(form)); continue; }
       std::optional<Plan> plan;
-      if (n.facts.finite && a.nodes[weight].facts.finite) {
+      if (n.facts.finite && arena.nodes[weight].facts.finite) {
         // Masks of a weighted Sum whose own terms carry none: zero-armed Select factors of the
         // weight. They stay with each term (a distributed state, within the distribution budget),
         // so a term can match a masked reference summand; the rest of the weight scales the
         // child's form as in the factored case. Without room in the budget, nothing changes.
-        Id masks = a.one, unmasked = weight;
+        Id masks = arena.one, unmasked = weight;
         const bool sum = (n.op == "add" || n.op == "add_raw") && n.args.size() == n.data.size();
-        if (sum && weight != a.one) {
+        if (sum && weight != arena.one) {
           const auto zero_armed = [&](Id x) {
-            const auto &m = a.nodes[x];
-            return m.op == "select" && m.args.size() == 3 && (m.args[1] == a.zero || m.args[2] == a.zero);
+            const auto &m = arena.nodes[x];
+            return m.op == "select" && m.args.size() == 3 && (m.args[1] == arena.zero || m.args[2] == arena.zero);
           };
-          const auto &w = a.nodes[weight];
-          std::vector<Id> mask_factors, other{a.constant(w.op == "mul" && w.data.size() == 1 ? w.data[0] : Q(1))};
+          const auto &w = arena.nodes[weight];
+          std::vector<Id> mask_factors, other{arena.constant(w.op == "mul" && w.data.size() == 1 ? w.data[0] : Q(1))};
           for (Id f : w.op == "mul" && w.data.size() == 1 ? w.args : std::vector<Id>{weight})
             (zero_armed(f) ? mask_factors : other).push_back(f);
           bool bare = true;
           for (Id term : n.args) {
-            const auto &m = a.nodes[term];
+            const auto &m = arena.nodes[term];
             if (zero_armed(term) || (m.op == "mul" && std::any_of(m.args.begin(), m.args.end(), zero_armed))) { bare = false; break; }
           }
           if (!mask_factors.empty() && bare && distributed_terms <= budget.distributed_terms &&
               n.args.size() <= budget.distributed_terms - distributed_terms) {
-            masks = a.mul(mask_factors); unmasked = a.mul(other);
+            masks = arena.mul(mask_factors); unmasked = arena.mul(other);
           }
         }
-        if (masks != a.one && unmasked != a.one && outside_binders(unmasked, root)) {
+        if (masks != arena.one && unmasked != arena.one && outside_binders(unmasked, root)) {
           plan = Plan{Kind::Scaled, {{id, masks}}};
           plan->scale = unmasked;
-          ++a.stats["linear_reduction_masked_weighted_sums"];
-        } else if (sum && weight != a.one && masks == a.one && factor_weights && outside_binders(weight, root)) {
+          ++arena.stats["linear_reduction_masked_weighted_sums"];
+        } else if (sum && weight != arena.one && masks == arena.one && factor_weights && outside_binders(weight, root)) {
           // w * Sum_j c_j x_j: the unweighted Sum is one memoized state.
-          plan = Plan{Kind::Scaled, {{id, a.one}}};
-          ++factored_sums; ++a.stats["linear_reduction_factored_weighted_sums"];
+          plan = Plan{Kind::Scaled, {{id, arena.one}}};
+          ++factored_sums; ++arena.stats["linear_reduction_factored_weighted_sums"];
         } else if ((n.op == "add" || n.op == "add_raw") && n.args.size() == n.data.size()) {
-          if (weight != a.one) {
+          if (weight != arena.one) {
             if (distributed_terms > budget.distributed_terms ||
                 n.args.size() > budget.distributed_terms - distributed_terms) {
-              ++a.stats["linear_reduction_distribution_budget_declines"];
+              sentryward::work_bounds::Hit();
+              ++arena.stats["linear_reduction_distribution_budget_declines"];
               throw Miss{"distribution_budget"};
             }
             distributed_terms += n.args.size();
-            a.stats["linear_reduction_weighted_add_edges"] += n.args.size();
-            ++a.stats["linear_reduction_distributed_products"];
+            arena.stats["linear_reduction_weighted_add_edges"] += n.args.size();
+            ++arena.stats["linear_reduction_distributed_products"];
           }
           plan = Plan{Kind::Add, {}};
           for (size_t j = 0; j < n.args.size(); ++j) {
             tick();
-            plan->children.emplace_back(n.args[j], a.mul({weight, a.constant(n.data[j])}));
+            plan->children.emplace_back(n.args[j], arena.mul({weight, arena.constant(n.data[j])}));
           }
         } else if (n.op == "fold" && n.tag == "Sum" && n.args.size() == 2 &&
                    n.data.size() == 2 && n.data[0].denominator() == 1 &&
                    n.data[1].denominator() == 1 && n.data[0] >= 0 &&
-                   n.data[0] < Q(a.nodes.size()) && n.data[1] >= 0) {
+                   n.data[0] < Q(arena.nodes.size()) && n.data[1] >= 0) {
           Id axis = n.data[0].numerator().convert_to<Id>();
           // An outside free variable must not be captured by this binder.
-          if (!a.depends(weight, axis) && !a.depends(n.args[0], axis)) {
+          if (!arena.depends(weight, axis) && !arena.depends(n.args[0], axis)) {
             plan = Plan{Kind::Bind, {{n.args[0], weight}}, axis, n.data[1].numerator()};
             if (plan->count != 0) plan->children.emplace_back(n.args[1], weight);
           }
@@ -382,28 +386,28 @@ inline auto LinearReductionPattern::decompose(Id root) -> Form {
           // their operands; nonlinear nodes and Calls remain boundaries.
           for (size_t j = 0; j < n.args.size(); ++j) {
             tick();
-            const auto &child = a.nodes[n.args[j]];
+            const auto &child = arena.nodes[n.args[j]];
             bool shell = child.op == "add" || child.op == "add_raw" ||
                          (child.op == "fold" && child.tag == "Sum");
             if (shell) { ++number; selected = j; }
           }
           if (number == 1) {
-            std::vector<Id> factors{weight, a.constant(n.data[0])};
+            std::vector<Id> factors{weight, arena.constant(n.data[0])};
             for (size_t j = 0; j < n.args.size(); ++j) {
               tick(); if (j != selected) factors.push_back(n.args[j]);
             }
-            plan = Plan{Kind::WeightedChild, {{n.args[selected], a.mul(factors)}}};
+            plan = Plan{Kind::WeightedChild, {{n.args[selected], arena.mul(factors)}}};
           } else {
             // Products of reductions are not expanded into a Cartesian
             // domain. Retain the existing single-participating-group rule.
             plan = Plan{Kind::Product, {}};
-            for (Id child : n.args) { tick(); plan->children.emplace_back(child, a.one); }
+            for (Id child : n.args) { tick(); plan->children.emplace_back(child, arena.one); }
           }
         }
       }
-      // A vote-guarded rescale select(p, R*X, X) is the arm R*X (vote_rescale_arm); decompose it.
-      if (!plan && n.op == "select" && n.facts.finite && a.nodes[weight].facts.finite)
-        if (const Id arm = vote_rescale_arm(id); arm != invalid) plan = Plan{Kind::Alias, {{arm, weight}}};
+      // A vote-guarded rescale select(p, R*X, X) is the arm R*X (VoteReadings::vote_rescale_arm over this pattern's case analysis); decompose it.
+      if (!plan && n.op == "select" && n.facts.finite && arena.nodes[weight].facts.finite)
+        if (const Id arm = VoteReadings(*this).vote_rescale_arm(id); arm != invalid) plan = Plan{Kind::Alias, {{arm, weight}}};
       if (!plan) {
         form.residual = original(weighted); memo.emplace(state, std::move(form)); continue;
       }
@@ -416,28 +420,28 @@ inline auto LinearReductionPattern::decompose(Id root) -> Form {
     Form form;
     const Plan &plan = plans.at(state);
     if (plan.kind == Kind::Add) {
-      for (const State &child : plan.children) { tick(); append(form, memo.at(child), a.one); }
+      for (const State &child : plan.children) { tick(); append(form, memo.at(child), arena.one); }
     } else if (plan.kind == Kind::Scaled) {
       append(form, memo.at(plan.children[0]), plan.scale == invalid ? weight : plan.scale);
     } else if (plan.kind == Kind::Alias) {
-      append(form, memo.at(plan.children[0]), a.one);
+      append(form, memo.at(plan.children[0]), arena.one);
     } else if (plan.kind == Kind::WeightedChild) {
-      append(form, memo.at(plan.children[0]), a.one);
+      append(form, memo.at(plan.children[0]), arena.one);
     } else if (plan.kind == Kind::Bind) {
-      append(form, memo.at(plan.children[0]), a.one); // weighted seed, once
+      append(form, memo.at(plan.children[0]), arena.one); // weighted seed, once
       if (plan.count != 0)
-        append(form, bound(memo.at(plan.children[1]), plan.axis, plan.count), a.one);
+        append(form, bound(memo.at(plan.children[1]), plan.axis, plan.count), arena.one);
     } else {
       size_t participating = 0, chosen = 0;
       for (size_t j = 0; j < plan.children.size(); ++j) {
         tick(); if (!memo.at(plan.children[j]).groups.empty()) { ++participating; chosen = j; }
       }
       if (participating == 1) {
-        std::vector<Id> factors{weight, a.constant(n.data[0])};
+        std::vector<Id> factors{weight, arena.constant(n.data[0])};
         for (size_t j = 0; j < n.args.size(); ++j) {
           tick(); if (j != chosen) factors.push_back(n.args[j]);
         }
-        append(form, memo.at(plan.children[chosen]), a.mul(factors));
+        append(form, memo.at(plan.children[chosen]), arena.mul(factors));
       } else if (participating == 0) {
         // Rule: w * (S_1 ... S_k * P) = (w * S_1 ... S_k) * P. Finite Select factors with no
         // zero arm (data-dependent scales such as a rescale; a zero-armed Select is a mask and
@@ -445,18 +449,18 @@ inline auto LinearReductionPattern::decompose(Id root) -> Form {
         // weighted summand, exactly as a weight outside the product. Only where no factor of
         // the product participates; one more state per such product.
         const auto scale = [&](Id f) {
-          const auto &m = a.nodes[f];
+          const auto &m = arena.nodes[f];
           return m.op == "select" && m.args.size() == 3 && m.facts.finite &&
-                 m.args[1] != a.zero && m.args[2] != a.zero;
+                 m.args[1] != arena.zero && m.args[2] != arena.zero;
         };
         // A product without such a factor is left exactly as before (no work is charged).
-        std::vector<Id> scales{weight}, rest{a.constant(n.data[0])};
+        std::vector<Id> scales{weight}, rest{arena.constant(n.data[0])};
         if (std::any_of(n.args.begin(), n.args.end(), scale))
           for (Id f : n.args) { tick(); (scale(f) ? scales : rest).push_back(f); }
         if (scales.size() > 1 && rest.size() > 1) {
-          const State child{a.mul(rest), a.mul(scales)};
-          if (a.nodes[child.first].facts.finite && a.nodes[child.second].facts.finite) {
-            ++a.stats["linear_reduction_scale_factor_weights"];
+          const State child{arena.mul(rest), arena.mul(scales)};
+          if (arena.nodes[child.first].facts.finite && arena.nodes[child.second].facts.finite) {
+            ++arena.stats["linear_reduction_scale_factor_weights"];
             plans.insert_or_assign(state, Plan{Kind::WeightedChild, {child}});
             todo.emplace_back(state, true);
             if (!memo.contains(child)) todo.emplace_back(child, false);
@@ -466,7 +470,7 @@ inline auto LinearReductionPattern::decompose(Id root) -> Form {
       }
     }
     if (form.groups.empty()) {
-      form.residual = original(weight == a.one ? id : a.mul({weight, id}));
+      form.residual = original(weight == arena.one ? id : arena.mul({weight, id}));
     }
     memo.emplace(state, std::move(form));
   }

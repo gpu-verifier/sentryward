@@ -41,10 +41,15 @@ struct ConstantRegion final {
 
 // One term of a symbolic byte offset: coefficient x the element at `element_offset` (bytes)
 // of a read-only input object with tensor_properties, read as `element_type` (the
-// frontend's abstract affine footprint term).
+// frontend's abstract affine footprint term). With `function` (the canonical text
+// `op(lin(k,a,F),c)` of algorithm::ParseElementFunction) the atom is that exact function of
+// the element instead, with values in [lower, upper] (the frontend's bounds, from the
+// element's); such an atom is never injective. `function` is empty for the element itself.
 struct SymbolicAddressTerm final {
   std::string object, element_type;
   std::int64_t element_offset = 0, coefficient = 0;
+  std::string function = {};
+  std::int64_t lower = 0, upper = 0;
   friend auto operator<=>(const SymbolicAddressTerm&, const SymbolicAddressTerm&) = default;
 };
 // The memory position of an access whose allocation-relative byte offset is affine in
@@ -108,7 +113,7 @@ struct MemoryActionCodec final {
   }
   static std::size_t hash(const OrderedMemoryAction& action) {
     auto h=std::hash<std::size_t>{}(action.operation.node);
-    const auto add=[&](auto x){algorithm::HashCombine(h,std::hash<decltype(x)>{}(x));};
+    const auto add=[&](auto x){HashCombine(h,std::hash<decltype(x)>{}(x));};
     add(action.region.has_value());
     if(action.region){add(action.region->allocation);add(action.region->bytes);}
     add(action.value_byte_offset.has_value());add(action.unsupported_reason);
@@ -120,7 +125,7 @@ struct MemoryActionCodec final {
     if(action.symbolic_position) {
       add(action.symbolic_position->constant.allocation);add(action.symbolic_position->constant.bytes);
       for(const auto& term:action.symbolic_position->base) {
-        add(term.object);add(term.element_type);add(term.element_offset);add(term.coefficient);
+        add(term.object);add(term.element_type);add(term.element_offset);add(term.coefficient);add(term.function);
       }
     }
     return h;

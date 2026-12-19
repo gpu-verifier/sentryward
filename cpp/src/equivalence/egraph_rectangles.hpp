@@ -7,7 +7,7 @@ namespace {
 inline auto Engine::completeHeaderCharge(std::size_t amount) -> void {
   poll();
   if(options_.max_work && amount>1) {
-    if(amount-1>options_.max_work-work_)throw Limit{"work_budget"};
+    if(amount-1>options_.max_work-work_)throw BudgetExhausted{"work_budget"};
     work_+=amount-1;
   }
 }
@@ -45,7 +45,7 @@ inline auto Engine::rectanglePoll(std::size_t& work,std::size_t amount) -> bool 
   // poll() already accounts for one unit. Other rectangle consumers may
   // have no outer aggregate ledger, so retain global work-budget coverage.
   if(options_.max_work && amount>1) {
-    if(amount-1>options_.max_work-work_)throw Limit{"work_budget"};
+    if(amount-1>options_.max_work-work_)throw BudgetExhausted{"work_budget"};
     work_+=amount-1;
   }
   work+=amount;return true;
@@ -56,7 +56,7 @@ inline auto Engine::flattenAffineFold(Class id,const Key& root,const std::vector
     std::unordered_map<Class,Class>* import_replacements) -> void {
   // Sum_i Sum_j f(N*i+j) -> Sum_k f(k), only after EVERY dependent
   // index leaf proves this same affine substitution. No logical elements.
-  if(root.kind!=static_cast<int>(s::Kind::Fold) || !root.fold ||
+  if(root.kind!=KeyKind::Fold || !root.fold ||
       root.fold->reducer!=s::Reducer::Sum || root.fold->count<=1 ||
       !root.attributes.empty() || !root.provenance.empty() ||
       !realType(root.type) || !finite_[find(id)] ||
@@ -99,7 +99,7 @@ inline auto Engine::flattenAffineFold(Class id,const Key& root,const std::vector
     // A union leader can be a recursive alternative (e.g. 0=x-x).
     // Rebuild the admitted finite head, never unfold the union leader.
     const auto& h=snapshot[head];
-    if(h.kind==static_cast<int>(s::Kind::Constant)){state[node]=2;continue;}
+    if(h.kind==KeyKind::Constant){state[node]=2;continue;}
     auto index=rectangleAffine(node,snapshot,members,affine,work);
     if(index) {
       const auto a=index->coefficients.contains(outer_axis)?index->coefficients.at(outer_axis):0;
@@ -109,17 +109,17 @@ inline auto Engine::flattenAffineFold(Class id,const Key& root,const std::vector
       if(!dense && root.fold->count!=2)return;
       mapped|=a!=0 || b!=0;state[node]=2;plans.push_back({node,head,std::move(index)});continue;
     }
-    if(h.kind==static_cast<int>(s::Kind::Index) || h.children.empty())return;
+    if(h.kind==KeyKind::Index || h.children.empty())return;
     if(h.fold && (h.fold->binder_level==outer_axis || h.fold->binder_level==inner_axis))return;
     if(!rectanglePoll(work,h.children.size()))return;
     state[node]=1;pending.push_back({node,true});
     for(auto child:h.children)pending.push_back({find(child),false});
   }
   if(!mapped)return;
-  const auto integer=[&](std::uint64_t n) {Key k;k.kind=static_cast<int>(s::Kind::Constant);
+  const auto integer=[&](std::uint64_t n) {Key k;k.kind=KeyKind::Constant;
     k.type="exact:u64";k.name=std::to_string(n);return intern(std::move(k));};
   const auto operation=[&](const char* name,Class a,Class b) {
-    Key k;k.kind=static_cast<int>(s::Kind::Operation);k.type="exact:u64";
+    Key k;k.kind=KeyKind::Operation;k.type="exact:u64";
     k.name=name;k.children={a,b};return intern(std::move(k));};
   const auto emit=[&](unsigned block)->std::optional<Class> {
   std::map<Class,Class> replacement;
@@ -137,7 +137,7 @@ inline auto Engine::flattenAffineFold(Class id,const Key& root,const std::vector
       } else address.constant+=block?outer:0; // exact u64 ring arithmetic
       Class value=integer(address.constant);
       for(auto [axis,coefficient]:address.coefficients) {
-        Key k;k.kind=static_cast<int>(s::Kind::Index);k.type="exact:u64";k.index_level=axis;
+        Key k;k.kind=KeyKind::Index;k.type="exact:u64";k.index_level=axis;
         auto term=intern(std::move(k));
         if(coefficient!=1)term=operation("Multiply",term,integer(coefficient));
         value=operation("Add",value,term);
@@ -164,7 +164,7 @@ inline auto Engine::flattenAffineFold(Class id,const Key& root,const std::vector
     // Fixed binary partition law: two separated BLOCKS remain two Folds.
     // Never iterate over either block's elements or arbitrary outer counts.
     auto second=emit(1);if(!second)return;
-    Key sum;sum.kind=static_cast<int>(s::Kind::Operation);sum.type=root.type;
+    Key sum;sum.kind=KeyKind::Operation;sum.type=root.type;
     sum.name="Add";sum.attributes="ideal_arithmetic";
     sum.children={*first,*second};
     auto result=intern(std::move(sum));
@@ -201,7 +201,7 @@ inline auto Engine::coalesceRectangularFolds(Class id,const Key& root,const std:
       if(!rectanglePoll(work))return;
       const auto& k=snapshot[member];
       if(k.type!=root.type || !k.provenance.empty())continue;
-      if(k.kind==static_cast<int>(s::Kind::Fold) && k.attributes.empty() &&
+      if(k.kind==KeyKind::Fold && k.attributes.empty() &&
           k.fold->reducer==s::Reducer::Sum && k.children.size()==2){fold=member;break;}
       if(arithmetic(k) && k.name=="Add" && !add)add=member;
       if(!leaf)leaf=member;

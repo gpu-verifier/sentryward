@@ -13,10 +13,9 @@ inline auto Engine::find(Class id) -> Class {
 }
 
 inline auto Engine::scopeProperties(const Key& k) -> std::pair<std::int64_t,bool> {
-  std::int64_t maximum=k.kind==static_cast<int>(s::Kind::Index)?static_cast<std::int64_t>(k.index_level):-1;
-  bool fold=k.kind==static_cast<int>(s::Kind::Fold);
+  std::int64_t maximum=k.kind==KeyKind::Index?static_cast<std::int64_t>(k.index_level):-1;
+  bool fold=k.kind==KeyKind::Fold;
   for(std::size_t i=0;i<k.children.size();++i) {
-    if(branchWrapper(k) && i==1)continue; // Proof anchor is not a semantic operand.
     auto child=k.children[i];
     child=find(child);maximum=std::max(maximum,max_index_[child]);fold=fold || has_fold_[child];
   }
@@ -25,9 +24,9 @@ inline auto Engine::scopeProperties(const Key& k) -> std::pair<std::int64_t,bool
 
 inline auto Engine::positivity(const Key& k) -> std::pair<bool,bool> {
   if(!realType(k.type))return {false,false};
-  if(k.kind==static_cast<int>(s::Kind::Parameter) && positive_parameters_.contains(k.name))
+  if(k.kind==KeyKind::InputParameter && positive_parameters_.contains(k.name))
     return {true,true};
-  if(k.kind==static_cast<int>(s::Kind::Constant)) {
+  if(k.kind==KeyKind::Constant) {
     if(!k.attributes.empty() || !k.provenance.empty())return {false,false};
     double value=0;
     const auto parsed=floatFromChars(k.name.data(),k.name.data()+k.name.size(),value);
@@ -42,7 +41,7 @@ inline auto Engine::positivity(const Key& k) -> std::pair<bool,bool> {
     if(condition)return {nonnegative(condition==1?1:2),positive(condition==1?1:2)};
     return {nonnegative(1)&&nonnegative(2),positive(1)&&positive(2)};
   }
-  if(k.kind==static_cast<int>(s::Kind::Fold)) {
+  if(k.kind==KeyKind::Fold) {
     if(k.fold->count==0)return {nonnegative(0),positive(0)};
     if(k.fold->reducer==s::Reducer::Sum && nonnegative(0) && nonnegative(1))
       return {true,positive(0)||positive(1)};
@@ -73,9 +72,9 @@ inline auto Engine::positivity(const Key& k) -> std::pair<bool,bool> {
 
 inline auto Engine::provesFinite(const Key& k) -> bool {
   if(!realType(k.type))return false;
-  if(k.kind==7 && k.name=="ExactNumericValue" && k.children.size()==1) {
+  if(k.kind==KeyKind::Synthetic && k.name=="ExactNumericValue" && k.children.size()==1) {
     const auto& conversion=nodes_[find(k.children[0])];
-    if(conversion.kind==6 && conversion.children.size()==1 && conversion.provenance.empty() &&
+    if(conversion.kind==KeyKind::Conversion && conversion.children.size()==1 && conversion.provenance.empty() &&
         conversion.attributes.empty()) {
       const auto& input=nodes_[find(conversion.children[0])];
       if(input.type.starts_with("exact:") && conversion.type.starts_with("exact:") &&
@@ -83,14 +82,14 @@ inline auto Engine::provesFinite(const Key& k) -> bool {
               std::string_view(conversion.type).substr(6),conversion.name))return true;
     }
   }
-  if(k.kind==static_cast<int>(s::Kind::Parameter) || k.kind==static_cast<int>(s::Kind::InitialCell))return true;
-  if(k.kind==static_cast<int>(s::Kind::Constant)) {
+  if(k.kind==KeyKind::InputParameter || k.kind==KeyKind::InputValue)return true;
+  if(k.kind==KeyKind::Constant) {
     if(!k.attributes.empty() || !k.provenance.empty())return false;
     double value=0;
     const auto parsed=floatFromChars(k.name.data(),k.name.data()+k.name.size(),value);
     return parsed.ec==std::errc{} && parsed.ptr==k.name.data()+k.name.size() && std::isfinite(value);
   }
-  if(k.kind==6 && k.provenance.empty() && k.children.size()==1) {
+  if(k.kind==KeyKind::Conversion && k.provenance.empty() && k.children.size()==1) {
     const auto child=find(k.children[0]);
     const auto& source=nodes_[child].type;
     return finite_[child] && exactFloatingWidening(source,k.type) &&
@@ -101,9 +100,9 @@ inline auto Engine::provesFinite(const Key& k) -> bool {
     if(condition)return finite_[find(k.children[condition==1?1:2])];
     return finite_[find(k.children[1])] && finite_[find(k.children[2])];
   }
-  if(k.kind!=static_cast<int>(s::Kind::Fold) && !idealOperation(k))return false;
+  if(k.kind!=KeyKind::Fold && !idealOperation(k))return false;
   if((k.name=="Exp2" || k.name=="Exp") && negative_infinity_[find(k.children[0])])return true;
-  if(k.kind==static_cast<int>(s::Kind::Fold)) {
+  if(k.kind==KeyKind::Fold) {
     if(k.fold->count==0)return finite_[find(k.children.at(0))];
     if((k.fold->reducer==s::Reducer::Max || k.fold->reducer==s::Reducer::Min) &&
         (k.fold->reducer==s::Reducer::Max?negative_infinity_[find(k.children.at(0))]:
@@ -128,18 +127,10 @@ inline auto Engine::provesFinite(const Key& k) -> bool {
   return std::all_of(k.children.begin(),k.children.end(),[&](auto c){return finite_[find(c)];});
 }
 
-inline auto Engine::provesPredicate(const Key& k,Class id) -> std::uint8_t {
-  if(k.kind==static_cast<int>(s::Kind::Constant) && (k.type=="pred" || k.type=="exact:pred")) {
+inline auto Engine::provesPredicate(const Key& k) -> std::uint8_t {
+  if(k.kind==KeyKind::Constant && (k.type=="pred" || k.type=="exact:pred")) {
     if(k.name=="1" || k.name=="true")return 1;
     if(k.name=="0" || k.name=="false")return 2;
-  }
-  if(branchWrapper(k))return branch_proved_wrappers_.contains(id)?1:predicate_[find(k.children[0])];
-  if(k.kind==7 && k.type=="pred" && k.name=="ScopedPredicateAnd" &&
-      k.attributes.empty() && k.provenance.empty() && k.children.size()==2) {
-    const auto a=predicate_[find(k.children[0])],b=predicate_[find(k.children[1])];
-    if(a==2 || b==2)return 2;
-    if(a==1 && b==1)return 1;
-    return 0;
   }
   const auto cmp=comparison(k);if(!cmp)return 0;
   const auto a=find(k.children[0]),b=find(k.children[1]);
@@ -179,16 +170,16 @@ inline auto Engine::provesPredicate(const Key& k,Class id) -> std::uint8_t {
 inline auto Engine::integerRange(const Key& k) -> integer_interval::Result {
   namespace i=integer_interval;
   auto type=i::parseType(k.type);if(!type || !k.provenance.empty() || !k.attributes.empty())return {};
-  if(k.kind==static_cast<int>(s::Kind::Constant))return i::literal(*type,k.name);
-  if(k.kind==static_cast<int>(s::Kind::Index) && k.index_level<options_.outer_index_extents.size())
+  if(k.kind==KeyKind::Constant)return i::literal(*type,k.name);
+  if(k.kind==KeyKind::Index && k.index_level<options_.outer_index_extents.size())
     return i::externalIndex(*type,options_.outer_index_extents[k.index_level]);
-  if(k.kind==6 && k.children.size()==1) {
+  if(k.kind==KeyKind::Conversion && k.children.size()==1) {
     const auto child=find(k.children[0]);const auto& range=integer_ranges_[child];
     if(!range)return {};
     const auto raw=[](const std::string& t){return t.starts_with("exact:")?t.substr(6):t;};
     return integerConversionRange(raw(nodes_[child].type),raw(k.type),k.name,*range);
   }
-  if(k.kind!=static_cast<int>(s::Kind::Operation) || k.children.size()!=2)return {};
+  if(k.kind!=KeyKind::Operation || k.children.size()!=2)return {};
   auto a=integer_ranges_[find(k.children[0])],b=integer_ranges_[find(k.children[1])];
   if(!a || !b || a->type!=*type || b->type!=*type)return {};
   if(k.name=="Add")return i::apply(i::Operation::Add,*a,*b);
@@ -202,27 +193,27 @@ inline auto Engine::integerRange(const Key& k) -> integer_interval::Result {
 }
 
 inline auto Engine::rewriteUnsignedShift(Class id,const Key& k) -> void {
-  if(k.kind!=6 || k.children.size()!=1 || !k.provenance.empty() || !k.attributes.empty())return;
+  if(k.kind!=KeyKind::Conversion || k.children.size()!=1 || !k.provenance.empty() || !k.attributes.empty())return;
   const auto type=k.type=="exact:u32"?"u32":k.type=="exact:u64"?"u64":"";
   if(!*type)return;const auto bits=std::string(type)=="u32"?32u:64u;
   const auto bit_type="b"+std::to_string(bits);
   if(k.name!="Bitcast("+bit_type+" -> "+type+")")return;
   const auto shift=nodes_[find(k.children[0])];
-  if(shift.kind!=static_cast<int>(s::Kind::Operation) || shift.name!="ShiftLeft" ||
+  if(shift.kind!=KeyKind::Operation || shift.name!="ShiftLeft" ||
       shift.type!="exact:"+bit_type || !shift.attributes.empty() || !shift.provenance.empty() ||
       shift.children.size()!=2)return;
   const auto cast=nodes_[find(shift.children[0])];
   const auto amount=integer_ranges_[find(shift.children[1])];
-  if(cast.kind!=6 || cast.children.size()!=1 || !cast.provenance.empty() || !cast.attributes.empty() ||
+  if(cast.kind!=KeyKind::Conversion || cast.children.size()!=1 || !cast.provenance.empty() || !cast.attributes.empty() ||
       cast.type!=shift.type || cast.name!="Bitcast("+std::string(type)+" -> "+bit_type+")" ||
       !amount || amount->lower!=amount->upper || amount->lower<0 || amount->upper>=bits || amount->upper>=63)return;
   const auto input=find(cast.children[0]);const auto range=integer_ranges_[input];
   if(nodes_[input].type!=k.type || !range)return;
   const auto factor=integer_interval::literal(type,std::to_string(UINT64_C(1)<<amount->lower));
   if(!factor || !integer_interval::apply(integer_interval::Operation::Multiply,*range,*factor))return;
-  Key constant;constant.kind=static_cast<int>(s::Kind::Constant);constant.type=k.type;
+  Key constant;constant.kind=KeyKind::Constant;constant.type=k.type;
   constant.name=std::to_string(factor->lower);
-  Key result;result.kind=static_cast<int>(s::Kind::Operation);result.type=k.type;
+  Key result;result.kind=KeyKind::Operation;result.type=k.type;
   result.name="Multiply";result.children={input,intern(std::move(constant))};
   rewrite(id,intern(std::move(result)));
 }
@@ -232,10 +223,10 @@ inline auto Engine::rewriteExactIntegerNumeric(Class id,const Key& k,
   // A local homomorphism only where the cached integer interval proves
   // both no integer overflow and exact floating representation. Unknown
   // tensor integers retain their original rounding conversion.
-  if(k.kind!=7 || k.name!="ExactNumericValue" || k.type!="real" ||
+  if(k.kind!=KeyKind::Synthetic || k.name!="ExactNumericValue" || k.type!="real" ||
       !k.provenance.empty() || k.children.size()!=1)return;
   const auto encoded=nodes_[find(k.children[0])];
-  if(encoded.kind!=6 || !encoded.provenance.empty() || !encoded.attributes.empty() ||
+  if(encoded.kind!=KeyKind::Conversion || !encoded.provenance.empty() || !encoded.attributes.empty() ||
       encoded.children.size()!=1)return;
   const auto raw=[](const std::string& t){return t.starts_with("exact:")?t.substr(6):t;};
   const auto target=raw(encoded.type);
@@ -250,10 +241,10 @@ inline auto Engine::rewriteExactIntegerNumeric(Class id,const Key& k,
       if(++inspected>8)break;
       const auto& candidate=nodes_[head];
       if(!candidate.attributes.empty() || !candidate.provenance.empty())continue;
-      if(candidate.kind==static_cast<int>(s::Kind::Operation) && candidate.children.size()==2 &&
+      if(candidate.kind==KeyKind::Operation && candidate.children.size()==2 &&
           (candidate.name=="Add" || candidate.name=="Subtract" || candidate.name=="Multiply"))
         {source=candidate;break;}
-      if(candidate.kind==6 && candidate.children.size()==1) {
+      if(candidate.kind==KeyKind::Conversion && candidate.children.size()==1) {
         const auto child=find(candidate.children[0]);const auto& r=integer_ranges_[child];
         if(r && integerConversionRange(raw(nodes_[child].type),raw(candidate.type),candidate.name,*r))
           {source=candidate;break;}
@@ -266,25 +257,25 @@ inline auto Engine::rewriteExactIntegerNumeric(Class id,const Key& k,
       !exactIntegerFloatingValue(raw(source.type),target,encoded.name,range->lower) ||
       !exactIntegerFloatingValue(raw(source.type),target,encoded.name,range->upper))return;
   const auto lift=[&](Class child) {
-    child=find(child);Key cast;cast.kind=6;cast.type="exact:f64";
+    child=find(child);Key cast;cast.kind=KeyKind::Conversion;cast.type="exact:f64";
     cast.name="Convert rounding=nearest-even("+raw(nodes_[child].type)+" -> f64)";
     cast.children={child};
-    Key value;value.kind=7;value.type="real";value.name="ExactNumericValue";
+    Key value;value.kind=KeyKind::Synthetic;value.type="real";value.name="ExactNumericValue";
     value.attributes="encoding=f64";value.children={intern(std::move(cast))};
     return intern(std::move(value));
   };
-  if(source.kind==static_cast<int>(s::Kind::Operation) && source.children.size()==2 &&
+  if(source.kind==KeyKind::Operation && source.children.size()==2 &&
       source.attributes.empty() && source.provenance.empty() &&
       (source.name=="Add" || source.name=="Subtract" || source.name=="Multiply")) {
     for(auto child:source.children) {
       const auto r=integer_ranges_[find(child)];
       if(!r || r->lower< -(INT64_C(1)<<53) || r->upper>(INT64_C(1)<<53))return;
     }
-    Key result;result.kind=static_cast<int>(s::Kind::Operation);result.type="real";
+    Key result;result.kind=KeyKind::Operation;result.type="real";
     result.name=source.name;result.attributes="ideal_arithmetic";
     result.children={lift(source.children[0]),lift(source.children[1])};
     rewrite(id,intern(std::move(result)));
-  } else if(source.kind==6 && source.children.size()==1 &&
+  } else if(source.kind==KeyKind::Conversion && source.children.size()==1 &&
       source.attributes.empty() && source.provenance.empty()) {
     const auto child=find(source.children[0]);const auto original=integer_ranges_[child];
     // integerConversionRange certifies value preservation, not bitcast
@@ -292,12 +283,12 @@ inline auto Engine::rewriteExactIntegerNumeric(Class id,const Key& k,
     if(original && integerConversionRange(raw(nodes_[child].type),raw(source.type),
         source.name,*original) && original->lower==range->lower && original->upper==range->upper)
       rewrite(id,lift(child));
-  } else if(source.kind==static_cast<int>(s::Kind::Index))rewrite(id,lift(source_id));
+  } else if(source.kind==KeyKind::Index)rewrite(id,lift(source_id));
 }
 
 inline auto Engine::singletonConstant(const Key& k) -> std::optional<Key> {
   const auto constant=[&](std::string type,std::string name) {
-    Key result;result.kind=static_cast<int>(s::Kind::Constant);
+    Key result;result.kind=KeyKind::Constant;
     result.type=std::move(type);result.name=std::move(name);return result;
   };
   const auto raw=[](const std::string& t){return t.starts_with("exact:")?t.substr(6):t;};
@@ -306,7 +297,7 @@ inline auto Engine::singletonConstant(const Key& k) -> std::optional<Key> {
   // two fixed-width bit operations. Admit only nonnegative exact singleton
   // operands/results, converting LOCAL evaluator inputs, never the original
   // signed constant class. Overflow, other widths/modifiers remain Unknown.
-  if(k.kind==static_cast<int>(s::Kind::Operation) && (k.type=="u64" || k.type=="exact:u64") &&
+  if(k.kind==KeyKind::Operation && (k.type=="u64" || k.type=="exact:u64") &&
       k.attributes.empty() && k.provenance.empty() && k.children.size()==2 &&
       (k.name=="Add" || k.name=="Multiply")) {
     std::array<ConstantValue,2> values;
@@ -314,7 +305,7 @@ inline auto Engine::singletonConstant(const Key& k) -> std::optional<Key> {
     bool valid=true,mixed=false;
     for(unsigned n=0;n<2 && valid;++n) {
       const auto& c=nodes_[find(k.children[n])];
-      if(c.kind!=static_cast<int>(s::Kind::Constant) || !c.attributes.empty() ||
+      if(c.kind!=KeyKind::Constant || !c.attributes.empty() ||
           !c.provenance.empty() || c.name.size()>32 ||
           (c.type!="u64" && c.type!="exact:u64" && c.type!="s64" && c.type!="exact:s64")){valid=false;break;}
       const auto type=raw(c.type);
@@ -333,13 +324,13 @@ inline auto Engine::singletonConstant(const Key& k) -> std::optional<Key> {
           return constant(k.type,std::move(value->literal));
     }
   }
-  if(k.kind!=static_cast<int>(s::Kind::Constant))
+  if(k.kind!=KeyKind::Constant)
     if(auto range=integerRange(k);range && range->lower==range->upper)
       return constant(k.type,std::to_string(range->lower));
-  if(k.kind==6 && k.provenance.empty() && k.attributes.empty() && k.children.size()==1) {
+  if(k.kind==KeyKind::Conversion && k.provenance.empty() && k.attributes.empty() && k.children.size()==1) {
     const auto child=find(k.children[0]);const auto& range=integer_ranges_[child];
     const auto& source=nodes_[child];
-    if(source.kind==static_cast<int>(s::Kind::Constant) && source.provenance.empty() &&
+    if(source.kind==KeyKind::Constant && source.provenance.empty() &&
         source.attributes.empty() &&
         k.name=="Bitcast("+raw(source.type)+" -> "+raw(k.type)+")")
       if(auto value=constantValue(raw(source.type),source.name,k.name,raw(k.type)))
@@ -352,14 +343,14 @@ inline auto Engine::singletonConstant(const Key& k) -> std::optional<Key> {
   // A projected opaque conversion can become an exact constant after a
   // range proof. Consult only its immediate head and cached integer facts;
   // never search arbitrary class members/ancestors or erase a symbolic cast.
-  if(k.kind==7 && k.type=="real" && k.name=="ExactNumericValue" &&
+  if(k.kind==KeyKind::Synthetic && k.type=="real" && k.name=="ExactNumericValue" &&
       k.provenance.empty() && k.children.size()==1) {
     const auto& encoded=nodes_[find(k.children[0])];const auto type=raw(encoded.type);
     if(encoded.type.starts_with("exact:") && (type=="f32" || type=="f64") &&
         k.attributes=="encoding="+type && encoded.provenance.empty() && encoded.attributes.empty()) {
-      if(encoded.kind==static_cast<int>(s::Kind::Constant)) {
+      if(encoded.kind==KeyKind::Constant) {
         if(auto value=constantValue(type,encoded.name))return constant("real",std::move(value->literal));
-      } else if(encoded.kind==6)
+      } else if(encoded.kind==KeyKind::Conversion)
         if(auto value=singletonConstant(encoded))return constant("real",std::move(value->name));
     }
   }
@@ -382,12 +373,12 @@ inline auto Engine::refineIntegerRange(Class root,const integer_interval::Result
 
 inline auto Engine::provesZero(const Key& k) -> bool {
   if(!realType(k.type) || !k.provenance.empty())return false;
-  if(k.kind==static_cast<int>(s::Kind::Constant))
+  if(k.kind==KeyKind::Constant)
     return k.name=="0" && k.attributes.empty();
   // Computed zero is an ideal-numeric fact, not a raw signed-zero or FTZ
   // bit-pattern fact. Constants retain the existing typed-zero behavior.
   if(k.type!="real")return false;
-  if(k.kind==static_cast<int>(s::Kind::Fold) && k.fold && k.children.size()==2 &&
+  if(k.kind==KeyKind::Fold && k.fold && k.children.size()==2 &&
       k.attributes.empty() && nodes_[find(k.children[0])].type==k.type) {
     const auto seed=find(k.children[0]);
     // Empty Fold is its ACTUAL seed, never an invented neutral value.
@@ -407,7 +398,7 @@ inline auto Engine::provesZero(const Key& k) -> bool {
 inline auto Engine::provesNonzero(const Key& k,bool positive) -> bool {
   if(positive)return true;
   if(!realType(k.type))return false;
-  if(k.kind==static_cast<int>(s::Kind::Constant)) {
+  if(k.kind==KeyKind::Constant) {
     if(!k.attributes.empty() || !k.provenance.empty())return false;
     double value=0;const auto parsed=floatFromChars(k.name.data(),k.name.data()+k.name.size(),value);
     return parsed.ec==std::errc{} && parsed.ptr==k.name.data()+k.name.size() && std::isfinite(value) && value!=0;
@@ -441,18 +432,17 @@ inline auto Engine::updateProperties(Class id) -> bool {
   add(nonzero_,provesNonzero(k,positive));
   add(zero_,provesZero(k));
   add(negative_infinity_,infinityConstant(k,true));add(positive_infinity_,infinityConstant(k,false));
-  const auto predicate=provesPredicate(k,id);
+  const auto predicate=provesPredicate(k);
   if(predicate && !predicate_[root]){predicate_[root]=predicate;changed=true;}
   else if(predicate && predicate_[root]!=predicate)throw std::logic_error("contradictory predicate proof");
   const auto [maximum,fold]=scopeProperties(k);
   if(maximum>max_index_[root]){max_index_[root]=maximum;changed=true;}
   add(has_fold_,fold);
   std::vector<std::uint32_t> free;
-  if(k.kind==static_cast<int>(s::Kind::Index))free.push_back(k.index_level);
+  if(k.kind==KeyKind::Index)free.push_back(k.index_level);
   for(std::size_t i=0;i<k.children.size();++i) {
-    if(branchWrapper(k) && i==1)continue; // Captured proof metadata has its own index namespace.
     for(auto level:free_indices_[find(k.children[i])]) {
-      if(k.kind==static_cast<int>(s::Kind::Fold) && i==1 && level==k.fold->binder_level)continue;
+      if(k.kind==KeyKind::Fold && i==1 && level==k.fold->binder_level)continue;
       free.push_back(level);
     }
   }
@@ -474,14 +464,14 @@ inline auto Engine::canonicalizeCommutative(Key& key) -> void {
 inline auto Engine::exactIntegerIdentity(const Key& k) const -> std::optional<Class> {
   // Shared fixed-head bit identities. No floating/rounded conversion is
   // discarded, no descendants are inspected and no interval is invented.
-  if(k.kind!=static_cast<int>(s::Kind::Operation) ||
+  if(k.kind!=KeyKind::Operation ||
       (k.type!="u64" && k.type!="exact:u64") || !k.attributes.empty() ||
       !k.provenance.empty() || k.fold || k.children.size()!=2 ||
       nodes_[k.children[0]].type!=k.type || nodes_[k.children[1]].type!=k.type ||
       !nodes_[k.children[0]].provenance.empty() || !nodes_[k.children[1]].provenance.empty())return {};
   const auto literal=[&](Class id,std::string_view value) {
     const auto& c=nodes_[id];
-    return c.kind==static_cast<int>(s::Kind::Constant) && c.type==k.type && c.name==value &&
+    return c.kind==KeyKind::Constant && c.type==k.type && c.name==value &&
         c.attributes.empty() && c.provenance.empty() && c.children.empty() && !c.fold;
   };
   if(k.name=="Divide" && literal(k.children[1],"1"))return k.children[0];
@@ -508,7 +498,7 @@ inline auto Engine::intern(Key k) -> Class {
   // Consult only cached facts and one immediate head, never ancestors.
   if(idealOperation(k)) {
     const auto literal=[&](Class id,const char* value) {
-      Key key;key.kind=static_cast<int>(s::Kind::Constant);key.type=k.type;key.name=value;
+      Key key;key.kind=KeyKind::Constant;key.type=k.type;key.name=value;
       auto found=memo_.find(key);return found!=memo_.end() && find(found->second)==id;
     };
     if(k.children.size()==2)for(unsigned side=0;side<2;++side) {
@@ -526,60 +516,38 @@ inline auto Engine::intern(Key k) -> Class {
       const auto& head=nodes_[k.children[side]];
       if(idealOperation(head) && head.name=="Negate" &&
           find(head.children[0])==k.children[1-side] && finite_[k.children[1-side]]) {
-        Key zero;zero.kind=static_cast<int>(s::Kind::Constant);zero.type=k.type;zero.name="0";
+        Key zero;zero.kind=KeyKind::Constant;zero.type=k.type;zero.name="0";
         return intern(std::move(zero));
       }
     }
     if((k.name=="Exp2" || k.name=="Exp") && zero_[k.children[0]]) {
-      Key one;one.kind=static_cast<int>(s::Kind::Constant);one.type=k.type;one.name="1";
+      Key one;one.kind=KeyKind::Constant;one.type=k.type;one.name="1";
       return intern(std::move(one));
     }
     if(k.name=="Power" && positive_[k.children[0]] && finite_[k.children[0]] &&
         zero_[k.children[1]]) {
-      Key one;one.kind=static_cast<int>(s::Kind::Constant);one.type=k.type;one.name="1";
+      Key one;one.kind=KeyKind::Constant;one.type=k.type;one.name="1";
       return intern(std::move(one));
     }
   }
   if (const auto it = memo_.find(k); it != memo_.end()) {
     return find(it->second);
   }
-  if (nodes_.size() >= options_.max_nodes) throw Limit{"node_budget"};
+  if (nodes_.size() >= options_.max_nodes) throw BudgetExhausted{"node_budget"};
   const auto id = nodes_.size();
   // Only canonical memo MISSES register a physical source. A partially
   // denied dormant bootstrap may lag the arena; its next preparation will
   // resume that prefix rather than fabricating slots or resetting work.
   if(complete_headers_ && complete_headers_->sources.size()==id)
     complete_headers_->registerSource(id,k);
-  if(sentryward::debug::environment("SENTRYWARD_EGRAPH_TRACE_NODES") && id<256) {
-    SENTRYWARD_DEBUG_PRINT(egraph_151);
-    for(auto child:k.children)SENTRYWARD_DEBUG_PRINT(egraph_152);
-    SENTRYWARD_DEBUG_PRINT(egraph_153);
-  }
   const auto [maximum,fold]=scopeProperties(k);
-  bool sat_sensitive=scopedSatHead(k,nodes_);
-  for(auto child:k.children)sat_sensitive=sat_sensitive || projection_sat_sensitive_[child];
-  projection_sat_sensitive_.push_back(sat_sensitive);
-  bool integer_sensitive=scopedIndexRemainderHead(k,nodes_);
-  for(auto child:k.children)integer_sensitive=integer_sensitive || projection_integer_sensitive_[child];
-  projection_integer_sensitive_.push_back(integer_sensitive);
-  bool branch_sensitive=false;
-  if(options_.certified_branch_scope) {
-    branch_sensitive=branchPredicateSource(k,nodes_);
-    for(auto child:k.children)branch_sensitive=branch_sensitive || projection_branch_sensitive_[child];
-    const bool candidate=branchWrapper(k).has_value() ||
-        (k.kind==7 && k.type=="pred" && k.name=="ScopedPredicateAnd") ||
-        (k.kind==static_cast<int>(s::Kind::Fold) && k.type=="real" && k.fold && k.fold->reducer==s::Reducer::Sum);
-    if(candidate && branch_candidates_.size()<2048 && branchCharge())branch_candidates_.push_back(id);
-  }
-  projection_branch_sensitive_.push_back(branch_sensitive);
-  if(projection_scopes_)projection_source_ids_.push_back(id);
   nodes_.push_back(k); parents_.push_back(id); sizes_.push_back(1);minimum_.push_back(id);finite_.push_back(false);
   class_members_.append(id);
   // Structural indexes only. Every finite/attribute/provenance/rank/seed
   // admission remains epoch-local; an opaque real head cannot become a fact
   // merely by appearing in this ascending append-only ID catalog.
   if(realType(k.type))real_head_ids_.push_back(id);
-  if(k.kind==static_cast<int>(s::Kind::Fold))fold_head_ids_.push_back(id);
+  if(k.kind==KeyKind::Fold)fold_head_ids_.push_back(id);
   max_index_.push_back(maximum);has_fold_.push_back(fold);
   nonnegative_.push_back(false);positive_.push_back(false);nonzero_.push_back(false);predicate_.push_back(0);
   zero_.push_back(false);negative_infinity_.push_back(false);positive_infinity_.push_back(false);
