@@ -5,10 +5,13 @@
 #include <chrono>
 #include <utility>
 #include <optional>
+#include <set>
+#include <unordered_map>
 #include <span>
+#include <string>
 #include <vector>
 
-#include "sentryward/algorithm/analysis/unordered_access_pairs.h"
+#include "sentryward/algorithm/memory/unordered_access_pairs.h"
 #include "sentryward/algorithm/checker/cross_unit_races.h"
 #include "sentryward/algorithm/checker/duplicate_tma_stores.h"
 #include "sentryward/algorithm/checker/family_memory_checker.h"
@@ -44,7 +47,7 @@ static Result<MemoryRaceResult, MemoryAnalysisError> RunQuotientMemoryCheck(
     std::optional<std::span<const MemoryAccessFamily>> supplied_families = std::nullopt,
     bool complete_candidates = false) {
   using Output = Result<MemoryRaceResult, MemoryAnalysisError>;
-  if (shared_hb && &shared_hb->graph() != &certificate.happensBeforeGraph)
+  if (shared_hb && &shared_hb->graph() != &certificate.happens_before_graph)
     return Output::Failure({"HB index must refer to the certificate graph", {}, {}});
   const auto scan_start = std::chrono::steady_clock::now();
   if (options.max_races == 0) {
@@ -75,7 +78,7 @@ static Result<MemoryRaceResult, MemoryAnalysisError> RunQuotientMemoryCheck(
   MemoryAccessRecords extracted_accesses;
   if (!supplied_accesses) {
     auto extracted = ProfileCall("memory.extract_accesses", [&] {
-      return ExtractMemoryAccesses(certificate.happensBeforeGraph, source);
+      return ExtractMemoryAccesses(certificate.happens_before_graph, source);
     });
     if (!extracted) return Output::Failure(std::move(extracted).error());
     extracted_accesses = std::move(extracted).value();
@@ -128,8 +131,12 @@ static Result<MemoryRaceResult, MemoryAnalysisError> RunQuotientMemoryCheck(
               result.status = MemoryRaceStatus::kUnresolved;
               return true;
             }
+            // One element (2, 4 or 8 bytes, naturally aligned) of two atom/red, or the same
+            // destination segment of two TMA tensor reductions (more than 8 bytes: each segment is
+            // atomic element-wise; the same bytes are the same elements). Anything else, a partial
+            // overlap included, stays a conflict.
             if (first.bytes && *first.bytes != 0 && region->bytes == *first.bytes &&
-                region->offset % *first.bytes == 0)
+                (*first.bytes > 8 || region->offset % *first.bytes == 0))
               break;
           }
           if (options.warn_duplicate_tma_stores && duplicate_stores.contains(first, second)) {
@@ -175,7 +182,7 @@ static Result<MemoryRaceResult, MemoryAnalysisError> RunQuotientMemoryCheck(
       }
       return false;
     };
-    const auto& graph = certificate.happensBeforeGraph;
+    const auto& graph = certificate.happens_before_graph;
     std::vector<std::size_t> ranks;
     auto prepare_ranks = [&] {
       if (!ranks.empty()) return;
@@ -201,7 +208,7 @@ static Result<MemoryRaceResult, MemoryAnalysisError> RunQuotientMemoryCheck(
         prepare_ranks();
         std::vector<AccessId> exempt_writes;
         for (const auto& access : accesses)
-          if (duplicate_stores.mayContain(access)) exempt_writes.push_back(access.id);
+          if (duplicate_stores.MayContain(access)) exempt_writes.push_back(access.id);
         auto candidates = memory.conflictCandidatesWithExemptions(accesses, ranks, exempt_writes);
         if (candidates) { hybrid = true; return candidates; }
       }
@@ -281,7 +288,7 @@ static Result<MemoryRaceResult, MemoryAnalysisError> RunQuotientMemoryCheck(
       auto storage_filter = ProfileCall("memory.storage_index", [&] {
         return memory.storageFilter(accesses);
       });
-      UnorderedAccessPairs candidates(certificate.happensBeforeGraph, accesses, {},
+      UnorderedAccessPairs candidates(certificate.happens_before_graph, accesses, {},
                                       std::move(storage_filter));
       while (auto pair = candidates.next()) {
         if (evaluate(accesses.at(pair->first.value()), accesses.at(pair->second.value())))
@@ -306,6 +313,103 @@ static Result<MemoryRaceResult, MemoryAnalysisError> RunQuotientMemoryCheck(
   return Output::Success(std::move(result));
 }
 
+// Cross-CTA class mode with a piecewise δ: the parts on an allocation that has a piecewise δ in some
+// class and some write part, split into runs of members with one slot site (CrossUnitPart::site: the
+// PTX instruction and occurrence of the member's source instruction, in its CTA's rank). A member
+// without a PTX origin leaves its run without a site. Other parts are kept as they are.
+// O(members of the split parts x log segments).
+static std::vector<CrossUnitPart> SplitBySite(std::vector<CrossUnitPart> parts, const SourceProgram& source,
+                                              const UnitQuotient& quotient) {
+  std::set<std::string> pieced, written;
+  for (const auto& c : quotient.classes)
+    for (const auto& [allocation, pieces] : c.pieces) pieced.insert(allocation);
+  for (const auto& part : parts)
+    if (part.write && part.footprint.space == "global") written.insert(part.footprint.allocation);
+  std::vector<CrossUnitPart> result;
+  result.reserve(parts.size());
+  for (auto& part : parts) {
+    const auto& allocation = part.footprint.allocation;
+    if (part.footprint.space != "global" || !pieced.contains(allocation) || !written.contains(allocation)) {
+      result.push_back(std::move(part));
+      continue;
+    }
+    const auto& family = part.family;
+    const auto rank = quotient.RankOf(part.cta);
+    const auto step = family.delta[MemoryAccessFamily::kInstructionField];
+    const auto site = [&](std::size_t member) -> std::optional<UnitSite> {
+      const auto instruction = std::int64_t(family.first.instruction.value()) +
+                               step * (std::int64_t(member) - std::int64_t(family.first_member));
+      const auto origin = HeaderOf(source.instructions, std::size_t(instruction)).origin;
+      if (!origin) return std::nullopt;
+      return UnitSite{rank, origin->first, origin->second};
+    };
+    const auto end = family.first_member + family.count;
+    for (auto begin = family.first_member; begin < end;) {
+      const auto at = site(begin);
+      auto stop = begin + 1;
+      while (stop < end && site(stop) == at) ++stop;
+      auto run = part;
+      run.family.first = family.at(begin);
+      run.family.first_member = begin;
+      run.family.count = stop - begin;
+      run.site = at;
+      result.push_back(std::move(run));
+      begin = stop;
+    }
+  }
+  return result;
+}
+
+// Cross-CTA class mode with containment members (UnitQuotient::Class::removed): per part on a written
+// global allocation, the members of its class that perform none of its accesses
+// (CrossUnitPart::absent). A member's access is its representative's at the same lane, PTX
+// instruction and occurrence (the source instruction's PTX origin; a CTA's actors are contiguous, in
+// lane order). A part with a member without a PTX origin is left present everywhere, and a unit that
+// performs only some of a part's accesses keeps the whole part: both over-approximate.
+// O(members of those parts x containment members of their class x log removed accesses of a lane).
+static void MarkAbsent(std::vector<CrossUnitPart>& parts, const SourceProgram& source,
+                       const UnitQuotient& quotient) {
+  std::unordered_map<std::uint32_t, std::uint32_t> first_actor; // per CTA
+  for (const auto& actor : source.actors) {
+    const auto [at, added] = first_actor.try_emplace(actor.cta.value(), actor.id.value());
+    if (!added) at->second = std::min(at->second, actor.id.value());
+  }
+  std::set<std::string> written;
+  for (const auto& part : parts)
+    if (part.write && part.footprint.space == "global") written.insert(part.footprint.allocation);
+  struct Key {
+    std::uint32_t lane, instruction, occurrence;
+  };
+  std::vector<Key> keys;
+  for (auto& part : parts) {
+    if (part.footprint.space != "global" || !written.contains(part.footprint.allocation)) continue;
+    const auto klass = quotient.units.at(quotient.UnitOf(part.cta)).klass;
+    const auto& c = quotient.classes.at(klass);
+    if (std::find(c.contained.begin(), c.contained.end(), true) == c.contained.end()) continue;
+    const auto first = first_actor.find(part.cta);
+    if (first == first_actor.end()) continue;
+    const auto& family = part.family;
+    const auto rank = quotient.RankOf(part.cta);
+    const auto step = family.delta[MemoryAccessFamily::kInstructionField];
+    keys.clear();
+    bool known = true;
+    for (auto member = family.first_member; known && member < family.first_member + family.count; ++member) {
+      const auto instruction = std::int64_t(family.first.instruction.value()) +
+                               step * (std::int64_t(member) - std::int64_t(family.first_member));
+      const auto origin = HeaderOf(source.instructions, std::size_t(instruction)).origin;
+      const auto actor = family.actor(member).value();
+      known = origin && actor >= first->second;
+      if (known) keys.push_back({actor - first->second, origin->first, origin->second});
+    }
+    if (!known || keys.empty()) continue;
+    for (std::uint32_t i = 1; i < c.units.size() && i < c.contained.size(); ++i)
+      if (c.contained[i] && std::all_of(keys.begin(), keys.end(), [&](const Key& k) {
+            return quotient.Removed(klass, i, rank, k.lane, k.instruction, k.occurrence);
+          }))
+        part.absent.push_back(i);
+  }
+}
+
 // Cross-CTA class mode: after the quotient search ended without a race, every global pair with an
 // access in a member unit (cross_unit_races.h). A race found there is reported as the first race; an
 // Unknown, a work cap, a race behind an unresolved quotient search (whose first finding on the
@@ -319,15 +423,42 @@ static Result<MemoryRaceResult, MemoryAnalysisError> RunMemoryCheck(
     std::optional<std::span<const MemoryAccessFamily>> supplied_families = std::nullopt) {
   auto output = RunQuotientMemoryCheck(source, certificate, memory, options, shared_hb, supplied_accesses,
                                        supplied_families);
-  if (!options.units || !output || output.value().status == MemoryRaceStatus::kRaceFound) return output;
+  if (!options.units || !output) return output;
+  // Containment members (UnitQuotient::Class::contained): a race among the founders stands; an
+  // unresolved pair, a same-value obligation, or a clean search restarts the launch per unit
+  // (ContainmentRestartReason states why; with kContainmentReportsClean on, a clean search restarts
+  // only over a class with a marked member). Duplicate TMA store warnings (and their write groups)
+  // stand: they pair TMA stores, which no member removes, so each member has exactly its
+  // representative's.
+  if (const auto reason = ContainmentRestartReason(
+          *options.units, output.value().status == MemoryRaceStatus::kRaceFound,
+          output.value().status == MemoryRaceStatus::kUnresolved, !output.value().same_value_write_groups.empty());
+      !reason.empty())
+    throw UnitClassRestart{std::string(reason)};
+  if (output.value().status == MemoryRaceStatus::kRaceFound) return output;
   ProfileScope profile("memory.cross_unit");
+  // The analysed program's access families: for the relaxed-read rule below, and the cross-unit pass.
   std::vector<MemoryAccessFamily> extracted;
   if (!supplied_families) {
-    auto families = ExtractMemoryAccessFamilies(certificate.happensBeforeGraph, source);
-    if (!families) return Result<MemoryRaceResult, MemoryAnalysisError>::Failure(std::move(families).error());
+    auto families = ExtractMemoryAccessFamilies(certificate.happens_before_graph, source);
+    if (!families) return Fail(std::move(families).error());
     extracted = std::move(families).value();
   }
   const auto families = supplied_families.value_or(std::span<const MemoryAccessFamily>(extracted));
+  // Containment members' relaxed loads (UnitQuotient::Class::relaxed_reads) read allocations that no
+  // unit may write. Every unit's writes are its representative's (moved by δ, or a subset), so the
+  // analysed program's write families decide it: one on such an allocation, on an alias scope, or on
+  // storage the model cannot name in a space that may be global restarts per unit (a member's
+  // relaxed load could otherwise meet a write its representative's load does not). O(write families).
+  if (const auto relaxed = options.units->RelaxedReads(); !relaxed.empty())
+    for (const auto& family : families) {
+      if (!family.count || family.first.mode != AccessMode::kWrite) continue;
+      if (std::holds_alternative<RegisterAddress>(family.first.address)) continue;
+      const auto storage = memory.familyStorage(family);
+      if (storage && KnownSpace(storage->space) && storage->space != "global") continue;
+      if (!storage || storage->space != "global" || !storage->alias.empty() || relaxed.contains(storage->allocation))
+        throw UnitClassRestart{"containment_relaxed_read_written"};
+    }
   // Representative family parts, split at CTA boundaries (a family's actor is affine in its member
   // and the actor ids of one CTA are contiguous, so each CTA holds one member range).
   const ActorCtas ctas(source.actors);
@@ -350,7 +481,25 @@ static Result<MemoryRaceResult, MemoryAnalysisError> RunMemoryCheck(
         parts.push_back({std::move(part), std::move(*footprint), write, cta});
         continue;
       }
-      // One footprint per member (its own offset, stride 0), unmerged.
+      // One footprint per member (its own offset, stride 0). Consecutive members with table lookups
+      // whose footprints differ only in an offset that advances by one step form one part (a run of
+      // the family, offset + step x member): the pass decides a family's members together. Other
+      // members stay single parts. O(members).
+      std::optional<CrossUnitPart> run;
+      const auto close = [&] {
+        if (run) parts.push_back(std::move(*run));
+        run.reset();
+      };
+      const auto same_form = [](const FamilyFootprint &x, const FamilyFootprint &y) {
+        const auto same_lookup = [](const GatherTerm &g, const GatherTerm &h) {
+          return g.symbol == h.symbol && g.object == h.object && g.arg == h.arg && g.coefficient == h.coefficient &&
+                 g.uniform == h.uniform;
+        };
+        return !x.gathers.empty() && x.space == y.space && x.allocation == y.allocation && x.alias == y.alias &&
+               x.symbolic == y.symbolic && x.bytes == y.bytes && x.affine == y.affine && x.empty == y.empty &&
+               x.region_axes == y.region_axes && x.region_element == y.region_element &&
+               std::equal(x.gathers.begin(), x.gathers.end(), y.gathers.begin(), y.gathers.end(), same_lookup);
+      };
       for (std::size_t member = first; member < stop; ++member) {
         auto single = family;
         single.first = family.at(member);
@@ -358,21 +507,44 @@ static Result<MemoryRaceResult, MemoryAnalysisError> RunMemoryCheck(
         single.count = 1;
         auto footprint = memory.crossUnitFootprint(single);
         if (!footprint) {
+          close();
           FamilyFootprint none; // not placeable
           parts.push_back({std::move(single), std::move(none), write, cta});
           continue;
         }
-        footprint->offset += footprint->step * address_solver::Int(member);
+        using I = address_solver::Int;
+        footprint->offset += footprint->step * I(member);
         footprint->step = 0;
-        parts.push_back({std::move(single), std::move(*footprint), write, cta});
+        if (run && same_form(run->footprint, *footprint)) {
+          auto &f = run->footprint;
+          const auto start = I(run->family.first_member);
+          // A run of one member takes its step from the second; a longer run must continue it.
+          const I step = run->family.count == 1 ? footprint->offset - f.offset : f.step;
+          if (run->family.count == 1 || footprint->offset == f.offset + f.step * I(member)) {
+            if (run->family.count == 1) {
+              f.offset -= step * start;
+              f.step = step;
+            }
+            ++run->family.count;
+            continue;
+          }
+        }
+        close();
+        run = CrossUnitPart{std::move(single), std::move(*footprint), write, cta};
       }
+      close();
     }
   }
-  const auto outcome = CheckCrossUnit(parts, *options.units, memory);
+  if (options.units->Piecewise()) parts = SplitBySite(std::move(parts), source, *options.units);
+  if (options.units->Contained()) MarkAbsent(parts, source, *options.units);
+  const auto outcome = CheckCrossUnit(parts, *options.units, memory, options.cross_unit_limits);
   using Status = CrossUnitOutcome::Status;
   if (outcome.status == Status::kNone) return output;
   if (outcome.status == Status::kUnknown) throw UnitClassRestart{"cross_unit_unknown:" + outcome.reason};
   if (outcome.status == Status::kCap) throw UnitClassRestart{"cross_unit_cap:" + outcome.reason};
+  // A containment member's parts over-approximate its accesses: its pair may be one it does not have.
+  if (options.units->ContainedUnit(outcome.first_unit) || options.units->ContainedUnit(outcome.second_unit))
+    throw UnitClassRestart{"cross_unit_containment"};
   auto& result = output.value();
   if (result.status == MemoryRaceStatus::kUnresolved) throw UnitClassRestart{"cross_unit_tie_break"};
   const auto& a = parts.at(outcome.first_part);
@@ -382,7 +554,7 @@ static Result<MemoryRaceResult, MemoryAnalysisError> RunMemoryCheck(
   // representatives may be one write; its instances in two units are distinct writes, as
   // SameValueWrites::pair requires of the pair, so only the event test is left out.
   if (!options.continue_after_race && a.write && b.write &&
-      SameValueWrites(source).sameBytes(first, second, outcome.region_bytes))
+      SameValueWrites(source).SameBytes(first, second, outcome.region_bytes))
     throw UnitClassRestart{"cross_unit_same_value"};
   const auto& q = *options.units;
   OverlapEvidence evidence;

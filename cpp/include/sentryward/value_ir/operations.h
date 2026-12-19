@@ -82,6 +82,22 @@ struct ArithmeticAttributes final {
   bool saturate = false;
   bool flush_to_zero = false;
   bool propagate_nan = false;
+  // On a predicate BitOr / BitAnd only: operand 0 is one of the terms of operand 1's chain of the
+  // same operator (the issuing lane's own term of a vote over its warp's lanes), so the value is
+  // operand 1's. A fact of the extractor that built the node; a pass that does not read the flag
+  // sees the plain operator.
+  bool lane_own = false;
+  // On a floating Divide only: the PTX instruction is div.approx or div.full,
+  // the exact real quotient, not a rounded div. Provenance for the scalar fold's
+  // instruction marks (ScalarFoldLowering::markArithmeticInstruction); not printed,
+  // and ignored by every pass that does not read it.
+  bool approximate = false;
+  // No rounding modifier, low multiply, no saturation, flush-to-zero or NaN propagation. The
+  // lane_own and approximate facts are not attributes of the operator and are ignored.
+  [[nodiscard]] bool isPlain() const noexcept {
+    return rounding == RoundingMode::None && multiply_mode == IntegerMultiplyMode::Low &&
+        !saturate && !flush_to_zero && !propagate_nan;
+  }
 };
 struct ConversionAttributes final {
   bool operator==(const ConversionAttributes&) const = default;
@@ -221,6 +237,16 @@ struct MemoryAttributes final {
     ElementType element;
   };
   std::optional<Reduction> reduction = std::nullopt;
+  // A fragment of a TMA tile region whose global address is not a constant of the
+  // execution (an address binding with an expression): its first byte from the region's
+  // first byte. The address operand is then the fragment's allocation-relative byte
+  // offset (a pointer naming its allocation), and a guard is the region's zero fill.
+  std::optional<std::uint64_t> region_offset = std::nullopt;
+  // With region_offset: the address operand's origin is a literal, the region's exact first byte
+  // in this CTA (class mode's table-atom coordinates, ResolvedTma::region_valued). Class admission
+  // compares that byte of every member with the representative's up to one δ per allocation, so
+  // the fragment is the allocation's cell at this literal offset, moved by δ(allocation) in a member.
+  bool region_exact = false;
 };
 
 class LoadOp final : public TypedOperation {

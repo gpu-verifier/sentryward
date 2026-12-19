@@ -1,10 +1,12 @@
 #include "sentryward/value_analysis/memory_instance_set.h"
 #include "sentryward/value_analysis/memory_elimination.h"
 #include "sentryward/value_analysis/scalar_specialization.h"
-#include "sentryward/algorithm/diagnostics/compression_audit.h"
+#include "sentryward/algorithm/base/work_bounds.h"
+#include "sentryward/algorithm/memory/symbolic_address_model.h"
 
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <limits>
 #include <set>
 #include <sstream>
@@ -31,9 +33,25 @@ struct Cell final {
   // Set when reduction stores combined into these bytes (one element); `value` is then the
   // last contribution. Shared only transiently: an append copies a shared record first.
   std::shared_ptr<ReducedContents> reduced = {};
+  // Symbolic stores that may overwrite this cell (scatter over constant cells); `value`
+  // stays the contents before them. Copied before an append when shared.
+  std::shared_ptr<std::vector<ScatterWrite>> scatter = {};
 };
 
 using Cells = std::map<std::uint64_t, Cell>;
+
+// Whether `slice` lies inside the initial-memory bytes `initial` (and its offset stays representable).
+bool initialSliceFits(const InitialMemorySymbol& initial,const ReinterpretedRead& slice) {
+  return slice.byte_offset<=initial.region.bytes && slice.type.bitSize()/8<=initial.region.bytes-slice.byte_offset &&
+      slice.byte_offset<=UINT64_MAX-initial.region.offset;
+}
+
+// The bytes `slice` of `initial`, as an initial-memory symbol of the slice's type.
+InitialMemorySymbol initialSlice(const InitialMemorySymbol& initial,const ReinterpretedRead& slice) {
+  auto mapped=initial;mapped.region.offset+=slice.byte_offset;
+  mapped.region.bytes=slice.type.bitSize()/8;mapped.type=slice.type;
+  return mapped;
+}
 
 // Record the storage coordinate at read resolution, when the exact writer is
 // already known. Component syntax is not a distinct writer: a fixed component
@@ -55,6 +73,17 @@ void recordReadSlice(MemoryEliminationResult& result,const v::Graph& graph,
   }
   const auto* slice=std::get_if<ReinterpretedRead>(&replacement);
   const auto* source=slice?std::get_if<v::Value>(&slice->source):nullptr;
+  // A whole-value read of initial-memory bytes that an earlier read of another type already
+  // resolved (ld.b32 of bytes first read by ld.s32): the same immutable initial bytes at the
+  // reader's type, as for a copy of a resolved initial read below. Recorded as an initial read
+  // so that a template read finds its family (initialByteMap) instead of no read-from domain.
+  if(const auto* initial=slice?std::get_if<InitialMemorySymbol>(&slice->source):nullptr;
+      initial && !result_offset && slice->type.bitSize()%8==0 &&
+      slice->type.bitSize()==graph.type(graph.node(reader.node).result(0,reader.instance)).bitSize() &&
+      initialSliceFits(*initial,*slice)) {
+    result.recordInitialRead(reader,initialSlice(*initial,*slice));
+    return;
+  }
   if(source && source->indices().empty() && !source->conversion() &&
       !source->threadSelector() && !source->pointer() && !result_offset &&
       slice->type.bitSize()==graph.type(graph.node(reader.node).result(0,reader.instance)).bitSize()) {
@@ -64,12 +93,8 @@ void recordReadSlice(MemoryEliminationResult& result,const v::Graph& graph,
     // or mathematical operands. Raw read-from/writer provenance stays intact.
     const auto* prior=result.readReplacement({source->nodeId(),source->instanceIndex()});
     const auto* initial=prior?std::get_if<InitialMemorySymbol>(prior):nullptr;
-    if(initial && slice->type.bitSize()%8==0 && slice->byte_offset<=initial->region.bytes &&
-        slice->type.bitSize()/8<=initial->region.bytes-slice->byte_offset &&
-        slice->byte_offset<=UINT64_MAX-initial->region.offset) {
-      auto mapped=*initial;mapped.region.offset+=slice->byte_offset;
-      mapped.region.bytes=slice->type.bitSize()/8;mapped.type=slice->type;
-      result.recordInitialRead(reader,mapped);
+    if(initial && slice->type.bitSize()%8==0 && initialSliceFits(*initial,*slice)) {
+      result.recordInitialRead(reader,initialSlice(*initial,*slice));
       return;
     }
   }
@@ -159,7 +184,7 @@ std::optional<std::vector<ValuePiece>> copyValueSignature(const v::Graph& graph,
   std::vector<ValuePiece> result;
   std::size_t steps=0;
   while (!pending.empty()) {
-    if (++steps>kSignatureSteps) {
+    if (++steps>work_bounds::Bound(kSignatureSteps)) {
       if (exhausted) *exhausted=true;
       return {};
     }
@@ -224,10 +249,27 @@ std::optional<std::vector<ValuePiece>> copyValueSignature(const v::Graph& graph,
 // instances; each query is bounded by kWork pair visits and kDepth nesting (and its
 // signatures and selection chains by their own bounds), beyond which it is neither proven
 // nor refuted: truncated().
+// Class mode (`lifting` with members): the graph holds the representatives' instances only, and
+// the proof must hold for every member of a representative's class. A selection or literal
+// comparison whose answer read a BlockIndex literal (the representative's own coordinate) is
+// recomputed for each member of the class of the instance it is about, reading that member's
+// coordinates (the CTA of the same rank); when every member decides the same way, the decision
+// holds for the class. Otherwise it is noted as a numeric unit site
+// (UnitSite::ValueSpecialization), on which the class-mode value analysis refuses lifting.
+// Every other step of the proof reads no coordinate literal. A decision
+// depends only on the coordinate axes it reads: the members are grouped by their origin on those
+// axes, and one member of a group decides for the group when its own evaluation reads no other
+// axis (it then reads the same literals as every member of the group, so it takes the same
+// course); otherwise every member of the group is evaluated. Cost per such decision: one
+// evaluation per group (memoized per member), plus the grouping, built once per class and axis
+// set; past kMemberChecks member evaluations a decision is noted without checking.
 class StoredBytesEquality final {
  public:
-  StoredBytesEquality(const v::Graph& graph,const MemoryEliminationResult& memory)
-      :graph_(graph),memory_(memory),known_(graph) {}
+  StoredBytesEquality(const v::Graph& graph,const MemoryEliminationResult& memory,const UnitLifting* lifting)
+      :graph_(graph),memory_(memory),known_(graph),
+       lifting_(lifting && !lifting->members.empty()?lifting:nullptr) {
+    if(lifting_)known_.deferBlockSites();
+  }
   bool equal(v::Value a,std::uint64_t a_offset,v::Value b,std::uint64_t b_offset,std::uint64_t bytes);
   // The last equal() that returned false hit a bound: its bytes are undecided, not unequal.
   [[nodiscard]] bool truncated() const noexcept {return truncated_;}
@@ -248,13 +290,32 @@ class StoredBytesEquality final {
   bool replacement(const ReadReplacement& a,const ReadReplacement& b,unsigned depth);
   bool source(const std::variant<v::Value,InitialMemorySymbol>& a,const std::variant<v::Value,InitialMemorySymbol>& b,unsigned depth);
   const v::LoadOp* load(v::Value value) const {
-    if(value.conversion() || !value.indices().empty() || value.threadSelector())return nullptr;
+    if(!value.isBare())return nullptr;
     return dynamic_cast<const v::LoadOp*>(&graph_.definingNode(value).operation());
   }
   static bool swappable(const v::Operation& operation,const v::ValueType& type);
+  // known_.selected(value), member-checked in class mode.
+  v::Value select(v::Value value);
+  // The representative unit (its origin) of `value`'s instance; nullopt without a CTA.
+  std::optional<UnitLifting::Origin> representative(const v::Value& value) const;
+  // The view of member `index` of the class represented by unit `rep` (memoized).
+  ScalarSpecialization& member(const UnitLifting::Origin& rep,std::size_t index);
+  // Whether every member of the class of `at`'s instance decides `expected` (`decide` applied to
+  // its view), the representative's decision having read the coordinate axes `axes`; a class
+  // without members agrees. Notes a ValueSpecialization unit site when not.
+  template<class Decision,class Decide>
+  void checkMembers(const v::Value& at,std::uint8_t axes,const Decision& expected,const Decide& decide);
+  // The members of the class represented by `rep`, grouped by their origin on `axes` (memoized).
+  const std::vector<std::vector<std::size_t>>& groups(const UnitLifting::Origin& rep,std::uint8_t axes);
+  // Member evaluations over all decisions, beyond which decisions are noted unchecked.
+  static constexpr std::uint64_t kMemberChecks=std::uint64_t(1)<<24;
   const v::Graph& graph_;
   const MemoryEliminationResult& memory_;
   ScalarSpecialization known_;
+  const UnitLifting* lifting_;
+  std::map<std::pair<UnitLifting::Origin,std::size_t>,ScalarSpecialization> members_;
+  std::map<std::pair<UnitLifting::Origin,std::uint8_t>,std::vector<std::vector<std::size_t>>> groups_;
+  std::uint64_t member_checks_=0;
   std::set<std::pair<Key,Key>> proven_,refuted_;
   std::size_t work_=0;
   // A query that hit a bound refutes nothing permanently.
@@ -292,24 +353,112 @@ bool StoredBytesEquality::swappable(const v::Operation& operation,const v::Value
   }
 }
 
+std::optional<UnitLifting::Origin> StoredBytesEquality::representative(const v::Value& value) const {
+  const auto cta=graph_.instanceOrigin(value).cta_coordinates;
+  if(!cta)return std::nullopt;
+  UnitLifting::Origin origin{};
+  for(unsigned axis=0;axis<3;++axis) {
+    const auto shape=lifting_->unit_shape[axis];
+    origin[axis]=shape?(*cta)[axis]-(*cta)[axis]%shape:(*cta)[axis];
+  }
+  return origin;
+}
+
+ScalarSpecialization& StoredBytesEquality::member(const UnitLifting::Origin& rep,std::size_t index) {
+  const auto key=std::make_pair(rep,index);
+  if(const auto found=members_.find(key);found!=members_.end())return found->second;
+  const auto& renamed=lifting_->members.at(rep).at(index).ctas;
+  const auto grid=lifting_->grid,shape=lifting_->unit_shape;
+  // A CTA of the representative's unit read as the member's CTA of the same rank
+  // (UnitLifting::Member::ctas, linear ids x-fastest); any other CTA has no member coordinate.
+  auto coordinate=[&renamed,grid,shape,rep](const std::optional<std::array<std::uint64_t,3>>& cta,
+                                             unsigned axis)->std::optional<std::uint64_t> {
+    if(!cta || axis>2)return std::nullopt;
+    for(unsigned k=0;k<3;++k)
+      if((shape[k]?(*cta)[k]-(*cta)[k]%shape[k]:(*cta)[k])!=rep[k])return std::nullopt;
+    const auto found=renamed.find((*cta)[0]+grid[0]*((*cta)[1]+grid[1]*(*cta)[2]));
+    if(found==renamed.end())return std::nullopt;
+    const std::array<std::uint64_t,3> own{found->second%grid[0],found->second/grid[0]%grid[1],
+        found->second/(grid[0]*grid[1])};
+    return own[axis];
+  };
+  return members_.emplace(std::piecewise_construct,std::forward_as_tuple(key),
+      std::forward_as_tuple(graph_,ScalarSpecialization::BlockIndexMap(std::move(coordinate)))).first->second;
+}
+
+const std::vector<std::vector<std::size_t>>& StoredBytesEquality::groups(const UnitLifting::Origin& rep,
+                                                                        std::uint8_t axes) {
+  auto [found,added]=groups_.try_emplace({rep,axes});
+  if(added) {
+    std::map<UnitLifting::Origin,std::size_t> index;
+    const auto& members=lifting_->members.at(rep);
+    for(std::size_t i=0;i<members.size();++i) {
+      UnitLifting::Origin key{};
+      for(unsigned axis=0;axis<3;++axis)if(axes&(1u<<axis))key[axis]=members[i].origin[axis];
+      const auto [at,fresh]=index.try_emplace(key,found->second.size());
+      if(fresh)found->second.emplace_back();
+      found->second[at->second].push_back(i);
+    }
+  }
+  return found->second;
+}
+
+template<class Decision,class Decide>
+void StoredBytesEquality::checkMembers(const v::Value& at,std::uint8_t axes,const Decision& expected,
+                                       const Decide& decide) {
+  bool agree=false;
+  if(const auto rep=representative(at)) {
+    agree=true;
+    if(lifting_->members.contains(*rep)) {
+      // One member's decision, with the axes its evaluation read.
+      const auto decides=[&](std::size_t i,std::uint8_t& read) {
+        if(++member_checks_>work_bounds::Bound(kMemberChecks))return false;
+        auto& view=member(*rep,i);
+        view.clearBlockAxes();
+        const bool same=decide(view)==expected;
+        read=view.blockAxes();
+        return same;
+      };
+      for(const auto& group:groups(*rep,axes)) {
+        std::uint8_t read=0;
+        agree=decides(group.front(),read);
+        for(std::size_t k=1;agree && (read&~axes) && k<group.size();++k) {
+          std::uint8_t other=0;
+          agree=decides(group[k],other);
+        }
+        if(!agree)break;
+      }
+    }
+  }
+  if(!agree)NoteUnitSite(UnitSite::ValueSpecialization);
+}
+
+v::Value StoredBytesEquality::select(v::Value value) {
+  known_.clearBlockAxes();
+  const auto chosen=known_.selected(value);
+  if(const auto axes=known_.blockAxes();lifting_ && axes)
+    checkMembers(value,axes,chosen,[&](ScalarSpecialization& view){return view.selected(value);});
+  return chosen;
+}
+
 // The value a thread selection resolves to. A selection can sit inside a bitcast view (shfl
 // moves the 32-bit view of a register): select the view's source, then drop bitcast chains
 // that return to the same type. Each step selects a strictly inner source.
 v::Value StoredBytesEquality::normal(v::Value value) {
-  value=known_.selected(graph_.resolve(value));
+  value=select(graph_.resolve(value));
   for(unsigned step=0;value.conversion() && value.indices().empty() && !value.threadSelector() &&
       !value.pointer() && value.conversion()->spec->kind==v::TypeConversionKind::Bitcast;++step) {
     const auto source=graph_.resolve(value.conversion()->source);
-    const auto selected=known_.selected(source);
+    const auto selected=select(source);
     if(selected==source)break;
-    if(step==kSelectionSteps){truncated_=true;break;}
-    value=known_.selected(graph_.bitcast(selected,value.conversion()->spec->target));
+    if(step==work_bounds::Bound(kSelectionSteps)){truncated_=true;break;}
+    value=select(graph_.bitcast(selected,value.conversion()->spec->target));
   }
   return value;
 }
 
 bool StoredBytesEquality::value(v::Value a,v::Value b,unsigned depth) {
-  if(++work_>kWork || depth>kDepth) {truncated_=true;return false;}
+  if(++work_>work_bounds::Bound(kWork) || depth>kDepth) {truncated_=true;return false;}
   a=normal(a);b=normal(b);
   if(a==b)return true;
   if(graph_.type(a)!=graph_.type(b) || a.threadSelector() || b.threadSelector())return false;
@@ -319,7 +468,19 @@ bool StoredBytesEquality::value(v::Value a,v::Value b,unsigned depth) {
       if(const auto* found=memory_.readReplacement({side->nodeId(),side->instanceIndex()}))
         if(const auto* stored=std::get_if<v::Value>(found))*side=normal(*stored);
   if(a==b)return true;
-  if(const auto x=known_.known(a),y=known_.known(b);x && y)return x->type==y->type && x->literal==y->literal;
+  {
+    // 0: not both literals; 1: equal literals; 2: different literals.
+    const auto literals=[&](ScalarSpecialization& view)->int {
+      const auto x=view.known(a);
+      const auto y=view.known(b);
+      if(!x || !y)return 0;
+      return x->type==y->type && x->literal==y->literal?1:2;
+    };
+    known_.clearBlockAxes();
+    const auto decided=literals(known_);
+    if(const auto axes=known_.blockAxes();lifting_ && axes)checkMembers(a,axes,decided,literals);
+    if(decided)return decided==1;
+  }
   if(a.indices().size()!=b.indices().size() || bool(a.conversion())!=bool(b.conversion()) ||
       bool(a.pointer())!=bool(b.pointer()) || (a.pointer() && !(*a.pointer()==*b.pointer())))return false;
   if(!a.indices().empty()) {
@@ -707,28 +868,40 @@ const v::MemoryAttributes& memoryAttributes(const v::Node& node) {
 }
 
 // A Load without a constant region that reads initial contents of an
-// allocation no action writes: kept as an original Load leaf.
+// allocation no action writes: kept as an original Load leaf. A TMA region
+// fragment's guard is its zero fill (MemoryAttributes::region_offset), which
+// the leaf keeps: a disabled Load yields zero.
+// A fragment of a TMA source-row Load (frontend ResolvedTma): a region fragment Load bound per
+// fragment, each at its value byte offset from the Load's address (serialization).
+bool tmaRowFragment(const v::Node& node,const OrderedMemoryAction& action) {
+  const auto* load=dynamic_cast<const v::LoadOp*>(&node.operation());
+  return load && load->attributes().region_offset && action.value_byte_offset && !action.region &&
+      action.symbolic_region && action.symbolic_region->offset==*action.value_byte_offset;
+}
 bool symbolicInitialRead(const v::Node& node,const OrderedMemoryAction& action,
     const std::map<std::string,AllocationInfo>& allocations,
     const std::set<std::string>& written_allocations,bool unknown_write_allocation) {
-  if(!dynamic_cast<const v::LoadOp*>(&node.operation()) || !action.symbolic_region || action.value_byte_offset ||
+  if(!dynamic_cast<const v::LoadOp*>(&node.operation()) || !action.symbolic_region ||
+     (action.value_byte_offset && !tmaRowFragment(node,action)) ||
      unknown_write_allocation || written_allocations.contains(action.symbolic_region->allocation))return false;
   const auto allocation=allocations.find(action.symbolic_region->allocation);
   const auto& attributes=memoryAttributes(node);
   return allocation!=allocations.end() && allocation->second.has_initial_contents &&
       attributes.interpretation==v::MemoryAttributes::Interpretation::Ordinary &&
-      !attributes.layout && !attributes.descriptor;
+      !attributes.layout && !attributes.descriptor && (!attributes.guarded || attributes.region_offset);
 }
 
 // Index-function memory: accesses at a symbolic position constant + sum(coefficient x
-// element of a tensor_properties input).
+// atom), each atom an element of a tensor_properties input or an exact element function of one
+// (SymbolicAddressTerm::function, within its stated bounds).
 // A segment is (allocation, base): within it the constant offsets are exact and the
 // ordinary cell model applies, since equal bases denote equal atom values (the atoms'
 // objects are read-only inputs). Segments of one allocation are related by a static
 // census over the whole action list, which never depends on the processing order:
 //  - disjoint: two single-term bases on one injective object at different elements with
 //    one coefficient K whose constant ranges lie in [0, |K|), or disjoint byte hulls by
-//    the atoms' bounds;
+//    the atoms' bounds; for two-digit bases (quotient and remainder of one element,
+//    twoDigits) disjoint in-block spans or the mixed-radix rule (digitsSeparated);
 //  - slotted: single-term bases with one coefficient K whose constant ranges lie in
 //    [0, |K|). Their accesses overlap exactly when the atoms are equal and the constant
 //    ranges overlap, so a range that meets no cell of the other segment is disjoint
@@ -753,6 +926,7 @@ class SegmentCensus final {
     auto& segment=segments_[{position.constant.allocation,position.base}];
     segment.ranges.push_back({position.constant.offset,position.constant.offset+position.constant.bytes});
     segment.store|=store;
+    segment.load|=!store;
     if(!segment.least || key<segment.least->first)segment.least.emplace(key,operation);
   }
   [[nodiscard]] bool positioned() const noexcept {return !segments_.empty();}
@@ -763,11 +937,17 @@ class SegmentCensus final {
       segment.ranges.erase(std::unique(segment.ranges.begin(),segment.ranges.end()),segment.ranges.end());
       segment.hull=hull(key.second,segment);
     }
+    // Scatter segments first (a classification only), so that the refusals below keep their order.
+    const auto meets_constants=[&](const SegmentKey& key,const Segment& segment) {
+      const auto constant=constants_.find(key.first);
+      return constant!=constants_.end() && (segment.store || constant->second.store) &&
+          !(segment.hull && (segment.hull->second<=constant->second.begin || constant->second.end<=segment.hull->first));
+    };
+    for(const auto& [key,segment]:segments_)
+      if(meets_constants(key,segment) && scatterSegment(key.second,segment))scatter_.insert(key);
     for(auto first=segments_.begin();first!=segments_.end();++first) {
       const auto& [key,segment]=*first;
-      const auto constant=constants_.find(key.first);
-      if(constant!=constants_.end() && (segment.store || constant->second.store) &&
-         !(segment.hull && (segment.hull->second<=constant->second.begin || constant->second.end<=segment.hull->first)))
+      if(meets_constants(key,segment) && !scatter_.contains(key))
         return refusal(segment,"A symbolic position may overlap a constant-region access of allocation "+key.first+
             " (the atoms' bounds do not separate them).");
       for(auto second=std::next(first);second!=segments_.end() && second->first.first==key.first;++second) {
@@ -776,6 +956,11 @@ class SegmentCensus final {
         const auto relation=relate(key.second,segment,second->first.second,other);
         if(!relation)return refusal(segment,"Two symbolic positions of allocation "+key.first+
             " may partially overlap: their bases are not slotted and no property separates them.");
+        // A scatter segment's stores fold into constant cells (no cells of its own): every other
+        // segment it may meet must be disjoint from it for every input.
+        if(*relation==Relation::Slotted && (scatter_.contains(key) || scatter_.contains(second->first)))
+          return refusal(segment,"Two symbolic stores of allocation "+key.first+" over constant cells may write the "
+              "same bytes (equal atoms); the final contents need a case split, which is not modelled.");
         if(*relation==Relation::Slotted) {
           partners_[first->first].push_back(&second->first);partners_[second->first].push_back(&first->first);
         }
@@ -783,6 +968,14 @@ class SegmentCensus final {
     }
     return std::nullopt;
   }
+  // Scatter over constant cells: a segment of stores only (no symbolic load), of one
+  // element atom K x a (K > 0, no element function) of an injective object or of an object injective within
+  // rows (TensorPropertyFact::row_elements), with bounds, whose every access is K bytes wide (one slot of
+  // the atom). Its stores then fold into the allocation's constant cells in the serial pass: each writes
+  // the cell at its constant part + K a exactly when the atom equals a, and every such cell for a in the
+  // atom's bounds must exist when the store executes (else the serial pass refuses). Two segments that may
+  // meet must be disjoint (above): with the injectivity this is what makes at most one store take a cell.
+  [[nodiscard]] bool scattered(const SegmentKey& key) const {return scatter_.contains(key);}
   // Slotted partner segments of `key` (decided per access).
   [[nodiscard]] std::span<const SegmentKey* const> partners(const SegmentKey& key) const {
     const auto found=partners_.find(key);
@@ -792,21 +985,22 @@ class SegmentCensus final {
   struct Hull {__int128 begin=0,end=0;bool any=false,store=false;};
   struct Segment {
     std::vector<std::pair<std::uint64_t,std::uint64_t>> ranges;
-    bool store=false;
+    bool store=false,load=false;
     std::optional<std::pair<__int128,__int128>> hull;
     std::optional<std::pair<std::tuple<std::uint64_t,std::uint64_t,std::uint64_t>,MemoryInstance>> least;
   };
   const TensorPropertyFact* fact(const SymbolicAddressTerm& term) const {
     return findTensorProperty(facts_,term);
   }
-  // The byte hull [begin, end) over every valuation within the atoms' bounds.
+  // The byte hull [begin, end) over every valuation within the atoms' bounds (termBounds: an
+  // element function's own).
   std::optional<std::pair<__int128,__int128>> hull(const std::vector<SymbolicAddressTerm>& base,const Segment& segment) const {
     if(segment.ranges.empty())return std::nullopt;
     __int128 low=0,high=0;
     for(const auto& term:base) {
-      const auto* bounds=fact(term);
-      if(!bounds || !bounds->lower || !bounds->upper)return std::nullopt;
-      const auto a=static_cast<__int128>(term.coefficient)*(*bounds->lower),b=static_cast<__int128>(term.coefficient)*(*bounds->upper);
+      const auto bounds=termBounds(facts_,term);
+      if(!bounds)return std::nullopt;
+      const auto a=static_cast<__int128>(term.coefficient)*bounds->first,b=static_cast<__int128>(term.coefficient)*bounds->second;
       low+=std::min(a,b);high+=std::max(a,b);
     }
     __int128 end=0;
@@ -817,16 +1011,184 @@ class SegmentCensus final {
     for(const auto& [begin,end]:segment.ranges)if(end>width)return false;
     return true;
   }
+  // The slot quotients of a segment of base K x (K = width > 0): each access range [b, e) lies in
+  // one slot of width K, [K q, K q + K), at q = b / K; sorted and unique. None when a range crosses a
+  // slot boundary. O(ranges).
+  static std::optional<std::vector<std::uint64_t>> quotients(const Segment& segment,std::uint64_t width) {
+    std::vector<std::uint64_t> result;
+    for(const auto& [begin,end]:segment.ranges) {
+      if(end<=begin || begin/width!=(end-1)/width)return std::nullopt;
+      if(result.empty() || result.back()!=begin/width)result.push_back(begin/width);
+    }
+    std::sort(result.begin(),result.end());
+    result.erase(std::unique(result.begin(),result.end()),result.end());
+    return result;
+  }
+  // Two segments of bases K x1 and K x2 with K > 0, x1 and x2 different elements of one injective
+  // object whose elements lie in [L, U]: an access of the first at constant K q1 + r1 is at byte
+  // K (q1 + x1) + r1, inside slot q1 + x1 (r1 and its bytes inside [0, K)); one of the second inside
+  // slot q2 + x2. They can meet only in one slot, q1 + x1 = q2 + x2, which x1 != x2 excludes for
+  // q1 = q2 and the bounds exclude for |q1 - q2| > U - L. So the segments are disjoint for every
+  // input when every pair of their quotients is equal or farther apart than U - L. This extends the
+  // constant ranges inside [0, K) (quotient 0 only) to rows of a table indexed by an injective
+  // element plus a fixed block (out[block x rows + idx[t]]). Exact. O((n + m) log m) for the
+  // segments' n and m quotients.
+  static bool slotsSeparated(const Segment& x,const Segment& y,std::uint64_t width,const TensorPropertyFact& bounds) {
+    if(!width || !bounds.lower || !bounds.upper || *bounds.upper<*bounds.lower)return false;
+    const auto qx=quotients(x,width),qy=quotients(y,width);
+    if(!qx || !qy || qy->empty())return false;
+    const auto span=static_cast<std::uint64_t>(*bounds.upper)-static_cast<std::uint64_t>(*bounds.lower);
+    for(const auto q:*qx) {
+      const auto at=std::lower_bound(qy->begin(),qy->end(),q);
+      if(at!=qy->end() && *at==q)continue;
+      if(at!=qy->end() && *at-q<=span)return false;
+      if(at!=qy->begin() && q-*std::prev(at)<=span)return false;
+    }
+    return true;
+  }
+  // A two-digit base B x Q + R x M (B, R > 0): Q and M the quotient and remainder of one dividend
+  // y = k + a x by c > 1, x the element (frontend QuotientRemainder: div/rem truncate, shr/and floor
+  // with c = 2^s and mask c - 1), so that y = c Q + M for every integer y; M lies in [lower, upper]
+  // (its stated bounds). This is the paged address B x (s / c) + R x (s % c) when blocks are padded
+  // or interleave other rows (B != c R; with B = c R the frontend made it R x s). O(text).
+  struct TwoDigits {const SymbolicAddressTerm* quotient;const SymbolicAddressTerm* remainder;std::int64_t c,a;};
+  static std::optional<TwoDigits> twoDigits(const std::vector<SymbolicAddressTerm>& base) {
+    if(base.size()!=2)return std::nullopt;
+    const auto& x=base[0];const auto& y=base[1];
+    if(x.function.empty() || y.function.empty() || x.object!=y.object || x.element_type!=y.element_type ||
+       x.element_offset!=y.element_offset || x.coefficient<=0 || y.coefficient<=0)return std::nullopt;
+    const auto fx=algorithm::ParseElementFunction(x.function),fy=algorithm::ParseElementFunction(y.function);
+    if(!fx || !fy)return std::nullopt;
+    const bool x_quotient=fx->op=="div" || fx->op=="shr";
+    const auto& q=x_quotient?*fx:*fy;const auto& m=x_quotient?*fy:*fx;
+    if(!q.constant_right || !m.constant_right || q.k!=m.k || q.a!=m.a || q.inner!="x" || m.inner!="x")return std::nullopt;
+    const auto number=[](const std::string& text)->std::optional<std::int64_t> {
+      std::int64_t value=0;
+      const auto parsed=std::from_chars(text.data(),text.data()+text.size(),value);
+      if(parsed.ec!=std::errc{} || parsed.ptr!=text.data()+text.size())return std::nullopt;
+      return value;
+    };
+    const auto a=number(q.a),divisor=number(q.constant),mask=number(m.constant);
+    if(!a || !*a || *a==INT64_MIN || !divisor || !mask || !number(q.k))return std::nullopt;
+    std::int64_t c=0;
+    if(q.op=="div" && m.op=="rem" && *divisor>1 && *mask==*divisor)c=*divisor;
+    else if(q.op=="shr" && m.op=="and" && *divisor>0 && *divisor<62 && *mask==(std::int64_t(1)<<*divisor)-1)c=std::int64_t(1)<<*divisor;
+    else return std::nullopt;
+    return TwoDigits{x_quotient?&x:&y,x_quotient?&y:&x,c,*a};
+  }
+  // The block decomposition of a two-digit segment: each access [b, b + n) at constant b = B u + o
+  // (u = b / B) lies at B (Q + u) + (o + R M) + [0, n), inside block Q + u when every M in its bounds
+  // keeps o + R M and its n bytes inside [0, B). Then also its row: with o = R t + f (t = o / R) and
+  // f + n <= R it lies in row M + t of the block, at f. Returns per access (u, t) and its in-block span
+  // [o + R lower, o + R upper + n), or nullopt when an access may leave its block (rows only when
+  // `rows`: nullopt when an access may leave its row). O(ranges).
+  struct BlockKey {std::int64_t u,t;std::uint64_t span_begin,span_end;};
+  static std::optional<std::vector<BlockKey>> blocks(const Segment& segment,const TwoDigits& digits,bool rows) {
+    const auto B=static_cast<__int128>(digits.quotient->coefficient),R=static_cast<__int128>(digits.remainder->coefficient);
+    std::vector<BlockKey> result;result.reserve(segment.ranges.size());
+    for(const auto& [begin,end]:segment.ranges) {
+      if(end<=begin)return std::nullopt;
+      const __int128 b=begin,n=__int128(end)-begin,u=b/B,o=b-u*B,t=o/R,f=o-t*R;
+      const __int128 low=o+R*digits.remainder->lower,high=o+R*digits.remainder->upper+n;
+      if(low<0 || high>B || (rows && f+n>R) || u>INT64_MAX || t>INT64_MAX)return std::nullopt;
+      result.push_back({std::int64_t(u),std::int64_t(t),std::uint64_t(low),std::uint64_t(high)});
+    }
+    return result;
+  }
+  // Two segments of two-digit bases with one block stride B: every access lies inside its block
+  // (blocks), so two accesses meet only in one block and at meeting in-block spans. The segments are
+  // disjoint for every input when the unions of their in-block spans are disjoint (data rows and a
+  // block's scale tail, whatever the slots). Exact. O((n + m) log(n + m)).
+  bool blockSpansSeparated(const Segment& x,const TwoDigits& dx,const Segment& y,const TwoDigits& dy) const {
+    if(dx.quotient->coefficient!=dy.quotient->coefficient)return false;
+    const auto kx=blocks(x,dx,false),ky=blocks(y,dy,false);
+    if(!kx || !ky)return false;
+    std::vector<std::pair<std::uint64_t,std::uint64_t>> sx,sy;
+    for(const auto& k:*kx)sx.emplace_back(k.span_begin,k.span_end);
+    for(const auto& k:*ky)sy.emplace_back(k.span_begin,k.span_end);
+    std::sort(sx.begin(),sx.end());std::sort(sy.begin(),sy.end());
+    for(std::size_t i=0,j=0;i<sx.size() && j<sy.size();) {
+      if(sx[i].first<sy[j].second && sy[j].first<sx[i].second)return false;
+      if(sx[i].second<=sy[j].second)++i;else ++j;
+    }
+    return true;
+  }
+  // The mixed-radix census rule. Two segments of one two-digit base shape (same B, R, Q and M texts,
+  // object and type) at different elements x1 != x2 of an injective object in [L, U]: an access of
+  // the first with block key (u1, t1) lies in block Q1 + u1, row M1 + t1 (blocks, rows); one of the
+  // second in block Q2 + u2, row M2 + t2. They can meet only when Q1 - Q2 = u2 - u1 and
+  // M1 - M2 = t2 - t1, so y1 - y2 = c (u2 - u1) + (t2 - t1) = D, with y = c Q + M = k + a x. Each of
+  // these excludes it: (u1, t1) = (u2, t2) (then y1 = y2, so x1 = x2); |u1 - u2| beyond the span of
+  // Q's bounds or |t1 - t2| beyond M's; D not a multiple of a, D = 0, or |D / a| > U - L (x1 - x2 =
+  // D / a). The segments are disjoint for every input when every cross pair of keys is excluded so.
+  // Exact. Only keys within the digit spans are visited: O((n + m) log m + visited pairs).
+  bool digitsSeparated(const Segment& x,const Segment& y,const TwoDigits& d,const TensorPropertyFact& bounds) const {
+    if(!bounds.lower || !bounds.upper || *bounds.upper<*bounds.lower)return false;
+    const auto kx=blocks(x,d,true),ky=blocks(y,d,true);
+    if(!kx || !ky)return false;
+    std::vector<std::pair<std::int64_t,std::int64_t>> keys_y;
+    for(const auto& k:*ky)keys_y.emplace_back(k.u,k.t);
+    std::sort(keys_y.begin(),keys_y.end());keys_y.erase(std::unique(keys_y.begin(),keys_y.end()),keys_y.end());
+    std::set<std::pair<std::int64_t,std::int64_t>> keys_x;
+    for(const auto& k:*kx)keys_x.emplace(k.u,k.t);
+    const __int128 q_span=__int128(d.quotient->upper)-d.quotient->lower,m_span=__int128(d.remainder->upper)-d.remainder->lower;
+    const __int128 x_span=__int128(*bounds.upper)-*bounds.lower;
+    for(const auto& [u1,t1]:keys_x) {
+      // Keys (u2, t2) with |u2 - u1| <= q_span and |t2 - t1| <= m_span, in (u, t) order.
+      auto at=std::lower_bound(keys_y.begin(),keys_y.end(),std::pair{u1-std::int64_t(std::min<__int128>(q_span,u1)),std::int64_t(INT64_MIN)});
+      for(;at!=keys_y.end() && __int128(at->first)-u1<=q_span;++at) {
+        const auto [u2,t2]=*at;
+        const __int128 du=__int128(u2)-u1,dt=__int128(t2)-t1;
+        if(dt<-m_span || dt>m_span || (!du && !dt))continue;
+        const __int128 D=__int128(d.c)*du+dt;
+        if(!D || D%d.a)continue;
+        const __int128 dx=D/d.a;
+        if(dx>x_span || -dx>x_span)continue;
+        return false;
+      }
+    }
+    return true;
+  }
   std::optional<Relation> relate(const std::vector<SymbolicAddressTerm>& a,const Segment& x,
       const std::vector<SymbolicAddressTerm>& b,const Segment& y) const {
     if(x.hull && y.hull && (x.hull->second<=y.hull->first || y.hull->second<=x.hull->first))return Relation::Disjoint;
+    if(const auto da=twoDigits(a)) {
+      const auto db=twoDigits(b);
+      if(!db)return std::nullopt;
+      if(blockSpansSeparated(x,*da,y,*db))return Relation::Disjoint;
+      const auto* property=fact(*da->quotient);
+      const auto shape=[](const TwoDigits& d) {
+        return std::tie(d.quotient->object,d.quotient->element_type,d.quotient->function,d.quotient->coefficient,
+            d.remainder->function,d.remainder->coefficient);
+      };
+      if(shape(*da)==shape(*db) && da->quotient->element_offset!=db->quotient->element_offset &&
+         property && property->injective && digitsSeparated(x,y,*da,*property))return Relation::Disjoint;
+      return std::nullopt;
+    }
     if(a.size()!=1 || b.size()!=1 || a[0].coefficient!=b[0].coefficient || a[0].coefficient==INT64_MIN)return std::nullopt;
     const auto width=static_cast<std::uint64_t>(a[0].coefficient<0?-a[0].coefficient:a[0].coefficient);
-    if(!within(x,width) || !within(y,width))return std::nullopt;
     const auto* property=fact(a[0]);
-    if(a[0].object==b[0].object && a[0].element_type==b[0].element_type && a[0].element_offset!=b[0].element_offset &&
-       property && property->injective)return Relation::Disjoint;
+    // Two different elements of an injective object; an element function is never injective. Slotted
+    // segments (below) need no injectivity: their accesses meet only at equal atoms.
+    // Or two elements of one row of an object injective within rows, inside its distinct prefix.
+    const bool distinct=a[0].object==b[0].object && a[0].element_type==b[0].element_type &&
+        a[0].element_offset!=b[0].element_offset && a[0].function.empty() && b[0].function.empty() &&
+        property && (property->injective || rowDistinctElements(*property,a[0],b[0]));
+    if(distinct && slotsSeparated(x,y,width,*property))return Relation::Disjoint;
+    if(!within(x,width) || !within(y,width))return std::nullopt;
+    if(distinct)return Relation::Disjoint;
     return Relation::Slotted;
+  }
+  bool scatterSegment(const std::vector<SymbolicAddressTerm>& base,const Segment& segment) const {
+    if(!segment.store || segment.load || base.size()!=1)return false;
+    const auto& term=base.front();
+    if(term.coefficient<=0 || !term.function.empty())return false;
+    const auto* property=fact(term);
+    if(!property || !property->lower || !property->upper || *property->lower>*property->upper ||
+       (!property->injective && !property->row_elements))return false;
+    for(const auto& [begin,end]:segment.ranges)
+      if(end<=begin || end-begin!=static_cast<std::uint64_t>(term.coefficient))return false;
+    return true;
   }
   static MemoryEliminationDiagnostic refusal(const Segment& segment,std::string message) {
     return {"symbolic_partial_alias_unsupported",std::move(message),
@@ -836,6 +1198,7 @@ class SegmentCensus final {
   std::map<std::string,Hull> constants_;
   std::map<SegmentKey,Segment> segments_;
   std::map<SegmentKey,std::vector<const SegmentKey*>> partners_;
+  std::set<SegmentKey> scatter_;
 };
 
 // Whether a Load or Store without a constant region is handled at its symbolic position.
@@ -844,6 +1207,40 @@ bool positionedAccess(const v::Node& node,const OrderedMemoryAction& action) {
   const auto& attributes=memoryAttributes(node);
   return !attributes.guarded && attributes.interpretation==v::MemoryAttributes::Interpretation::Ordinary &&
       !attributes.layout && !attributes.descriptor;
+}
+
+// A shared window read (memory_elimination.h, frontend value_ir_memory.hpp): the region of its
+// whole object, [B, B + S) of the window allocation that its checked access names (the action's
+// symbolic region: the access's own allocation, its offset expression left aside), B the Load's
+// literal address operand and S its value's bytes. The read then is an ordinary constant-region
+// Load at the access's place in the checked order. nullopt for every other action. O(1).
+std::optional<ConstantRegion> sharedWindowRegion(const v::Graph& graph,const OrderedMemoryAction& action) {
+  if(action.region || !action.symbolic_region || action.value_byte_offset || action.duplicate_write_group ||
+     action.symbolic_position)return std::nullopt;
+  const auto& node=graph.node(action.operation.node);
+  const auto* load=dynamic_cast<const v::LoadOp*>(&node.operation());
+  if(!load || !sharedWindowReadModifiers(load->attributes().native_modifiers))return std::nullopt;
+  const auto operands=node.instanceOperands(action.operation.instance);
+  if(operands.size()!=1)return std::nullopt;
+  const auto* literal=dynamic_cast<const v::ConstantOp*>(&graph.definingNode(operands[0]).operation());
+  if(!literal)return std::nullopt;
+  const auto& text=literal->literal();
+  std::uint64_t base=0;
+  const auto parsed=std::from_chars(text.data(),text.data()+text.size(),base);
+  if(text.empty() || parsed.ec!=std::errc{} || parsed.ptr!=text.data()+text.size())return std::nullopt;
+  const auto bits=graph.type(node.result(0,action.operation.instance)).bitSize();
+  if(!bits || bits%8 || base>UINT64_MAX-bits/8)return std::nullopt;
+  return ConstantRegion{action.symbolic_region->allocation,base,bits/8};
+}
+// The action as elimination processes it: a shared window read with its object's region (no
+// symbolic region, no unsupported reason), else the action itself. `storage` holds the copy.
+const OrderedMemoryAction& windowedAction(const v::Graph& graph,const OrderedMemoryAction& listed,
+    std::optional<OrderedMemoryAction>& storage) {
+  const auto region=sharedWindowRegion(graph,listed);
+  if(!region)return listed;
+  storage=listed;
+  storage->region=*region;storage->symbolic_region.reset();storage->unsupported_reason.clear();
+  return *storage;
 }
 
 // A positioned access against its slotted partner segments' current cells (census): it
@@ -902,10 +1299,10 @@ std::optional<MemoryEliminationDiagnostic> leastDynamicAddressFailure(const v::G
   std::optional<std::pair<Key,MemoryInstance>> least;
   bool complete_keys=true;
   for(const auto& action:actions) {
-    if(action.region)continue;
+    if(action.region || sharedWindowRegion(graph,action))continue;
     const auto& node=graph.node(action.operation.node);
-    if(!action.value_byte_offset && (memoryAttributes(node).guarded || positionedAccess(node,action) ||
-        symbolicInitialRead(node,action,allocations,written_allocations,unknown_write_allocation)))continue;
+    if((!action.value_byte_offset && (memoryAttributes(node).guarded || positionedAccess(node,action))) ||
+        symbolicInitialRead(node,action,allocations,written_allocations,unknown_write_allocation))continue;
     const auto origin=node.instanceOrigin(action.operation.instance);
     complete_keys=complete_keys && origin.instruction_index && origin.occurrence && origin.lowering_index;
     Key key{origin.instruction_index,origin.occurrence,origin.lowering_index,
@@ -917,12 +1314,621 @@ std::optional<MemoryEliminationDiagnostic> leastDynamicAddressFailure(const v::G
   return MemoryEliminationDiagnostic{"dynamic_address_unsupported",std::get<3>(least->first),least->second,complete_keys};
 }
 
+// The serial replay of the ordered memory actions after the census: constant-region cells per
+// allocation, cells per positioned segment, the read-mapping cache of repeated reads and the
+// pending pieces of fragmented reads. step() processes one action; false means the action
+// failed and `result.diagnostic` holds the order-free failure identity.
+class MemoryReplay final {
+ public:
+  // What the census pass established: the replay reads it, never changes it.
+  struct Census {
+    const std::map<std::string,AllocationInfo>& allocations;
+    const std::map<std::size_t,std::size_t>& expected;  // instance count of each Load and Store node
+    const std::set<std::string>& written_allocations;
+    bool unknown_write_allocation;
+    const std::map<MemoryInstance,std::vector<std::pair<std::uint64_t,std::uint64_t>>>& fragments;
+    const SegmentCensus& segments;
+  };
+  MemoryReplay(const v::Graph& graph,const MemoryActionRange& actions,const CheckedOrderContract& contract,
+      const UnitLifting* lifting,MemoryEliminationResult& result,ScalarSpecialization& read_indices,
+      const Census& census)
+      :graph_(graph),actions_(actions),contract_(contract),result_(result),read_indices_(read_indices),
+       census_(census),dependencies_(graph,completed_reads_,read_fragments_),equality_(graph,result,lifting) {}
+  [[nodiscard]] bool step(const OrderedMemoryAction& action);
+  // The final cells of output allocations and of their positioned segments as output records.
+  void exportOutputs();
+
+ private:
+  // One action whose region, allocation and value are resolved.
+  struct Access {
+    const OrderedMemoryAction& action;
+    const v::Node& node;
+    const v::StoreOp* store;
+    bool positioned;
+    const ConstantRegion& region;
+    const AllocationInfo& allocation;
+    const v::Value& value;
+    const v::ValueType& value_type;
+  };
+  // The first write of an obligation group and byte range.
+  struct DuplicateValue {
+    std::optional<std::vector<ValuePiece>> signature;
+    v::Value value;
+    std::uint64_t offset;
+  };
+  struct ReadMapping {std::uint64_t epoch,version;MemoryInstance prototype;v::ValueType type;ConstantRegion region;};
+
+  bool fail(std::string code,std::string message,std::optional<MemoryInstance> operation={}) {
+    result_.diagnostic=MemoryEliminationDiagnostic{std::move(code),std::move(message),operation};
+    // An action failing on its address takes the order-free identity, whichever failure the
+    // serial pass reached first.
+    if(auto first=leastDynamicAddressFailure(graph_,actions_,census_.allocations,census_.expected))
+      result_.diagnostic=std::move(*first);
+    return false;
+  }
+  // A read resolved to `value` as it stands: done with this action.
+  bool completeRead(MemoryInstance operation,v::Value value) {
+    result_.reads.emplace(operation,value);
+    completed_reads_.insert(operation);
+    ++result_.processed_actions;
+    return true;
+  }
+  // A write of `written` in `allocation`: the next allocation version.
+  bool bumpEpoch(const std::string& allocation,const ConstantRegion& written,MemoryInstance operation) {
+    if(epochs_[allocation]==UINT64_MAX)
+      return fail("memory_version_overflow","The allocation version cannot be represented.",operation);
+    ++epochs_[allocation];
+    if(auto index=versions_.find(allocation);index!=versions_.end())index->second.write(written,epochs_[allocation]);
+    return true;
+  }
+  bool symbolicInitialLoad(const OrderedMemoryAction& action,const v::Node& node,const v::OperandsRef& operands,
+      const v::MemoryAttributes& attributes);
+  void finishRead(const Access& access,ReadReplacement replacement);
+  bool cachedRead(const Access& access);
+  bool scatterStore(const Access& access);
+  bool storeCells(const Access& access,Cells& cells,Cells::iterator existing);
+  bool duplicateWrite(const Access& access);
+  bool reduceCells(const Access& access,Cells& cells);
+  bool loadCells(const Access& access,Cells& cells,Cells::iterator existing);
+  bool reducedRead(const Access& access,Cells& cells,Cells::iterator existing,bool& handled);
+
+  const v::Graph& graph_;
+  const MemoryActionRange& actions_;
+  const CheckedOrderContract& contract_;
+  MemoryEliminationResult& result_;
+  ScalarSpecialization& read_indices_;
+  const Census census_;
+  std::map<std::string, Cells> memory_;
+  std::map<SegmentKey, Cells> segments_;
+  std::set<std::string> reduced_allocations_;  // allocations holding a reduced cell
+  std::map<std::string,std::uint64_t> epochs_;
+  std::map<std::string,MemoryVersions> versions_;
+  std::map<std::size_t,ReadMapping> read_mappings_;
+  std::map<ConstantRegion, std::size_t> initial_symbols_;
+  MemoryInstanceSet completed_reads_;
+  std::map<MemoryInstance,std::map<std::uint64_t,std::uint64_t>> read_fragments_;
+  DependencyWalk dependencies_;
+  std::map<MemoryInstance,std::map<std::uint64_t,ReadReplacement>> pending_reads_;
+  std::map<std::tuple<std::size_t,std::string,std::uint64_t,std::uint64_t>,DuplicateValue> duplicate_values_;
+  StoredBytesEquality equality_;
+};
+
+bool MemoryReplay::step(const OrderedMemoryAction& action) {
+  const auto& node = graph_.node(action.operation.node);
+  const auto operands = node.instanceOperands(action.operation.instance);
+  const auto* load = dynamic_cast<const v::LoadOp*>(&node.operation());
+  const auto* store = dynamic_cast<const v::StoreOp*>(&node.operation());
+  const auto& attributes = load ? load->attributes() : store->attributes();
+  const bool initial_read=!action.region &&
+      symbolicInitialRead(node,action,census_.allocations,census_.written_allocations,census_.unknown_write_allocation);
+  if (attributes.guarded && !initial_read) {
+    return fail("guarded_memory_unsupported", "A guarded memory effect must have its guard resolved first.", action.operation);
+  }
+  const bool positioned=!action.region && !initial_read && positionedAccess(node,action);
+  if (!action.region && !positioned) {
+    if(initial_read)return symbolicInitialLoad(action,node,operands,attributes);
+    return fail("dynamic_address_unsupported", action.unsupported_reason.empty()
+        ? "The memory access has no constant allocation-relative byte region."
+        : action.unsupported_reason, action.operation);
+  }
+  // A positioned access works on its segment's cells at the position's constant part.
+  const auto region = positioned ? action.symbolic_position->constant : *action.region;
+  if (region.allocation.empty() || region.bytes == 0 ||
+      region.offset > std::numeric_limits<std::uint64_t>::max() - region.bytes) {
+    return fail("invalid_constant_region", "The byte region is empty, unnamed, or overflows its address range.", action.operation);
+  }
+  const auto allocation = census_.allocations.find(region.allocation);
+  if (allocation == census_.allocations.end()) {
+    return fail("unknown_allocation", "The region has no allocation contract.", action.operation);
+  }
+  const bool tensor_map = store && attributes.interpretation == v::MemoryAttributes::Interpretation::TensorMap;
+  if ((attributes.interpretation != v::MemoryAttributes::Interpretation::Ordinary && !tensor_map) ||
+      attributes.layout || attributes.descriptor) {
+    return fail("memory_layout_unsupported", "Memory elimination requires a resolved ordinary contiguous layout.", action.operation);
+  }
+  bool operands_ready;
+  std::string missing;
+  if (store && action.value_byte_offset) {
+    operands_ready=dependencies_.ready(operands.span().first(1),{},&missing) &&
+        dependencies_.ready(operands.span().subspan(1,1),std::pair{*action.value_byte_offset,region.bytes},&missing);
+  } else operands_ready=dependencies_.ready(operands.span(),{},&missing);
+  if (!operands_ready) {
+    return fail("invalid_value_order", "A "+std::string(node.operation().name())+
+        " operand depends on a read that has not executed."+missing, action.operation);
+  }
+  const auto value = load ? node.result(0, action.operation.instance) : operands.at(1);
+  const auto value_type = action.value_byte_offset
+      ? v::ValueType::matrix(v::ElementType::bit(8),{region.bytes}) : graph_.type(value);
+  if (const auto error = footprintError(value_type, region)) {
+    return fail("memory_type_unsupported", *error, action.operation);
+  }
+  const Access access{action,node,store,positioned,region,allocation->second,value,value_type};
+  if(load && !action.value_byte_offset && !positioned && cachedRead(access))return true;
+
+  const SegmentKey* segment_key=nullptr;
+  if (positioned) {
+    segment_key=&segments_.try_emplace({region.allocation,action.symbolic_position->base}).first->first;
+    if (auto refused = slottedConflict(segments_, census_.segments.partners(*segment_key), region, store != nullptr))
+      return fail(refused->first, std::move(refused->second), action.operation);
+  }
+  if (positioned && store && census_.segments.scattered(*segment_key))return scatterStore(access);
+  auto& cells = positioned ? segments_.at(*segment_key) : memory_[region.allocation];
+  auto existing = cells.lower_bound(region.offset);
+  if (existing != cells.begin()) {
+    const auto previous = std::prev(existing);
+    if (overlaps(previous->second.region, region)) existing = previous;
+  }
+  if (!positioned)
+    for (auto cell = existing; cell != cells.end() && overlaps(cell->second.region, region); ++cell)
+      if (cell->second.scatter)
+        return fail("symbolic_scatter_cell_accessed","A constant-region access meets bytes a symbolic store over "
+            "constant cells may have written; a case split on the atoms is not modelled.",action.operation);
+  if (store)return storeCells(access,cells,existing);
+  return loadCells(access,cells,existing);
+}
+
+// An initial read of a symbolic region: the original Load leaf at its symbolic address.
+bool MemoryReplay::symbolicInitialLoad(const OrderedMemoryAction& action,const v::Node& node,
+    const v::OperandsRef& operands,const v::MemoryAttributes& attributes) {
+  auto region=*action.symbolic_region;
+  const auto value=node.result(0,action.operation.instance);
+  // A TMA source-row fragment stands for its whole Load: an initial read of all its bytes
+  // at the Load's own address (the fragment lies at its value byte offset from it).
+  std::optional<SymbolicPosition> position=action.symbolic_position;
+  if(action.value_byte_offset) {
+    const auto bits=graph_.type(value).bitSize();
+    if(!bits || bits%8)return fail("memory_type_unsupported","A TMA row Load has no byte payload.",action.operation);
+    region.offset=0;region.bytes=bits/8;
+    if(position) {
+      if(position->constant.offset<*action.value_byte_offset)
+        return fail("invalid_memory_fragment","A TMA row fragment lies before its Load.",action.operation);
+      position->constant.offset-=*action.value_byte_offset;position->constant.bytes=bits/8;
+    }
+  }
+  if(const auto error=footprintError(graph_.type(value),region))
+    return fail("memory_type_unsupported",*error,action.operation);
+  std::string missing;
+  if(!dependencies_.ready(operands.span(),{},&missing))
+    return fail("invalid_value_order","An initial-memory address depends on an unexecuted read."+missing,action.operation);
+  result_.symbolic_initial_reads.emplace(action.operation,region);
+  // An unguarded TMA region fragment (MemoryAttributes::region_offset) is read at its
+  // exact position when it has one; otherwise at its allocation-relative address.
+  if(attributes.region_offset && !attributes.guarded && position)
+    result_.symbolic_read_positions.emplace(action.operation,*position);
+  return completeRead(action.operation,value);
+}
+
+void MemoryReplay::finishRead(const Access& access,ReadReplacement replacement) {
+  const auto& action=access.action;
+  const auto& region=access.region;
+  if(!action.value_byte_offset)
+    if(const auto* initial=std::get_if<InitialMemorySymbol>(&replacement))
+      result_.recordInitialRead(action.operation,*initial);
+  if(access.node.instanceCount()>1) {
+    if(const auto* source=std::get_if<v::Value>(&replacement))
+      recordReadSlice(result_,graph_,read_indices_,action.operation,ReinterpretedRead{*source,
+          v::ValueType::matrix(v::ElementType::bit(8),{region.bytes}),0},action.value_byte_offset.value_or(0));
+    else recordReadSlice(result_,graph_,read_indices_,action.operation,replacement,action.value_byte_offset.value_or(0));
+  }
+  if (!action.value_byte_offset) {
+    result_.reads.emplace(action.operation,std::move(replacement));
+    // A positioned read's region is relative to its base: never a constant mapping.
+    if(access.node.instanceCount()>1 && !access.positioned)
+      read_mappings_.insert_or_assign(action.operation.node,
+          ReadMapping{epochs_[region.allocation],versions_[region.allocation].read(region),
+              action.operation,access.value_type,region});
+    completed_reads_.insert(action.operation);
+    return;
+  }
+  auto& pieces = pending_reads_[action.operation];
+  read_fragments_[action.operation].emplace(*action.value_byte_offset,*action.value_byte_offset+region.bytes);
+  pieces.emplace(*action.value_byte_offset,std::move(replacement));
+  if (pieces.size()!=census_.fragments.at(action.operation).size()) return;
+  AssembledRead assembled{graph_.type(access.value),{}};
+  std::size_t index=0;
+  for (const auto& [offset,piece] : pieces) {
+    const auto bytes = census_.fragments.at(action.operation).at(index++).second;
+    const auto type = v::ValueType::matrix(v::ElementType::bit(8),{bytes});
+    if (const auto* source = std::get_if<v::Value>(&piece)) assembled.pieces.push_back({*source,type,0});
+    else if (const auto* initial = std::get_if<InitialMemorySymbol>(&piece)) assembled.pieces.push_back({*initial,type,0});
+    else if (const auto* reinterpreted = std::get_if<ReinterpretedRead>(&piece)) assembled.pieces.push_back(*reinterpreted);
+    else {
+      const auto& nested = std::get<AssembledRead>(piece).pieces;
+      assembled.pieces.insert(assembled.pieces.end(),nested.begin(),nested.end());
+    }
+  }
+  result_.reads.emplace(action.operation,std::move(assembled));
+  completed_reads_.insert(action.operation);
+  pending_reads_.erase(action.operation);
+}
+
+// A whole constant-region Load whose node's earlier read mapping still holds for these bytes:
+// shares that read. False when no mapping applies.
+bool MemoryReplay::cachedRead(const Access& access) {
+  const auto& action=access.action;
+  const auto& region=access.region;
+  const auto cached=read_mappings_.find(action.operation.node);
+  if(cached==read_mappings_.end() || !(cached->second.region==region) || !(cached->second.type==access.value_type) ||
+     !(cached->second.epoch==epochs_[region.allocation] ||
+       cached->second.version==versions_[region.allocation].read(region)))
+    return false;
+  cached->second.epoch=epochs_[region.allocation];
+  result_.shareRead(action.operation,cached->second.prototype);
+  // A shared mapping is exact for this read's current byte version. Feed
+  // the same producer proof to spatial consumers without another search.
+  const auto* replacement=result_.readReplacement(cached->second.prototype);
+  if(const auto* initial=std::get_if<InitialMemorySymbol>(replacement))
+    result_.recordInitialRead(action.operation,*initial);
+  if(const auto* source=std::get_if<v::Value>(replacement))
+    recordReadSlice(result_,graph_,read_indices_,action.operation,ReinterpretedRead{*source,access.value_type,0});
+  else recordReadSlice(result_,graph_,read_indices_,action.operation,*replacement);
+  completed_reads_.insert(action.operation);
+  ++result_.processed_actions;
+  return true;
+}
+
+// Scatter over constant cells (SegmentCensus::scatterSegment). The store at
+// constant part c + K a (its atom a in [L, U]) writes the constant cell at c + K a exactly when the
+// atom's value is a. Every such cell must be one earlier store's whole cell of this width, so that
+// the contents it may replace are known (an uncovered byte would be the initial or no contents). Each
+// cell then lists the store (ScatterWrite) beside its earlier contents; the census made any two
+// stores that may meet disjoint for every input, so at most one listed store takes the cell, in
+// any order. No cell of the segment is made (no symbolic output). Any later constant-region access
+// of a listed cell is refused (step()): its contents would need a case split on the atoms.
+// O(U - L + 1) per store, at most kScatterSlots.
+bool MemoryReplay::scatterStore(const Access& access) {
+  const auto& action=access.action;
+  const auto& region=access.region;
+  constexpr std::int64_t kScatterSlots = 65536;
+  if (access.store->attributes().reduction)
+    return fail("symbolic_reduction_unsupported","A reduction at a symbolic position is not modelled.",action.operation);
+  const auto& term = action.symbolic_position->base.front();
+  const auto* property = findTensorProperty(contract_.tensor_properties, term);
+  if (!property || !property->lower || !property->upper || *property->upper - *property->lower >= kScatterSlots)
+    return fail("symbolic_scatter_unsupported","A symbolic store over constant cells has no bounded atom.",action.operation);
+  auto& constant_cells = memory_[region.allocation];
+  std::vector<std::pair<Cells::iterator,std::int64_t>> targets;
+  for (std::int64_t atom = *property->lower; atom <= *property->upper; ++atom) {
+    const __int128 offset = static_cast<__int128>(region.offset) + static_cast<__int128>(term.coefficient) * atom;
+    if (offset < 0 || offset > static_cast<__int128>(UINT64_MAX - region.bytes))
+      return fail("symbolic_scatter_uncovered","A symbolic store over constant cells may reach bytes outside the "
+          "allocation's address range.",action.operation);
+    const auto cell = constant_cells.find(static_cast<std::uint64_t>(offset));
+    if (cell == constant_cells.end() || cell->second.region.bytes != region.bytes || cell->second.tensor_map ||
+        cell->second.reduced)
+      return fail("symbolic_scatter_uncovered","A symbolic store over constant cells may reach bytes that no "
+          "earlier store of the same width covers as one cell.",action.operation);
+    targets.emplace_back(cell, atom);
+  }
+  for (auto& [cell, atom] : targets) {
+    auto& contents = cell->second;
+    if (!contents.scatter) contents.scatter = std::make_shared<std::vector<ScatterWrite>>();
+    else if (contents.scatter.use_count() != 1) contents.scatter = std::make_shared<std::vector<ScatterWrite>>(*contents.scatter);
+    contents.scatter->push_back({access.value, action.value_byte_offset.value_or(0), term, atom, action.operation});
+    if (!bumpEpoch(region.allocation,contents.region,action.operation)) return false;
+  }
+  ++result_.scattered_stores;
+  ++result_.processed_actions;
+  return true;
+}
+
+bool MemoryReplay::storeCells(const Access& access,Cells& cells,Cells::iterator existing) {
+  const auto& action=access.action;
+  const auto& region=access.region;
+  // Positioned writes never meet a constant-region read (census), whose cache this versions.
+  if (!access.positioned && !bumpEpoch(region.allocation,region,action.operation)) return false;
+  if (action.duplicate_write_group && !duplicateWrite(access)) return false;
+  if (access.store->attributes().reduction) return reduceCells(access,cells);
+  std::vector<Cell> retained;
+  const auto end = region.offset + region.bytes;
+  while (existing != cells.end() && overlaps(existing->second.region, region)) {
+    const auto previous = existing->second;
+    const auto previous_end = previous.region.offset + previous.region.bytes;
+    if (previous.reduced && (previous.region.offset < region.offset || previous_end > end))
+      return fail("reduction_partial_overlap_unsupported",
+          "A store partially overwrites a reduced element.", action.operation);
+    if (previous.region.offset < region.offset) {
+      auto prefix = previous;
+      prefix.region.bytes = region.offset - previous.region.offset;
+      retained.push_back(std::move(prefix));
+    }
+    if (previous_end > end) {
+      auto suffix = previous;
+      suffix.region.offset = end;
+      suffix.region.bytes = previous_end - end;
+      suffix.value_byte_offset += end - previous.region.offset;
+      retained.push_back(std::move(suffix));
+    }
+    existing = cells.erase(existing);
+  }
+  for (auto& cell : retained) cells.emplace(cell.region.offset, std::move(cell));
+  const bool tensor_map = access.store->attributes().interpretation == v::MemoryAttributes::Interpretation::TensorMap;
+  cells.insert_or_assign(region.offset,
+      Cell{region, access.value, action.operation, action.value_byte_offset.value_or(0), tensor_map});
+  ++result_.processed_actions;
+  return true;
+}
+
+// A store of an accepted duplicate-write group: its bytes must equal the group's first write
+// of the same range.
+bool MemoryReplay::duplicateWrite(const Access& access) {
+  const auto& action=access.action;
+  const auto& region=access.region;
+  const auto& value=access.value;
+  const bool same_value = *action.duplicate_write_group >= contract_.same_value_groups_begin;
+  const auto offset = action.value_byte_offset.value_or(0);
+  bool exhausted=false;
+  const auto signature=copyValueSignature(graph_,value,offset,region.bytes,result_,&exhausted);
+  if (!signature && !same_value) {
+    // A bound, not an unresolved read: undecided, as when the equality proof stops.
+    if (exhausted) return fail("stored_value_equality_limit_exceeded",
+        "The byte-value signature of an accepted duplicate store exceeded its step bound.",action.operation);
+    return fail("duplicate_write_value_equality_unproved",
+        "An accepted duplicate store has no resolved byte-value signature.",action.operation);
+  }
+  const auto key=std::tuple{*action.duplicate_write_group,region.allocation,region.offset,region.bytes};
+  auto [previous,inserted]=duplicate_values_.try_emplace(key,DuplicateValue{signature,value,offset});
+  auto& first = previous->second;
+  if (!inserted) {
+    ++result_.duplicate_write_value_checks;
+    if (!(signature && first.signature && *signature == *first.signature) &&
+        !equality_.equal(first.value,first.offset,value,offset,region.bytes)) {
+      // A bound stopped the comparison: the bytes are undecided, not unequal. A same-value
+      // obligation stays pending, so it is reported unchecked with this reason.
+      if (equality_.truncated()) return fail("stored_value_equality_limit_exceeded",
+          "Comparing the values of writes of the same bytes exceeded the equality proof's bounds.",
+          action.operation);
+      if (!same_value) return fail("duplicate_write_value_equality_unproved",
+          "Accepted duplicate stores read different symbolic byte values; a unique output is not established.",action.operation);
+      result_.unproven_same_value_write=action.operation;
+      return fail("same_value_write_unproven",
+          "Unordered writes of the same bytes could not be proven to store equal values.",action.operation);
+    }
+  }
+  if (same_value) --result_.pending_same_value_writes;
+  return true;
+}
+
+// Reduction: each element's cell accumulates its payload element on top of its prior
+// contents; one operator per cell. A fragment of several whole elements (a TMA tensor
+// reduction's destination segment, element-wise atomic) combines each element k at
+// value byte offset + k x width, exactly as one fragment per element would. O(elements).
+bool MemoryReplay::reduceCells(const Access& access,Cells& cells) {
+  const auto& action=access.action;
+  const auto& region=access.region;
+  const auto& value=access.value;
+  const auto& reduction = access.store->attributes().reduction;
+  if (access.positioned) return fail("symbolic_reduction_unsupported",
+      "A reduction at a symbolic position is not modelled.", action.operation);
+  const auto width = reduction->element.width() / 8;
+  if (reduction->element.width() % 8 || !width || !region.bytes || region.bytes % width)
+    return fail("reduction_partial_overlap_unsupported",
+        "A reduction store must combine whole elements.", action.operation);
+  for (std::uint64_t at = 0; at < region.bytes; at += width) {
+    const ConstantRegion element{region.allocation, region.offset + at, width};
+    auto slot = cells.lower_bound(element.offset);
+    if (slot != cells.begin()) {
+      const auto previous = std::prev(slot);
+      if (overlaps(previous->second.region, element)) slot = previous;
+    }
+    const std::pair contribution{value, action.value_byte_offset.value_or(0) + at};
+    if (slot != cells.end() && overlaps(slot->second.region, element)) {
+      auto& cell = slot->second;
+      if (cell.region != element || cell.tensor_map) return fail("reduction_partial_overlap_unsupported",
+          "A reduction store partially overlaps stored bytes.", action.operation);
+      if (cell.reduced) {
+        if (cell.reduced->operation != reduction->operation || !(cell.reduced->element == reduction->element))
+          return fail("mixed_reduction_operations",
+              "One element is combined by different reduction operators or types.", action.operation);
+        if (cell.reduced.use_count() != 1) cell.reduced = std::make_shared<ReducedContents>(*cell.reduced);
+        cell.reduced->contributions.push_back(contribution);
+        cell.reduced->writers.push_back(action.operation);
+      } else {
+        cell.reduced = std::make_shared<ReducedContents>(ReducedContents{reduction->operation, reduction->element,
+            std::pair{cell.value, cell.value_byte_offset}, {contribution}, {action.operation}});
+      }
+      cell.value = value; cell.value_byte_offset = contribution.second;
+      cell.writer = action.operation;
+    } else {
+      if (!access.allocation.has_initial_contents) return fail("uninitialized_memory_read",
+          "A reduction combines into an intermediate allocation before a covering store.", action.operation);
+      Cell cell{element, value, action.operation, contribution.second};
+      cell.reduced = std::make_shared<ReducedContents>(ReducedContents{reduction->operation, reduction->element,
+          std::nullopt, {contribution}, {action.operation}});
+      cells.emplace(element.offset, std::move(cell));
+    }
+  }
+  reduced_allocations_.insert(region.allocation);
+  ++result_.processed_actions;
+  return true;
+}
+
+// A read of whole reduced elements (ReducedRead): the bytes [offset, offset + bytes) are
+// exactly adjacent reduced cells, each one element, read as their contents now. Exact:
+// the synchronization stage orders this load against every combination into these
+// bytes (an unordered atomic and load are a race), so the contributions processed before
+// it are those that happen before it, and the operators are commutative and associative,
+// so their order is immaterial. A positioned or fragment read, a part of an element, or
+// reduced and other bytes together keep the refusal. O(cells read). `handled` is false when
+// the read meets no reduced cell.
+bool MemoryReplay::reducedRead(const Access& access,Cells& cells,Cells::iterator existing,bool& handled) {
+  const auto& action=access.action;
+  const auto& region=access.region;
+  bool reduced = false;
+  for (auto cell = existing; !reduced && cell != cells.end() && overlaps(cell->second.region, region); ++cell)
+    reduced = cell->second.reduced != nullptr;
+  handled = reduced;
+  if (!reduced) return true;
+  ReducedRead read{access.value_type, {}};
+  auto cursor = region.offset;
+  const auto end = region.offset + region.bytes;
+  bool whole = !access.positioned && !action.value_byte_offset;
+  for (auto cell = existing; whole && cursor < end; ++cell) {
+    whole = cell != cells.end() && cell->second.reduced && cell->second.region.offset == cursor &&
+        cell->second.region.bytes <= end - cursor && !cell->second.tensor_map;
+    if (!whole) break;
+    read.elements.push_back({cell->second.region, cursor - region.offset, cell->second.reduced});
+    cursor += cell->second.region.bytes;
+  }
+  if (!whole) return fail("reduced_read_unsupported",
+      "A load reads part of an element that reduction stores combined into, or reduced and other bytes "
+      "together; only whole reduced elements are modelled.", action.operation);
+  result_.reduced_reads.emplace(action.operation, std::move(read));
+  completed_reads_.insert(action.operation);
+  ++result_.processed_actions;
+  return true;
+}
+
+bool MemoryReplay::loadCells(const Access& access,Cells& cells,Cells::iterator existing) {
+  const auto& action=access.action;
+  const auto& region=access.region;
+  const auto& value_type=access.value_type;
+  if (reduced_allocations_.contains(region.allocation)) {
+    bool handled=false;
+    if (!reducedRead(access,cells,existing,handled)) return false;
+    if (handled) return true;
+  }
+  if (existing != cells.end() && overlaps(existing->second.region, region) &&
+      existing->second.region != region) {
+    const auto& previous = existing->second;
+    if (previous.region.offset <= region.offset &&
+        previous.region.offset + previous.region.bytes >= region.offset + region.bytes) {
+      finishRead(access,ReinterpretedRead{
+          previous.value, value_type, previous.value_byte_offset + region.offset - previous.region.offset});
+      ++result_.processed_actions;
+      return true;
+    }
+    // Pieces in byte order. Bytes of an intermediate allocation (no initial contents) that no
+    // store covered are its opaque initial contents, as for a wholly unwritten read below:
+    // one initial symbol per gap, and the scalar fold refuses any output that still depends
+    // on them (refuseUnwrittenOutputs), so a v2.b64 read whose unwritten upper half is
+    // discarded exactly (not multiplied by zero) passes. Gaps in allocations with initial
+    // contents, and in positioned reads, stay refused. O(cells overlapping the read).
+    const bool gaps_allowed = !access.positioned && !access.allocation.has_initial_contents;
+    AssembledRead assembled{value_type, {}};
+    auto cursor = region.offset;
+    auto cell = existing;
+    const auto end = region.offset + region.bytes;
+    bool gap = false;
+    while (cursor < end) {
+      if (cell != cells.end() && cell->second.region.offset <= cursor) {
+        const auto& piece = cell->second;
+        const auto piece_end = std::min(end, piece.region.offset + piece.region.bytes);
+        if (piece_end > cursor) {
+          assembled.pieces.push_back({piece.value, v::ValueType::matrix(v::ElementType::bit(8), {piece_end-cursor}),
+              piece.value_byte_offset + cursor-piece.region.offset});
+          cursor = piece_end;
+        }
+        ++cell;
+        continue;
+      }
+      if (!gaps_allowed) break;
+      const auto gap_end = cell != cells.end() ? std::min(end, cell->second.region.offset) : end;
+      const ConstantRegion uncovered{region.allocation, cursor, gap_end - cursor};
+      const auto bytes_type = v::ValueType::matrix(v::ElementType::bit(8), {gap_end - cursor});
+      auto initial = initial_symbols_.find(uncovered);
+      if (initial == initial_symbols_.end()) {
+        const auto id = result_.initial_memory.size();
+        result_.initial_memory.push_back({id, uncovered, bytes_type});
+        initial = initial_symbols_.emplace(uncovered, id).first;
+      }
+      assembled.pieces.push_back({result_.initial_memory.at(initial->second), bytes_type, 0});
+      gap = true;
+      cursor = gap_end;
+    }
+    if (cursor == end) {
+      if (gap) result_.unwritten_read_allocations.insert(region.allocation);
+      finishRead(access,std::move(assembled));
+      ++result_.processed_actions;
+      return true;
+    }
+    return fail("partial_memory_overlap_unsupported", "Load region [" + std::to_string(region.offset) + "," +
+        std::to_string(region.offset + region.bytes) + ") partially overlaps stored region [" +
+        std::to_string(previous.region.offset) + "," + std::to_string(previous.region.offset + previous.region.bytes) +
+        "); fragmented-byte assembly is not implemented.", action.operation);
+  }
+  if (existing != cells.end() && existing->second.region == region) {
+    if (existing->second.value_byte_offset || graph_.type(existing->second.value) != value_type) {
+      finishRead(access,ReinterpretedRead{existing->second.value, value_type, existing->second.value_byte_offset});
+    } else finishRead(access,existing->second.value);
+  } else {
+    if (!access.allocation.has_initial_contents) {
+      if (access.positioned)
+        return fail("uninitialized_memory_read", "The intermediate allocation is read before a covering store.", action.operation);
+      result_.unwritten_read_allocations.insert(region.allocation);
+    }
+    if (access.positioned) {
+      // No write reached these bytes (same segment: no cell; others: disjoint or no
+      // meeting cell): the initial contents at the symbolic address, an original Load leaf.
+      result_.symbolic_initial_reads.emplace(action.operation,*action.symbolic_region);
+      result_.symbolic_read_positions.emplace(action.operation,*action.symbolic_position);
+      return completeRead(action.operation,access.value);
+    }
+    auto initial = initial_symbols_.find(region);
+    if (initial == initial_symbols_.end()) {
+      const auto id = result_.initial_memory.size();
+      result_.initial_memory.push_back({id, region, value_type});
+      initial = initial_symbols_.emplace(region, id).first;
+    }
+    const auto& symbol = result_.initial_memory.at(initial->second);
+    if (symbol.type != value_type) {
+      finishRead(access,ReinterpretedRead{symbol, value_type});
+    } else finishRead(access,symbol);
+  }
+  ++result_.processed_actions;
+  return true;
+}
+
+void MemoryReplay::exportOutputs() {
+  for (const auto& [allocation, cells] : memory_) {
+    if (!census_.allocations.at(allocation).output) continue;
+    for (const auto& [offset, cell] : cells) {
+      static_cast<void>(offset);
+      // Tensor maps configure TMA; the reference compares tensor data. A tensor
+      // map left where the reference expects data fails output coverage.
+      if (cell.tensor_map) continue;
+      result_.outputs.push_back({cell.region, cell.value, cell.writer, cell.value_byte_offset, {}, {}, cell.reduced, cell.scatter});
+    }
+  }
+  // The premises: final cells of each segment at their symbolic positions (census:
+  // segments are disjoint, or slotted and never both written at meeting ranges), and
+  // input field values. O(records).
+  result_.tensor_properties = contract_.tensor_properties;
+  for (const auto& [key, cells] : segments_) {
+    if (!census_.allocations.at(key.first).output) continue;
+    for (const auto& [offset, cell] : cells) {
+      static_cast<void>(offset);
+      result_.outputs.push_back({cell.region, cell.value, cell.writer, cell.value_byte_offset, {}, key.second});
+    }
+  }
+}
+
 }  // namespace
 
 MemoryEliminationResult eliminateMemory(const v::Graph& graph,
                                         MemoryActionRange actions,
-                                        const CheckedOrderContract& contract) {
-  SENTRYWARD_AUDIT_STAGE("memory_elimination");
+                                        const CheckedOrderContract& contract,
+                                        const UnitLifting* lifting) {
   MemoryEliminationResult result;
   if (contract.same_value_groups_begin != SIZE_MAX) result.pending_same_value_writes = SIZE_MAX;
   ScalarSpecialization read_indices(graph);
@@ -971,11 +1977,9 @@ MemoryEliminationResult eliminateMemory(const v::Graph& graph,
   MemoryInstanceSet whole_actions;
   std::map<MemoryInstance, std::vector<std::pair<std::uint64_t,std::uint64_t>>> fragments;
   SegmentCensus census(contract.tensor_properties);
-  SENTRYWARD_AUDIT(if(const auto* compact=actions.compact())
-    audit->event("INSTANCE_ENUMERATION","validate_logical_memory_actions",
-        compact->size(),compact->storedRunCount(),0,compact->size()>compact->storedRunCount()));
-  for (const auto& action : actions) {
-    SENTRYWARD_AUDIT(audit->add(AuditCounter::logical_actions_validated));
+  std::optional<OrderedMemoryAction> windowed;  // windowedAction's storage
+  for (const auto& listed : actions) {
+    const auto& action=windowedAction(graph,listed,windowed);
     const auto node_count=expected.find(action.operation.node);
     if (node_count==expected.end() || action.operation.instance>=node_count->second) {
       return fail("invalid_memory_action", "The action does not identify a Load or Store instance.", action.operation);
@@ -996,6 +2000,8 @@ MemoryEliminationResult eliminateMemory(const v::Graph& graph,
     if (action.value_byte_offset) {
       if (whole_actions.contains(action.operation))
         return fail("duplicate_memory_action", "Whole and fragmented actions refer to the same memory instance.", action.operation);
+      // A TMA source-row fragment is checked when processed (an initial read of its whole Load).
+      if (!action.region && tmaRowFragment(action_node,action)) {supplied.insert(action.operation);continue;}
       if (!action.region)
         return fail("dynamic_address_unsupported", action.unsupported_reason, action.operation);
       if (!action.region->bytes || *action.value_byte_offset > UINT64_MAX-action.region->bytes)
@@ -1013,8 +2019,10 @@ MemoryEliminationResult eliminateMemory(const v::Graph& graph,
   if(census.positioned()) {
     // Only with positioned actions: one more decoding pass for the constant-region hulls. A
     // positioned load is decided too: it may read bytes a constant-region store wrote.
-    for(const auto& action:actions)
+    for(const auto& listed:actions) {
+      const auto& action=windowedAction(graph,listed,windowed);
       if(action.region)census.constantAccess(*action.region,dynamic_cast<const v::StoreOp*>(&graph.node(action.operation.node).operation()));
+    }
     if(auto refused=census.decide()) {
       result.diagnostic=std::move(*refused);
       if(auto first=leastDynamicAddressFailure(graph,actions,allocations,expected))result.diagnostic=std::move(*first);
@@ -1036,372 +2044,14 @@ MemoryEliminationResult eliminateMemory(const v::Graph& graph,
       return fail("memory_type_unsupported", *error, operation);
   }
 
-  std::map<std::string, Cells> memory;
-  std::map<SegmentKey, Cells> segments;
-  std::set<std::string> reduced_allocations;  // allocations holding a reduced cell
-  struct ReadMapping {std::uint64_t epoch,version;MemoryInstance prototype;v::ValueType type;ConstantRegion region;};
-  std::map<std::string,std::uint64_t> epochs;
-  std::map<std::string,MemoryVersions> versions;
-  std::map<std::size_t,ReadMapping> read_mappings;
-  std::map<ConstantRegion, std::size_t> initial_symbols;
-  MemoryInstanceSet completed_reads;
-  std::map<MemoryInstance,std::map<std::uint64_t,std::uint64_t>> read_fragments;
-  DependencyWalk dependencies(graph,completed_reads,read_fragments);
-  std::map<MemoryInstance,std::map<std::uint64_t,ReadReplacement>> pending_reads;
-  // The first write of each obligation group and byte range.
-  struct DuplicateValue {
-    std::optional<std::vector<ValuePiece>> signature;
-    v::Value value;
-    std::uint64_t offset;
-  };
-  std::map<std::tuple<std::size_t,std::string,std::uint64_t,std::uint64_t>,DuplicateValue> duplicate_values;
-  StoredBytesEquality equality(graph,result);
-  SENTRYWARD_AUDIT(if(const auto* compact=actions.compact())
-    audit->event("INSTANCE_ENUMERATION","execute_logical_memory_actions",
-        compact->size(),compact->storedRunCount(),0,compact->size()>compact->storedRunCount()));
-  for (const auto& action : actions) {
-    SENTRYWARD_AUDIT(audit->add(AuditCounter::logical_actions_processed));
-    const auto& node = graph.node(action.operation.node);
-    const auto operands = node.instanceOperands(action.operation.instance);
-    const auto* load = dynamic_cast<const v::LoadOp*>(&node.operation());
-    const auto* store = dynamic_cast<const v::StoreOp*>(&node.operation());
-    const auto& attributes = load ? load->attributes() : store->attributes();
-    if (attributes.guarded) {
-      return fail("guarded_memory_unsupported", "A guarded memory effect must have its guard resolved first.", action.operation);
-    }
-    const bool initial_read=!action.region &&
-        symbolicInitialRead(node,action,allocations,written_allocations,unknown_write_allocation);
-    const bool positioned=!action.region && !initial_read && positionedAccess(node,action);
-    if (!action.region && !positioned) {
-      if(initial_read) {
-        const auto& region=*action.symbolic_region;
-        const auto value=node.result(0,action.operation.instance);
-        if(const auto error=footprintError(graph.type(value),region))
-          return fail("memory_type_unsupported",*error,action.operation);
-        std::string missing;
-        if(!dependencies.ready(operands.span(),{},&missing))
-          return fail("invalid_value_order","An initial-memory address depends on an unexecuted read."+missing,action.operation);
-        result.symbolic_initial_reads.emplace(action.operation,region);
-        result.reads.emplace(action.operation,value);
-        completed_reads.insert(action.operation);
-        ++result.processed_actions;
-        continue;
-      }
-      return fail("dynamic_address_unsupported", action.unsupported_reason.empty()
-          ? "The memory access has no constant allocation-relative byte region."
-          : action.unsupported_reason, action.operation);
-    }
-    // A positioned access works on its segment's cells at the position's constant part.
-    const auto region = positioned ? action.symbolic_position->constant : *action.region;
-    if (region.allocation.empty() || region.bytes == 0 ||
-        region.offset > std::numeric_limits<std::uint64_t>::max() - region.bytes) {
-      return fail("invalid_constant_region", "The byte region is empty, unnamed, or overflows its address range.", action.operation);
-    }
-    const auto allocation = allocations.find(region.allocation);
-    if (allocation == allocations.end()) {
-      return fail("unknown_allocation", "The region has no allocation contract.", action.operation);
-    }
-    const bool tensor_map = store && attributes.interpretation == v::MemoryAttributes::Interpretation::TensorMap;
-    if ((attributes.interpretation != v::MemoryAttributes::Interpretation::Ordinary && !tensor_map) ||
-        attributes.layout || attributes.descriptor) {
-      return fail("memory_layout_unsupported", "Memory elimination requires a resolved ordinary contiguous layout.", action.operation);
-    }
-    bool operands_ready;
-    std::string missing;
-    if (store && action.value_byte_offset) {
-      operands_ready=dependencies.ready(operands.span().first(1),{},&missing) &&
-          dependencies.ready(operands.span().subspan(1,1),std::pair{*action.value_byte_offset,region.bytes},&missing);
-    } else operands_ready=dependencies.ready(operands.span(),{},&missing);
-    if (!operands_ready) {
-      return fail("invalid_value_order", "A "+std::string(node.operation().name())+
-          " operand depends on a read that has not executed."+missing, action.operation);
-    }
-    const auto value = load ? node.result(0, action.operation.instance) : operands.at(1);
-    const auto value_type = action.value_byte_offset
-        ? v::ValueType::matrix(v::ElementType::bit(8),{region.bytes}) : graph.type(value);
-    if (const auto error = footprintError(value_type, region)) {
-      return fail("memory_type_unsupported", *error, action.operation);
-    }
-    const auto finishRead = [&](ReadReplacement replacement) {
-      if(!action.value_byte_offset)
-        if(const auto* initial=std::get_if<InitialMemorySymbol>(&replacement))
-          result.recordInitialRead(action.operation,*initial);
-      if(node.instanceCount()>1) {
-        if(const auto* source=std::get_if<v::Value>(&replacement))
-          recordReadSlice(result,graph,read_indices,action.operation,ReinterpretedRead{*source,
-              v::ValueType::matrix(v::ElementType::bit(8),{region.bytes}),0},action.value_byte_offset.value_or(0));
-        else recordReadSlice(result,graph,read_indices,action.operation,replacement,action.value_byte_offset.value_or(0));
-      }
-      if (!action.value_byte_offset) {
-        result.reads.emplace(action.operation,std::move(replacement));
-        // A positioned read's region is relative to its base: never a constant mapping.
-        if(node.instanceCount()>1 && !positioned)
-          read_mappings.insert_or_assign(action.operation.node,
-              ReadMapping{epochs[region.allocation],versions[region.allocation].read(region),
-                  action.operation,value_type,region});
-        completed_reads.insert(action.operation);
-        return;
-      }
-      auto& pieces = pending_reads[action.operation];
-      read_fragments[action.operation].emplace(*action.value_byte_offset,*action.value_byte_offset+region.bytes);
-      pieces.emplace(*action.value_byte_offset,std::move(replacement));
-      if (pieces.size()!=fragments.at(action.operation).size()) return;
-      AssembledRead assembled{graph.type(value),{}};
-      std::size_t index=0;
-      for (const auto& [offset,piece] : pieces) {
-        const auto bytes = fragments.at(action.operation).at(index++).second;
-        const auto type = v::ValueType::matrix(v::ElementType::bit(8),{bytes});
-        if (const auto* source = std::get_if<v::Value>(&piece)) assembled.pieces.push_back({*source,type,0});
-        else if (const auto* initial = std::get_if<InitialMemorySymbol>(&piece)) assembled.pieces.push_back({*initial,type,0});
-        else if (const auto* reinterpreted = std::get_if<ReinterpretedRead>(&piece)) assembled.pieces.push_back(*reinterpreted);
-        else {
-          const auto& nested = std::get<AssembledRead>(piece).pieces;
-          assembled.pieces.insert(assembled.pieces.end(),nested.begin(),nested.end());
-        }
-      }
-      result.reads.emplace(action.operation,std::move(assembled));
-      completed_reads.insert(action.operation);
-      pending_reads.erase(action.operation);
-    };
-
-    if(load && !action.value_byte_offset && !positioned) {
-      const auto cached=read_mappings.find(action.operation.node);
-      if(cached!=read_mappings.end() && cached->second.region==region && cached->second.type==value_type &&
-         (cached->second.epoch==epochs[region.allocation] ||
-          cached->second.version==versions[region.allocation].read(region))) {
-        cached->second.epoch=epochs[region.allocation];
-        result.shareRead(action.operation,cached->second.prototype);
-        // A shared mapping is exact for this read's current byte version. Feed
-        // the same producer proof to spatial consumers without another search.
-        const auto* replacement=result.readReplacement(cached->second.prototype);
-        if(const auto* initial=std::get_if<InitialMemorySymbol>(replacement))
-          result.recordInitialRead(action.operation,*initial);
-        if(const auto* source=std::get_if<v::Value>(replacement))
-          recordReadSlice(result,graph,read_indices,action.operation,ReinterpretedRead{*source,value_type,0});
-        else recordReadSlice(result,graph,read_indices,action.operation,*replacement);
-        completed_reads.insert(action.operation);
-        ++result.processed_actions;
-        continue;
-      }
-    }
-
-    const SegmentKey* segment_key=nullptr;
-    if (positioned) {
-      segment_key=&segments.try_emplace({region.allocation,action.symbolic_position->base}).first->first;
-      if (auto refused = slottedConflict(segments, census.partners(*segment_key), region, store != nullptr))
-        return fail(refused->first, std::move(refused->second), action.operation);
-    }
-    auto& cells = positioned ? segments.at(*segment_key) : memory[region.allocation];
-    auto existing = cells.lower_bound(region.offset);
-    if (existing != cells.begin()) {
-      const auto previous = std::prev(existing);
-      if (overlaps(previous->second.region, region)) existing = previous;
-    }
-    if (store) {
-      // Positioned writes never meet a constant-region read (census), whose cache this versions.
-      if (!positioned) {
-        if(epochs[region.allocation]==UINT64_MAX)
-          return fail("memory_version_overflow","The allocation version cannot be represented.",action.operation);
-        ++epochs[region.allocation];
-        if(auto index=versions.find(region.allocation);index!=versions.end())
-          index->second.write(region,epochs[region.allocation]);
-      }
-      if (action.duplicate_write_group) {
-        const bool same_value = *action.duplicate_write_group >= contract.same_value_groups_begin;
-        const auto offset = action.value_byte_offset.value_or(0);
-        bool exhausted=false;
-        const auto signature=copyValueSignature(graph,value,offset,region.bytes,result,&exhausted);
-        if (!signature && !same_value) {
-          // A bound, not an unresolved read: undecided, as when the equality proof stops.
-          if (exhausted) return fail("stored_value_equality_limit_exceeded",
-              "The byte-value signature of an accepted duplicate store exceeded its step bound.",action.operation);
-          return fail("duplicate_write_value_equality_unproved",
-              "An accepted duplicate store has no resolved byte-value signature.",action.operation);
-        }
-        const auto key=std::tuple{*action.duplicate_write_group,region.allocation,region.offset,region.bytes};
-        auto [previous,inserted]=duplicate_values.try_emplace(key,DuplicateValue{signature,value,offset});
-        auto& first = previous->second;
-        if (!inserted) {
-          ++result.duplicate_write_value_checks;
-          if (!(signature && first.signature && *signature == *first.signature) &&
-              !equality.equal(first.value,first.offset,value,offset,region.bytes)) {
-            // A bound stopped the comparison: the bytes are undecided, not unequal. A same-value
-            // obligation stays pending, so it is reported unchecked with this reason.
-            if (equality.truncated()) return fail("stored_value_equality_limit_exceeded",
-                "Comparing the values of writes of the same bytes exceeded the equality proof's bounds.",
-                action.operation);
-            if (!same_value) return fail("duplicate_write_value_equality_unproved",
-                "Accepted duplicate stores read different symbolic byte values; a unique output is not established.",action.operation);
-            result.unproven_same_value_write=action.operation;
-            return fail("same_value_write_unproven",
-                "Unordered writes of the same bytes could not be proven to store equal values.",action.operation);
-          }
-        }
-        if (same_value) --result.pending_same_value_writes;
-      }
-      if (const auto& reduction = store->attributes().reduction) {
-        // Reduction: the element's cell accumulates this payload element on top of its prior
-        // contents. Elementwise only (the memory link binds one fragment per element); one
-        // operator per cell.
-        if (positioned) return fail("symbolic_reduction_unsupported",
-            "A reduction at a symbolic position is not modelled.", action.operation);
-        if (reduction->element.width() % 8 || region.bytes != reduction->element.width() / 8)
-          return fail("reduction_partial_overlap_unsupported",
-              "A reduction store must combine one whole element.", action.operation);
-        const std::pair contribution{value, action.value_byte_offset.value_or(0)};
-        if (existing != cells.end() && overlaps(existing->second.region, region)) {
-          auto& cell = existing->second;
-          if (cell.region != region || cell.tensor_map) return fail("reduction_partial_overlap_unsupported",
-              "A reduction store partially overlaps stored bytes.", action.operation);
-          if (cell.reduced) {
-            if (cell.reduced->operation != reduction->operation || !(cell.reduced->element == reduction->element))
-              return fail("mixed_reduction_operations",
-                  "One element is combined by different reduction operators or types.", action.operation);
-            if (cell.reduced.use_count() != 1) cell.reduced = std::make_shared<ReducedContents>(*cell.reduced);
-            cell.reduced->contributions.push_back(contribution);
-          } else {
-            cell.reduced = std::make_shared<ReducedContents>(ReducedContents{reduction->operation, reduction->element,
-                std::pair{cell.value, cell.value_byte_offset}, {contribution}});
-          }
-          cell.value = value; cell.value_byte_offset = contribution.second;
-          cell.writer = action.operation;
-        } else {
-          if (!allocation->second.has_initial_contents) return fail("uninitialized_memory_read",
-              "A reduction combines into an intermediate allocation before a covering store.", action.operation);
-          Cell cell{region, value, action.operation, contribution.second};
-          cell.reduced = std::make_shared<ReducedContents>(ReducedContents{reduction->operation, reduction->element,
-              std::nullopt, {contribution}});
-          cells.emplace(region.offset, std::move(cell));
-        }
-        reduced_allocations.insert(region.allocation);
-        ++result.processed_actions;
-        continue;
-      }
-      std::vector<Cell> retained;
-      const auto end = region.offset + region.bytes;
-      while (existing != cells.end() && overlaps(existing->second.region, region)) {
-        const auto previous = existing->second;
-        const auto previous_end = previous.region.offset + previous.region.bytes;
-        if (previous.reduced && (previous.region.offset < region.offset || previous_end > end))
-          return fail("reduction_partial_overlap_unsupported",
-              "A store partially overwrites a reduced element.", action.operation);
-        if (previous.region.offset < region.offset) {
-          auto prefix = previous;
-          prefix.region.bytes = region.offset - previous.region.offset;
-          retained.push_back(std::move(prefix));
-        }
-        if (previous_end > end) {
-          auto suffix = previous;
-          suffix.region.offset = end;
-          suffix.region.bytes = previous_end - end;
-          suffix.value_byte_offset += end - previous.region.offset;
-          retained.push_back(std::move(suffix));
-        }
-        existing = cells.erase(existing);
-      }
-      for (auto& cell : retained) cells.emplace(cell.region.offset, std::move(cell));
-      cells.insert_or_assign(region.offset,
-          Cell{region, value, action.operation, action.value_byte_offset.value_or(0), tensor_map});
-      ++result.processed_actions;
-      continue;
-    }
-    if (load && reduced_allocations.contains(region.allocation))
-      for (auto cell = existing; cell != cells.end() && overlaps(cell->second.region, region); ++cell)
-        if (cell->second.reduced) return fail("reduced_read_unsupported",
-            "A load reads an element that reduction stores combined into; reduced reads are not modelled.",
-            action.operation);
-    if (existing != cells.end() && overlaps(existing->second.region, region) &&
-        existing->second.region != region) {
-      const auto& previous = existing->second;
-      if (load && previous.region.offset <= region.offset &&
-          previous.region.offset + previous.region.bytes >= region.offset + region.bytes) {
-        finishRead(ReinterpretedRead{
-            previous.value, value_type, previous.value_byte_offset + region.offset - previous.region.offset});
-        ++result.processed_actions;
-        continue;
-      }
-      if (load) {
-        AssembledRead assembled{value_type, {}};
-        auto cursor = region.offset;
-        auto cell = existing;
-        const auto end = region.offset + region.bytes;
-        while (cursor < end && cell != cells.end() && cell->second.region.offset <= cursor) {
-          const auto& piece = cell->second;
-          const auto piece_end = std::min(end, piece.region.offset + piece.region.bytes);
-          if (piece_end <= cursor) break;
-          assembled.pieces.push_back({piece.value,
-              v::ValueType::matrix(v::ElementType::bit(8), {piece_end-cursor}), piece.value_byte_offset + cursor-piece.region.offset});
-          cursor = piece_end;
-          ++cell;
-        }
-        if (cursor == end) {
-          finishRead(std::move(assembled));
-          ++result.processed_actions;
-          continue;
-        }
-      }
-      return fail("partial_memory_overlap_unsupported", std::string(store ? "Store" : "Load") +
-          " region [" + std::to_string(region.offset) + "," + std::to_string(region.offset + region.bytes) +
-          ") partially overlaps stored region [" + std::to_string(previous.region.offset) + "," +
-          std::to_string(previous.region.offset + previous.region.bytes) + "); fragmented-byte assembly is not implemented.", action.operation);
-    }
-    if (existing != cells.end() && existing->second.region == region) {
-      if (existing->second.value_byte_offset || graph.type(existing->second.value) != value_type) {
-        finishRead(ReinterpretedRead{existing->second.value, value_type, existing->second.value_byte_offset});
-      } else finishRead(existing->second.value);
-    } else {
-      if (!allocation->second.has_initial_contents) {
-        return fail("uninitialized_memory_read", "The intermediate allocation is read before a covering store.", action.operation);
-      }
-      if (positioned) {
-        // No write reached these bytes (same segment: no cell; others: disjoint or no
-        // meeting cell): the initial contents at the symbolic address, an original Load leaf.
-        result.symbolic_initial_reads.emplace(action.operation,*action.symbolic_region);
-        result.symbolic_read_positions.emplace(action.operation,*action.symbolic_position);
-        result.reads.emplace(action.operation,value);
-        completed_reads.insert(action.operation);
-        ++result.processed_actions;
-        continue;
-      }
-      auto initial = initial_symbols.find(region);
-      if (initial == initial_symbols.end()) {
-        const auto id = result.initial_memory.size();
-        result.initial_memory.push_back({id, region, value_type});
-        initial = initial_symbols.emplace(region, id).first;
-      }
-      const auto& symbol = result.initial_memory.at(initial->second);
-      if (symbol.type != value_type) {
-        finishRead(ReinterpretedRead{symbol, value_type});
-      } else finishRead(symbol);
-    }
-    ++result.processed_actions;
+  MemoryReplay replay(graph,actions,contract,lifting,result,read_indices,
+      {allocations,expected,written_allocations,unknown_write_allocation,fragments,census});
+  for (const auto& listed : actions) {
+    const auto& action=windowedAction(graph,listed,windowed);
+    if (!replay.step(action)) return result;
   }
-
-  for (const auto& [allocation, cells] : memory) {
-    if (!allocations.at(allocation).output) continue;
-    for (const auto& [offset, cell] : cells) {
-      static_cast<void>(offset);
-      // Tensor maps configure TMA; the reference compares tensor data. A tensor
-      // map left where the reference expects data fails output coverage.
-      if (cell.tensor_map) continue;
-      result.outputs.push_back({cell.region, cell.value, cell.writer, cell.value_byte_offset, {}, {}, cell.reduced});
-    }
-  }
-  // Final cells of each segment, at their symbolic positions (census: segments are
-  // disjoint, or slotted and never both written at meeting ranges).
-  if (!segments.empty()) result.tensor_properties = contract.tensor_properties;
-  for (const auto& [key, cells] : segments) {
-    if (!allocations.at(key.first).output) continue;
-    for (const auto& [offset, cell] : cells) {
-      static_cast<void>(offset);
-      result.outputs.push_back({cell.region, cell.value, cell.writer, cell.value_byte_offset, {}, key.second});
-    }
-  }
+  replay.exportOutputs();
   result.complete = true;
-  SENTRYWARD_AUDIT(audit->add(AuditCounter::output_records,result.outputs.size());
-    audit->add(AuditCounter::output_families,result.output_families.size());
-    audit->event("CONCRETE_OUTPUTS","final_memory_cells_exported_as_records",
-        result.outputs.size(),result.output_families.size()));
   return result;
 }
 

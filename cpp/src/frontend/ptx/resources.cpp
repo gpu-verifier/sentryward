@@ -1,17 +1,15 @@
-#include "sentryward/frontend/ptx/resources.h"
-#include "sentryward/frontend/ptx/layouts.h"
-#include "sentryward/frontend/ptx/slot_resolver.h"
-#include "sentryward/frontend/ptx/value_ir.h"
+#include "resources.h"
+#include "layouts.h"
+#include "slot_resolver.h"
+#include "value_ir.h"
+#include "sentryward/support/text.h"
 #include <algorithm>
 #include <regex>
 #include <stdexcept>
 #include <type_traits>
 namespace sentryward::frontend::ptx {
 using Json = nlohmann::json;
-std::string Trim(std::string_view x) {
-  auto a = x.find_first_not_of(" \t\r\n"), b = x.find_last_not_of(" \t\r\n");
-  return a == x.npos ? "" : std::string(x.substr(a, b - a + 1));
-}
+std::string Trim(std::string_view x) { return std::string(TrimChars(x, " \t\r\n")); }
 std::string CoordinateText(Coordinates c) {
   return "(" + std::to_string(c[0]) + ", " + std::to_string(c[1]) + ", " +
          std::to_string(c[2]) + ")";
@@ -27,6 +25,17 @@ std::vector<std::string> OperandTexts(const Module &m, const Instruction &i) {
   for (auto v : i.operands)
     r.emplace_back(m.view(v));
   return r;
+}
+std::vector<RegId> AddressRegisters(const FactSource &facts, std::string_view operand) {
+  auto token = Trim(operand);
+  if (token.starts_with('[') && token.ends_with(']')) token = Trim(std::string_view(token).substr(1, token.size() - 2));
+  std::vector<RegId> regs;
+  if (const auto reg = facts.Reg(token)) regs.push_back(*reg);
+  if (const auto split = SplitAddress(token))
+    if (const auto reg = facts.Reg(split->first); reg && std::find(regs.begin(), regs.end(), *reg) == regs.end())
+      regs.push_back(*reg);
+  std::sort(regs.begin(), regs.end());
+  return regs;
 }
 bool Has(const Instruction &i, std::string_view m) {
   return std::find(i.modifiers.begin(), i.modifiers.end(), m) !=
@@ -52,12 +61,6 @@ std::uint64_t Bits(const Integer &x, std::string_view field, unsigned width) {
     throw SemanticError("integer_range",
                         std::string(field) + " outside its " + std::to_string(width) + "-bit pattern");
   return (x < 0 ? x + span : x).convert_to<std::uint64_t>();
-}
-std::int64_t Signed(const Integer &x, std::string_view field) {
-  if (x < INT64_MIN || x > INT64_MAX)
-    throw SemanticError("integer_range",
-                        std::string(field) + " outside signed range");
-  return x.convert_to<std::int64_t>();
 }
 AddressId AddressTable::Intern(std::string space, std::string allocation,
                                std::uint64_t offset, std::string alias_scope) {
@@ -119,6 +122,10 @@ BarrierLifetimeId BarrierTable::Intern(std::string kind, Coordinates owner,
                                             BarrierLifetimeId(ids_.size()));
   return it->second;
 }
+BarrierLifetimeId BarrierTable::Epoch(BarrierLifetimeId base, std::uint32_t k) {
+  auto [kind, owner, identity] = Location(base);
+  return Intern(std::move(kind), owner, std::move(identity) + "#" + std::to_string(k));
+}
 std::vector<BarrierLifetimeId> BarrierTable::Absorb(const BarrierTable &local) {
   std::vector<const std::tuple<std::string, Coordinates, std::string> *> keys(local.ids_.size());
   for (const auto &[key, id] : local.ids_) keys.at(id.value()) = &key;
@@ -128,8 +135,9 @@ std::vector<BarrierLifetimeId> BarrierTable::Absorb(const BarrierTable &local) {
   return ids;
 }
 AddressId UnitInterner::Constant(FormattedAllocation &&formatted, std::uint64_t offset) {
+  auto alias = Scope(formatted.space, std::move(formatted.alias));
   return addresses_.Intern(std::move(formatted.space), std::move(formatted.allocation), offset,
-                           std::move(formatted.alias));
+                           std::move(alias));
 }
 AddressId UnitInterner::Apply(ConstantStep &&step) {
   return Constant(frame_.Format(std::move(step.key)), step.offset);
@@ -147,8 +155,9 @@ std::string UnitInterner::Allocation(StoredAllocation &&allocation) const {
   return std::move(std::get<std::string>(allocation));
 }
 AddressId UnitInterner::Apply(ExpressionStep &&step) {
+  auto alias = Scope(step.space, std::move(step.alias));
   const auto id = addresses_.Intern(std::move(step.space), "expression:" + step.serialized, 0,
-                                    std::move(step.alias));
+                                    std::move(alias));
   auto &binding = addresses_.bindings.at(id.value());
   binding.allocation = Allocation(std::move(step.allocation));
   if (step.expression) binding.expression = std::move(*step.expression);
@@ -176,8 +185,24 @@ void UnitInterner::RequireAligned(const ConstantAddressBinding &binding, std::ui
                                   AddressId id) const {
   if (facts_.recording()) [[unlikely]]
     facts_.Note(query::AbsoluteCheck{id, modulus, &binding});
-  if (binding.offset % modulus)
-    throw SemanticError("bulk_reduction_alignment", "reduction base must be 16-byte aligned");
+  // PTX ISA cp.reduce.async.bulk: "The addresses dstMem and srcMem must be aligned to 16 bytes."
+  // A shared binding's offset is its address in the CTA's shared window; its misalignment under
+  // some placement that the shared objects' declared alignments permit is decided (undefined
+  // behavior, LoweringUndefinedBehavior, with that placement: FrontendConfig::SharedMisalignment).
+  // A global binding's offset is relative to an input object whose base alignment is not given.
+  if (binding.address_space == "shared") {
+    if (auto witness = facts_.launch().SharedMisalignment(binding.offset, modulus)) {
+      nlohmann::json details{{"address_space", binding.address_space}, {"offset", binding.offset},
+                             {"alignment", modulus}, {"isa_section", "9.7.10.28.4.2 cp.reduce.async.bulk"}};
+      details.update(*witness);
+      throw SemanticError("bulk_reduction_alignment",
+                          "bulk reduction shared address is not 16-byte aligned under a legal placement (undefined behavior)",
+                          std::move(details));
+    }
+  } else if (binding.offset % modulus)
+    throw SemanticError("bulk_reduction_base_alignment_unknown",
+                        "bulk reduction address is misaligned relative to an allocation whose base alignment is unknown",
+                        {{"address_space", binding.address_space}, {"offset", binding.offset}});
 }
 std::uint32_t UnitInterner::ApplyStep(SlotStep &&slot, const std::vector<std::uint32_t> *ids) {
   auto &step = slot.step;
@@ -226,12 +251,14 @@ TmaAccesses UnitInterner::Commit(SlotOutcome<ResolvedTma> &&outcome) {
     if (pair.global) global = Fragment{AddressId(ids[*pair.global]), pair.bytes};
     const Fragment shared{AddressId(ids[pair.shared]), pair.bytes};
     if (resolved.store)
-      result.pairs.push_back({shared, global, pair.logical_offset, pair.target_rank});
+      result.pairs.push_back({shared, global, pair.logical_offset, pair.target_rank, pair.place});
     else
-      result.pairs.push_back({global, shared, pair.logical_offset, pair.target_rank});
+      result.pairs.push_back({global, shared, pair.logical_offset, pair.target_rank, pair.place});
   }
   for (const auto &[step, bytes] : resolved.completions)
     result.completions.emplace_back(BarrierLifetimeId(ids[step]), bytes);
+  result.region_valued = std::move(resolved.region_valued);
+  result.reduction_element = std::move(resolved.reduction_element);
   return result;
 }
 Resources::Resources(const FactSource &f, const UnitFrame &u, AddressTable &a,
@@ -269,13 +296,21 @@ Resources::Resources(const FactSource &f, const UnitFrame &u, AddressTable &a,
 Resources::Resources(const Resources &like, AddressTable &a, BarrierTable &b, SlotConfig slots)
     : facts(like.facts), frame(like.frame), interner_(like.facts, like.frame, a, b), id_(like.id_),
       slots_(std::make_unique<SlotResolver>(*this, std::move(slots))), records_(like.records_),
-      shared_symbols_(like.shared_symbols_) {}
+      shared_symbols_(like.shared_symbols_) {
+  interner_.exclusive_tensor_scopes_ = like.interner_.exclusive_tensor_scopes_;
+}
 Resources::~Resources() = default;
 std::vector<Coordinates> BarrierTable::Owners() const {
   std::vector<Coordinates> owners;
   owners.reserve(ids_.size());
   for (const auto &[key, id] : ids_) owners.push_back(std::get<1>(key));
   return owners;
+}
+std::vector<std::pair<BarrierLifetimeId, Coordinates>> BarrierTable::OwnedLifetimes() const {
+  std::vector<std::pair<BarrierLifetimeId, Coordinates>> owned;
+  owned.reserve(ids_.size());
+  for (const auto &[key, id] : ids_) owned.emplace_back(id, std::get<1>(key));
+  return owned;
 }
 std::tuple<std::string, Coordinates, std::string> BarrierTable::Location(BarrierLifetimeId id) const {
   for (const auto &[key,value] : ids_) if (value==id) return key;
@@ -377,6 +412,10 @@ std::optional<std::uint32_t> Resources::Owner(const RecordView &e,
       result = l;
     else if (i.opcode == "add" && !l)
       result = r;
+  } else if (i.opcode == "mad" && Has(i, "lo") && ops.size() == 4) {
+    // a * b + c: the addend's owner when neither factor has shared-pointer provenance (the
+    // product is an offset, as the other operand of an add).
+    if (!Owner(def, ops[1], visiting) && !Owner(def, ops[2], visiting)) result = Owner(def, ops[3], visiting);
   } else if (i.opcode == "selp" && ops.size() == 4) {
     auto pred = ScalarInteger(Value(def, ops[3]));
     if (pred)
@@ -480,7 +519,8 @@ std::optional<SharedAddress> Resources::Shared(const RecordView &e,
       return {};
     token = split->first;
     displacement = split->second;
-    value = Value(e, token);
+    // A table atom (class mode) addresses shared memory as its plain value.
+    value = PlainValue(Value(e, token));
   }
   if (std::holds_alternative<std::monostate>(value)) {
     std::set<Integer> placements;
@@ -501,6 +541,17 @@ std::optional<SharedAddress> Resources::Shared(const RecordView &e,
   }
   if (auto n = std::get_if<Integer>(&value)) {
     const auto bits = AddressRegisterBits(e, token, *n + displacement);
+    // An integer shared address (never a mapa result) at or past the window bound is outside the
+    // CTA's own shared memory in every legal placement; only mapa yields another CTA's
+    // shared::cluster address (as the executor's shared-control model).
+    if (bits >= Integer(facts.launch().SharedWindowBound()))
+      throw SemanticError("shared_address_outside_window",
+                          "shared address 0x" + bits.str(0, std::ios_base::hex) +
+                              " is outside the CTA's shared window (every placement ends below 0x" +
+                              Integer(facts.launch().SharedWindowBound()).str(0, std::ios_base::hex) +
+                              "); only mapa yields another CTA's shared::cluster address (PTX ISA "
+                              "'Distributed Shared Memory', mapa: undefined behavior)",
+                          {{"address", bits.str()}, {"window_bound", facts.launch().SharedWindowBound()}});
     auto owner = Owner(e, token);
     // Braced: Rank's invalid_cluster_rank is thrown before Unsigned's integer_range.
     return SharedAddress{
@@ -619,8 +670,8 @@ void EventTape::On(const QueryEvent &event, ConsumerTag consumer, bool in_slot, 
       using T = std::decay_t<decltype(e)>;
       if constexpr (std::is_same_v<T, query::ValueRead>)
         return ValueRead{Copy(e.view), e.reg, e.answer ? std::optional<Scalar>(*e.answer) : std::nullopt};
-      else if constexpr (std::is_same_v<T, query::LegacyUniform>)
-        return LegacyUniform{e.leader, e.expanded, std::string(e.name), e.answer,
+      else if constexpr (std::is_same_v<T, query::SharedTemplateUniform>)
+        return SharedTemplateUniform{e.leader, e.expanded, std::string(e.name), e.answer,
                              std::vector<LaneRef>(e.members.begin(), e.members.end())};
       else if constexpr (std::is_same_v<T, query::SpecialRead>)
         return SpecialRead{std::string(e.name), e.answer};
@@ -661,8 +712,8 @@ void EventTape::Replay(const FactSource &facts, std::span<const AddressId> addre
       using T = std::decay_t<decltype(e)>;
       if constexpr (std::is_same_v<T, ValueRead>)
         note(query::ValueRead{Rebuild(facts, e.view), e.reg, e.answer ? &*e.answer : nullptr});
-      else if constexpr (std::is_same_v<T, LegacyUniform>)
-        note(query::LegacyUniform{e.leader, e.expanded, e.name, e.answer, e.members});
+      else if constexpr (std::is_same_v<T, SharedTemplateUniform>)
+        note(query::SharedTemplateUniform{e.leader, e.expanded, e.name, e.answer, e.members});
       else if constexpr (std::is_same_v<T, SpecialRead>)
         note(query::SpecialRead{e.name, e.answer});
       else if constexpr (std::is_same_v<T, std::unique_ptr<const Slot>>) {

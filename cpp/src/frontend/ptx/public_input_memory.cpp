@@ -1,4 +1,4 @@
-#include "sentryward/frontend/ptx/public_input.h"
+#include "public_input.h"
 #include "sentryward/algorithm/io/source_json.h"
 #include <type_traits>
 

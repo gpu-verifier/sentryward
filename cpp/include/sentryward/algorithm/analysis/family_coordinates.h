@@ -3,7 +3,7 @@
 #include <memory>
 #include <tuple>
 #include <unordered_map>
-#include "sentryward/algorithm/analysis/member_set.h"
+#include "sentryward/algorithm/base/member_set.h"
 #include "sentryward/algorithm/analysis/happens_before_graph.h"
 #include "sentryward/algorithm/event_ir/event_relations.h"
 

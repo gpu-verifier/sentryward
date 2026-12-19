@@ -20,7 +20,7 @@ class ParallelReachability final {
   ParallelReachability& operator=(const ParallelReachability&) = delete;
 
   [[nodiscard]] bool enabled() const noexcept;
-  void For(std::size_t count,
+  void forEach(std::size_t count,
            const std::function<void(std::size_t, ReachabilityOracle&)>& task);
 
  private:

@@ -15,7 +15,7 @@
         "target_offset": 0,
         "element_bytes": 2,
         "shape": [
-          128,
+          256,
           1,
           128
         ],
@@ -35,7 +35,7 @@
         "target_offset": 0,
         "element_bytes": 2,
         "shape": [
-          1024,
+          1536,
           1,
           128
         ],
@@ -55,7 +55,7 @@
         "target_offset": 0,
         "element_bytes": 2,
         "shape": [
-          1024,
+          1536,
           1,
           128
         ],
@@ -75,7 +75,7 @@
         "target_offset": 0,
         "element_bytes": 4,
         "shape": [
-          1,
+          2,
           6
         ],
         "source_strides_bytes": [
@@ -103,7 +103,7 @@
         "target_offset": 0,
         "element_bytes": 2,
         "shape": [
-          128,
+          256,
           1,
           128
         ],
@@ -123,7 +123,7 @@
         "target_offset": 0,
         "element_bytes": 2,
         "shape": [
-          1024,
+          1536,
           1,
           128
         ],
@@ -143,7 +143,7 @@
         "target_offset": 0,
         "element_bytes": 2,
         "shape": [
-          1024,
+          1536,
           1,
           128
         ],
@@ -163,7 +163,7 @@
         "target_offset": 0,
         "element_bytes": 4,
         "shape": [
-          1,
+          2,
           6
         ],
         "source_strides_bytes": [
@@ -185,7 +185,7 @@
     "right_offset": 0,
     "element_bytes": 2,
     "shape": [
-      1,
+      2,
       128,
       1,
       128
@@ -247,7 +247,7 @@
       "https://github.com/flashinfer-ai/flashinfer/blob/b250399302acb2c4925b03416188c6678b762fbd/flashinfer/cake_vsa.py",
       "https://github.com/flashinfer-ai/flashinfer/blob/b250399302acb2c4925b03416188c6678b762fbd/tests/attention/test_cake_vsa.py"
     ],
-    "scope": "mb=1, nb=8, selected_blocks=6, total_tiles=1, Hq=Hkv=1, grid 1; Q [128,1,128] and K/V [1024,1,128] from tma_descriptors; out [128,1,128] pointer; return_softmax_lse=return_temperature_lse=0 (lse, temperature_lse not written). The input's branch decision (PTX line 2713, lazy-rescale branch, random seed 0) restricts the analyzed executions; the reference is independent of that choice.",
+    "scope": "mb=2, nb=12, selected_blocks=6, total_tiles=2, Hq=Hkv=1, grid 1; Q [256,1,128] and K/V [1536,1,128] from tma_descriptors; out [256,1,128] pointer; return_softmax_lse=return_temperature_lse=0 (lse, temperature_lse not written). The input's branch decision (PTX line 2713, lazy-rescale branch, random seed 0) restricts the analyzed executions; the reference is independent of that choice.",
     "scope_branch_choices": [
       {
         "line": 2713,
@@ -257,7 +257,7 @@
       }
     ],
     "scope_shape_arrays": [],
-    "optimized_input_sha256": "915d287bc26772c6ca40f4ec27a6dd36dc5d4e832c2af68a8020bf69372ce884",
+    "optimized_input_sha256": "f21b8ea47b48820827329660214a71a75f0185298f3ad5989d3bd87bfac726dc",
     "ptx_sha256": "4a20dd4fe56c913bc63f41aa1228020443a7820a4e0907df5b4fe2fa4b7861f2"
   }
 }

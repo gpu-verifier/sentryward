@@ -1,4 +1,5 @@
 #include "sentryward/equivalence/lexical_scope.h"
+#include "sentryward/support/hash.h"
 
 #include <bit>
 #include <deque>
@@ -24,7 +25,7 @@ struct Catalog::Impl {
     std::size_t operator()(const Binding& key) const noexcept {
       auto hash=std::hash<Id>{}(key.parent);
       const auto mix=[&](std::size_t value) {
-        hash^=value+std::size_t{0x9e3779b9}+(hash<<6)+(hash>>2);
+        HashCombine(hash,value);
       };
       mix(std::hash<std::uint32_t>{}(key.binder));
       mix(std::hash<std::uint64_t>{}(key.count));return hash;
@@ -95,25 +96,6 @@ std::optional<Id> Catalog::bindBody(Id parent,std::uint32_t binder,
   impl_->bindings.emplace(key,*id);++impl_->stats.bindings;
   impl_->stats.metadata_slots+=4;return id;
 }
-std::optional<Id> Catalog::prefix(Id actual,std::uint32_t rank) {
-  if(!impl_ || actual==unknown || actual>=impl_->scopes.size())return {};
-  const auto& scope=impl_->scopes[actual];
-  if(rank>scope.size())return {};
-  if(rank==scope.size())return actual;
-  // rank<size makes these keys disjoint from bindBody (binder==size), so
-  // prefixes and body bindings share ONE metadata/work/key-count budget.
-  const Impl::Binding key{actual,rank,0};
-  if(auto found=impl_->bindings.find(key);found!=impl_->bindings.end())return found->second;
-  if(impl_->stats.bindings>=impl_->limits.max_bindings ||
-      4>impl_->limits.max_metadata_slots-impl_->stats.metadata_slots) {
-    impl_->stats.exhausted=true;return {};
-  }
-  if(!impl_->charge(rank+1))return {};
-  std::vector<Count> next(scope.begin(),scope.begin()+rank);
-  auto id=impl_->intern(std::move(next),4);if(!id)return {};
-  impl_->bindings.emplace(key,*id);++impl_->stats.bindings;
-  impl_->stats.metadata_slots+=4;return id;
-}
 std::optional<std::uint32_t> Catalog::rank(Id id) const noexcept {
   if(!impl_ || id==unknown || id>=impl_->scopes.size())return {};
   return static_cast<std::uint32_t>(impl_->scopes[id].size());
@@ -122,12 +104,5 @@ Count Catalog::count(Id id,std::uint32_t level) const noexcept {
   if(!impl_ || id==unknown || id>=impl_->scopes.size() ||
      level>=impl_->scopes[id].size())return {};
   return impl_->scopes[id][level];
-}
-std::optional<std::span<const Count>> Catalog::counts(Id id) const noexcept {
-  if(!impl_ || id==unknown || id>=impl_->scopes.size())return {};
-  return std::span<const Count>{impl_->scopes[id]};
-}
-Statistics Catalog::statistics() const noexcept {
-  return impl_?impl_->stats:Statistics{};
 }
 } // namespace sentryward::equivalence::lexical_scope

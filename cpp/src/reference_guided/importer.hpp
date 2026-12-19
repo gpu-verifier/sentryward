@@ -1,151 +1,32 @@
 #pragma once
 #include "core.hpp"
+#include "variance_definedness.hpp"
+#include "alpha_identity.hpp"
 #include "input.hpp"
 #include "equivalence_context.hpp"
 #include "floating_idiom_pass.hpp"
+#include "integer_idiom_pass.hpp"
 #include "packed_decode.hpp"
+#include "folded_constant.hpp"
 #include "sentryward/equivalence/float_from_chars.h"
+#include "sentryward/equivalence/ieee_bits.h"
+#include "sentryward/scalar_fold/graph.h"
 #include "xor_coordinate.hpp"
-#include <memory>
+#include "import_memo.hpp"
+#include "import_types.hpp"
+#include "importer_support.hpp"
 #include <regex>
 namespace rg {
-inline bool floating(const std::string &t) {
-  return t == "e2m1" || t == "ue4m3" || t == "ue8m0" || t == "e8m0" || t.starts_with("f") || t.starts_with("bf") || t.starts_with("e4") ||
-         t.starts_with("e5") || t.starts_with("tf");
-}
-inline unsigned width(const std::string &t) {
-  if (t == "e2m1") return 4;
-  if (t == "e4m3" || t == "ue4m3" || t == "e5m2" || t == "e8m0" || t == "ue8m0")
-    return 8;
-  auto p = t.find_first_of("0123456789");
-  if (p == std::string::npos || p == 0 || t.size() - p > 3)
-    throw Unsupported("type width: " + t);
-  const std::string prefix = t.substr(0, p);
-  if (prefix != "b" && prefix != "u" && prefix != "s" &&
-      prefix != "f" && prefix != "bf" && prefix != "tf")
-    throw Unsupported("unrecognized numeric type: " + t);
-  unsigned w = 0;
-  for (size_t i = p; i < t.size(); ++i) {
-    if (t[i] < '0' || t[i] > '9')
-      throw Unsupported("unrecognized compound type: " + t);
-    w = w * 10 + unsigned(t[i] - '0');
-  }
-  if (w == 0 || w > 256)
-    throw Unsupported("type width out of supported range");
-  return w;
-}
-// Lookup one alias without copying the complete allocation/parameter map.
-inline std::string mapped_name(const J &mapping, const char *section,
-                               const std::string &name) {
-  auto table = mapping.find(section);
-  if (table == mapping.end())
-    return name;
-  auto value = table->find(name);
-  return value == table->end() ? name : value->get<std::string>();
-}
-// The one key-hash formula of sibling_binders and ImportMemo; a vector key
-// converts to the span implicitly.
-struct VecHash {
-  size_t operator()(std::span<const Id> v) const {
-    size_t h = 0;
-    for (Id x : v)
-      mix(h, x);
-    return h;
-  }
-};
-// The importer's (raw id, projected free environment) -> id memo. Each key is
-// stored once as [size, value, ids...] in fixed-size word chunks that never
-// move, and a slot keeps VecHash's hash and a pointer to the stored key in a
-// power-of-two table probed linearly at load <= 3/4 from Arena::index_home.
-// No node per entry, no key vector per probe and no copy of stored keys on
-// growth. Never erased or iterated; emplace keeps an existing value, as
-// unordered_map::emplace, and at() keeps unordered_map::at's exception.
-class ImportMemo {
-  struct Slot {
-    size_t hash;
-    const Id *key;
-  };
-  static constexpr size_t chunk_words = size_t(1) << 16;
-  std::vector<Slot> slots;
-  std::vector<std::unique_ptr<Id[]>> chunks;
-  Id *cursor = nullptr, *limit = nullptr;
-  size_t entries = 0;
-  unsigned shift = 64;
-  const Id *find(std::span<const Id> k, size_t h) const {
-    if (slots.empty())
-      return nullptr;
-    for (size_t m = slots.size() - 1, i = Arena::index_home(h, shift);; i = (i + 1) & m) {
-      const Slot &s = slots[i];
-      if (!s.key)
-        return nullptr;
-      if (s.hash == h && s.key[0] == k.size() && std::equal(k.begin(), k.end(), s.key + 2))
-        return s.key + 1;
-    }
-  }
-  // Grow before writing: a failed allocation leaves the stored entries intact.
-  void reserve_slot() {
-    if (4 * (entries + 1) <= 3 * slots.size())
-      return;
-    const size_t n = slots.empty() ? 256 : 2 * slots.size();
-    std::vector<Slot> grown(n, Slot{0, nullptr});
-    const unsigned grown_shift = 64 - unsigned(std::countr_zero(n));
-    for (const auto &x : slots)
-      if (x.key)
-        place(grown, grown_shift, x);
-    slots.swap(grown);
-    shift = grown_shift;
-  }
-  static void place(std::vector<Slot> &v, unsigned home_shift, Slot s) noexcept {
-    for (size_t m = v.size() - 1, i = Arena::index_home(s.hash, home_shift);; i = (i + 1) & m)
-      if (!v[i].key) {
-        v[i] = s;
-        return;
-      }
-  }
-public:
-  // Slots, cursor and limit point into chunks, so the memo is neither copied
-  // nor moved (the deleted copy also suppresses the implicit move).
-  ImportMemo() = default;
-  ImportMemo(const ImportMemo &) = delete;
-  ImportMemo &operator=(const ImportMemo &) = delete;
-  // A returned value pointer stays valid: stored entries never move or change.
-  const Id *find(std::span<const Id> k) const { return find(k, VecHash{}(k)); }
-  bool contains(std::span<const Id> k) const { return find(k); }
-  Id at(std::span<const Id> k) const {
-    if (const Id *v = find(k))
-      return *v;
-    throw std::out_of_range("unordered_map::at");
-  }
-  void emplace(std::span<const Id> k, Id value) {
-    const size_t h = VecHash{}(k);
-    if (find(k, h))
-      return;
-    reserve_slot();
-    const size_t n = k.size() + 2;
-    if (size_t(limit - cursor) < n) {
-      const size_t words = std::max(chunk_words, n);
-      chunks.push_back(std::unique_ptr<Id[]>(new Id[words]));
-      cursor = chunks.back().get();
-      limit = cursor + words;
-    }
-    Id *w = cursor;
-    cursor += n;
-    w[0] = Id(k.size());
-    w[1] = value;
-    std::copy(k.begin(), k.end(), w + 2);
-    place(slots, shift, {h, w});
-    ++entries;
-  }
-};
 struct Importer {
-  Arena &a;
+  Arena &arena;
   Document document;
-  const J &doc;
-  const std::vector<RawNode> &ns;
+  const J &meta;
+  const std::vector<RawNode> &raw_nodes;
   const J &mapping;
-  const J &m;
+  const J &side_inputs;
   std::string side;
   FloatingIdiomPlan fp_idioms;
+  IntegerIdiomPlan int_idioms;
   PackedDecodePass packed_decoders;
   XorCoordinateNormalizer xor_coordinates;
   // Separate caches and entry points: ordinary arithmetic admits Signed4 and Affine4 decoders, never FP4.
@@ -154,6 +35,16 @@ struct Importer {
   std::unordered_map<Id,Id> typed_fp4_values;
   std::map<std::pair<Id,std::string>,Id> floating_lane_values;
   std::map<std::tuple<Id,std::string,std::string>,Id> select_bitcasts;
+  // premise_scale_byte results per (node, bit offset of the byte, format).
+  std::map<std::tuple<Id,unsigned,std::string>,Id> premise_scale_bytes;
+  // The storage byte (raw input, byte offset) of each storage-byte scale decode (typed_e4m3_byte,
+  // typed_e8m0_input): its NaN decode site (nan_edge, nan_count).
+  std::unordered_map<Id,std::pair<std::string,Id>> scale_byte_sites;
+  // A verified lane template of a packed record (record_lane_template): lane k is
+  // templates[k mod period] at class index k div period, the variable `index`. period 0: none.
+  struct LaneTemplate { unsigned period = 0; std::vector<Id> templates; Id index = invalid; };
+  // record_lane_template results per (record, lane width, first lane, last lane).
+  std::map<std::tuple<Id,unsigned,Z,Z>,LaneTemplate> record_lane_templates;
   unsigned select_bitcast_depth=0;
   // Bounds the recursion (stack depth) of a bitcast through nested selections; deeper is refused.
   static constexpr unsigned select_bitcast_depth_limit=256;
@@ -172,33 +63,54 @@ struct Importer {
   // Nested-layout keys whose strides do not divide each other (decoded greedily).
   std::unordered_set<std::string> dominant_layouts;
   std::unordered_set<std::string> packed_dense_layouts;
+  // Typed signed integer element reads of at least 16 bits (s16/s32/s64) with their raw input name, byte
+  // offset and width: the element's two's-complement value is congruent to its stored word modulo 2^width,
+  // which the BitAnd field rule uses.
+  struct SignedElementStorage { std::string raw; Id offset; unsigned width; };
+  std::unordered_map<Id, SignedElementStorage> signed_element_storage;
   std::unordered_set<std::string> packed_identity_layouts;
   std::unordered_map<Id,Id> power_bit_values;
-  std::unordered_set<Id> encoded_powers;
   bool ideal;
   // The floating range premise of in_range (assumption floating_values_in_range); set by the comparison.
   bool range_premise = true;
+  // The operands in_range kept where it dropped a +-MAX bound under that premise, with the bound each must
+  // respect for the drop to be exact (at least -MAX at a Maximum, at most MAX at a Minimum). Read only by the
+  // counterexample probe (counterexample_probe.hpp), which checks them on its concrete inputs.
+  std::unordered_map<Id, Q> range_premise_lower, range_premise_upper;
+  // The hardware value rule applies to this side (hardware_value); set by the comparison for the PTX
+  // side only (ComparisonOptions::kernel_hardware_values).
+  bool hardware_values = false;
   const InputContract *contract;
   const PreparedContext *context = nullptr;
   std::set<std::pair<std::string,Id>> unresolved_accesses;
+  // Exact offset ranges by enumeration (importer_reads.hpp, enumerated_range): per offset node, and
+  // the node evaluations this importer has left for them.
+  std::unordered_map<Id, std::optional<std::pair<Q,Q>>> enumerated_ranges;
+  uint64_t enumerated_range_budget = sentryward::work_bounds::RouteBound(uint64_t(1) << 26);  // a route bound (work_bounds.h)
   std::set<std::pair<std::string,std::string>> consumed_contracts;
   std::vector<std::vector<Id>> free;
   // Computed with free variables in the existing topological raw-DAG scan.
   // Leaf Fold bodies can share an alpha binder without placing that binder
   // above a cached inner Fold that already binds the same Arena variable.
   std::vector<uint8_t> raw_has_fold;
-  std::unordered_map<std::vector<Id>, Id, VecHash> sibling_binders;
+  std::unordered_map<std::vector<Id>, Id, IdSequenceHash> sibling_binders;
   uint64_t scope_binder_bank = 0, scope_binder_serial = 0;
   static constexpr size_t scope_binder_limit = 4096, scope_environment_limit = 16;
   ImportMemo cache;
   std::map<std::string, Bounds> ranges;
   using Env = std::map<Id, Id>;
-  Importer(Arena &ar, Document d, const J &mp, std::string s, const InputContract *premises = nullptr)
-      : a(ar), document(std::move(d)), doc(document.meta), ns(document.nodes),
-        mapping(mp), m(mp.at(s + "_inputs")), side(s), packed_decoders(a,PackedDecodePass::Signed4), xor_coordinates(a),
-        fp4_boundaries(a,PackedDecodePass::FP4),
-        ideal(doc.value("numerical_semantics", "") == "ideal_real"), contract(premises) {
-    if (contract) contract->validate_mapping(mapping);
+  // The input layouts and value ranges the constructor reads from the mapping `mp` and this side's inputs
+  // `m` (mp's "<side>_inputs"): the canonical layouts of both sides must agree; then, per layout of this side,
+  // its nested or dominant axes (a strided layout that is no dense permutation; any other is refused), whether
+  // it is dense for the packed decoders, and the value ranges of input_memory_constraints. A function of the
+  // two JSON values only. O(layouts x rank + constraints x layouts).
+  struct InputLayouts {
+    std::unordered_map<std::string, std::vector<NestedAxis>> nested_layouts;
+    std::unordered_set<std::string> dominant_layouts, packed_dense_layouts, packed_identity_layouts;
+    std::map<std::string, Bounds> ranges;
+  };
+  static InputLayouts analyze_input_layouts(const J &mp, const J &m) {
+    InputLayouts layouts;
     std::map<std::string, J> canonical;
     for (auto is : {"left_inputs", "right_inputs"}) {
       const auto &sm = mp.at(is);
@@ -262,8 +174,8 @@ struct Importer {
                                           "of the smaller-stride axes): " + it.key());
             }
           }
-          if (!nests) dominant_layouts.insert(it.key());
-          nested_layouts.emplace(it.key(), std::move(axes));
+          if (!nests) layouts.dominant_layouts.insert(it.key());
+          layouts.nested_layouts.emplace(it.key(), std::move(axes));
         }
         // The local bit-address representation requires a bijective canonical
         // layout. Typed-coordinate reads may still use other existing layouts;
@@ -285,8 +197,8 @@ struct Importer {
           span*=count;
         }
         if(dense) {
-          packed_dense_layouts.insert(it.key());
-          if(target==l["source_strides_bytes"])packed_identity_layouts.insert(it.key());
+          layouts.packed_dense_layouts.insert(it.key());
+          if(target==l["source_strides_bytes"])layouts.packed_identity_layouts.insert(it.key());
         }
       }
     for (const auto &c : mp.value("input_memory_constraints", J::array())) {
@@ -314,14 +226,28 @@ struct Importer {
               ok = false;
           }
       if (ok && found)
-        ranges[alloc] = std::pair(jq(c["value_range"]["min_inclusive"]),
+        layouts.ranges[alloc] = std::pair(jq(c["value_range"]["min_inclusive"]),
                                   jq(c["value_range"]["max_exclusive"]) - Q(1));
     }
-    free.reserve(ns.size());
-    raw_has_fold.reserve(ns.size());
-    for (size_t i = 0; i < ns.size(); ++i) {
-      a.check();
-      const auto &n = ns[i];
+    return layouts;
+  }
+  Importer(Arena &ar, Document d, const J &mp, std::string s, const InputContract *premises = nullptr)
+      : arena(ar), document(std::move(d)), meta(document.meta), raw_nodes(document.nodes),
+        mapping(mp), side_inputs(mp.at(s + "_inputs")), side(s), packed_decoders(arena,PackedDecodePass::Signed4), xor_coordinates(arena),
+        fp4_boundaries(arena,PackedDecodePass::FP4),
+        ideal(meta.value("numerical_semantics", "") == "ideal_real"), contract(premises) {
+    if (contract) contract->validate_mapping(mapping);
+    InputLayouts layouts = analyze_input_layouts(mp, side_inputs);
+    nested_layouts = std::move(layouts.nested_layouts);
+    dominant_layouts = std::move(layouts.dominant_layouts);
+    packed_dense_layouts = std::move(layouts.packed_dense_layouts);
+    packed_identity_layouts = std::move(layouts.packed_identity_layouts);
+    ranges = std::move(layouts.ranges);
+    free.reserve(raw_nodes.size());
+    raw_has_fold.reserve(raw_nodes.size());
+    for (size_t i = 0; i < raw_nodes.size(); ++i) {
+      arena.check();
+      const auto &n = raw_nodes[i];
       std::set<Id> fs;
       bool has_fold = n.kind == "Fold";
       std::vector<Id> refs;
@@ -352,1414 +278,227 @@ struct Importer {
       // Never scan scalar producers to discover FP4 candidates at import time.
       if (ideal && fp4_reference_candidate(n)) {
         fp4_reference_boundaries.insert(Id(i));
-        ++a.stats["fp4_reference_boundary_templates"];
+        ++arena.stats["fp4_reference_boundary_templates"];
       }
     }
-    fp_idioms=FloatingIdiomPlan(ns,a);
-    a.stats["fp_idiom_rm_producers"]+=fp_idioms.producers;
-    a.stats["fp_idiom_power_constructions"]+=fp_idioms.powers;
+    fp_idioms=FloatingIdiomPlan(raw_nodes,arena);
+    arena.stats["fp_idiom_rm_producers"]+=fp_idioms.producers;
+    arena.stats["fp_idiom_power_constructions"]+=fp_idioms.powers;
+    int_idioms=IntegerIdiomPlan(raw_nodes,arena);
+    arena.stats["integer_idiom_floor_divisions"]+=int_idioms.floor_divisions;
+    arena.stats["integer_idiom_xor_differences"]+=int_idioms.xor_differences;
   }
-  bool fp4_reference_candidate(const RawNode &n) const {
-    auto operation=[](const RawNode &x,const char *name,size_t arity) {
-      return x.kind=="Operation" && x.name==name && x.operands.size()==arity &&
-             std::all_of(x.operands.begin(),x.operands.end(),
-                         [](const Edge &e){return e.conversion.empty();});
-    };
-    auto constant=[&](Id id,const char *value) {
-      const auto &x=ns[id];
-      return x.kind=="Constant" && x.type=="u8" && x.name==value;
-    };
-    // Actual reference boundary: sign ? -magnitude : magnitude. The sign
-    // comes from payload & 8, and magnitude is itself a Select. Wrong scales,
-    // mantissas or sign sources still reach (and fail) the exact local proof.
-    if(n.type!="f32" || !operation(n,"Select",3))return false;
-    const auto &condition=ns[n.operands[0].node],&negative=ns[n.operands[1].node];
-    const auto &magnitude=ns[n.operands[2].node];
-    if(!operation(condition,"NotEqual",2) || !operation(negative,"Negate",1) ||
-       negative.operands[0].node!=n.operands[2].node || !operation(magnitude,"Select",3))return false;
-    for(unsigned j=0;j<2;++j) {
-      if(!constant(condition.operands[j].node,"0"))continue;
-      const auto &mask=ns[condition.operands[1-j].node];
-      if(operation(mask,"BitAnd",2) &&
-         (constant(mask.operands[0].node,"8") || constant(mask.operands[1].node,"8")))return true;
-    }
-    return false;
-  }
+  bool fp4_reference_candidate(const RawNode &n) const;
   Importer(Arena &ar, Document d, const J &mp, std::string s, const PreparedContext &ctx)
       : Importer(ar,std::move(d),mp,std::move(s),&ctx.contract) { context=&ctx; }
-  // Fills k with the memo key [i, env[v] for each free level v of i]; the hot
-  // import() loop reuses its buffers instead of allocating a key per probe.
-  std::span<const Id> key(std::vector<Id> &k, Id i, const Env &env) const {
-    if (i >= ns.size())
-      throw Unsupported("raw node reference outside input DAG");
-    k.assign(1, i);
-    for (Id v : free[i]) {
-      auto it = env.find(v);
-      if (it == env.end())
-        throw Unsupported("unbound index level " + std::to_string(v));
-      k.push_back(it->second);
-    }
-    return k;
-  }
-  std::vector<Id> key(Id i, const Env &env) const {
-    std::vector<Id> k;
-    k.reserve(1 + (i < ns.size() ? free[i].size() : 0));
-    key(k, i, env);
-    return k;
-  }
-  // The ordinary raw-id/projected-free-environment memo key above is unchanged.
-  // A separate, bounded alpha-binder bank makes shared raw producers reusable
-  // across sibling Folds and scope-independent copies. Use exactly the free
-  // environment already computed for this Fold (including its seed): unused
-  // enclosing levels cannot affect its value, and its bound raw level is only
-  // a local name. The body is still imported with that original level bound.
-  // Nested-body and shadowed-level
-  // cases below keep their original binders to avoid capturing a cached Fold.
-  Id fold_binder(Id raw, const Env &env) {
-    const auto &n = ns[raw];
-    auto original = [&]() {
-      std::string label = side + ":binder:" + std::to_string(raw);
-      for (auto [v, x] : env)
-        label += ":" + std::to_string(v) + "=" + std::to_string(x);
-      return a.var(label, 0, Q(n.count) - Q(1));
-    };
-    // Closed raw Folds may already be memoized outside the present lexical
-    // scope. Do not alpha-share an outer binder across any nested Fold, or a
-    // shadowed level, because the cached inner binder cannot then be renamed.
-    if (raw_has_fold[n.operands[1].node]) {
-      ++a.stats["importer_scope_nested_body_fallbacks"];
-      return original();
-    }
-    if (env.contains(n.level)) {
-      ++a.stats["importer_scope_shadow_fallbacks"];
-      return original();
-    }
-    if (env.size() > scope_environment_limit) {
-      ++a.stats["importer_scope_environment_fallbacks"];
-      return original();
-    }
-    ++a.stats["importer_scope_leaf_lookups"];
-    std::vector<Id> scope;
-    scope.reserve(2 + 2 * free[raw].size());
-    scope.push_back(Id(n.count));
-    scope.push_back(Id(n.count >> 32));
-    for (Id level : free[raw]) {
-      const auto binding = env.find(level);
-      if (binding == env.end()) throw Unsupported("unbound index level " + std::to_string(level));
-      Id value = binding->second;
-      scope.push_back(level);
-      scope.push_back(value);
-    }
-    auto found = sibling_binders.find(scope);
-    if (found != sibling_binders.end()) {
-      if (found->second == invalid) return original();
-      // Check expressions, not only IDs: an outer coordinate may itself use
-      // the candidate variable. Existing Arena nodes and their free sets are
-      // immutable, so a rejected key stays rejected on the ready frame too.
-      // The semantic key drops unused levels, but an admitted binder must
-      // still be distinct from every active enclosing coordinate. Keep this
-      // stronger hygiene check even when an outer level is unused here.
-      for (auto [level, value] : env) {
-        (void)level;
-        if (a.depends(value, found->second)) {
-          found->second = invalid;
-          ++a.stats["importer_scope_capture_fallbacks"];
-          return original();
-        }
-      }
-      ++a.stats["importer_scope_binder_hits"];
-      return found->second;
-    }
-    if (sibling_binders.size() >= scope_binder_limit) {
-      ++a.stats["importer_scope_budget_fallbacks"];
-      return original();
-    }
-    if (scope_binder_bank == 0)
-      scope_binder_bank = ++a.stats["importer_scope_banks"];
-    std::string label = side + ":shared-binder:" +
-        std::to_string(scope_binder_bank) + ":" +
-        std::to_string(++scope_binder_serial);
-    const size_t before = a.nodes.size();
-    Id binder = a.var(label, 0, Q(n.count) - Q(1));
-    // Only a fresh Arena variable is admitted; hence it cannot occur free in
-    // any existing environment expression. Memorize a collision decline so
-    // the import scheduler's initial and ready frames use the same choice.
-    if (binder < before) {
-      sibling_binders.emplace(std::move(scope), invalid);
-      ++a.stats["importer_scope_name_collision_fallbacks"];
-      return original();
-    }
-    sibling_binders.emplace(std::move(scope), binder);
-    ++a.stats["importer_scope_binders_created"];
-    return binder;
-  }
+  std::span<const Id> key(std::vector<Id> &k, Id i, const Env &env) const;
+  std::vector<Id> key(Id i, const Env &env) const;
+  Id fold_binder(Id raw, const Env &env);
+  // One binder per (bound level, domain) of a leaf Fold (a Fold whose body
+  // holds no Fold) for all of its imports, in every output family. A bound
+  // variable's name carries no meaning (alpha-equivalence), and leaf Folds
+  // never enclose one another, so reusing the name is exact; with one name, the
+  // parts of a Fold that do not depend on a family's outer coordinates (a
+  // reference scan's state chain, say) are the same Arena nodes across
+  // families instead of a fresh copy per family. The first import takes
+  // fold_binder's choice; only its alpha-shared binders are recorded, so
+  // nested, shadowed and fallback cases keep their own original binders. A
+  // recorded binder is reused only when no enclosing coordinate depends on it
+  // and the bound level is not shadowed, the same hygiene as the sibling bank.
+  // O(environment) per Fold import.
+  std::map<std::pair<Id, uint64_t>, Id> occurrence_binders;
+  Id occurrence_binder(Id raw, const Env &env);
   // Byte provenance only: invalid denotes a proven zero byte. A source ID
   // denotes an opaque quantized e4m3 byte, never its ideal-real numeric value.
   using Packed = std::vector<Id>;
   std::map<Id, Packed> packed_cache;
-  static bool unsigned_word(const std::string &t) {
-    return t.size() > 1 && (t[0] == 'u' || t[0] == 'b') &&
-           std::all_of(t.begin() + 1, t.end(), [](char c) {
-             return c >= '0' && c <= '9';
-           });
+  static bool unsigned_word(const std::string &t);
+  unsigned pack_constant(const Edge &e);
+  Packed packed_edge(const Edge &e, unsigned depth = 0);
+  Packed packed_node(Id id, unsigned depth);
+  std::optional<Id> packed_output(const J &body, const Env &env);
+  // One output coordinate fixed at a value: the family's instance at that value.
+  using OutputPoint = std::optional<std::pair<size_t, Z>>;
+  Env family_environment(const J &f, const OutputPoint &point = {});
+  Id family(const J &f, const std::string &expected_type = "", const OutputPoint &point = {});
+  std::string family_type(const J &f) const;
+  // A readbits node addresses raw bytes of this side's source layout. The same raw address denotes
+  // different elements on the two sides when their source layouts of one shared input differ, so
+  // views of such inputs are compared only at canonical (target-layout) addresses.
+  // Per raw layout key of this side: whether the other side lays out the same input differently.
+  std::unordered_map<std::string,bool> byte_layout_differs;
+  std::optional<bool> any_byte_layout_differs;
+  // Per Arena node: already scanned for raw views of such inputs (shared by this side's families).
+  std::vector<uint8_t> byte_view_scanned;
+  bool source_layout_differs(const std::string &raw);
+  std::optional<Id> canonical_byte_address(const std::string &raw,Id address,const Z &bytes_read);
+  bool some_byte_layout_differs();
+  Id refuse_raw_byte_views(Id n);
+  Id byte_view_output(Id n);
+  std::optional<Id> fixed_bits(const std::string &raw,Id offset,unsigned bits);
+  // A verified fixed value outside the input's mapped range contradicts the binding: refused.
+  void require_fixed_in_range(const std::string &alloc,Id fixed,const Bounds &bound) const {
+    const Q &value=arena.nodes[fixed].data[0];
+    if(bound && (value<bound->first || value>bound->second))
+      throw Unsupported("fixed input conflicts with mapped input range: "+alloc);
   }
-  unsigned pack_constant(const Edge &e) {
-    const auto &n = ns.at(e.node);
-    if (!e.conversion.empty() || n.kind != "Constant")
-      throw Unsupported("output packing requires constant selector/shift");
-    Q q = decimal(n.name);
-    if (q.denominator() != 1 || q < 0 || q > 65535)
-      throw Unsupported("output packing constant out of range");
-    return q.numerator().convert_to<unsigned>();
+  // Per raw node: the index levels on which the offset of some read of a fixed input inside it
+  // depends (a Fold drops its own binder from its element's levels). Computed once, in one
+  // topological scan, and only when the comparison has fixed inputs.
+  std::optional<std::vector<std::vector<Id>>> fixed_read_levels;
+  // A fixed table holds at most the context's fixed-element cap of elements (fixed_input::decode_verified).
+  static constexpr uint64_t fixed_table_unroll_limit=fixed_input_element_limit;
+  // The reducers whose definition unrolled_fold builds. A PTX-side Fold carries its scalar-fold
+  // reducer verbatim (Product among them), without the document reader's check.
+  static bool unrollable_reducer(const std::string &reducer) {
+    return reducer=="Sum" || reducer=="Max" || reducer=="Min";
   }
-  Packed packed_edge(const Edge &e, unsigned depth = 0) {
-    if (depth > 64)
-      throw Unsupported("output packing depth limit");
-    // Only this exact encoding is recognized; arbitrary saturating arithmetic
-    // and conversions retain the ordinary importer rejection.
-    static const std::regex quant(
-        R"(\s*Convert rounding=nearest-even saturate_finite \(f32 -> e4m3\); Bitcast\(e4m3 -> u8\); Convert \(u8 -> u16\)\s*)");
-    if (std::regex_match(e.conversion, quant)) {
-      if (ns.at(e.node).type != "f32")
-        throw Unsupported("output quantization source type mismatch");
-      return {e.node, invalid};
-    }
-    Packed p = packed_node(e.node, depth + 1);
-    static const std::regex cv(
-        R"(\s*(Bitcast|Convert)\s*\(\s*([bu][0-9]+)\s*->\s*([bu][0-9]+)\s*\)\s*)");
-    std::stringstream stream(e.conversion);
-    std::string part;
-    while (std::getline(stream, part, ';')) {
-      std::smatch m;
-      if (!std::regex_match(part, m, cv))
-        throw Unsupported("nontransport output packing conversion");
-      unsigned sw = width(m[2]), dw = width(m[3]);
-      if (sw != p.size() * 8 || dw % 8 ||
-          (m[1] == "Bitcast" && sw != dw))
-        throw Unsupported("output packing conversion width mismatch");
-      p.resize(dw / 8, invalid);
-    }
-    return p;
+  bool unrolls_fixed_table_fold(Id raw);
+  // A stacked reduction (torch.stack(...).sum/amax): the element depends on the binder only through
+  // Select(binder == constant, A, rest) chains whose arms do not depend on it. Unrolling is the Fold's
+  // definition; the element is imported once per binder value, at most stacked_fold_unroll_limit times.
+  static constexpr uint64_t stacked_fold_unroll_limit=64;
+  bool unrolls_stacked_fold(Id raw) const;
+  // Per first_argmax node built from a reference Fold: that reference's Max fold over the same values.
+  std::unordered_map<Id,Id> argmax_maxima;
+  // Per imported node: the read of an input at a first_argmax coordinate it contains (one per node).
+  // Constants are not recorded: they contain no read.
+  std::unordered_map<Id,Id> argmax_reads;
+  // The most distinct nodes one replace_read visits; past it the gather is declined.
+  static constexpr size_t argmax_replace_visit_limit=size_t(1)<<16;
+  std::optional<Id> replace_read(Id root,Id from,Id to);
+  Id gathered_at_argmax(const RawNode &n,const std::vector<Id> &xs,Id result);
+  // Alpha identity of imported instances (binder names differ between the two scans of B).
+  FoldAlphaIdentity argmax_alpha{arena};
+  // Raw shape of a first argmax: Fold(Min, init, Select(Equal(B, M), j, c)) over binder j, where M is a
+  // Fold(Max) over its own binder of the same count that does not depend on j, and neither the Min's
+  // element nor the Select's condition is converted. Raw structure only.
+  // first_argmax_fold imports B and M's element once per index: an axis longer than this (a
+  // vocabulary-sized argmax, say) keeps the generic Fold import instead of 2 x count imports.
+  static constexpr uint64_t first_argmax_unroll_limit=4096;
+  bool first_argmax_fold_pattern(Id raw) const;
+  std::optional<Id> first_argmax_fold(Id raw,const Env &env,std::vector<std::pair<Id,Env>> &missing);
+  bool reads_fixed_table_at(Id element,Id binder);
+  std::optional<Id> unrolled_fold(Id raw,const Env &env,std::vector<std::pair<Id,Env>> &missing,
+                                  const char *counter="fixed_table_folds_unrolled");
+  std::optional<std::pair<Id,std::string>> finite_scale_guard(const RawNode &select) const;
+  // The integer interpretations (s32/u32) under which the other side's document reads each shared
+  // input allocation (integer_reads of that document); set by the comparison. Only
+  // typed_word_predicate consults it.
+  std::map<std::string, std::set<std::string>> paired_integer_reads;
+  // The same for 64-bit integer reads (s64, u64; integer_reads with bits 64), consulted only by
+  // raw_word64_element (Importer::word's raw 64-bit word rule).
+  std::map<std::string, std::set<std::string>> paired_integer_reads64;
+  // Kernel parameter fields both sides read as a symbol (an InputParameter without a constant in either
+  // document; parameter_names of the other document): a reference's symbolic 64-bit parameter
+  // (_reference_binding.py, "symbolic": true, read as s64) and the kernel's own read of that field (b64,
+  // u64 or s64). Their shared atom denotes the field's unsigned bits; a signed read of it is
+  // signed_word(atom, w) (Importer::make), so each read keeps its own value of the same word. Empty
+  // unless a reference reads a symbolic parameter. Set by the comparison.
+  std::set<std::string> shared_parameters;
+  static std::set<std::string> parameter_names(const Document &d);
+  static std::map<std::string, std::set<std::string>> integer_reads(const Document &d, const J &side_inputs,
+                                                                     unsigned bits = 32);
+  std::optional<Id> typed_word_predicate(const std::string &op, Id x, Id y);
+  std::optional<Id> contracted_word(const std::string &raw, Id offset, unsigned bits);
+  Id import(Id root, const Env &env);
+  std::optional<Id> compiler_lse(const RawNode &root, const Env &env);
+  // The round-to-nearest value of ln 2 and of log2(e) in a binary format, and the round-to-nearest
+  // value of the residual c - RN(c) (the low part of a high/low split constant).
+  struct RoundedConstant { Q high, low; bool ln2; };
+  static const std::vector<RoundedConstant> &rounded_constants(const std::string &type) {
+    static const std::vector<RoundedConstant> binary32{
+        {Q(1453635, 2097152), Q(Z(-1072225), Z("562949953421312")), true},
+        {Q(12102203, 8388608), Q(Z(338819), Z("17592186044416")), false}};
+    static const std::vector<RoundedConstant> binary64{
+        {Q(Z("6243314768165359"), Z("9007199254740992")),
+         Q(Z("7525737178955839"), Z("324518553658426726783156020576256")), true},
+        {Q(Z("3248660424278399"), Z("2251799813685248")),
+         Q(Z("1651415998432073"), Z("81129638414606681695789005144064")), false}};
+    static const std::vector<RoundedConstant> none;
+    return type == "f32" ? binary32 : type == "f64" ? binary64 : none;
   }
-  Packed packed_node(Id id, unsigned depth) {
-    a.check();
-    if (depth > 64)
-      throw Unsupported("output packing depth limit");
-    if (auto it = packed_cache.find(id); it != packed_cache.end())
-      return it->second;
-    const auto &n = ns.at(id);
-    if (!unsigned_word(n.type) || width(n.type) % 8)
-      throw Unsupported("nonword output packing node");
-    unsigned bytes = width(n.type) / 8;
-    Packed p(bytes, invalid);
-    const auto &es = n.operands;
-    if (n.kind == "Constant" && decimal(n.name) == 0) {
-    } else if (n.kind != "Operation" || (!n.attributes.empty() &&
-                   !(n.name == "PtxBytePermute" &&
-                     n.attributes == "source=b32.b32 source_type=b32"))) {
-      throw Unsupported("nontransport output packing node");
-    } else if (n.name == "Add" && es.size() == 2) {
-      p = packed_edge(es[0], depth + 1);
-      auto q = packed_edge(es[1], depth + 1);
-      if (p.size() != bytes || q.size() != bytes)
-        throw Unsupported("output packing add width mismatch");
-      for (unsigned i = 0; i < bytes; ++i) {
-        if (p[i] != invalid && q[i] != invalid)
-          throw Unsupported("overlapping output packing addition");
-        if (q[i] != invalid) p[i] = q[i];
-      }
-    } else if ((n.name == "Multiply" || n.name == "ShiftRight") && es.size() == 2) {
-      unsigned c = pack_constant(es[1]);
-      unsigned shift = 0;
-      if (n.name == "Multiply") {
-        if (c != 256) throw Unsupported("unsupported output packing multiplier");
-        shift = 1;
-      } else {
-        if (c % 8 || c >= bytes * 8)
-          throw Unsupported("nonbyte output packing shift");
-        shift = c / 8;
-      }
-      auto q = packed_edge(es[0], depth + 1);
-      if (q.size() != bytes) throw Unsupported("output packing shift width mismatch");
-      for (unsigned i = 0; i < bytes; ++i) {
-        if (n.name == "Multiply") {
-          if (i >= shift) p[i] = q[i - shift];
-        } else if (i + shift < bytes) p[i] = q[i + shift];
-      }
-    } else if (n.name == "PtxBytePermute" && bytes == 4 && es.size() == 3) {
-      unsigned selector = pack_constant(es[2]);
-      auto x = packed_edge(es[0], depth + 1), y = packed_edge(es[1], depth + 1);
-      if (x.size() != 4 || y.size() != 4)
-        throw Unsupported("output byte permute width mismatch");
-      for (unsigned i = 0; i < 4; ++i) {
-        unsigned lane = (selector >> (4 * i)) & 15;
-        if (lane >= 8) throw Unsupported("output byte permute sign replication");
-        p[i] = lane < 4 ? x[lane] : y[lane - 4];
-      }
-    } else throw Unsupported("nontransport output packing operation");
-    packed_cache.emplace(id, p);
-    return p;
+  // A floating arithmetic operation; make() imports it as ideal arithmetic whatever its rounding or
+  // flush-to-zero attributes (ideal_real), so the rounded-constant rule takes the same operations.
+  // Reciprocal included: the scalar fold writes div.approx x, y as x * Reciprocal(y).
+  static bool ideal_arithmetic_operation(const RawNode &n) {
+    return n.kind == "Operation" && (n.type == "f32" || n.type == "f64") &&
+           (n.name == "Add" || n.name == "Subtract" || n.name == "Multiply" || n.name == "Fma" ||
+            n.name == "Divide" || n.name == "Reciprocal");
   }
-  std::optional<Id> packed_output(const J &body, const Env &env) {
-    if (!ideal || mapping.value("output_value_semantics", "") != "ideal_real")
-      return {};
-    std::string conversion = body.value("conversion", "");
-    const std::string suffix = "Bitcast(u8 -> e4m3)";
-    if (!conversion.ends_with(suffix)) return {};
-    conversion.resize(conversion.size() - suffix.size());
-    auto end = conversion.find_last_not_of(" ;\t");
-    conversion = end == std::string::npos ? "" : conversion.substr(0, end + 1);
-    Edge e(J{{"node", body.at("node")}, {"conversion", conversion}});
-    auto p = packed_edge(e);
-    if (p.size() != 1 || p[0] == invalid)
-      throw Unsupported("output byte does not identify a quantized scalar");
-    ++a.stats["output_packed_quantized_scalars"];
-    return import(p[0], env);
-  }
-  Env family_environment(const J &f) {
-    Env env;
-    for (size_t i = 0; i < f["shape"].size(); ++i) {
-      Q n = jq(f["shape"][i]);
-      env[Id(i)] =
-          n == 1 ? a.zero : a.var("output:" + std::to_string(i), 0, n - Q(1));
-    }
-    if(f.contains("coordinate_bindings")) {
-      Env source;
-      const auto& bindings=f.at("coordinate_bindings");
-      if(!bindings.is_array())throw Unsupported("invalid output coordinate bindings");
-      for(size_t i=0;i<bindings.size();++i) {
-        const auto& binding=bindings[i];
-        source[Id(i)]=edge(import(input_id(binding.at("node")),env),binding);
-      }
-      env=std::move(source);
-    }
-    return env;
-  }
-  Id family(const J &f, const std::string &expected_type = "") {
-    Env env=family_environment(f);
-    if (auto result = packed_output(f["body"], env))
-      return *result;
-    Id n = edge(import(input_id(f["body"]["node"]), env), f["body"], true);
-    if (mapping.value("output_value_semantics", "") == "ideal_real" &&
-        a.nodes[n].op == "floatbits")
-      return a.nodes[n].args[0];
-    if (mapping.value("output_value_semantics", "") == "ideal_real" &&
-        floating(expected_type) && (a.nodes[n].op=="readbits" || a.nodes[n].op=="extractbits"))
-      if (auto interpreted=initial_typed_bits(n,expected_type)) {
-        ++a.stats["typed_output_transport_reads"];
-        return *interpreted;
-      }
-    return n;
-  }
-  std::string family_type(const J &f) const {
-    const auto &body=f.at("body");
-    if(body.contains("converted_type"))return body.at("converted_type");
-    if(!body.value("conversion","").empty())return "";
-    return ns.at(input_id(body.at("node"))).type;
-  }
-  // Recognize only the exact e4m3 NaN encoding test on initial byte reads.
-  // Whole-object constraints are caller premises; address coverage is checked
-  // separately before selecting a branch. No constraints on computed bytes.
-  std::optional<std::pair<Id,std::string>> finite_scale_guard(const RawNode &select) const {
-    if (!contract || select.kind != "Operation" || select.name != "Select" ||
-        !select.attributes.empty() || select.operands.size()!=3) return {};
-    const auto &ce=select.operands[0];
-    if(!ce.conversion.empty()) return {};
-    const auto &cmp=ns.at(ce.node);
-    if(cmp.kind!="Operation" || cmp.name!="Equal" || cmp.type!="pred" ||
-       !cmp.attributes.empty() || cmp.operands.size()!=2) return {};
-    // E8M0 has exactly one nonfinite code, 255. This implication is about
-    // decoded E8M0 values, not generic byte-valued inputs.
-    for(unsigned side=0;side<2;++side) {
-      const auto &value=cmp.operands[side], &test=cmp.operands[1-side];
-      const auto &v=ns.at(value.node),&c=ns.at(test.node);
-      if(value.conversion.empty() && test.conversion.empty() && c.kind=="Constant" && c.type=="u8" && c.name=="255" &&
-         (v.kind=="InitialCell" || v.kind=="InputValue") && v.type=="u8" && v.operands.size()==1) {
-        const auto* rule=contract->find(mapped_name(m,"allocations",v.name),"e8m0");
-        if(rule && rule->finite)return std::pair(value.node,std::string("e8m0"));
-      }
-    }
-    auto plain127=[&](const Edge &e) {
-      const auto &v=ns.at(e.node);
-      return e.conversion.empty() && v.kind=="Constant" && v.type=="u8" && v.name=="127";
-    };
-    for(unsigned side=0;side<2;++side) {
-      if(!plain127(cmp.operands[1-side]) || !cmp.operands[side].conversion.empty()) continue;
-      const auto &mask=ns.at(cmp.operands[side].node);
-      if(mask.kind!="Operation" || mask.name!="BitAnd" || mask.type!="u8" ||
-         !mask.attributes.empty() || mask.operands.size()!=2) continue;
-      for(unsigned j=0;j<2;++j) {
-        if(!plain127(mask.operands[1-j]) || !mask.operands[j].conversion.empty()) continue;
-        Id read=mask.operands[j].node; const auto &v=ns.at(read);
-        if((v.kind!="InitialCell" && v.kind!="InputValue") || v.type!="u8" || v.operands.size()!=1) continue;
-        auto name=mapped_name(m,"allocations",v.name);
-        const auto *rule=contract->find(name,"e4m3");
-        if(rule && rule->finite) return std::pair(read,std::string("e4m3"));
-      }
-    }
-    return {};
-  }
-  Id import(Id root, const Env &env) {
-    struct Frame {
-      Id i;
-      Env env;
-      bool ready;
-    };
-    std::vector<Frame> todo{{root, env, false}};
-    // Reused key buffers: k holds this frame's key for the whole iteration,
-    // probe the transient child keys. The cold log2, scale-guard and proved
-    // Select paths below build their own keys.
-    std::vector<Id> k, probe;
-    while (!todo.empty()) {
-      a.check();
-      Frame f = std::move(todo.back());
-      todo.pop_back();
-      if (cache.contains(key(k, f.i, f.env)))
-        continue;
-      const auto &n = ns[f.i];
-      const auto &edges = n.operands;
-      bool fold = n.kind == "Fold", empty = fold && Q(n.count) == 0;
-      size_t len = empty ? 1 : edges.size();
-      Env body = f.env;
-      if (fold && !empty)
-        body[n.level] = fold_binder(f.i, f.env);
-      // Import the complete recognized numerical operation's input first.
-      // Its bit decomposition is not a numeric cast; only a finite positive
-      // input under ideal_real permits this complete compiler approximation.
-      if(ideal)if(Id input=fp_idioms.log2_input(f.i);input!=invalid) {
-        const auto input_key=key(input,f.env);
-        if(!cache.contains(input_key)) {
-          todo.push_back({f.i,f.env,false});todo.push_back({input,f.env,false});continue;
-        }
-        Id x=cache.at(input_key);
-        if(a.nodes[x].facts.finite && a.nodes[x].facts.pos) {
-          auto result=a.logarithm(x,true);
-          cache.emplace(k,context?context->apply(a,result):result);
-          ++a.stats["ideal_compiler_log2_polynomials"];continue;
-        }
-      }
-      if (auto read = finite_scale_guard(n)) {
-        const auto &input=ns.at(read->first);
-        const auto &address=input.operands[0];
-        const auto &chosen=edges[2]; // finite format excludes its exact NaN encoding
-        auto address_key=key(address.node,f.env), chosen_key=key(chosen.node,f.env);
-        if (!cache.contains(address_key)) {
-          todo.push_back({f.i,f.env,false});
-          todo.push_back({address.node,f.env,false});
-          continue;
-        }
-        Id offset=edge(cache.at(address_key),address);
-        // Reuse checked layout, alignment and range validation for this byte.
-        typed_read(input.name,offset,"u8",true);
-        contract->applied.emplace(side,mapped_name(m,"allocations",input.name),read->second);
-        if (!cache.contains(chosen_key)) {
-          todo.push_back({f.i,f.env,false});
-          todo.push_back({chosen.node,f.env,false});
-          continue;
-        }
-        cache.emplace(k,edge(cache.at(chosen_key),chosen));
-        ++a.stats["finite_"+read->second+"_nan_branches_eliminated"];
-        continue;
-      }
-      // A proved condition must be evaluated before importing either arm.
-      // In particular an unreachable NaN/unsupported arm is not a blocker.
-      // Unknown conditions still require both arms; no speculative assumption.
-      if(n.kind=="Operation" && n.name=="Select" && n.attributes.empty() && edges.size()==3) {
-        const auto condition_key=key(edges[0].node,f.env);
-        if(!cache.contains(condition_key)) {
-          todo.push_back({f.i,f.env,false});todo.push_back({edges[0].node,f.env,false});continue;
-        }
-        Id condition=edge(cache.at(condition_key),edges[0]);
-        if(context)condition=context->apply(a,condition);
-        if(condition==a.zero || condition==a.one) {
-          const auto& chosen=edges[condition==a.one?1:2];const auto selected_key=key(chosen.node,f.env);
-          if(!cache.contains(selected_key)) {
-            todo.push_back({f.i,f.env,false});todo.push_back({chosen.node,f.env,false});continue;
-          }
-          Id selected=edge(cache.at(selected_key),chosen);
-          cache.emplace(k,context?context->apply(a,selected):selected);
-          ++a.stats["proved_select_arms_imported"];continue;
-        }
-      }
-      if (!f.ready) {
-        todo.push_back({f.i, f.env, true});
-        for (size_t j = len; j-- > 0;) {
-          const Env &ctx = fold && j == 1 ? body : f.env;
-          Id r = edges[j].node;
-          if (!cache.contains(key(probe, r, ctx)))
-            todo.push_back({r, ctx, false});
-        }
-        continue;
-      }
-      std::vector<Id> xs;
-      for (size_t j = 0; j < len; ++j) {
-        const Env &ctx = fold && j == 1 ? body : f.env;
-        Id operand=cache.at(key(probe,edges[j].node,ctx));
-        xs.push_back(fp_idioms.is_power(f.i) && j==0 ? operand : edge(operand,edges[j]));
-      }
-      Id result;
-      if(fp_idioms.is_rounding(f.i)) {
-        result=fp_idioms.lower_rounding(a,xs);
-        ++a.stats["fp_idiom_rounding_instances"];
-      } else if(fp_idioms.is_power(f.i)) {
-        Id exponent=a.sub(xs[0],a.constant(12583039));
-        Id biased=a.add({exponent,a.constant(127)});
-        // The proved biased exponent is an integer in [1,253]; mantissa/sign
-        // are zero after the 32-bit shift. Other integer consumers keep exact bits.
-        result=a.mul({a.constant(Q(pow2(23))),biased});
-        Id power = a.exp2(exponent);
-        power_bit_values.emplace(result,power);
-        encoded_powers.insert(power);
-        ++a.stats["fp_idiom_power_instances"];
-      } else result = empty ? xs[0] : make(n, xs, f.env, body);
-      // Restrict local decoder proofs to arithmetic/selection boundaries. Raw
-      // transports keep their original provenance for subsequent typed casts.
-      if(n.kind=="Operation" && (n.name=="Add" || n.name=="Subtract" || n.name=="Multiply" ||
-          n.name=="PtxMultiplyAdd" || n.name=="Fma" || n.name=="Select")) {
-        if(n.name=="Select" && fp4_reference_boundaries.contains(f.i))
-          result=fp4_boundaries.normalize_fp4_boundary(result,
-              [&](Id source,unsigned lo,unsigned count) {
-                return canonical_packed_slice(source,lo,count);
-              });
-        result=normalize_packed_decoder(result);
-      }
-      cache.emplace(k, context ? context->apply(a,result) : result);
-      ++a.counter(Arena::Hot::imported_context_nodes);
-    }
-    return cache.at(key(probe, root, env));
-  }
-  // Recognize one complete binary32 compiler LSE tail under ideal_real.
-  // This node means ln(mass) + ln(2)*pivot_in_log2_units. Only the
-  // witnessed tail's rounded ln(2) is idealized; neither the mass's exp2
-  // coefficients nor unrelated ln(2)/log2(e) literals are changed.
-  // The raw scan has fixed depth and arity (at most four orientations).
-  std::optional<Id> compiler_lse(const RawNode &root, const Env &env) {
-    if (!ideal) return {};
-    auto operation = [](const RawNode &node, const char *name, size_t arity) {
-      return node.kind == "Operation" && node.name == name && node.type == "f32" &&
-             (node.attributes.empty() || node.attributes == "ideal_arithmetic") &&
-             node.operands.size() == arity &&
-             std::all_of(node.operands.begin(), node.operands.end(),
-                         [](const Edge &edge) { return edge.conversion.empty(); });
-    };
-    auto literal = [&](Id raw, const Q &value) {
-      const auto &node = ns.at(raw);
-      if (node.kind != "Constant" || node.type != "f32" || !node.operands.empty()) return false;
-      // Constants have no free indices. Reuse their checked binary32 value;
-      // probing this optional idiom must not reparse infinity/hex spellings.
-      const Id *found = cache.find(std::span<const Id>(&raw, 1));
-      if (!found) return false;
-      auto decoded = a.value(*found);
-      return decoded && *decoded == value;
-    };
-    auto imported = [&](Id raw) -> std::optional<Id> {
-      if (const Id *found = cache.find(key(raw, env))) return *found;
-      return {};
-    };
-    if (!operation(root, "Multiply", 2)) return {};
-    static const Q compiler_ln2(1453635, 2097152);
-    static const Q compiler_score_scale(12102203, 67108864);
-    for (unsigned side = 0; side != 2; ++side) {
-      const auto &sum = ns.at(root.operands[1-side].node);
-      // The exporter retains fused arithmetic and its operand-edge types.
-      // Recognize the same complete compiler tail without rewriting that
-      // provenance into a guessed Multiply/Add sequence.
-      if (literal(root.operands[side].node, compiler_ln2) &&
-          sum.kind == "Operation" && sum.name == "Fma" && sum.type == "f32" &&
-          sum.attributes == "rounding=nearest-even " && sum.operands.size() == 3 &&
-          sum.operands[2].conversion.empty()) {
-        const auto &log = ns.at(sum.operands[2].node);
-        if (log.kind == "Operation" && log.name == "PtxLog2" && log.type == "f32" &&
-            log.attributes == "source=f32.approx.ftz.f32 source_type=f32" &&
-            log.operands.size() == 1 && log.operands[0].conversion.empty() &&
-            ns.at(log.operands[0].node).type == "f32") {
-          for (unsigned j = 0; j < 2; ++j) {
-            const Edge &coefficient = sum.operands[j], &value = sum.operands[1-j];
-            const auto &raw = ns.at(coefficient.node);
-            bool typed_constant = raw.kind == "Constant" &&
-                ((raw.type == "f32" && coefficient.conversion.empty()) ||
-                 (raw.type == "b32" && coefficient.conversion == "Bitcast(b32 -> f32)"));
-            if (!typed_constant || !value.conversion.empty() || ns.at(value.node).type != "f32") continue;
-            auto c = imported(coefficient.node), v = imported(value.node), mass = imported(log.operands[0].node);
-            if (!c || !v || !mass || a.value(edge(*c, coefficient)) != compiler_score_scale ||
-                !a.nodes[*v].facts.finite || !a.nodes[*mass].facts.finite || !a.nodes[*mass].facts.pos) continue;
-            Id pivot = a.mul({a.constant(compiler_score_scale), *v});
-            ++a.stats["ideal_compiler_lse_sequences"];
-            ++a.stats["ideal_compiler_fma_lse_sequences"];
-            return a.intern("ideal_lse", {*mass, pivot}, {}, "ptx_lg2_f32", {true, false, false});
-          }
-        }
-      }
-      if (!operation(sum, "Add", 2) ||
-          !literal(root.operands[side].node, compiler_ln2)) continue;
-      for (unsigned log_side = 0; log_side != 2; ++log_side) {
-        const auto &log = ns.at(sum.operands[log_side].node);
-        Id scaled_raw = sum.operands[1-log_side].node;
-        const auto &scaled = ns.at(scaled_raw);
-        if (log.kind != "Operation" || log.name != "PtxLog2" || log.type != "f32" ||
-            log.attributes != "source=f32.approx.ftz.f32 source_type=f32" ||
-            log.operands.size() != 1 || !log.operands[0].conversion.empty() ||
-            ns.at(log.operands[0].node).type != "f32" ||
-            !operation(scaled, "Multiply", 2)) continue;
-        bool scale_witness = false;
-        for (unsigned scalar_side = 0; scalar_side != 2; ++scalar_side)
-          scale_witness |= literal(scaled.operands[scalar_side].node, compiler_score_scale) &&
-                           ns.at(scaled.operands[1-scalar_side].node).type == "f32";
-        if (!scale_witness) continue;
-        auto mass = imported(log.operands[0].node), pivot = imported(scaled_raw);
-        if (!mass || !pivot || !a.nodes[*mass].facts.finite || !a.nodes[*mass].facts.pos ||
-            !a.nodes[*pivot].facts.finite) continue;
-        ++a.stats["ideal_compiler_lse_sequences"];
-        return a.intern("ideal_lse", {*mass, *pivot}, {}, "ptx_lg2_f32", {true, false, false});
-      }
-    }
-    return {};
-  }
-  Id numerical_product(Id x, Id y) {
-    Id product = a.mul({x, y});
-    if (!ideal || a.nodes[x].op != "exp2" || a.nodes[y].op != "exp2" ||
-        encoded_powers.empty() ||
-        (!encoded_powers.contains(x) && !encoded_powers.contains(y)))
-      return product;
-    // Ideal exp contract for the recognized split-log2(e) exponent encoding.
-    // This is intentionally NOT a global approximate-constant equality rule.
-    // One operand must be a power produced by the checked fma.rm/bit idiom.
-    const auto &node = a.nodes[product];
-    if (node.op != "exp2" || !a.nodes[node.args[0]].facts.finite) return product;
-    const auto &e = a.nodes[node.args[0]];
-    static const Q log2e_split(Z("25380159564675"), Z("17592186044416"));
-    Id argument = invalid;
-    if (e.op == "mul" && e.args.size() == 1 && e.data[0] == log2e_split)
-      argument = e.args[0];
-    else if (e.op == "add" && e.args.size() == 2 &&
-             ((e.data[0] == log2e_split && e.data[1] == -log2e_split) ||
-              (e.data[1] == log2e_split && e.data[0] == -log2e_split))) {
-      Id positive = e.args[e.data[0] > 0 ? 0 : 1];
-      Id negative = e.args[e.data[0] > 0 ? 1 : 0];
-      argument = a.sub(positive, negative);
-    }
-    if (argument == invalid) return product;
-    ++a.stats["ideal_compiler_exp_sequences"];
-    return a.exp(argument);
-  }
-  Id word(Id x, unsigned w) {
-    auto b = a.nodes[x].bounds;
-    Z lim = pow2(w);
-    if (b && b->first >= 0 && b->first <= b->second && b->second < Q(lim))
-      return x;
-    const auto &n = a.nodes[x];
-    if (n.op == "signed" && n.data[0] == Q(w))
-      return word(n.args[0], w);
-    if (n.op == "word" && n.data[0] <= Q(w))
-      return x;
-    auto ts = a.terms(x);
-    if (std::all_of(ts.begin(), ts.end(),
-                    [](auto &t) { return t.second.denominator() == 1; })) {
-      std::vector<Id> rs;
-      for (auto &[t, c] : ts) {
-        Z coefficient = modz(c.numerator(), lim);
-        // Keep negative residues negative when this proves a small unsigned
-        // result (e.g. packed INT4 xor sign toggles). Congruence is unchanged.
-        if (t != a.one && c < 0 && coefficient != 0) coefficient -= lim;
-        // Reducing a coefficient modulo 2^w is valid only for integral
-        // terms. Unknown terms retain their exact coefficient, rather than
-        // being rejected or silently treated as integers.
-        Q exact = Q(coefficient);
-        if (exact != c && t != a.one && !packed_decoders.integer(t)) exact = c;
-        rs.push_back(a.mul({a.constant(exact), t}));
-      }
-      Id r = a.add(rs);
-      auto rb = a.nodes[r].bounds;
-      if (rb && rb->first >= 0 && rb->first <= rb->second &&
-          rb->second < Q(lim))
-        return r;
-      // A negative integer stride can arrive encoded as an unsigned residue.
-      // Choose balanced coefficients only for proved integer atoms; changing
-      // a coefficient by 2^w is otherwise not a congruence (e.g. x=1/2).
-      // The whole candidate must still fit the unsigned word domain.
-      rs.clear();
-      bool changed = false, integral = true;
-      for (const auto &[t, c] : ts) {
-        if (t != a.one && !packed_decoders.integer(t)) { integral = false; break; }
-        Z coefficient = modz(c.numerator(), lim);
-        if (coefficient > lim / 2) { coefficient -= lim; changed = true; }
-        rs.push_back(a.mul({a.constant(Q(coefficient)), t}));
-      }
-      if (integral && changed) {
-        Id candidate = a.add(rs);
-        auto cb = a.nodes[candidate].bounds;
-        if (cb && cb->first >= 0 && cb->first <= cb->second && cb->second < Q(lim)) {
-          ++a.stats["bounded_unsigned_stride_recoveries"];
-          return candidate;
-        }
-      }
-    }
-    return a.intern("word", {x}, {Q(w)}, "", {true, false, true},
-                    std::pair(Q(0), Q(lim - 1)));
-  }
-  Id unwrap(Id x, unsigned w) {
-    while (a.nodes[x].op == "signed" && a.nodes[x].data[0] == Q(w))
-      x = a.nodes[x].args[0];
-    return a.nodes[x].op == "word" && a.nodes[x].data[0] == Q(w)
-               ? a.nodes[x].args[0]
-               : x;
-  }
-  // Recognize a bounded bit slice of an initial packed load. No value/IEEE
-  // inference: shifts and truncations only identify the original storage bits.
-  std::optional<Id> initial_bit_slice(Id x, unsigned lo, unsigned count, unsigned depth=0) {
-    if(depth>8 || !count) return {};
-    const auto &n=a.nodes[x];
-    if(n.op=="readbits") {
-      if(Q(lo+count)>n.data[0]) return {};
-      return a.bit_slice(x,lo,count);
-    }
-    if(n.op=="extractbits") {
-      if(Q(lo+count)>n.data[1]) return {};
-      return initial_bit_slice(n.args[0],lo+n.data[0].numerator().convert_to<unsigned>(),count,depth+1);
-    }
-    if(n.op=="word") {
-      if(Q(lo+count)>n.data[0]) return {};
-      return initial_bit_slice(n.args[0],lo,count,depth+1);
-    }
-    if(n.op=="idiv" || n.op=="imod") {
-      const Q &q=n.data[0];
-      if(q.denominator()!=1 || q<=0) return {};
-      Z divisor=q.numerator();if((divisor & (divisor-1))!=0) return {};
-      unsigned shift=boost::multiprecision::msb(divisor);
-      if(shift>256) return {};
-      if(n.op=="imod") {
-        if(lo+count>shift)return {};
-        return initial_bit_slice(n.args[0],lo,count,depth+1);
-      }
-      auto bounds=a.nodes[n.args[0]].bounds;
-      if(!bounds || bounds->first<0)return {};
-      return initial_bit_slice(n.args[0],lo+shift,count,depth+1);
-    }
-    return {};
-  }
-  std::optional<Id> initial_typed_bits(Id x,const std::string &type) {
-    // Raw transport does not establish UE4M3 format/padding validity. Only
-    // explicitly typed initial inputs enter its finite-domain decoder.
-    if (type == "ue4m3") return {};
-    unsigned bits=width(type);if(bits%8) return {};
-    const auto &n=a.nodes[x];
-    Id read=x;Q bit_offset(0);
-    if(n.op=="extractbits" && n.data[1]==Q(bits)) {read=n.args[0];bit_offset=n.data[0];}
-    else if(n.op!="readbits" || n.data[0]!=Q(bits)) return {};
-    const auto &r=a.nodes[read];
-    if(r.op!="readbits" || bit_offset.denominator()!=1 || modz(bit_offset.numerator(),8)!=0) return {};
-    if(!m.contains("layouts") || !m["layouts"].contains(r.tag) ||
-       m["layouts"][r.tag]["element_bytes"].get<unsigned>()*8!=bits) return {};
-    std::string raw=r.tag;Id address=r.args[0];
-    return typed_read(raw,a.add({address,a.constant(bit_offset/Q(8))}),type);
-  }
-  // NumericalInterpretation of an already typed UE4M3 input.  This follows
-  // the seven payload bits in the saved expression's unsigned format, not an
-  // arbitrary b8 bitcast or a proof that PTX padding requirements were met.
-  // E4M3 finite excludes exactly the same low-seven-bit NaN payload (127);
-  // it does not constrain bit 7 and must not be treated as a padding premise.
-  Id typed_ue4m3_input(const std::string &raw, Id offset) {
-    if (!ideal)
-      throw Unsupported("typed UE4M3 input requires ideal_real numerical semantics");
-    const std::string allocation = mapped_name(m, "allocations", raw);
-    const auto *rule = contract ? contract->find(allocation, "e4m3") : nullptr;
-    if (!rule || !rule->finite)
-      throw Unsupported("typed UE4M3 input requires an explicit finite E4M3 premise: " + allocation);
-    // Validate the complete byte and the correspondence before consuming a
-    // whole-object premise; an unknown/out-of-range address cannot use it.
-    typed_read(raw, offset, "u8", true);
-    Id payload = a.intern("readbits", {offset}, {Q(8)}, raw,
-                          {true, false, true}, std::pair(Q(0), Q(255)));
-    Id fraction = a.imod(payload, Z(8));
-    // Use the same exact unsigned shift representation as the raw reference
-    // decoder. The final modulus still excludes storage bit 7 from the value.
-    Id exponent = a.imod(a.bit_slice(payload, 3, 5), Z(16));
-    Id denormal = a.mul({a.constant(Q(1, 512)), fraction});
-    Id normal = a.mul({a.exp2(a.sub(exponent, a.constant(7))),
-                       a.add({a.one, a.mul({a.constant(Q(1, 8)), fraction})})});
-    Id result = a.select(a.compare("eq", exponent, a.zero), denormal, normal);
-    contract->applied.emplace(side, allocation, "e4m3");
-    ++a.stats["typed_ue4m3_initial_decodes"];
-    return result;
-  }
-  Id typed_e8m0_input(const std::string& raw,Id offset) {
-    const auto allocation=mapped_name(m,"allocations",raw);
-    const auto* rule=contract?contract->find(allocation,"e8m0"):nullptr;
-    if(!ideal || !rule || !rule->finite)throw Unsupported("typed E8M0 input requires explicit finite E8M0 premise: "+allocation);
-    typed_read(raw,offset,"u8",true);
-    Id payload=a.intern("readbits",{offset},{Q(8)},raw,{true,false,true},std::pair(Q(0),Q(255)));
-    contract->applied.emplace(side,allocation,"e8m0");++a.stats["typed_e8m0_initial_decodes"];
-    return a.exp2(a.sub(payload,a.constant(127)));
-  }
-  // Demand one complete typed floating lane from exact integer transport.
-  // The walk follows only one containing field; other fields are checked by
-  // bounded integer/range summaries, never by visiting numeric ancestors.
-  // A failed proof does not make an integer payload a numeric conversion.
-  std::optional<Id> floating_lane(Id source,const std::string& type) {
-    const auto key=std::pair(source,type);
-    if(auto it=floating_lane_values.find(key);it!=floating_lane_values.end())return it->second;
-    const unsigned count=width(type);
-    if(type!="f16" && type!="bf16" && type!="f32" && type!="f64")return {};
-    unsigned lo=0,budget=PackedDecodePass::max_nodes;
-    Id value=source;
-    auto remember=[&](Id result) -> std::optional<Id> {
-      floating_lane_values.emplace(key,result);++a.stats["exact_packed_floating_lanes"];return result;
-    };
-    while(budget) {
-      --budget;++a.stats["floating_lane_transport_visits"];
-      // No arena insertion occurs until a terminal field is found. References
-      // below cannot be invalidated by arithmetic interning during traversal.
-      const auto& n=a.nodes[value];
-      if(n.op=="floatbits") {
-        if(lo==0 && n.args.size()==1 && n.data==std::vector<Q>{Q(count)} && n.tag==type)
-          return remember(n.args[0]);
-        return {};
-      }
-      if(n.op=="readbits") {
-        if(n.args.size()!=1 || n.data.size()!=1 || lo%8 || Q(lo+count)>n.data[0])return {};
-        const auto raw=n.tag;const auto address=n.args[0];
-        return remember(typed_read(raw,a.add({address,a.constant(lo/8)}),type));
-      }
-      if(n.args.size()==1 && (n.op=="word" || n.op=="imod" || n.op=="idiv" || n.op=="extractbits")) {
-        unsigned shift=0,available=256;
-        if(n.op=="word") {
-          if(n.data.size()!=1 || n.data[0].denominator()!=1 || n.data[0]<=0 || n.data[0]>256)return {};
-          available=n.data[0].numerator().convert_to<unsigned>();
-        } else if(n.op=="extractbits") {
-          if(n.data.size()!=2 || n.data[0].denominator()!=1 || n.data[1].denominator()!=1 ||
-             n.data[0]<0 || n.data[0]>256 || n.data[1]<=0 || n.data[1]>256)return {};
-          shift=n.data[0].numerator().convert_to<unsigned>();available=n.data[1].numerator().convert_to<unsigned>();
-        } else {
-          auto radix=n.data.size()==1?PackedDecodePass::power_of_two(n.data[0]):std::optional<unsigned>{};
-          if(!radix)return {};
-          if(n.op=="idiv")shift=*radix;else available=*radix;
-        }
-        if(lo+count>available || lo+shift+count>256)return {};
-        const auto& input=a.nodes[n.args[0]];
-        if(!input.bounds || input.bounds->first<0 || !packed_decoders.integer_impl(n.args[0],budget))return {};
-        value=n.args[0];lo+=shift;continue;
-      }
-      if(n.op=="mul" && n.args.size()==1 && n.data.size()==1) {
-        auto shift=PackedDecodePass::power_of_two(n.data[0]);
-        if(!shift || lo<*shift)return {};
-        const auto& input=a.nodes[n.args[0]];
-        if(!input.bounds || input.bounds->first<0 || !packed_decoders.integer_impl(n.args[0],budget))return {};
-        value=n.args[0];lo-=*shift;continue;
-      }
-      if(n.op!="add" || n.args.empty() || n.args.size()>8 || n.args.size()!=n.data.size())return {};
-      struct Field {Id value;unsigned first,last;};
-      std::vector<Field> fields;fields.reserve(n.args.size());
-      std::optional<Field> selected;
-      for(size_t i=0;i<n.args.size();++i) {
-        if(!budget)return {};
-        --budget;
-        auto shift=PackedDecodePass::power_of_two(n.data[i]);const auto& part=a.nodes[n.args[i]];
-        if(!shift || !part.bounds || part.bounds->first<0 || !part.facts.finite ||
-           !packed_decoders.integer_impl(n.args[i],budget))return {};
-        const Z high=floorq(part.bounds->second);
-        if(high<0)return {};
-        if(high==0)continue;
-        if(high>=pow2(256))return {};
-        unsigned bits=boost::multiprecision::msb(high)+1;
-        if(*shift+bits>256)return {};
-        Field field{n.args[i],*shift,*shift+bits};
-        for(auto previous:fields)
-          if(field.first<previous.last && previous.first<field.last)return {};
-        fields.push_back(field);
-        if(lo>=field.first && lo+count<=field.last)selected=field;
-      }
-      if(!selected)return {}; // crossing fields or including padding is not a typed lane
-      value=selected->value;lo-=selected->first;
-    }
-    return {};
-  }
+  std::optional<Q> literal_operand(const Edge &e);
+  // The folded-constant reading (folded_constant.hpp): the other side's exact constants (its scan) and its
+  // importer, which builds a value or reciprocal constant the first time a literal of this side is read as it.
+  // Null: the reading is off for this side.
+  FoldedConstantTable *folded_constants = nullptr;
+  Importer *folded_source = nullptr;
+  std::unordered_map<Id, char> folded_exponent_ops;  // FoldedConstantTable::exponent_operations of this side
+  std::optional<Id> folded_constant_operand(const RawNode &n, size_t j, Id x);
+  std::optional<std::vector<Id>> ideal_rounded_operands(const RawNode &n, const std::vector<Id> &xs);
+  bool split_constant_low_part(const RawNode &n);
+  Id word(Id x, unsigned w);
+  Id unwrap(Id x, unsigned w);
+  std::optional<Id> initial_bit_slice(Id x, unsigned lo, unsigned count, unsigned depth=0);
+  std::optional<Id> initial_typed_bits(Id x,const std::string &type);
+  Id typed_ue4m3_input(const std::string &raw, Id offset);
+  Id e4m3_magnitude(Id payload);
+  Id typed_e4m3_byte(const std::string &raw, Id offset);
+  Id typed_e8m0_input(const std::string& raw,Id offset);
+  bool region_covers(const InputRegion &region,const std::string &raw,const std::vector<Id> &coordinates,unsigned bytes);
+  void require_contract_coverage(const InputContract::Rule &rule,const std::string &raw,Id offset,unsigned bytes);
+  std::optional<Id> premise_scale_byte(Id x,const std::string &format,unsigned lo=0,unsigned depth=0);
+  std::optional<Id> floating_lane(Id source,const std::string& type);
+  bool transport_integer(Id y);
+  std::optional<unsigned> replicated_copy(const Q& c,Id y,unsigned lo,unsigned width);
+  std::optional<std::pair<Id,unsigned>> disjoint_sum_field(Id sum,unsigned lo,unsigned width);
+  Id exact_bit_field(Id x,unsigned lo,unsigned width);
+  std::optional<Id> symbolic_byte_permute(Id x,Id y,Id control);
+  std::optional<Id> sliced_selection(Id x,unsigned width);
+  Id rebuild_node(const std::string& op,const std::string& tag,const std::vector<Q>& data,const Facts& facts,
+                  const Bounds& bounds,std::vector<Id> xs,bool existing_reads=false);
+  Id instantiate(Id root,Id var,Id value,bool existing_reads=false,size_t budget=4096);
+  Id lane_anti_unify(Id A,Id B,Id x,const Z &k0,std::map<std::pair<Id,Id>,Id> &memo);
+  LaneTemplate record_lane_template(Id record,const std::vector<Id>& lanes,unsigned w,const Z& k0,const Z& k1);
+  std::optional<Id> dynamic_record_lane(Id x,const std::string& dst,unsigned w);
   Id cast(Id x, const std::string &src, const std::string &dst,
-          bool bitcast = false) {
-    if (src == dst)
-      return x;
-    if((src=="e8m0" || src=="ue8m0" || dst=="e8m0" || dst=="ue8m0") && bitcast)
-      throw Unsupported("raw E8M0 bitcast requires format/domain evidence");
-    if(dst=="e8m0" || dst=="ue8m0")throw Unsupported("E8M0 construction outside typed-input interpretation");
-    // Typed input numerical interpretation is supported above.  A raw byte
-    // bitcast has no established UE4M3 padding/NaN domain, and constructing new
-    // UE4M3 values would require the specified quantization semantics.
-    if ((src == "ue4m3" || dst == "ue4m3") && bitcast)
-      throw Unsupported("raw UE4M3 bitcast requires explicit format/domain evidence");
-    if (dst == "ue4m3")
-      throw Unsupported("UE4M3 value construction is outside typed-input interpretation");
-    if(src=="pred" && !bitcast &&
-       ((floating(dst) && ideal) || dst.starts_with("u") || dst.starts_with("s"))) {
-      auto bounds=a.nodes[x].bounds;
-      if(!bounds || bounds->first<0 || bounds->second>1)
-        throw Unsupported("predicate conversion outside Boolean range");
-      if(!floating(dst) && width(dst)<(dst.starts_with("s")?2u:1u))
-        throw Unsupported("predicate conversion destination cannot represent one");
-      return x;
-    }
-    unsigned sw = width(src), dw = width(dst);
-    if (bitcast && sw != dw)
-      throw Unsupported("bitcast changes width");
-    if (floating(src) && floating(dst) && !bitcast) {
-      if (!ideal)
-        throw Unsupported("floating convert without ideal_real");
-      return x;
-    }
-    if (floating(dst) && bitcast) {
-      if(src=="b32" && dst=="f32")
-        if(auto found=power_bit_values.find(x);found!=power_bit_values.end()) {
-          ++a.stats["fp_idiom_numeric_replacements"];
-          return found->second;
-        }
-      const auto &n = a.nodes[x];
-      // A floating source holds a real value, not its bits: every rule below would read the value
-      // (or its bounds) as a bit pattern. Only zero has known bits (all zero, or only the sign set),
-      // which read as zero in every IEEE-style format; any other value is refused.
-      if (floating(src)) {
-        if (n.op == "const" && n.data[0] == 0) return a.zero;
-        throw Unsupported("bitcast to floating is not a numeric conversion: " + src + " -> " + dst);
-      }
-      if(dst=="e2m1" && src=="b4") {
-        if(!ideal)throw Unsupported("FP4 numerical interpretation requires ideal_real");
-        auto bounds=n.bounds;
-        if(!n.facts.finite || !bounds || bounds->first<0 || bounds->second>15 ||
-           (n.op=="const" && n.data[0].denominator()!=1))
-          throw Unsupported("FP4 payload outside four-bit storage");
-        ++a.stats["exact_e2m1_decodes"];
-        if(auto it=typed_fp4_values.find(x);it!=typed_fp4_values.end()) {
-          ++a.stats["typed_e2m1_decode_cache_hits"];
-          return it->second;
-        }
-        // The explicit b4->e2m1 edge already defines the sixteen-value decoder.
-        // Transport only proves which four stored bits it consumes, including
-        // full original-load extent and canonical layout checks in the mapper.
-        auto mapper=[&](Id source,unsigned lo,unsigned count) {
-          return canonical_packed_slice(source,lo,count);
-        };
-        if(auto slice=fp4_boundaries.transport(x,mapper);slice && slice->count==4)
-          if(auto bits=fp4_boundaries.resolve(*slice,mapper);bits && bits->count==4) {
-            Id payload=a.intern("packedbits",{bits->address},{Q(4)},bits->allocation,
-                                {true,false,true},std::pair(Q(0),Q(15)));
-            Id decoded=a.intern("decode_fp4",{payload},{},"",{true,false,false},
-                                std::pair(Q(-6),Q(6)));
-            typed_fp4_values.emplace(x,decoded);
-            ++a.stats["typed_e2m1_canonical_decodes"];
-            return decoded;
-          }
-        // Non-storage payloads and unresolved provenance retain the existing
-        // exact arithmetic interpretation; no storage identity is invented.
-        Id fraction=a.imod(x,2), exponent=a.imod(a.idiv(x,2),4);
-        Id half=a.mul({a.constant(Q(1,2)),fraction});
-        Id scale=a.select(a.compare("eq",exponent,a.one),a.one,
-            a.select(a.compare("eq",exponent,a.constant(2)),a.constant(2),a.constant(4)));
-        Id magnitude=a.select(a.compare("eq",exponent,a.zero),half,
-            a.mul({scale,a.add({a.one,half})}));
-        Id decoded=a.select(a.compare("ge",x,a.constant(8)),a.neg(magnitude),magnitude);
-        typed_fp4_values.emplace(x,decoded);
-        return decoded;
-      }
-      // Decode IEEE binary32 bits, never numerically cast the integer payload.
-      // Fixed-width work: no traversal of the producer DAG or host FP rounding.
-      if (dst == "f32" && (src == "b32" || src == "u32" || src == "s32") &&
-          n.op == "const") {
-        const Q &value = n.data[0];
-        Z lower = src == "s32" ? -pow2(31) : Z(0);
-        Z upper = src == "s32" ? pow2(31) : pow2(32);
-        if (value.denominator() != 1 || value.numerator() < lower ||
-            value.numerator() >= upper)
-          throw Unsupported(
-              "binary32 bitcast payload outside source integer range");
-        uint32_t bits =
-            modz(value.numerator(), pow2(32)).convert_to<uint32_t>();
-        if (((bits >> 23) & 255u) == 255u) {
-          if((bits & 0x7fffffu)==0)return a.infinity((bits>>31)?-1:1);
-          throw Unsupported("NaN binary32 constant bitcast");
-        }
-        if (bits == 0x80000000u)
-          throw Unsupported("negative-zero binary32 constant bitcast requires "
-                            "signed-zero semantics");
-        ++a.stats["constant_binary32_bitcasts"];
-        return a.constant(ieee_value(bits, 32, 23));
-      }
-      // Exact binary16/BF16/FP8 literal decoding, including reduction sentinels.
-      // A numeric cast of the integer payload would be incorrect. E5M2 has
-      // IEEE infinities and NaNs; E4M3 has no infinity and one NaN pattern
-      // per sign (S.1111.111), its other all-ones-exponent codes are finite.
-      if((((dst=="f16" || dst=="bf16") && sw==16) || ((dst=="e5m2" || dst=="e4m3") && sw==8)) && n.op=="const") {
-        const auto value=n.data[0];const bool signed_source=src.starts_with("s");
-        const Z range=pow2(sw),half=range/2;
-        const Z lowest=signed_source?Z(-half):Z(0),highest=signed_source?Z(half-1):Z(range-1);
-        if(value.denominator()!=1 || value<Q(lowest) || value>Q(highest))
-          throw Unsupported(std::to_string(sw)+"-bit floating payload outside source range");
-        const unsigned bits=modz(value.numerator(),range).convert_to<unsigned>();
-        const unsigned fraction_bits=dst=="f16"?10:dst=="bf16"?7:dst=="e5m2"?2:3;
-        const unsigned max_exponent=(1u<<(sw-1-fraction_bits))-1;
-        const unsigned exponent=(bits>>fraction_bits)&max_exponent, fraction=bits&((1u<<fraction_bits)-1);
-        const unsigned sign=bits>>(sw-1);
-        if(dst=="e4m3" ? exponent==max_exponent && fraction==(1u<<fraction_bits)-1 : exponent==max_exponent) {
-          if(dst!="e4m3" && fraction==0)return a.infinity(sign?-1:1);
-          throw Unsupported("NaN "+std::to_string(sw)+"-bit floating constant bitcast");
-        }
-        if(bits==(1u<<(sw-1)))
-          throw Unsupported("negative-zero "+std::to_string(sw)+"-bit floating constant bitcast requires signed-zero semantics");
-        return a.constant(ieee_value(bits,sw,fraction_bits));
-      }
-      if (n.op == "floatbits" && n.tag == dst && n.data[0] == Q(dw))
-        return n.args[0];
-      if (n.op == "readbits" && n.data[0] == Q(dw))
-        return typed_read(n.tag, n.args[0], dst);
-      if (n.op == "extractbits" && modz(n.data[0].numerator(), 8) == 0 &&
-          n.data[1] == Q(dw)) {
-        const auto &p = a.nodes[n.args[0]];
-        if (p.op == "readbits")
-          return typed_read(
-              p.tag, a.add({p.args[0], a.constant(n.data[0] / Q(8))}), dst);
-      }
-      // Packed BF16 lanes may first be sliced from a 64-bit load and shifted
-      // under a 32-bit truncation. Recover exactly the contributing 16 bits.
-      if(dst=="f32" && sw==32) {
-        bool truncated=n.op=="word" && n.data[0]==Q(32);
-        const auto &expanded=a.nodes[truncated?n.args[0]:x];
-        if(expanded.op=="mul" && expanded.args.size()==1 && expanded.data[0]==Q(65536)) {
-          Id bits=expanded.args[0];auto bound=a.nodes[bits].bounds;
-          if(truncated || (bound && bound->first>=0 && bound->second<65536))
-            if(auto slice=initial_bit_slice(bits,0,16)) {
-              ++a.stats["packed_bf16_lane_recoveries"];
-              return cast(*slice,"u16","bf16",true);
-            }
-        }
-      }
-      // BF16 register expansion: zero-extend its bits and shift into f32's
-      // high half. Recover the original numeric BF16 input, not an integer cast.
-      if (dst == "f32" && sw == 32 && n.op == "mul" &&
-          n.args.size() == 1 && n.data[0] == Q(65536)) {
-        Id bits = n.args[0];
-        auto bound = a.nodes[bits].bounds;
-        if (bound && bound->first >= 0 && bound->second < 65536)
-          return cast(bits, "u16", "bf16", true);
-      }
-      // A BF16 power of two built in its exponent field, before the field decoders below
-      // (they give the same value with an explicit fraction factor). f32/f16: at the end.
-      if(dst=="bf16")if(auto power=exponent_field_power(x,src,dst,false))return *power;
-      // Constructed BF16 values with fixed sign/exponent are affine in their
-      // seven fraction bits. No approximate host float or instance enumeration.
-      if (dst == "bf16")
-        if (auto field = fixed_header_float(x, sw, dst)) return *field;
-      if (dst == "bf16" && sw == 16 && n.bounds) {
-        auto bound = *n.bounds;
-        bool positive = bound.first >= 128 && bound.second < 32640;
-        bool negative = bound.first >= 32896 && bound.second < 65408;
-        if (positive || negative) {
-          // Interval facts may cross an exponent boundary. Decode the field
-          // exactly instead of assuming its exponent is constant.
-          Id header = a.idiv(x, Z(128));
-          Id exponent = a.sub(header, a.constant(negative ? 390 : 134));
-          Id significand = a.add({a.constant(128), a.imod(x, Z(128))});
-          return a.mul({a.constant(negative ? -1 : 1), significand, a.exp2(exponent)});
-        }
-      }
-      if(auto lane=floating_lane(x,dst))return *lane;
-      // A bitcast of a selection is the selection of the alternatives'
-      // bitcasts (both are bit patterns of the source type). Memoized per
-      // selection node: O(distinct selections), depth-bounded.
-      if(n.op=="select" && n.args.size()==3) {
-        const auto key=std::tuple(x,src,dst);
-        if(auto it=select_bitcasts.find(key);it!=select_bitcasts.end())return it->second;
-        if(select_bitcast_depth>=select_bitcast_depth_limit)
-          throw Unsupported("bitcast of nested selections exceeds depth limit");
-        const Id p=n.args[0],t=n.args[1],f=n.args[2];
-        ++select_bitcast_depth;
-        struct Depth {unsigned& n;~Depth(){--n;}} depth{select_bitcast_depth};
-        const Id yes=cast(t,src,dst,true),no=cast(f,src,dst,true);
-        ++a.stats["select_floating_bitcasts"];
-        return select_bitcasts.emplace(key,a.select(p,yes,no)).first->second;
-      }
-      // f16 and f32 fields, after the lane and selection rules. A bf16 field already took the same rule
-      // above, before the bf16 range rule; it is not counted in fixed_header_float_bitcasts.
-      if(dst!="bf16")
-        if(auto field=fixed_header_float(x,sw,dst)) {
-          ++a.stats["fixed_header_float_bitcasts"];
-          return *field;
-        }
-      if(auto power=exponent_field_power(x,src,dst,true))return *power;
-      throw Unsupported("bitcast to floating is not a numeric conversion: " +
-                        src + " -> " + dst);
-    }
-    if (floating(src)) {
-      if (bitcast && sw == dw)
-        return a.intern("floatbits", {x}, {Q(sw)}, src, {true, false, true},
-                        std::pair(Q(0), Q(pow2(sw) - 1)));
-      throw Unsupported("float to integer/bit conversion: " + src + " -> " +
-                        dst);
-    }
-    if (floating(dst)) {
-      if (!ideal)
-        throw Unsupported("integer to float exact mode");
-      return x;
-    }
-    if (dw < sw) {
-      const auto &n = a.nodes[x];
-      if (n.op == "readbits")
-        x = a.bit_slice(x,0,dw);
-      else if (n.op == "extractbits" && n.data[1] >= Q(dw))
-        x = a.intern("extractbits", n.args, {n.data[0], Q(dw)}, "",
-                     {true, false, true}, std::pair(Q(0), Q(pow2(dw) - 1)));
-      else
-        x = word(x, dw);
-    }
-    if (dst.starts_with("s")) {
-      if (auto read=initial_typed_bits(x,dst)) {
-        ++a.stats["signed_input_transport_reads"];
-        return *read;
-      }
-      return a.signed_word(x, dw);
-    }
-    return word(x, dw);
-  }
+          bool bitcast = false);
+  // cast's bitcast of an sw-bit integer or bit value to a floating type (importer_conversions.hpp).
+  Id bits_to_floating(Id x, const std::string &src, const std::string &dst, unsigned sw, unsigned dw);
   Id edge(Id x, const J &e, bool output = false) {
     return edge_conversion(x, e.value("conversion", ""), output);
   }
   Id edge(Id x, const Edge &e, bool output = false) {
     return edge_conversion(x, e.conversion, output);
   }
-  Id edge_conversion(Id x, const std::string &conv, bool output = false) {
-    if (conv.empty())
-      return x;
-    static const std::regex re(
-        R"(\s*(Bitcast|Convert|NumericInterpretation)([^()]*)\(\s*([^ ()]+)\s*->\s*([^ ()]+)\s*\)\s*)");
-    std::stringstream ss(conv);
-    std::string part;
-    while (std::getline(ss, part, ';')) {
-      std::smatch m;
-      if (!std::regex_match(part, m, re))
-        throw Unsupported("unparsed edge conversion: " + part);
-      std::string attr = m[2], src = m[3], dst = m[4];
-      if (attr.find("saturat") != attr.npos &&
-          !(output && floating(src) && floating(dst) &&
-            mapping.value("output_value_semantics", "") == "ideal_real")) {
-        if (!ideal || !floating(src) || !floating(dst))
-          throw Unsupported("Saturation requires supported ideal-real floating semantics",
-                            "saturation_semantics_unsupported",
-                            {{"ideal_real",ideal},{"source_type",src},{"target_type",dst},{"conversion",part}});
-        if (!a.nodes[x].facts.finite)
-          throw Unsupported("Could not prove that the saturation input is finite",
-                            "saturation_input_finiteness_not_proven",
-                            {{"input_expression",a.render(x,3)},{"source_type",src},{"target_type",dst},{"conversion",part}});
-        Q lo, hi;
-        if (attr == " saturate ") { lo = Q(0); hi = Q(1); }
-        else if (attr == " rounding=nearest-even saturate_finite " && dst == "e4m3") {
-          lo = Q(-448); hi = Q(448);
-        } else throw Unsupported("unsupported intermediate saturation mode: " + part);
-        x = a.neg(a.maximum({a.neg(a.maximum({x,a.constant(lo)})), a.constant(-hi)}));
-      }
-      x = cast(x, src, dst, m[1] == "Bitcast");
-    }
-    return x;
-  }
-  // f16, bf16 or f32 bits whose bounds fix the sign and a normal exponent field (e.g. the uint4
-  // dequantization idiom (w & 0x000F000F) | 0x64006400) are affine in the fraction bits:
-  // +-2^(e-bias-f) (bits - header*2^f + 2^f). O(1).
-  std::optional<Id> fixed_header_float(Id x, unsigned w, const std::string &dst) {
-    unsigned fraction = 0, exponent_bits = 0;
-    if (dst == "f16" && w == 16) { fraction = 10; exponent_bits = 5; }
-    else if (dst == "bf16" && w == 16) { fraction = 7; exponent_bits = 8; }
-    else if (dst == "f32" && w == 32) { fraction = 23; exponent_bits = 8; }
-    else return std::nullopt;
-    const auto &bound = a.nodes[x].bounds;
-    const Q unit = Q(pow2(fraction));
-    if (!bound || bound->first < 0 || bound->second >= Q(pow2(w)) ||
-        floorq(bound->first / unit) != floorq(bound->second / unit)) return std::nullopt;
-    const Z header = floorq(bound->first / unit);
-    const Z exponent = modz(header, pow2(exponent_bits));
-    if (exponent == 0 || exponent == pow2(exponent_bits) - 1) return std::nullopt;
-    const int bias = (1 << (exponent_bits - 1)) - 1;
-    const int shift = exponent.convert_to<int>() - bias - int(fraction);
-    const Q scale = shift >= 0 ? Q(pow2(unsigned(shift))) : Q(1, pow2(unsigned(-shift)));
-    Id significand = a.add({x, a.constant(unit - Q(header) * unit)});
-    return a.mul({a.constant(header >= pow2(exponent_bits) ? -scale : scale), significand});
-  }
-  // An integer word read as f32, f16 or bf16 whose fraction field is zero and whose biased exponent field is
-  // proved inside the normal range [1, 2^E - 2] is exactly 2^(field - bias): the exponent built by integer
-  // arithmetic, e.g. (e + 127) << 23. The word's bits are its residue modulo 2^width (a signed source is the
-  // two's-complement reading of its word). Fraction and field come from the arena's exact residue and quotient
-  // and their interval bounds. With `refuse`, a zero fraction whose field is not proved normal (zero,
-  // subnormal, infinity, NaN or a negative sign) is refused precisely; otherwise none is returned and the
-  // other bitcast rules apply. O(affine terms of the word).
-  std::optional<Id> exponent_field_power(Id x, const std::string &src, const std::string &dst, bool refuse) {
-    const unsigned w = width(src);
-    unsigned fraction_bits = 0, bias = 0;
-    if (dst == "f32" && w == 32) { fraction_bits = 23; bias = 127; }
-    else if (dst == "f16" && w == 16) { fraction_bits = 10; bias = 15; }
-    else if (dst == "bf16" && w == 16) { fraction_bits = 7; bias = 127; }
-    else return std::nullopt;
-    if (!a.known_bits(x).integer) return std::nullopt;
-    const auto &n = a.nodes[x];
-    Id word = n.op == "signed" && n.args.size() == 1 && n.data.size() == 1 && n.data[0] == Q(w) ? n.args[0] : x;
-    Id bits = a.imod(word, pow2(w));
-    if (a.imod(bits, pow2(fraction_bits)) != a.zero) return std::nullopt;
-    Id field = a.idiv(bits, pow2(fraction_bits));
-    const Z top = pow2(w - 1 - fraction_bits) - 2;
-    const auto &range = a.nodes[field].bounds;
-    if (!range || range->first < Q(1) || range->second > Q(top)) {
-      if (!refuse) return std::nullopt;
-      throw Unsupported("integer-built " + dst + " exponent field is not proved in the normal range [1," +
-                        top.str() + "]" + (range ? " (bounds " + str(range->first) + ".." + str(range->second) + ")" : ""));
-    }
-    ++a.stats["exponent_field_powers"];
-    return a.exp2(a.sub(field, a.constant(Q(bias))));
-  }
-  Id literal(const std::string &s, const std::string &t) {
-    if (s == "-inf" || s == "-infinity" || s == "-Infinity")
-      return a.infinity(-1);
-    if (s == "inf" || s == "+inf" || s == "infinity" || s == "Infinity")
-      return a.infinity(1);
-    if (t == "pred" && (s == "true" || s == "false"))
-      return s == "true" ? a.one : a.zero;
-    try {
-      Q q;
-      // A binary32/binary64 literal denotes its nearest IEEE value (as a host float literal does),
-      // not the decimal number spelled. floatFromChars rounds once, directly to the literal's type,
-      // and accepts an exact subnormal; only overflow and underflow to zero are out of range. O(digits).
-      const auto binary = [&](auto parsed, unsigned fraction) {
-        decltype(parsed) f = 0;
-        const auto r = sentryward::equivalence::floatFromChars(s.data(), s.data() + s.size(), f);
-        if (r.ec != std::errc{} || r.ptr != s.data() + s.size() || !std::isfinite(f))
-          throw Unsupported("constant " + s + " type " + t);
-        using Word = std::conditional_t<sizeof(f) == 4, uint32_t, uint64_t>;
-        return ieee_value(std::bit_cast<Word>(f), 8 * sizeof(f), fraction);
-      };
-      if (t == "f32") q = binary(float{}, 23);
-      else if (t == "f64") q = binary(double{}, 52);
-      else if (s.starts_with("0x") || s.starts_with("0X"))
-        q = Q(Z(s));
-      else
-        q = decimal(s);
-      // PTX reads an integer constant used as a predicate as C does: zero is false, nonzero true
-      // (ISA, Predicate Constants), so `mov.pred %p, -1` is true, not the number -1.
-      if (t == "pred")
-        return q == 0 ? a.zero : a.one;
-      if (!floating(t)) {
-        Z v = modz(q.numerator() / q.denominator(), pow2(width(t)));
-        if (t.starts_with("s") && v >= pow2(width(t) - 1))
-          v -= pow2(width(t));
-        q = Q(v);
-      }
-      return a.constant(q);
-    } catch (const Unsupported &) {
-      throw;
-    } catch (...) {
-      throw Unsupported("constant " + s + " type " + t);
-    }
-  }
-  // The layout mapping below reads each source coordinate as (offset / stride_j) mod extent_j, the
-  // digits of a dense source layout only. A strided source layout (nested_layouts, which holds the
-  // dominant ones too) is refused: with padding, e.g. strides [1536, 256, 2] for shape [7, 4, 128],
-  // that formula maps offset 1536 to (1, 2, 0) instead of (1, 0, 0) and padding bytes to elements.
-  // An identity layout (target strides = source strides, dense) is never strided.
-  std::optional<PackedDecodePass::Bits> canonical_packed_slice(Id source,unsigned lo,unsigned count) {
-    const auto &read=a.nodes[source];
-    if(read.op!="readbits" || read.args.size()!=1 || !count || count>4 ||
-       lo%8+count>8 || Q(lo+count)>read.data[0] ||
-       !m.contains("layouts") || !m["layouts"].contains(read.tag) ||
-       !packed_dense_layouts.contains(read.tag) || nested_layouts.contains(read.tag))return {};
-    const auto &layout=m["layouts"][read.tag];
-    unsigned bytes=layout["element_bytes"].get<unsigned>();
-    if(!bytes)return {};
-    Id off=a.sub(read.args[0],a.constant(jq(layout.value("source_offset",J(0)))));
-    Z extent=bytes;
-    for(size_t j=0;j<layout["shape"].size();++j)
-      extent+=(jq(layout["shape"][j]).numerator()-1)*jq(layout["source_strides_bytes"][j]).numerator();
-    auto bounds=a.nodes[off].bounds;
-    // Establish coverage of the original load, not merely its selected nibble.
-    // Unknown accesses retain the original expression and no new assumptions.
-    if(!bounds || bounds->first<0 || bounds->second+Q((read.data[0].numerator()+7)/8)>Q(extent))return {};
-    Id selected=a.add({off,a.constant(lo/8)});
-    if(packed_identity_layouts.contains(read.tag)) {
-      // Same dense coordinates: no need to decompose and reassemble each axis.
-      Id byte_address=a.add({selected,a.constant(jq(layout.value("target_offset",J(0))))});
-      Id bit_address=a.add({a.mul({a.constant(8),byte_address}),a.constant(lo%8)});
-      ++a.stats["packed_slice_identity_mappings"];
-      return PackedDecodePass::Bits{mapped_name(m,"allocations",read.tag),bit_address,count};
-    }
-    const auto &target=layout.contains("target_strides_bytes")?layout["target_strides_bytes"]:layout["source_strides_bytes"];
-    std::vector<Id> terms{a.constant(jq(layout.value("target_offset",J(0)))),a.imod(selected,Z(bytes))};
-    for(size_t j=0;j<layout["shape"].size();++j) {
-      Id coordinate=a.imod(a.idiv(selected,jq(layout["source_strides_bytes"][j]).numerator()),jq(layout["shape"][j]).numerator());
-      terms.push_back(a.mul({a.constant(jq(target[j])),coordinate}));
-    }
-    Id bit_address=a.add({a.mul({a.constant(8),a.add(terms)}),a.constant(lo%8)});
-    ++a.stats["packed_slice_layout_mappings"];
-    return PackedDecodePass::Bits{mapped_name(m,"allocations",read.tag),bit_address,count};
-  }
+  Id edge_conversion(Id x, const std::string &conv, bool output = false);
+  Id e2m1_bits(Id y);
+  // Integral rounding of a real (importer_conversions.hpp): mode 'n' nearest even, 'z' toward
+  // zero, 'm' toward -inf, 'p' toward +inf. Whether a value is an integer (or +-inf where a clamp
+  // bounds it) by structure.
+  Id round_integral(Id x, char mode);
+  bool integral_value(Id y, unsigned depth = 0);
+  std::optional<Id> fixed_header_float(Id x, unsigned w, const std::string &dst);
+  std::optional<Id> sign_flipped_word(Id x, unsigned w);
+  bool sign_clear(Id x, unsigned depth = 0);
+  // sign_clear results per node (a node's answer does not depend on the depth it was reached at
+  // when it is true; false answers cut by the depth limit are not stored).
+  std::unordered_map<Id, bool> sign_clear_memo;
+  std::optional<Id> bit_field_float(Id x, const std::string &dst, unsigned w);
+  // The bits 2^k (floor((floatbits_w(V) + c) / 2^k) mod M) of a V whose k low encoding bits
+  // are zero are V's own bits (importer_conversions.hpp); zero_low_fraction_bits decides that premise.
+  std::optional<Id> rounded_low_fraction_identity(Id x, const std::string &dst, unsigned w);
+  bool zero_low_fraction_bits(Id v, const std::string &format, unsigned k, unsigned depth = 0);
+  std::optional<Id> exponent_field_power(Id x, const std::string &src, const std::string &dst, bool refuse);
+  Id literal(const std::string &s, const std::string &t);
+  std::optional<PackedDecodePass::Bits> canonical_packed_slice(Id source,unsigned lo,unsigned count);
   Id normalize_packed_decoder(Id result) {
     return packed_decoders.normalize(result,[&](Id source,unsigned lo,unsigned count) {
       return canonical_packed_slice(source,lo,count);
     });
   }
-  Id typed_integer_fact(Id value, const std::string &type) {
-    // Preserve an existing declared integer type at its producer; this is
-    // not inferred from a numeric range and adds no input assumption.
-    if (!floating(type) && type != "pred" &&
-        (type.starts_with("s") || type.starts_with("u") || type.starts_with("b"))) {
-      packed_decoders.known_integers.insert(value);
-      fp4_boundaries.known_integers.insert(value);
-    }
-    return value;
-  }
-  Id typed_read(const std::string &raw, Id offset, const std::string &t, bool require_valid = false) {
-    if(t=="e8m0" || t=="ue8m0")return typed_e8m0_input(raw,offset);
-    if (t == "ue4m3") return typed_ue4m3_input(raw, offset);
-    std::string alloc = mapped_name(m, "allocations", raw);
-    if (!m.contains("layouts") || !m["layouts"].contains(raw))
-      throw Unsupported("missing input layout " + raw);
-    const auto &l = m["layouts"][raw];
-    Id off = a.sub(offset, a.constant(jq(l.value("source_offset", J(0)))));
-    unsigned bytes = l["element_bytes"];
-    if (width(t) != 8 * bytes)
-      throw Unsupported(
-          "typed input interpretation crosses logical storage elements: " +
-          alloc + " " + t);
-    // An exact digit certificate is applied before extent and typed-coordinate
-    // construction. All enclosing strides must respect the last-axis span;
-    // packed lanes arrive here separately with their exact byte displacement.
-    if (floating(t) && bytes == 2 && xor_coordinates.eligible(off) && !l["shape"].empty() &&
-        jq(l["source_strides_bytes"].back()) == Q(bytes)) {
-      Q last = jq(l["shape"].back());
-      if (last == 64 || last == 128) {
-        Z span = Z(bytes) * last.numerator();
-        bool aligned = true;
-        for (size_t j = 0; j + 1 < l["shape"].size(); ++j)
-          if (modz(jq(l["source_strides_bytes"][j]).numerator(), span) != 0) aligned = false;
-        if (aligned) off = xor_coordinates.address(off, bytes, last == 64 ? 6 : 7);
-      }
-    }
-    Id remainder = a.imod(off, bytes);
-    if (remainder != a.zero)
-      throw Unsupported("Could not prove that the input read is element-aligned",
-                        "input_alignment_not_proven",
-                        {{"allocation",alloc},{"element_bytes",bytes},
-                         {"offset_expression",a.render(off,3)},{"remainder_expression",a.render(remainder,3)}});
-    Z extent = bytes;
-    for (size_t j = 0; j < l["shape"].size(); ++j)
-      extent += (jq(l["shape"][j]).numerator() - 1) *
-                jq(l["source_strides_bytes"][j]).numerator();
-    auto b = a.nodes[off].bounds;
-    bool valid = b && b->first >= 0 &&
-        b->second + Q(std::max(1u, width(t) / 8)) <= Q(extent);
-    // A nested strided layout: the offset must be a multiple of the innermost stride and each
-    // inner digit below its axis's extent x stride (the outermost digit is bounded by the
-    // extent above); then its digits are the element's coordinates. O(rank) Arena terms.
-    std::vector<Id> nested_coordinates;
-    if (const auto nested = nested_layouts.find(raw); valid && nested != nested_layouts.end()) {
-      const auto &axes = nested->second;
-      nested_coordinates.assign(l["shape"].size(), a.zero);
-      if (dominant_layouts.contains(raw)) {
-        // Greedy digits from the largest stride: each remainder must lie below its axis's
-        // extent x stride, and the last remainder must be zero. O(rank) Arena terms.
-        Id rest = off;
-        for (size_t j = axes.size(); valid && j-- > 0;) {
-          const auto &bound = a.nodes[rest].bounds;
-          if (j + 1 < axes.size() &&
-              (!bound || bound->first < 0 || bound->second >= Q(axes[j].stride * axes[j].count))) valid = false;
-          nested_coordinates[axes[j].dim] = a.idiv(rest, axes[j].stride);
-          rest = a.imod(rest, axes[j].stride);
-        }
-        if (rest != a.zero) valid = false;
-      } else {
-        if (!axes.empty() && a.imod(off, axes.front().stride) != a.zero) valid = false;
-        for (size_t j = 0; valid && j < axes.size(); ++j) {
-          Id digit = off;
-          if (j + 1 < axes.size()) {
-            digit = a.imod(off, axes[j + 1].stride);
-            const auto &bound = a.nodes[digit].bounds;
-            if (!bound || bound->first < 0 || bound->second >= Q(axes[j].stride * axes[j].count)) valid = false;
-          }
-          nested_coordinates[axes[j].dim] = a.idiv(digit, axes[j].stride);
-        }
-      }
-    }
-    if (!valid) {
-      if(require_valid || l.value("target_strides_bytes",l["source_strides_bytes"]) != l["source_strides_bytes"])
-        throw Unsupported("input offset range not established for layout/constraint: " + alloc);
-      unresolved_accesses.emplace(alloc,offset);
-      ++a.stats["symbolic_byte_reads_without_extent_proof"];
-      Id canonical=a.add({off,a.constant(jq(l.value("target_offset",J(0))))});
-      Bounds storage;
-      if(t.starts_with("s") || t.starts_with("u")) {
-        unsigned bits=width(t);
-        storage=t.starts_with("s")?Bounds(std::pair(Q(-pow2(bits-1)),Q(pow2(bits-1)-1))):Bounds(std::pair(Q(0),Q(pow2(bits)-1)));
-      }
-      // A separate interpretation tag prevents collisions with coordinate reads.
-      // Object contracts deliberately do not apply outside established coverage.
-      return typed_integer_fact(a.read(alloc,{canonical},(floating(t)?"real:byte-address:":"byte-address:")+t,storage),t);
-    }
-    std::vector<Id> coords=std::move(nested_coordinates);
-    if (coords.empty())
-      for (size_t j = 0; j < l["shape"].size(); ++j)
-        coords.push_back(
-            a.imod(a.idiv(off, jq(l["source_strides_bytes"][j]).numerator()),
-                   jq(l["shape"][j]).numerator()));
-    if (floating(t) && !ideal)
-      throw Unsupported("non-ideal numeric input");
-    Bounds bound = ranges.contains(alloc) ? ranges[alloc] : Bounds{};
-    if (!bound && !floating(t) && (t.starts_with("s") || t.starts_with("u"))) {
-      unsigned bits = width(t);
-      bound = t.starts_with("s") ? Bounds(std::pair(Q(-pow2(bits-1)), Q(pow2(bits-1)-1)))
-                                  : Bounds(std::pair(Q(0), Q(pow2(bits)-1)));
-    }
-    if (contract) if (const auto *rule = contract->find(alloc,t)) {
-      Bounds effective=rule->range;
-      if(!effective && bound && (rule->lower || rule->upper))
-        effective=std::pair(rule->lower.value_or(bound->first),rule->upper.value_or(bound->second));
-      if (effective) {
-        auto incoming=*effective;
-        if (bound) incoming={std::max(bound->first,incoming.first),std::min(bound->second,incoming.second)};
-        if(incoming.first>incoming.second) throw Unsupported("conflicting input ranges: "+alloc);
-        bound=incoming;
-      }
-      consumed_contracts.emplace(alloc,t);
-      contract->applied.emplace(side,alloc,t);
-    }
-    // The optimized artifact already contains its saved specialization. Bind
-    // reference reads only after the ordinary identity, storage type, bounds
-    // and coordinate checks above; never specialize by expression node ID.
-    if(context && side=="left")
-      if(auto fixed=context->fixed_read(a,alloc,t,coords)) {
-        if(bound && (a.nodes[*fixed].data[0]<bound->first || a.nodes[*fixed].data[0]>bound->second))
-          throw Unsupported("fixed input conflicts with mapped input range: "+alloc);
-        return *fixed;
-      }
-    return typed_integer_fact(a.read(alloc, coords, floating(t) ? "real:" + t : t, bound),t);
-  }
-  std::optional<Id> reconstruct(const std::vector<Id> &xs) {
-    if (xs.size() != 2)
-      return {};
-    for (unsigned j = 0; j < 2; ++j) {
-      const auto &lo = a.nodes[xs[j]];
-      const auto &hi = a.nodes[xs[1 - j]];
-      if (hi.op != "mul" || hi.data != std::vector<Q>{Q(pow2(32))} ||
-          hi.args.size() != 1 || lo.args.size() != 1)
-        continue;
-      const auto &h = a.nodes[hi.args[0]];
-      if (h.args != lo.args)
-        continue;
-      const Id source = lo.args[0];
-      if (lo.op == "extractbits" && lo.data == std::vector<Q>{Q(0), Q(32)} &&
-          h.op == "extractbits" && h.data == std::vector<Q>{Q(32), Q(32)}) {
-        ++a.stats["exact_word_reconstruction"];
-        return unwrap(word(source, 64), 64);
-      }
-      // The same split in arithmetic form (a u64 shifted right by 32 and
-      // truncated to u32): x mod 2^32 + 2^32*floor(x/2^32) = x for every
-      // integer x, so the sum is congruent to x modulo 2^64.
-      if (lo.op == "word" && lo.data == std::vector<Q>{Q(32)} &&
-          h.op == "idiv" && h.data == std::vector<Q>{Q(pow2(32))} &&
-          a.known_bits(source).integer) {
-        ++a.stats["exact_word_arithmetic_reconstruction"];
-        return unwrap(word(source, 64), 64);
-      }
-    }
-    return {};
-  }
+  Id typed_integer_fact(Id value, const std::string &type);
+  Id typed_read(const std::string &raw, Id offset, const std::string &t, bool require_valid = false);
+  std::optional<Id> reconstruct(const std::vector<Id> &xs);
   // Calls f(lo, count) for each maximal run of set bits of `mask`, lowest first. O(32).
   template <class F> static void for_each_bit_run(uint32_t mask, F f) {
     for (unsigned lo = 0; lo < 32;) {
@@ -1770,587 +509,244 @@ struct Importer {
       lo = hi;
     }
   }
-  Id mask32(Id x, uint32_t mask) {
-    std::vector<Id> pieces;
-    for_each_bit_run(mask, [&](unsigned lo, unsigned count) {
-      pieces.push_back(a.mul({a.constant(Q(pow2(lo))), a.imod(a.idiv(x, pow2(lo)), pow2(count))}));
-    });
-    return a.add(pieces);
-  }
-  Id byte_permute(Id x, Id y, unsigned control) {
-    std::vector<Id> bytes;
-    for (unsigned i = 0; i < 4; ++i) {
-      unsigned selector = (control >> (4 * i)) & 15;
-      unsigned lane = selector & 7;
-      Id source = lane < 4 ? x : y;
-      Id byte = a.imod(a.idiv(source, pow2(8 * (lane % 4))), Z(256));
-      if (selector & 8) byte = a.mul({a.constant(255), a.idiv(byte, Z(128))});
-      bytes.push_back(a.mul({a.constant(Q(pow2(8 * i))), byte}));
-    }
-    return a.add(bytes);
-  }
-  Id logic3_constants(Id x, uint32_t b, uint32_t c, unsigned lut) {
-    uint32_t positive = 0, negative = 0, ones = 0;
-    for (unsigned i = 0; i < 32; ++i) {
-      unsigned index = (((b >> i) & 1u) << 1) | ((c >> i) & 1u);
-      bool low = (lut >> index) & 1u, high = (lut >> (index + 4)) & 1u;
-      if (low && high) ones |= uint32_t(1) << i;
-      else if (high) positive |= uint32_t(1) << i;
-      else if (low) negative |= uint32_t(1) << i;
-    }
-    // (x & positive) | ones with disjoint masks (e.g. lop3 0xEA, the dequantization idiom
-    // (w & 0x00F000F0) | 0x64006400): keep each selected run a bounded bit field of x, so
-    // the fields stay visible to typed slices and packed decoders. O(runs).
-    if (negative == 0) {
-      std::vector<Id> pieces{a.constant(Q(Z(ones)))};
-      for_each_bit_run(positive, [&](unsigned lo, unsigned count) {
-        pieces.push_back(a.mul({a.constant(Q(pow2(lo))), a.bit_slice(x, lo, count)}));
-      });
-      return a.add(std::move(pieces));
-    }
-    return a.add({a.constant(Q(Z(ones) + Z(negative))), mask32(x, positive),
-                  a.neg(mask32(x, negative))});
-  }
-  // A demanded integer quotient may discard a bounded low radix digit.
-  // Keep the proof at the typed import boundary: general Arena arithmetic and
-  // numerical real division do not acquire another address search.
+  Id mask32(Id x, uint32_t mask);
+  Id byte_permute(Id x, Id y, unsigned control);
+  Id logic3_constants(Id x, uint32_t b, uint32_t c, unsigned lut);
   Id integer_index_quotient(Id dividend, const Z &divisor,
-                            unsigned work_limit = PackedDecodePass::max_nodes) {
-    unsigned budget = std::min(work_limit, PackedDecodePass::max_nodes);
-    auto reduce_once = [&](Id operand, const Z &denominator) -> std::optional<Id> {
-      const auto &node = a.nodes[operand];
-      if (!budget || node.op != "add" || node.args.size() > 8 || denominator <= 1 ||
-          (denominator & (denominator - 1)) != 0) return {};
-      auto result = packed_decoders.mixed_radix_quotient(operand, denominator, budget);
-      if (result) ++a.stats["input_index_radix_quotients"];
-      return result;
-    };
-    auto first = reduce_once(dividend, divisor);
-    Id result = first ? *first : a.idiv(dividend, divisor);
-    // Discarding a lane digit can expose another short quotient, such as
-    // floor((8*k+head)/1024) after the byte lane was removed. Follow only the
-    // returned root or direct quotient terms of a small Add, for four rounds
-    // total. Every probe shares the original 32-unit transport budget.
-    for (unsigned round = 1; round < 4 && budget; ++round) {
-      const auto &node = a.nodes[result];
-      auto follow = [&](Id id) -> Id {
-        const auto &part = a.nodes[id];
-        if (part.op != "idiv" || part.args.size() != 1 || part.data.size() != 1 ||
-            part.data[0].denominator() != 1) return id;
-        Z denominator = part.data[0].numerator();
-        // Do not repeat an initial miss on an unchanged quotient.
-        if (!first && part.args[0] == dividend && denominator == divisor) return id;
-        auto next = reduce_once(part.args[0], denominator);
-        if (!next || *next == id) return id;
-        ++a.stats["input_index_radix_followups"];
-        return *next;
-      };
-      Id next = result;
-      if (node.op == "idiv") next = follow(result);
-      else if (node.op == "add" && node.args.size() <= 8 && node.args.size() == node.data.size()) {
-        auto args = node.args; auto coefficients = node.data;
-        bool changed = false;
-        for (Id &argument : args) {
-          Id rewritten = follow(argument);
-          changed |= rewritten != argument;
-          argument = rewritten;
-        }
-        if (changed) {
-          std::vector<Id> terms;
-          for (size_t j = 0; j < args.size(); ++j)
-            terms.push_back(a.mul({a.constant(coefficients[j]), args[j]}));
-          next = a.add(std::move(terms));
-        }
-      }
-      if (next == result) break;
-      result = next;
-    }
-    return result;
-  }
+                            unsigned work_limit = PackedDecodePass::max_nodes);
 
-  // The same typed compiler exp idiom can be distributed over an additive
-  // exponent. Keep unscaled terms in base two: Exp2(L*x + r) is idealized as
-  // Exp(x)*Exp2(r), not Exp(x+r/L). Only inspect this bounded raw arithmetic
-  // skeleton; imported leaves (including large reductions) stay opaque.
-  std::optional<Id> additive_compiler_exp(const RawNode &n, Id exponent,
-                                        const Env &ctx) {
-    if (!ideal || n.kind != "Operation" || n.name != "Exp2" || n.type != "f32" ||
-        (n.attributes != "" && n.attributes != "ideal_arithmetic") ||
-        n.operands.size() != 1 || !n.operands[0].conversion.empty() ||
-        !a.nodes[exponent].facts.finite) return {};
-    const auto &root = ns[n.operands[0].node];
-    if (root.kind != "Operation" || (root.name != "Add" && root.name != "Subtract")) return {};
-    static const Q log2e(12102203,8388608);
-    struct Term { Edge edge; int sign; };
-    std::vector<Term> todo{{n.operands[0],1}};
-    std::vector<Id> natural, binary;
-    size_t work = 0;
-    auto imported = [&](const Edge &e) -> std::optional<Id> {
-      const Id *found = cache.find(key(e.node,ctx));
-      if (!found) return {};
-      return edge(*found,e);
-    };
+  std::vector<Id> in_range(std::vector<Id> x, const std::string &type, bool maximum);
+  // Hardware values of the PTX side (docs/reference-binding-json.md, numerical model). An IEEE
+  // binary format: precision p (significand bits, the hidden bit included), largest exponent emax
+  // and smallest normal exponent -min_normal_shift.
+  struct FloatFormat { unsigned precision, max_exponent, min_normal_shift; };
+  static std::optional<FloatFormat> float_format(const std::string &t);
+  // The largest finite magnitude MAX = 2^(emax+1) - 2^(emax+1-p).
+  static Q largest_finite(const FloatFormat &f) {
+    return Q(pow2(f.max_exponent + 1) - pow2(f.max_exponent + 1 - f.precision));
+  }
+  // Round to nearest even carries a result to infinity from the midpoint 2^(emax+1) - 2^(emax-p)
+  // between MAX and 2^(emax+1) on (IEEE 754-2019, 4.3.1 and 7.4).
+  static Q overflow_threshold(const FloatFormat &f) {
+    return Q(pow2(f.max_exponent + 1) - pow2(f.max_exponent - f.precision));
+  }
+  static bool representable(const Q &q, const FloatFormat &f);
+  // An extended real: -inf (infinity -1), a rational (0) or +inf (1).
+  struct Extended { int infinity = 0; Q value = Q(0); };
+  static bool before(const Extended &x, const Extended &y) {
+    if (x.infinity != y.infinity) return x.infinity < y.infinity;
+    return !x.infinity && x.value < y.value;
+  }
+  // The hardware value set of a floating value, sign-aware: when `real`, finite values within [lo, hi]
+  // (an infinite end: unbounded, no infinity) may occur; +inf when `pos`, -inf when `neg`, NaN when
+  // `nan`. lo and hi are read only when `real`. The default admits every value.
+  struct ValueSet { Extended lo{-1}, hi{1}; bool nan = true, pos = true, neg = true, real = true; };
+  static ValueSet exactly(const Q &q) { return {{0, q}, {0, q}, false, false, false, true}; }
+  static ValueSet between(const Q &lo, const Q &hi) { return {{0, lo}, {0, hi}, false, false, false, true}; }
+  static ValueSet infinite(int sign) { return {{}, {}, false, sign > 0, sign < 0, false}; }
+  // The sign of the one infinity that `s` holds, else 0.
+  static int single_infinity(const ValueSet &s) {
+    return !s.nan && !s.real && s.pos != s.neg ? (s.pos ? 1 : -1) : 0;
+  }
+  static bool finite_set(const ValueSet &s) { return !s.nan && !s.pos && !s.neg; }
+  static ValueSet hull(const ValueSet &x, const ValueSet &y) {
+    ValueSet r{x.lo, x.hi, x.nan || y.nan, x.pos || y.pos, x.neg || y.neg, x.real || y.real};
+    if (!x.real) r.lo = y.lo, r.hi = y.hi;
+    else if (y.real) {
+      if (before(y.lo, x.lo)) r.lo = y.lo;
+      if (before(x.hi, y.hi)) r.hi = y.hi;
+    }
+    return r;
+  }
+  static ValueSet negated(const ValueSet &s) {
+    const auto flip = [](Extended e) { e.infinity = -e.infinity; e.value = -e.value; return e; };
+    return {flip(s.hi), flip(s.lo), s.nan, s.neg, s.pos, s.real};
+  }
+  static ValueSet sum(const ValueSet &x, const ValueSet &y);
+  static ValueSet product(const ValueSet &x, const ValueSet &y);
+  static ValueSet flushed(ValueSet s, const FloatFormat &f);
+  static Q on_grid(const Q &q, const FloatFormat &f, bool up);
+  static ValueSet rounded(const ValueSet &s, const FloatFormat &f, uint8_t modes, bool flush);
+  static ValueSet extremum(std::vector<ValueSet> sets, bool maximum, bool propagate);
+  // The leading Bitcasts of `conversion` from `type`: the type they reach, the number of parts they
+  // take and the remaining parts, or none when a Bitcast changes width or does not start at `type`.
+  struct BitcastChain { std::string type, rest; size_t casts = 0; };
+  static std::optional<BitcastChain> bitcast_chain(std::string type, const std::string &conversion);
+  ValueSet parse_constant(const RawNode &n, const std::string &conversion);
+  std::unordered_map<Id, std::vector<std::pair<std::string, ValueSet>>> constant_sets;
+  const ValueSet &constant_set(Id node, const std::string &conversion) {
+    auto &sets = constant_sets[node];
+    for (const auto &[text, set] : sets)
+      if (text == conversion) return set;
+    return sets.emplace_back(conversion, parse_constant(raw_nodes[node], conversion)).second;
+  }
+  // An edge conversion as the value sets read it, parsed once per spelling: one floating Convert
+  // rounds once in the rounding mode it names (none: an exact widening), .sat limits to [0.0, 1.0] and
+  // flushes NaN to +0.0 (PTX ISA, cvt). Any other conversion admits every value.
+  struct Conversion { enum Kind { every, saturate, round } kind = every; FloatFormat target{}; uint8_t modes = 0; bool flush = false; };
+  std::unordered_map<std::string, Conversion> conversions;
+  ValueSet converted(const ValueSet &s, const std::string &conversion);
+  // Hardware value sets of raw floating values, independent of the import scope (memoized per raw
+  // node): constants; Select (either arm), Negate, Maximum/Minimum and Max/Min Folds (an initial value
+  // bounds a running maximum from below); and PTX instruction images (RawNode::instruction) of add,
+  // sub, mul, fma and ex2.approx. Any other node admits every value, NaN included: an input element, a
+  // reassociated or accumulated sum, an MMA, a division, a software function. The walk
+  // enters only the operands that node_set reads (set_operands), so a node that admits every value
+  // ends it. O(nodes and edges of the floating cones read) over all queries.
+  std::unordered_map<Id, ValueSet> value_sets;
+  void set_operands(Id id, std::vector<Id> &out) const;
+  const ValueSet &raw_set(Id root) {
+    if (const auto found = value_sets.find(root); found != value_sets.end()) return found->second;
+    std::vector<std::pair<Id, bool>> todo{{root, false}};
+    std::unordered_set<Id> expanded;
+    std::vector<Id> operands;
     while (!todo.empty()) {
-      if (++work > 32) return {};
-      auto term = std::move(todo.back()); todo.pop_back();
-      const auto &raw = ns[term.edge.node];
-      const bool arithmetic = term.edge.conversion.empty() && raw.kind == "Operation" &&
-        raw.type == "f32" && (raw.attributes.empty() || raw.attributes == "ideal_arithmetic");
-      if (arithmetic && raw.operands.size() == 2 && (raw.name == "Add" || raw.name == "Subtract")) {
-        todo.push_back({raw.operands[1],term.sign*(raw.name == "Subtract" ? -1 : 1)});
-        todo.push_back({raw.operands[0],term.sign}); continue;
+      const auto [id, ready] = todo.back();
+      todo.pop_back();
+      if (value_sets.contains(id) || (!ready && !expanded.insert(id).second)) continue;
+      arena.check();
+      if (!ready) {
+        todo.emplace_back(id, true);
+        operands.clear();
+        set_operands(id, operands);
+        for (const Id o : operands)
+          if (!value_sets.contains(o) && raw_nodes[o].kind != "Constant") todo.emplace_back(o, false);
+        continue;
       }
-      if (arithmetic && raw.name == "Negate" && raw.operands.size() == 1) {
-        todo.push_back({raw.operands[0],-term.sign}); continue;
-      }
-      bool matched = false;
-      if (arithmetic && raw.name == "Multiply" && raw.operands.size() == 2) {
-        for (unsigned j = 0; j < 2; ++j) {
-          const auto &ce = raw.operands[j]; const auto &c = ns[ce.node];
-          if (!ce.conversion.empty() || c.kind != "Constant" || c.type != "f32") continue;
-          const auto constant = imported(ce);
-          if (!constant) return {};
-          const auto literal = a.value(*constant);
-          if (!literal) continue; // NaN/Inf are not rational compiler constants.
-          const Q coefficient = *literal;
-          if (coefficient != log2e && coefficient != -log2e) continue;
-          const auto &ve = raw.operands[1-j];
-          if ((ve.conversion.empty() ? ns[ve.node].type : ve.converted_type) != "f32") continue;
-          auto value = imported(ve);
-          if (!value || !a.nodes[*value].facts.finite) return {};
-          natural.push_back(term.sign*(coefficient == log2e ? 1 : -1) == 1 ? *value : a.neg(*value));
-          matched = true; break;
-        }
-      }
-      if (!matched) {
-        auto value = imported(term.edge);
-        if (!value || !a.nodes[*value].facts.finite) return {};
-        binary.push_back(term.sign == 1 ? *value : a.neg(*value));
-      }
+      value_sets.emplace(id, node_set(raw_nodes[id], nullptr, 0));
     }
-    if (natural.empty()) return {};
-    Id argument = a.add(std::move(natural)), residual = a.add(std::move(binary));
-    ++a.stats["ideal_single_constant_exp_sequences"];
-    ++a.stats["ideal_additive_compiler_exp_sequences"];
-    return a.mul({a.exp(argument),a.exp2(residual)});
+    return value_sets.at(root);
   }
-
-  // Range premise (assumption floating_values_in_range, docs/assumptions.md): a finite ideal value of
-  // an IEEE type lies within that type's finite range. Hence, beside a finite operand, the type's most
-  // negative finite value never decides a Maximum (nor its largest finite value a Minimum); such
-  // operands are dropped. Without the premise nothing is dropped. O(operands).
-  std::vector<Id> in_range(std::vector<Id> x, const std::string &type, bool maximum) {
-    if (!range_premise) return x;
-    unsigned fraction = 0; int bias = 0;
-    if (type == "f16") { fraction = 10; bias = 15; }
-    else if (type == "bf16") { fraction = 7; bias = 127; }
-    else if (type == "f32") { fraction = 23; bias = 127; }
-    else if (type == "f64") { fraction = 52; bias = 1023; }
-    else return x;
-    const Q largest = Q(pow2(fraction + 1) - 1) * Q(pow2(unsigned(bias) - fraction));
-    const Id bound = a.constant(maximum ? -largest : largest);
-    if (std::none_of(x.begin(), x.end(), [&](Id o) { return o != bound && a.nodes[o].facts.finite; })) return x;
-    if (const auto dropped = std::erase(x, bound)) a.stats["range_premise_bounds_dropped"] += dropped;
-    return x;
+  // Scope-dependent value sets of instruction images whose imported value is a constant, per import
+  // key and query depth (so that a result does not depend on the order of queries); bounded by
+  // scoped_set_depth nested scoped queries.
+  std::unordered_map<std::vector<Id>, ValueSet, IdSequenceHash> scoped_sets;
+  static constexpr unsigned scoped_set_depth = 16;
+  // Whether scope binds every free index level of raw node `node` (so that it has an import key there).
+  bool bound_in(Id node, const Env &scope) const {
+    return std::all_of(free[node].begin(), free[node].end(), [&](Id level) { return scope.contains(level); });
   }
+  ValueSet edge_set(const Edge &e, const Env *scope, unsigned depth);
+  ValueSet node_set(const RawNode &n, const Env *scope, unsigned depth);
+  // The taint of introduced infinities (docs/reference-binding-json.md, numerical model): the import
+  // keys whose import may be, or hold the bits of, an infinity that the hardware value rule
+  // introduced in place of a value the model computes as finite. One mechanism on every import path:
+  // a key is tainted when it carries a tainted data operand on (carry_hardware_infinity; a Select's
+  // arms, not its condition) or when the rule concludes an infinity that does not follow from literal
+  // infinities alone (hardware_value). Whatever cannot pass a tainted operand on exactly stops the
+  // family (hardware_decline). Touched only while some key is tainted.
+  std::unordered_set<std::vector<Id>, IdSequenceHash> hardware_infinity_keys;
+  std::vector<Id> taint_probe;
+  bool hardware_infinity(Id node, const Env &env) {
+    if (hardware_infinity_keys.empty() || !bound_in(node, env)) return false;
+    key(taint_probe, node, env);
+    return hardware_infinity_keys.contains(taint_probe);
+  }
+  bool hardware_infinity(const Edge &e, const Env &env) { return hardware_infinity(e.node, env); }
+  std::vector<uint8_t> tainted_operands(Id raw, const Env &env, const Env &body);
+  static bool comparison(const RawNode &n) {
+    return n.type == "pred" || (n.kind == "Operation" && (n.name == "Compare" || n.name == "Less" ||
+           n.name == "LessEqual" || n.name == "Greater" || n.name == "GreaterEqual" || n.name == "Equal" ||
+           n.name == "NotEqual"));
+  }
+  void carry_hardware_infinity(Id raw, const std::vector<Id> &k, const std::vector<Id> &x,
+                               const std::vector<uint8_t> &tainted, Id result);
+  static std::string render_set(const ValueSet &s);
+  // Stops the family at raw node `raw` (imported operands x in scope env): a tainted operand reaches
+  // an operation whose hardware value it does not determine (hardware_value_not_determined), with
+  // each operand's value set.
+  [[noreturn]] void hardware_decline(Id raw, const std::vector<Id> &x, const Env &env, const std::string &why,
+                                     const std::optional<ValueSet> &set = std::nullopt) {
+    namespace mode = sentryward::scalar_fold::instruction_mode;
+    const auto &n = raw_nodes[raw];
+    ++arena.stats["hardware_value_declines"];
+    J operands = J::array();
+    for (size_t j = 0; j < n.operands.size() && j < x.size(); ++j) {
+      const auto &o = raw_nodes[n.operands[j].node];
+      operands.push_back({{"kind", o.kind}, {"name", o.name}, {"type", o.type},
+                          {"instruction", mode::instruction(o.instruction)},
+                          {"value_set", render_set(edge_set(n.operands[j], n.kind == "Fold" && j == 1 ? nullptr : &env, 0))},
+                          {"imported", arena.render(x[j], 2)}});
+    }
+    J details{{"operation", n.kind == "Fold" ? "Fold " + n.reducer : n.name}, {"type", n.type},
+              {"instruction", mode::instruction(n.instruction)}, {"operands", operands}};
+    if (set) details["value_set"] = render_set(*set);
+    throw Unsupported("An infinity reaches an operation whose hardware value it does not determine (" + why + ")",
+                      "hardware_value_not_determined", details);
+  }
+  std::optional<Id> hardware_value(Id raw, const std::vector<Id> &x, const std::vector<uint8_t> &tainted,
+                                   const Env &env);
+  std::vector<Id> proved_in_range(std::vector<Id> x, const RawNode &n, bool maximum, const Env &env);
+  Id storage_dominated_initial(Id initial, Id element, const Q &count);
+  Bounds encoding_bounds(Id x, const std::string &src, unsigned w);
+  // Set by family() when the output is a quantized scalar of a saturating e4m3 conversion: the
+  // finite range the conversion clamps to ([-448, 448]); reset for every family.
+  std::optional<std::pair<Q,Q>> output_saturation;
+  std::optional<Id> typed_selected_bits(Id x, const std::string &type, unsigned depth,
+                                        std::map<Id, std::optional<Id>> &memo);
+  std::optional<Id> selected_comparison(const std::string &op, Id x, Id y);
+  std::pair<Id, Id> same_condition_arms(Id p, Id yes, Id no);
+  // Widest integer word whose AND of two non-constant operands is expanded bit by bit (PTX and.b64).
+  static constexpr unsigned bitwise_and_width_limit = 64;
+  // Selections and sums bit_of descends through before it slices the word itself, and the most
+  // terms of a sum it splits (a w-bit word has at most w disjoint nonzero fields, plus a constant).
+  static constexpr unsigned bit_of_depth_limit = 8, bit_of_sum_terms = bitwise_and_width_limit + 1;
+  // A finite integer proved to lie in [0, 2^w) (bounds first; known bits only then).
+  bool whole_word(Id z, unsigned w) {
+    const auto bounds = arena.nodes[z].bounds;
+    return arena.nodes[z].facts.finite && bounds && bounds->first >= 0 && bounds->second < Q(pow2(w)) &&
+           arena.known_bits(z).integer;
+  }
+  Id bit_of(Id v, unsigned b, unsigned w, unsigned depth = 0);
+  std::optional<Id> bitwise_and(Id x, Id y, const std::string &t);
   Id make(const RawNode &n, const std::vector<Id> &x, const Env &ctx,
-          const Env &body) {
-    const std::string &k = n.kind, &t = n.type, &attr = n.attributes;
-    std::string name = n.name;
-    if (k == "Constant")
-      return literal(name, t);
-    if (k == "Index") {
-      Id index=ctx.at(n.level);
-      packed_decoders.known_integers.insert(index);
-      fp4_boundaries.known_integers.insert(index);
-      return index;
-    }
-    if (k == "InputParameter") {
-      if (m.contains("parameter_constants") &&
-          m["parameter_constants"].contains(name)) {
-        const auto &c = m["parameter_constants"][name];
-        return literal(c["literal"], c["type"]);
-      }
-      return typed_integer_fact(a.intern("atom", {}, {}, mapped_name(m, "parameters", name),
-                      {true, false, false}),t);
-    }
-    if (k == "InitialCell" || k == "InputValue") {
-      if (x.size() != 1)
-        throw Unsupported("input read expects one byte-offset operand");
-      if(t=="e8m0" || t=="ue8m0")return typed_e8m0_input(name,x[0]);
-      if (t == "ue4m3")
-        return typed_ue4m3_input(name, x[0]);
-      if ((t.starts_with("b") && !t.starts_with("bf")) || t.starts_with("u"))
-        return a.intern("readbits", x, {Q(width(t))}, name, {true, false, true},
-                        std::pair(Q(0), Q(pow2(width(t)) - 1)));
-      return typed_read(name, x[0], t);
-    }
-    if (k == "Fold") {
-      const auto &f = n;
-      Id var = body.at(f.level);
-      Q count = Q(f.count);
-      const std::string &reducer = f.reducer;
-      if (reducer == "Min") {
-        // Ideal-real minimum shares the maximum normal form, as Minimum does:
-        // min(s, b_0, ..., b_{n-1}) = -max(-s, -b_0, ..., -b_{n-1}) exactly,
-        // for integers and extended reals (the +inf identity becomes -inf).
-        Id initial = a.neg(x.at(0)), element = a.neg(x.at(1));
-        return a.neg(a.intern("fold", {initial, element}, {Q(var), count}, "Max",
-                              a.fold_facts(initial, element, count, true, var)));
-      }
-      // The PTX side's artifact bypasses the document reader's reducer check;
-      // every rule below interprets a non-Max fold as a sum.
-      if (reducer != "Sum" && reducer != "Max")
-        throw Unsupported("unsupported Fold reducer " + reducer);
-      return a.intern("fold", x, {Q(var), count}, reducer,
-                      a.fold_facts(x[0],x[1],count,reducer=="Max",var));
-    }
-    if (k != "Operation")
-      throw Unsupported("node kind " + k);
-    if (attr.find("saturat") != attr.npos)
-      throw Unsupported("arithmetic saturation is not ideal-real identity");
-    bool integer = !floating(t) && t != "pred";
-    if(name=="BitNot") {
-      if(!attr.empty() || x.size()!=1)throw Unsupported("BitNot attributes/arity; type="+t);
-      if(t=="pred") {
-        const auto bounds=a.nodes[x[0]].bounds;
-        if(!bounds || bounds->first<0 || bounds->second>1)
-          throw Unsupported("predicate NOT operand outside Boolean range");
-        return a.sub(a.one,x[0]);
-      }
-      if(!integer || t.empty() || (t[0]!='s' && t[0]!='u' && t[0]!='b'))
-        throw Unsupported("BitNot requires integer/bit type; type="+t);
-      const unsigned w=width(t);
-      const auto result=a.sub(a.constant(Q(pow2(w)-1)),word(x[0],w));
-      return t.starts_with("s")?cast(result,"u"+std::to_string(w),t):result;
-    }
-    if (integer && (name == "Add" || name == "Subtract" || name == "Multiply" ||
-                    name == "PtxMultiplyAdd" || name == "ShiftLeft")) {
-      unsigned w = width(t);
-      std::vector<Id> xx;
-      for (Id z : x)
-        xx.push_back(unwrap(z, w));
-      Id y;
-      if (name == "Add") {
-        auto r = reconstruct(xx);
-        y = r ? *r : a.add(xx);
-      } else if (name == "Subtract")
-        y = a.sub(xx.at(0), xx.at(1));
-      else if (name == "Multiply")
-        y = a.mul(xx);
-      else if (name == "PtxMultiplyAdd") {
-        if (attr.find(".lo.") == attr.npos)
-          throw Unsupported("multiply-add mode " + attr);
-        y = a.add({a.mul({xx.at(0), xx.at(1)}), xx.at(2)});
-      } else {
-        auto s = a.value(xx.at(1));
-        if (!s || s->denominator() != 1 || *s < 0 || *s >= Q(w))
-          throw Unsupported("symbolic/out-of-range shift");
-        y = a.mul({xx[0],
-                   a.constant(Q(pow2(s->numerator().convert_to<unsigned>())))});
-      }
-      if (t.starts_with("s")) return a.signed_word(y, w);
-      return word(y, w);
-    }
-    if (name == "PtxBytePermute" && t == "b32" &&
-        attr == "source=b32.b32 source_type=b32") {
-      auto control = a.value(x.at(2));
-      if (!control || control->denominator() != 1 || *control < 0 || *control > 65535)
-        throw Unsupported("byte permute needs constant 16-bit selector");
-      return byte_permute(word(x.at(0),32), word(x.at(1),32), control->numerator().convert_to<unsigned>());
-    }
-    if (name == "PtxLogic3" && t == "b32" &&
-        attr == "source=b32.b32 source_type=b32") {
-      auto b = a.value(x.at(1)), c = a.value(x.at(2)), lut = a.value(x.at(3));
-      if (!b || !c || !lut || b->denominator()!=1 || c->denominator()!=1 ||
-          lut->denominator()!=1 || *b<0 || *c<0 || *b>=Q(pow2(32)) || *c>=Q(pow2(32)) || *lut<0 || *lut>255)
-        throw Unsupported("logic3 requires two constant masks and 8-bit LUT");
-      return logic3_constants(word(x.at(0),32), b->numerator().convert_to<uint32_t>(),
-                              c->numerator().convert_to<uint32_t>(), lut->numerator().convert_to<unsigned>());
-    }
-    if (name == "ExtractBits") {
-      auto off = a.value(x.at(1));
-      std::smatch m;
-      static const std::regex re("width=(\\d+)");
-      if (!std::regex_search(attr, m, re))
-        throw Unsupported("extract bits metadata");
-      unsigned w = std::stoul(m[1]);
-      if (w == 0 || w > 256) throw Unsupported("extract bits width");
-      if (!off) {
-        auto bounds = a.nodes[x.at(1)].bounds;
-        if(n.operands.size()!=2)throw Unsupported("dynamic extract bits requires source type");
-        const auto &source_edge=n.operands[0], &offset_edge=n.operands[1];
-        std::string source_type=source_edge.converted_type.empty()?ns.at(source_edge.node).type:source_edge.converted_type;
-        std::string offset_type=offset_edge.converted_type.empty()?ns.at(offset_edge.node).type:offset_edge.converted_type;
-        unsigned source_width=width(source_type),result_width=width(t);
-        if(floating(offset_type) || !bounds || bounds->first<0 || bounds->second+Q(w)>Q(source_width) ||
-           result_width<w || (floating(t) && result_width!=w))
-          throw Unsupported("dynamic extract bits requires in-range typed coordinate","expression_form_unsupported",
-              J{{"source_type",source_type},{"offset_type",offset_type},{"result_type",t},{"slice_width",w},
-                {"offset_lower",bounds?str(bounds->first):"unknown"},{"offset_upper",bounds?str(bounds->second):"unknown"}});
-        Id storage=x[0];
-        if(floating(source_type))storage=cast(storage,source_type,"b"+std::to_string(source_width),true);
-        storage=word(storage,source_width);
-        Id bits=a.bit_slice(a.word_shr(storage,x[1],source_width,false),0,w);
-        ++a.stats["parameterized_bit_extracts"];
-        if(storage==a.zero)++a.stats["zero_dynamic_bit_extracts"];
-        return floating(t)||t.starts_with("s")?
-            cast(bits,(floating(t)?"b":"u")+std::to_string(result_width),t,true):bits;
-      }
-      if (off->denominator() != 1 || *off < 0 || *off>Q(UINT_MAX-w))
-        throw Unsupported("extract bits offset");
-      const auto result_width=width(t);
-      if(result_width<w || (floating(t) && result_width!=w))
-        throw Unsupported("extract bits result type width mismatch");
-      // Projection's typed ExtractBits includes the interpretation of the
-      // selected storage field. In particular bf16 is not the unsigned value
-      // of its encoding. Reuse the same exact slice/cast path as type edges.
-      unsigned source_width=256;
-      auto storage=x[0];
-      if(!n.operands.empty()) {
-        const auto& e=n.operands[0];
-        const auto source_type=e.converted_type.empty()?ns.at(e.node).type:e.converted_type;
-        source_width=width(source_type);
-        if(floating(source_type))storage=cast(storage,source_type,"b"+std::to_string(source_width),true);
-      }
-      if(floating(t) || t.starts_with("s")) {
-        if(*off+Q(w)>Q(source_width))throw Unsupported("typed extract exceeds source width");
-        const auto masked=a.nodes[storage];
-        if(floating(t) && (t=="f16" || t=="bf16" || t=="f32" || t=="f64") &&
-           masked.op=="constant_bit_mask" && masked.args.size()==1 && masked.data.size()==2 &&
-           *off+Q(w)<=masked.data[1]) {
-          const auto shift=off->numerator().convert_to<unsigned>();
-          Z lane=(masked.data[0].numerator()>>shift)&(pow2(w)-1);
-          if(lane==pow2(w-1)-1) {
-            auto selected=a.intern("extractbits",{masked.args[0]},{*off,Q(w)},"",
-                {true,false,true},std::pair(Q(0),Q(pow2(w)-1)));
-            if(auto value=initial_typed_bits(selected,t)) {
-              ++a.stats["typed_input_sign_mask_abs"];
-              return a.absolute(*value);
-            }
-          }
-        }
-        auto bits=word(a.idiv(storage,pow2(off->numerator().convert_to<unsigned>())),w);
-        return cast(bits,(floating(t)?"b":"u")+std::to_string(result_width),t,true);
-      }
-      return a.bit_slice(storage,off->numerator().convert_to<unsigned>(),w);
-    }
-    if (name == "ShiftRight") {
-      unsigned w = width(t);
-      if(!integer || x.size()!=2)throw Unsupported("right shift operand type");
-      Id source=word(x[0],w),shift=word(x[1],32);
-      bool sign=t.starts_with("s");
-      if(sign)source=cast(source,"u"+std::to_string(w),t);
-      return a.word_shr(source,shift,w,sign);
-    }
-    if (name == "BitOr" && integer && x.size() == 2) {
-      const unsigned w=width(t);
-      Id lhs=word(x[0],w), rhs=word(x[1],w);
-      const auto finish=[&](Id value) {return t.starts_with("s")?
-          cast(value,"u"+std::to_string(w),t):value;};
-      return finish(a.word_or(lhs,rhs,w));
-    }
-    if (name == "BitXor" && integer) {
-      unsigned w = width(t);
-      Id result = a.bitxor(word(x.at(0), w), word(x.at(1), w));
-      return t.starts_with("s") ? cast(result, "u" + std::to_string(w), t)
-                                : result;
-    }
-    if (name == "Absolute") {
-      if (!floating(t))
-        throw Unsupported("integer Absolute adapter");
-      return a.absolute(x.at(0));
-    }
-    if ((name == "BitAnd" || name == "BitOr" || name == "BitXor") && t == "pred") {
-      const std::string logic=name=="BitAnd"?"AND":name=="BitOr"?"OR":"XOR";
-      if(x.size()!=2) throw Unsupported("predicate "+logic+" arity");
-      for(Id v:x) if(!a.nodes[v].bounds || a.nodes[v].bounds->first<0 || a.nodes[v].bounds->second>1)
-        throw Unsupported("predicate "+logic+" operand outside Boolean range");
-      // On {0,1}: x&y = xy, x|y = 1-(1-x)(1-y) (De Morgan over NOT = 1-x), x^y = (x|y)(1-xy).
-      // Each form is exact and keeps the result's bounds within [0,1].
-      const Id both=a.mul(x);
-      if(name=="BitAnd")return both;
-      const Id either=a.sub(a.one,a.mul({a.sub(a.one,x[0]),a.sub(a.one,x[1])}));
-      return name=="BitOr"?either:a.mul({either,a.sub(a.one,both)});
-    }
-    if (name == "BitAnd") {
-      auto m = a.value(x.at(1));
-      if (!m || m->denominator() != 1)
-        throw Unsupported("nonconstant mask");
-      Z mask = m->numerator();
-      if (mask == 0)
-        return a.zero;
-      if (mask < 0)
-        throw Unsupported("negative mask");
-      Z low = mask & -mask, span = mask / low + 1;
-      if((a.nodes[x[0]].op=="word_shr" || a.nodes[x[0]].op=="word_or") && mask<pow2(width(t))) {
-        std::vector<Id> bits;
-        for(unsigned b=0;b<width(t);++b)if((mask&pow2(b))!=0)
-          bits.push_back(a.mul({a.constant(Q(pow2(b))),a.bit_slice(x[0],b,1)}));
-        return a.add(bits);
-      }
-      if ((span & (span - 1)) != 0) {
-        if(!integer || mask>=pow2(width(t)))throw Unsupported("mask exceeds integer width");
-        return a.intern("constant_bit_mask",{word(x[0],width(t))},{Q(mask),Q(width(t))},"",
-            {true,false,true},std::pair(Q(0),Q(mask)));
-      }
-      return a.mul({a.constant(Q(low)),
-                    a.imod(a.idiv(unwrap(x[0], width(t)), low), span)});
-    }
-    if ((name == "FloorDivide" || name == "Modulo") && integer) {
-      auto divisor = a.value(x.at(1));
-      if (!divisor || divisor->denominator() != 1 || *divisor <= 0)
-        throw Unsupported("FloorDivide requires positive constant integer divisor");
-      return name == "FloorDivide" ? integer_index_quotient(x.at(0), divisor->numerator())
-                                   : a.imod(x.at(0), divisor->numerator());
-    }
-    if (integer && (name == "Divide" || name == "Remainder")) {
-      auto d = a.value(x.at(1));
-      if (!d || d->denominator() != 1 || *d <= 0)
-        throw Unsupported("dynamic index divisor");
-      auto b = a.nodes[x[0]].bounds;
-      if (t.starts_with("s") && (!b || b->first < 0))
-        throw Unsupported("signed truncation not floor");
-      return name == "Divide" ? integer_index_quotient(x[0], d->numerator())
-                              : a.imod(x[0], d->numerator());
-    }
-    if (name == "Add")
-      return a.add(x);
-    if (name == "Subtract")
-      return a.sub(x.at(0), x.at(1));
-    if (name == "Multiply") {
-      if (auto lse = compiler_lse(n, ctx)) return *lse;
-      return x.size() == 2 ? numerical_product(x[0], x[1]) : a.mul(x);
-    }
-    if (name == "Fma")
-      return a.add({numerical_product(x.at(0), x.at(1)), x.at(2)});
-    if (name == "Negate")
-      return a.neg(x.at(0));
-    if (name == "Exp")
-      return a.neginf(x.at(0)) ? a.zero : a.exp(x[0]);
-    if (name == "Exp2") {
-      if (a.neginf(x.at(0))) return a.zero;
-      if (auto expanded = additive_compiler_exp(n,x.at(0),ctx)) return *expanded;
-      // Under ideal numerical semantics, the compiler's single-constant
-      // exp lowering is an Exp idiom. Match the exact binary32 log2(e)
-      // coefficient, not arbitrary nearby constants or unrelated arithmetic.
-      const auto &exponent = a.nodes[x.at(0)];
-      static const Q compiler_log2e(12102203,8388608);
-      if (ideal && exponent.facts.finite && n.operands.size()==1 && n.operands[0].conversion.empty()) {
-        // Preserve recognition when other literal factors have already merged
-        // into the canonical coefficient (e.g. -5*log2(e)). Walk only a bounded
-        // raw multiplication tree and require the explicit compiler constant.
-        std::vector<Id> todo{n.operands[0].node};unsigned work=0;int sign=0;
-        while(!todo.empty() && work++<16 && !sign) {
-          Id id=todo.back();todo.pop_back();const auto &raw=ns[id];
-          if(raw.kind=="Constant" && raw.type=="f32") {
-            Q value=decimal(raw.name);
-            if(value==compiler_log2e)sign=1;
-            else if(value==-compiler_log2e)sign=-1;
-          } else if(raw.kind=="Operation" && raw.name=="Multiply" && raw.type=="f32" &&
-                    (raw.attributes.empty() || raw.attributes=="ideal_arithmetic")) {
-            for(const auto &edge:raw.operands) if(edge.conversion.empty())todo.push_back(edge.node);
-          }
-        }
-        if(sign) {
-          ++a.stats["ideal_single_constant_exp_sequences"];
-          // A scalar Multiply can distribute log2(e) into an Add before a
-          // later Multiply introduces other factors. Cancel that exact common
-          // scalar locally, under the same explicit raw compiler witness.
-          // Bound both scans; leave wider or nonuniform sums on the old path.
-          if (exponent.op == "mul" && exponent.data.size() == 1 && exponent.args.size() <= 8) {
-            for (size_t j = 0; j < exponent.args.size(); ++j) {
-              const auto &sum = a.nodes[exponent.args[j]];
-              if (sum.op != "add" || sum.args.size() < 2 || sum.args.size() > 4 ||
-                  sum.data.size() != sum.args.size()) continue;
-              Q common = sum.data[0];
-              if ((common != compiler_log2e && common != -compiler_log2e) ||
-                  !std::all_of(sum.data.begin(), sum.data.end(),
-                               [&](const Q &coefficient) { return coefficient == common; })) continue;
-              // Copy before arena construction can invalidate node references.
-              auto factors = exponent.args, addends = sum.args;
-              Q scalar = exponent.data[0] * common / compiler_log2e;
-              factors[j] = a.add(std::move(addends));
-              factors.push_back(a.constant(scalar));
-              ++a.stats["ideal_distributed_log2e_cancellations"];
-              return a.exp(a.mul(std::move(factors)));
-            }
-          }
-          return a.exp(a.mul({a.constant(Q(1)/compiler_log2e),x[0]}));
-        }
-      }
-      if (ideal && exponent.op == "mul" && exponent.facts.finite &&
-          (exponent.data[0] == compiler_log2e || exponent.data[0] == -compiler_log2e)) {
-        auto factors = exponent.args;
-        bool negative = exponent.data[0] < 0;
-        Id argument = a.mul(factors);
-        if (negative) argument = a.neg(argument);
-        ++a.stats["ideal_single_constant_exp_sequences"];
-        return a.exp(argument);
-      }
-      return a.exp2(x[0]);
-    }
-    if (name == "Reciprocal")
-      return a.recip(x.at(0));
-    if (name == "Divide")
-      return a.divide(x.at(0), x.at(1));
-    if (name == "Select")
-      return a.select(x.at(0), x.at(1), x.at(2), !floating(n.type));
-    if (name == "Maximum")
-      return a.maximum(in_range(x, n.type, true));
-    if (name == "Minimum") {
-      // Ideal-real minimum shares the maximum normal form.
-      std::vector<Id> negatives;
-      for (Id operand : in_range(x, n.type, false))
-        negatives.push_back(a.neg(operand));
-      return a.neg(a.maximum(std::move(negatives)));
-    }
-    if (name == "Compare") {
-      std::smatch m;
-      static const std::regex re("predicate=(\\w+)");
-      if (!std::regex_search(attr, m, re))
-        throw Unsupported("missing predicate metadata");
-      return a.compare(m[1], x.at(0), x.at(1));
-    }
-    static const std::map<std::string, std::string> cmp{
-        {"Less", "lt"},         {"LessEqual", "le"}, {"Greater", "gt"},
-        {"GreaterEqual", "ge"}, {"Equal", "eq"},     {"NotEqual", "ne"}};
-    if (cmp.contains(name))
-      return a.compare(cmp.at(name), x.at(0), x.at(1));
-    if (name == "Log" || name == "Power") {
-      if (!ideal || !floating(t))
-        throw Unsupported("real Log/Power requires ideal_real floating expression");
-      return name == "Log" ? a.logarithm(x.at(0)) : a.power(x.at(0), x.at(1));
-    }
-    if (name == "PtxLog2") {
-      if (!ideal || !floating(t)) throw Unsupported("PtxLog2 requires ideal_real floating expression");
-      return a.logarithm(x.at(0), true);
-    }
-    if (name == "PtxSqrt") {
-      if (!ideal) throw Unsupported("PtxSqrt requires ideal_real");
-      name = "Sqrt";
-    }
-    if (name == "Rsqrt" || name == "PtxReciprocalSqrt")
-      name = "ReciprocalSqrt";
-    if (name == "PtxSin")
-      name = "Sin";
-    if (name == "PtxCos")
-      name = "Cos";
-    if (name == "Sqrt" || name == "ReciprocalSqrt" || name == "Sin" ||
-        name == "Cos" || name == "Exp" || name == "Tanh") {
-      bool finite = std::all_of(x.begin(), x.end(),
-                                [&](Id z) { return a.nodes[z].facts.finite; });
-      if (name == "Sqrt") finite &= a.nodes[x[0]].facts.nn;
-      if (name == "ReciprocalSqrt") finite &= a.nodes[x[0]].facts.pos;
-      bool pos = finite && (name == "ReciprocalSqrt" || name == "Exp" ||
-                           (name == "Sqrt" && a.nodes[x[0]].facts.pos));
-      bool nn = pos || (finite && name == "Sqrt");
-      std::transform(name.begin(), name.end(), name.begin(),
-                     [](unsigned char c) { return std::tolower(c); });
-      return a.intern(name, x, {}, "", {finite, pos, nn});
-    }
-    throw Unsupported("operation " + name + " [" + attr + "]; type="+t+
-        "; arity="+std::to_string(x.size()));
+          const Env &body);
+  // make's node kinds and operation families, tried by make in this order (importer_expressions.hpp).
+  std::optional<Id> make_leaf(const RawNode &n, const std::vector<Id> &x, const Env &ctx);
+  Id make_fold(const RawNode &n, const std::vector<Id> &x, const Env &body);
+  std::optional<Id> make_integer_operation(const RawNode &n, const std::vector<Id> &x, const Env &ctx,
+                                           const Env &body);
+  Id make_floating_operation(const RawNode &n, const std::vector<Id> &x, const Env &ctx);
+  // Scale-format NaN case split (importer_nan_case.hpp, comparison.cpp). Without a finite premise,
+  // an object decoded as E8M0 (or UE4M3/E4M3) imports under the case hypothesis "no decoded byte is
+  // the format's NaN code" (255; for E4M3 low seven bits 127) (the comparison's internal rule);
+  // nan_family then gives, per output, the number of decodes of a NaN code that the output
+  // evaluates. Every counted decode reaches the output only through
+  // operations that propagate NaN, so a positive count means a NaN output and a zero count means
+  // no NaN decode was evaluated (the hypothesis holds for this output).
+  // Object -> its scale format ("e8m0": byte 255 is NaN; "e4m3": low seven bits 127 are NaN).
+  const std::map<std::string, std::string> *nan_case_objects = nullptr;
+  std::map<std::vector<Id>, Id> nan_counts;
+  // The object whose decodes nan_family counts; empty: every object of the split (clear
+  // nan_counts on change).
+  std::string nan_object;
+  bool nan_case_object(const std::string &raw) const {
+    return nan_case_objects && nan_case_objects->contains(mapped_name(side_inputs, "allocations", raw));
   }
+  bool nan_counted(const std::string &raw) const {
+    return nan_case_object(raw) && (nan_object.empty() || mapped_name(side_inputs, "allocations", raw) == nan_object);
+  }
+  // The case-split format of raw input `raw` ("" when it is not split).
+  std::string nan_format(const std::string &raw) const {
+    if (!nan_case_objects) return {};
+    const auto found = nan_case_objects->find(mapped_name(side_inputs, "allocations", raw));
+    return found == nan_case_objects->end() ? std::string() : found->second;
+  }
+  Id nan_flag(const std::string &raw, Id offset);
+  Id nan_edge(Id count, const Edge &e, const Env &env, bool output = false);
+  bool reads_nan_object(Id value, const std::string &format);
+  Id nan_count(Id raw, const Env &env, unsigned depth = 0);
+  Id nan_family(const J &f);
 };
 } // namespace rg
+
+#include "importer_binders.hpp"
+#include "importer_inputs.hpp"
+#include "importer_graph.hpp"
+#include "importer_storage.hpp"
+#include "importer_conversions.hpp"
+#include "importer_reads.hpp"
+#include "importer_hardware.hpp"
+#include "importer_expressions.hpp"
+#include "importer_nan_case.hpp"
+#include "order_preserving_max.hpp"

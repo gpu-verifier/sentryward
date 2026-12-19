@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <variant>
@@ -8,6 +9,9 @@
 #include "sentryward/algorithm/source_ir/async.h"
 
 namespace sentryward::algorithm {
+
+// The index of an event in its event records: event ids are dense indexes.
+inline std::size_t indexOf(EventId id) { return static_cast<std::size_t>(id.value()); }
 
 enum class MemoryDirection {
   kLoad,

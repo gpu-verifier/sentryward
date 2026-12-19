@@ -6,12 +6,16 @@
 #include <string>
 #include <vector>
 
-#include "sentryward/algorithm/analysis/happens_before_graph.h"
-#include "sentryward/algorithm/base/result.h"
+#include "sentryward/algorithm/base/template_records.h"
+#include "sentryward/algorithm/event_ir/dag.h"
+#include "sentryward/algorithm/event_ir/event_records.h"
+#include "sentryward/support/result.h"
 #include "sentryward/algorithm/base/source_location.h"
 #include "sentryward/algorithm/source_ir/program.h"
 
 namespace sentryward::algorithm {
+
+class HappensBeforeGraph;
 
 using AccessId = StrongId<struct AccessTag>;
 

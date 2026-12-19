@@ -1,5 +1,6 @@
-#include "sentryward/frontend/ptx/readonly_origin.h"
-#include "sentryward/frontend/ptx/address_expression.h"
+#include "readonly_origin.h"
+#include "address_expression.h"
+#include "sentryward/algorithm/base/template_records.h"
 #include "sentryward/value_ir/operations.h"
 #include "sentryward/value_ir/ptx_operation.h"
 #include "sentryward/value_ir/type_conversion.h"
@@ -11,10 +12,6 @@ namespace sentryward::frontend::ptx {
 namespace {
 namespace v = value_ir;
 constexpr std::size_t entries = 4096, workLimit = 131072, patternLimit = 4096;
-bool plain(const v::ArithmeticAttributes& a) {
-  return a.rounding == v::RoundingMode::None && a.multiply_mode == v::IntegerMultiplyMode::Low &&
-      !a.saturate && !a.flush_to_zero && !a.propagate_nan;
-}
 bool ordinary(const v::MemoryAttributes& a) {
   return !a.layout && !a.descriptor && a.interpretation == v::MemoryAttributes::Interpretation::Ordinary &&
       a.native_modifiers.empty() && !a.guarded;
@@ -32,7 +29,7 @@ struct ValueHash {
     // The admission path denies selection and conversions beyond exact
     // Bitcast. Full Value equality resolves any collision/annotation mismatch.
     auto h = std::size_t(x.graphIdentity());
-    const auto mix = [&](std::size_t n) { h ^= n + 0x9e3779b9 + (h << 6) + (h >> 2); };
+    const auto mix = [&](std::size_t n) { HashCombine(h, n); };
     mix(x.nodeId()); mix(x.instanceIndex()); mix(x.resultIndex());
     if (x.conversion()) {
       const auto& c = *x.conversion();
@@ -128,7 +125,7 @@ struct AddressOriginAnalysis::Impl {
         } else if (const auto* p = dynamic_cast<const v::BinaryOp*>(&op); p && args.size() == 2) {
           const auto a = inspect(args[0], depth + 1), b = inspect(args[1], depth + 1);
           if (a.kind == Origin::Kind::Scalar && b.kind == Origin::Kind::Scalar) out.kind = Origin::Kind::Scalar;
-          else if (plain(p->attributes()) && graph.type(value).bitSize() == 64 &&
+          else if (p->attributes().isPlain() && graph.type(value).bitSize() == 64 &&
               graph.type(args[0]).bitSize() == 64 && graph.type(args[1]).bitSize() == 64) {
             if ((p->opcode() == v::BinaryOpcode::Add || p->opcode() == v::BinaryOpcode::Subtract) &&
                 a.kind == Origin::Kind::Object && b.kind == Origin::Kind::Scalar) out = a;
@@ -148,11 +145,11 @@ struct AddressOriginAnalysis::Impl {
 AddressOriginAnalysis::AddressOriginAnalysis(const v::Graph& g, Resolve r)
     : impl_(std::make_unique<Impl>(g, std::move(r))) {}
 AddressOriginAnalysis::~AddressOriginAnalysis() = default;
-std::optional<std::string> AddressOriginAnalysis::globalObject(v::Value value) {
+std::optional<std::string> AddressOriginAnalysis::GlobalObject(v::Value value) {
   const auto o = impl_->inspect(value);
   return o.kind == Origin::Kind::Object && impl_->charge(o.object.size()) ? std::optional(o.object) : std::nullopt;
 }
-bool AddressOriginAnalysis::chargeWork(std::size_t n) { return impl_->charge(n); }
+bool AddressOriginAnalysis::ChargeWork(std::size_t n) { return impl_->charge(n); }
 std::size_t AddressOriginAnalysis::work() const { return impl_->work; }
 bool AddressOriginAnalysis::exhausted() const { return impl_->exhausted; }
 
@@ -172,13 +169,13 @@ struct ReadonlyOriginCensus::Impl {
     std::map<std::string, const nlohmann::json*> resource_index;
     for (const auto& r : c.resources) {
       const auto id = r.value("id", "");
-      if (id.empty() || id.size() > 4096 || !origins.chargeWork(1 + id.size()) ||
+      if (id.empty() || id.size() > 4096 || !origins.ChargeWork(1 + id.size()) ||
           !resource_index.emplace(id, &r).second) { complete = false; return; }
     }
     std::set<std::string> allocation_names;
     for (const auto& p : c.pointer_parameters) {
       if (p.resource.empty() || p.resource.size() > 4096 || p.width_bytes != 8 ||
-          !origins.chargeWork(1 + p.resource.size())) { complete = false; return; }
+          !origins.ChargeWork(1 + p.resource.size())) { complete = false; return; }
       const auto resource = resource_index.find(p.resource);
       if (resource == resource_index.end() ||
           resource->second->value("space", "") != "global" ||
@@ -188,14 +185,14 @@ struct ReadonlyOriginCensus::Impl {
       const auto found = allocation.find("object");
       if (found == allocation.end() || !found->is_string()) { complete = false; return; }
       const auto& object = found->get_ref<const std::string&>();
-      if (object.empty() || object.size() > 4096 || !origins.chargeWork(1 + object.size()) ||
+      if (object.empty() || object.size() > 4096 || !origins.ChargeWork(1 + object.size()) ||
           !allocation_names.insert(object).second || !objects.insert(p.resource).second ||
           allocation.value("base_byte_offset", nlohmann::json(0)) != nlohmann::json(0))
         { complete = false; return; }
       resource_by_object.emplace(object,p.resource);
     }
     for (const auto& node : g.nodes()) {
-      if (!origins.chargeWork(1)) { complete = false; break; }
+      if (!origins.ChargeWork(1)) { complete = false; break; }
       const auto* store = dynamic_cast<const v::StoreOp*>(&node.operation());
       if (!store) continue;
       if (!ordinary(store->attributes())) { complete = false; return; }
@@ -203,7 +200,7 @@ struct ReadonlyOriginCensus::Impl {
       // Reserve before entering it; a denial must not scan an uncharged tail.
       const auto stored = node.storedInstanceCount();
       if (patterns >= patternLimit || stored > (patternLimit - patterns - 1) / 2 ||
-          !origins.chargeWork(2 * stored + 1)) { complete = false; return; }
+          !origins.ChargeWork(2 * stored + 1)) { complete = false; return; }
       node.forEachInstancePattern([&](const auto& instance, std::size_t, std::size_t, bool) {
         if (++patterns > patternLimit || instance.operands.size() != 2) { complete = false; return; }
         const auto address = instance.operands[0];
@@ -212,9 +209,9 @@ struct ReadonlyOriginCensus::Impl {
         if ((p.addressing == "shared" || p.addressing == "local" || p.addressing == "tmem") &&
             p.owner_cta) return; // Distinct actual private memory namespace.
         if (p.addressing != "global") { complete = false; return; }
-        const auto object = origins.globalObject(address);
+        const auto object = origins.GlobalObject(address);
         if (!object || !resource_by_object.contains(*object)) { complete = false; return; }
-        if (!origins.chargeWork(object->size())) { complete = false; return; }
+        if (!origins.ChargeWork(object->size())) { complete = false; return; }
         written.insert(resource_by_object.at(*object));
       });
       if (!complete) return;
@@ -229,19 +226,19 @@ bool ReadonlyOriginCensus::complete() const { return impl_->complete && impl_->g
 bool ReadonlyOriginCensus::readonly(const std::string& object) const {
   return complete() && impl_->objects.contains(object) && !impl_->written.contains(object);
 }
-std::optional<std::string> ReadonlyOriginCensus::initialLoadObject(v::Value value) {
+std::optional<std::string> ReadonlyOriginCensus::InitialLoadObject(v::Value value) {
   if (!complete() || !impl_->graph.contains(value) || value.conversion() || value.pointer() ||
       value.threadSelector() || !value.indices().empty()) return {};
   const auto* load = dynamic_cast<const v::LoadOp*>(&impl_->graph.definingNode(value).operation());
   if (!load || !ordinary(load->attributes()) || !impl_->graph.type(value).isScalar() ||
-      impl_->graph.definingNode(value).operands().size() != 1 || !impl_->origins.chargeWork(1)) return {};
+      impl_->graph.definingNode(value).operands().size() != 1 || !impl_->origins.ChargeWork(1)) return {};
   const auto args = impl_->graph.instance(value).operands;
   if (args.size() != 1 || !args[0].pointer() || args[0].pointer()->addressing != "global") return {};
-  const auto object = impl_->origins.globalObject(args[0]);
+  const auto object = impl_->origins.GlobalObject(args[0]);
   if (!object) return {};
   const auto resource = impl_->resource_by_object.find(*object);
   return resource != impl_->resource_by_object.end() && readonly(resource->second)
       ? std::optional(resource->second) : std::nullopt;
 }
-std::size_t ReadonlyOriginCensus::storedWritePatterns() const { return impl_->patterns; }
+std::size_t ReadonlyOriginCensus::StoredWritePatterns() const { return impl_->patterns; }
 } // namespace sentryward::frontend::ptx

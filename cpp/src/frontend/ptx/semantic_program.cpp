@@ -1,6 +1,7 @@
-#include "sentryward/frontend/ptx/semantic_program.h"
+#include "semantic_program.h"
 
 #include <algorithm>
+#include <cctype>
 #include <exception>
 #include <filesystem>
 #include <fstream>
@@ -19,12 +20,13 @@
 #include "sentryward/value_ir/operations.h"
 #include "sentryward/value_analysis/memory_instance_set.h"
 #include "sentryward/value_ir/native_matrix.h"
-#include "sentryward/frontend/ptx/layouts.h"
-#include "sentryward/frontend/ptx/branch_scope_capture.h"
+#include "layouts.h"
+#include "branch_scope_capture.h"
 #include "sentryward/algorithm/diagnostics/memory_profile.h"
 #include "sentryward/algorithm/diagnostics/performance_profile.h"
 #include "sentryward/algorithm/base/affine_index.h"
 #include "sentryward/algorithm/base/template_records.h"
+#include "sentryward/algorithm/memory/table_valuation.h"
 
 namespace sentryward::frontend::ptx {
 namespace {
@@ -39,6 +41,8 @@ struct SourceAccess {
   std::optional<std::uint64_t> bytes;
   bool immediate;
   bool ordered_native;
+  // A TMA transfer fragment (cp.async.bulk.tensor): its value may be a source row (LinkTmaRuns).
+  bool tma = false;
 };
 
 std::vector<SourceAccess> Accesses(const a::SourceInstruction& instruction) {
@@ -50,17 +54,15 @@ std::vector<SourceAccess> Accesses(const a::SourceInstruction& instruction) {
     const bool ordered_native = opcode.starts_with("ldmatrix.") || opcode.starts_with("stmatrix.") ||
         opcode.starts_with("tcgen05.ld.") || opcode.starts_with("tcgen05.st.") ||
         opcode.starts_with("clusterlaunchcontrol.try_cancel.") || opcode.starts_with("cp.async.bulk.tensor.") ||
-        opcode.starts_with("cp.reduce.async.bulk.global.");
-    result.push_back({{instruction.id, operand, effect, access}, mode, address, bytes, immediate, ordered_native});
+        opcode.starts_with("cp.reduce.async.bulk.global.") || opcode.starts_with("cp.reduce.async.bulk.tensor.");
+    result.push_back({{instruction.id, operand, effect, access}, mode, address, bytes, immediate, ordered_native,
+        opcode.starts_with("cp.async.bulk.tensor.")});
   };
   std::visit([&](const auto& op) {
     using T = std::decay_t<decltype(op)>;
     if constexpr (std::is_same_v<T, a::ImmediateLoad> || std::is_same_v<T, a::ImmediateStore>) {
       add(a::AccessOperand::kImmediate, std::is_same_v<T, a::ImmediateLoad> ? a::AccessMode::kRead : a::AccessMode::kWrite,
           op.address, op.bytes, true);
-    } else if constexpr (std::is_same_v<T, a::AsyncLoad> || std::is_same_v<T, a::AsyncStore>) {
-      add(a::AccessOperand::kSource, a::AccessMode::kRead, op.source, op.bytes, false);
-      add(a::AccessOperand::kDestination, a::AccessMode::kWrite, op.destination, op.bytes, false);
     } else if constexpr (std::is_same_v<T, a::AsyncOp>) {
       for (std::uint32_t effect = 0; effect < op.effects.size(); ++effect)
         for (std::uint32_t access = 0; access < op.effects[effect].accesses.size(); ++access) {
@@ -115,8 +117,10 @@ std::optional<ValueAccess> Access(const v::Graph& graph, const v::Node& node, st
   if (type && type->hasStaticShape() && !type->element().isParameterized()) {
     const auto bits = type->bitSize();
     if (bits && bits % 8 == 0) result.bytes = bits / 8;
-    // A tensor-map store (tensormap.cp_fenceproxy) writes plain descriptor bytes.
-    result.ordinary_scalar = !attributes.guarded && !attributes.layout && !attributes.descriptor &&
+    // A tensor-map store (tensormap.cp_fenceproxy) writes plain descriptor bytes. A region
+    // fragment's guard is its zero fill: it still binds its whole fragment.
+    result.ordinary_scalar = (!attributes.guarded || attributes.region_offset) && !attributes.layout &&
+        !attributes.descriptor &&
         (attributes.interpretation == v::MemoryAttributes::Interpretation::Ordinary ||
          (store && attributes.interpretation == v::MemoryAttributes::Interpretation::TensorMap));
   }
@@ -284,7 +288,7 @@ void BuildSyncGroups(SemanticProgram& result, const std::vector<std::optional<Ex
   // Only lookups use the hashes (no iteration over the tables).
   const auto hash = [](std::initializer_list<std::uint64_t> values) {
     std::size_t seed = 0;
-    for (const auto value : values) a::HashCombine(seed, std::hash<std::uint64_t>{}(value));
+    for (const auto value : values) HashCombine(seed, std::hash<std::uint64_t>{}(value));
     return seed;
   };
   const auto key_hash = [&](const GroupKey& key) {
@@ -366,9 +370,15 @@ void LinkMmaMemory(SemanticProgram& result, const MmaValueLayout& layout,
     using Key = std::pair<MmaOperandRole,a::AccessMode>;
     std::map<Key,const ValueAccess*> operands;
     std::string kind;
-    for (const auto& value : values) {
+    const auto native_address=[&](const ValueAccess& value) {
       const auto& instance = result.values.node(value.reference.node).instances().at(value.reference.instance);
-      const auto* address = dynamic_cast<const v::NativeMatrixOp*>(&result.values.definingNode(instance.operands.at(0)).operation());
+      return dynamic_cast<const v::NativeMatrixOp*>(&result.values.definingNode(instance.operands.at(0)).operation());
+    };
+    // tcgen05.mma.sp: the metadata operand is bound as the bytes of its Tensor Memory
+    // footprint (TcgenMma's metadata type); the scalar fold decides whether every 4-bit
+    // field holds a value the ISA defines (undefined behavior otherwise).
+    for (const auto& value : values) {
+      const auto* address = native_address(value);
       if (!address || address->opcode()!=v::NativeMatrixOpcode::TcgenMmaAddress || !value.bytes)
         throw LayoutError("MMA value needs a fixed shape and a native matrix address");
       MmaOperandRole role;
@@ -378,7 +388,8 @@ void LinkMmaMemory(SemanticProgram& result, const MmaValueLayout& layout,
         case v::MatrixRole::D: role=MmaOperandRole::D; break;
         case v::MatrixRole::ScaleA: role=MmaOperandRole::ScaleA; break;
         case v::MatrixRole::ScaleB: role=MmaOperandRole::ScaleB; break;
-        default: throw LayoutError("Scaled or sparse MMA value fragments are not decoded");
+        case v::MatrixRole::SparseMetadata: role=MmaOperandRole::SparseMetadata; break;
+        default: throw LayoutError("MMA value fragment role is not decoded");
       }
       for (const auto& modifier : address->attributes().modifiers)
         if (modifier.starts_with("kind::")) kind=modifier.substr(6);
@@ -387,21 +398,15 @@ void LinkMmaMemory(SemanticProgram& result, const MmaValueLayout& layout,
     }
     const bool scaled=operands.contains({MmaOperandRole::ScaleA,a::AccessMode::kRead});
     const auto descriptor=scaled ? DecodeBlockScaledDescriptor(layout.descriptor,kind) : DecodeMmaDescriptor(kind,layout.descriptor);
-    // Two-CTA M=128 D uses the 2x2 datapath: each CTA's row r keeps columns
-    // [0,N/2) in lane r and [N/2,N) in lane r+64 (CUTLASS tmem_frg_2sm,
-    // M_MMA=64). TMEM-A and scale factors use duplicated layouts not decoded here.
-    const bool two_by_two=layout.cta_group==2 && descriptor.m==128;
-    if (two_by_two && (scaled || layout.a_in_tmem))
-      throw LayoutError("Two-CTA M=128 MMA duplicated TMEM operand layout is not decoded");
-    // .ws D uses 128/M lane groups (PTX 9.2 layouts D, E and G): group g keeps
-    // columns [g*N*M/128,(g+1)*N*M/128) of row r in lane g*M+r. Each group reads
-    // TMEM-A rows from its own lanes, which one M x K operand does not express.
+    // D and a TMEM A operand follow the data path's lane groups (MmaDataPath).
+    // Two-CTA M=128 scale factors use the 2x2 scale duplication, not decoded here.
+    if (layout.cta_group==2 && descriptor.m==128 && scaled)
+      throw LayoutError("Two-CTA M=128 MMA duplicated scale-factor layout is not decoded");
     if (layout.ws && (scaled || layout.cta_group!=1 ||
         (descriptor.m!=32 && descriptor.m!=64 && descriptor.m!=128)))
       throw LayoutError(".ws MMA value layout requires dense cta_group::1 M=32/64/128");
-    if (layout.ws && layout.a_in_tmem && descriptor.m<128)
-      throw LayoutError(".ws MMA per-lane-group TMEM-A operand layout is not decoded");
-    const unsigned ws_groups=layout.ws ? 128/descriptor.m : 1;
+    const auto path=DecodeMmaDataPath(descriptor.m,layout.cta_group,layout.ws,descriptor.sparse);
+    if (!path) throw LayoutError("MMA shape has no PTX data-path layout");
     std::map<std::pair<std::uint32_t,std::uint32_t>,const MmaValueAccess*> tags;
     for (const auto& tag : layout.accesses) tags.emplace(std::pair{tag.effect,tag.access},&tag);
     using PartKey=std::tuple<MmaOperandRole,a::AccessMode,std::uint32_t>;
@@ -427,7 +432,9 @@ void LinkMmaMemory(SemanticProgram& result, const MmaValueLayout& layout,
       const auto rows=role==MmaOperandRole::ScaleB ? descriptor.n :
           (role==MmaOperandRole::B ? descriptor.n : descriptor.m)/layout.cta_group;
       const unsigned vector=kind=="mxf4"?2:kind=="mxf4nvf4"?4:1;
-      const auto columns=scale ? vector : role==MmaOperandRole::D ? descriptor.n : packed ? descriptor.k/2 : descriptor.k;
+      // A sparse A operand is stored packed (M x K/2 elements), as TcgenMma types it.
+      const auto columns=scale ? vector : role==MmaOperandRole::D ? descriptor.n :
+          (packed ? descriptor.k/2 : descriptor.k)/(descriptor.sparse && role==MmaOperandRole::A ? 2 : 1);
       const auto bits=scale || (packed && role!=MmaOperandRole::D) ? 8 :
           role==MmaOperandRole::A ? descriptor.a_element_bits : role==MmaOperandRole::B ? descriptor.b_element_bits : descriptor.d_element_bits;
       if (bits%8) throw LayoutError("Subbyte MMA elements require packed element mapping");
@@ -473,12 +480,18 @@ void LinkMmaMemory(SemanticProgram& result, const MmaValueLayout& layout,
         // Each scale interval is a real physical fragment (including padding
         // between byte-sized scales), not an expanded thread domain.
         const auto elements=DecodeScaleFootprint(layout.scale_bases[b],(layout.descriptor>>(b?4:29))&3,rows,vector,b);
-        for(std::size_t index=0;index<elements.size();++index) {
-          const auto lane=index/(rows/32);
-          const auto logical=((std::uint64_t{part}*4+lane/32)*rows+
-              (index%(rows/32))*32+lane%32)*vector;
-          emit({elements[index].offset,logical,vector,1,vector});
-        }
+        // The cells in DecodeScaleFootprint's order: lane, then column j; lane l of partition p, column j
+        // holds row 32 j + l % 32 of partition p's copy (present only below `rows`).
+        const unsigned width=(rows+31)/32;
+        std::size_t index=0;
+        for(unsigned lane=0;lane<128;++lane)
+          for(unsigned c=0;c<width;++c) {
+            if(32*c+lane%32>=rows)continue;
+            if(index>=elements.size())throw LayoutError("scale footprint and its logical mapping disagree");
+            const auto logical=((std::uint64_t{part}*4+lane/32)*rows+32*c+lane%32)*vector;
+            emit({elements[index++].offset,logical,vector,1,vector});
+          }
+        if(index!=elements.size())throw LayoutError("scale footprint and its logical mapping disagree");
       } else if (role==MmaOperandRole::B || (role==MmaOperandRole::A && !layout.a_in_tmem)) {
         const auto major=role==MmaOperandRole::A ? descriptor.a_major : descriptor.b_major;
         const bool padded=packed && kind=="mxf8f6f4";
@@ -495,16 +508,35 @@ void LinkMmaMemory(SemanticProgram& result, const MmaValueLayout& layout,
           emit(map);
         });
       }
+      else if (role==MmaOperandRole::SparseMetadata) {
+        // Each physical interval is one data-path lane's row of 4-byte columns
+        // (DecodeSparseMetadataFootprint), in lane order; CTA part p holds rows 128p..128p+127.
+        if (!descriptor.sparse || descriptor.m!=128*layout.cta_group || *value.bytes%descriptor.m)
+          throw LayoutError("Sparse MMA metadata value does not match its descriptor");
+        const auto row_bytes=*value.bytes/descriptor.m;
+        if (intervals.size()!=128) throw LayoutError("Sparse MMA metadata footprint does not cover 128 lanes");
+        std::uint64_t row=0;
+        for (const auto& [offset,access] : intervals) {
+          if (*access->bytes!=row_bytes) throw LayoutError("Sparse MMA metadata lane row disagrees with its value");
+          emit({offset,(std::uint64_t{part}*128+row)*row_bytes,1,row_bytes,1});
+          ++row;
+        }
+      }
       else {
         if(packed)throw LayoutError("FP4 TMEM-A logical packing is not implemented");
-        const auto [lane,column]=DecodeTmemAddress(role==MmaOperandRole::A ? layout.a_base : layout.d_base);
-        const unsigned halves=layout.ws ? ws_groups : two_by_two ? 2 : 1, width=columns/halves;
+        const bool operand_a=role==MmaOperandRole::A;
+        const auto [lane,column]=DecodeTmemAddress(operand_a ? layout.a_base : layout.d_base);
+        if (!path->LaneAlignment(lane) ||
+            (operand_a && *value.bytes!=std::uint64_t{path->slices}*descriptor.m*columns*bits/8))
+          throw LayoutError("MMA TMEM operand does not match its data-path layout");
+        // Lane group s holds D columns [s*N/slices,(s+1)*N/slices), and the s-th
+        // copy of every A row: block s of the (slices, M, K) A value.
+        const unsigned width=operand_a ? columns : columns/path->slices;
         for (unsigned row=0;row<rows;++row)
-          for (unsigned half=0;half<halves;++half) {
-            const auto physical_row=layout.ws ? lane+row+descriptor.m*half :
-                descriptor.m==64 ? lane+32*(row/16)+row%16 : lane+row+64*half;
-            const auto physical=EncodeCellByteOffset(physical_row,column);
-            const auto logical=((std::uint64_t{part}*rows+row)*columns+std::uint64_t{half}*width)*bits/8;
+          for (unsigned slice=0;slice<path->slices;++slice) {
+            const auto physical=EncodeCellByteOffset(lane+path->Lane(row,slice),column);
+            const auto logical=operand_a ? (std::uint64_t{slice}*descriptor.m+std::uint64_t{part}*rows+row)*columns*bits/8 :
+                ((std::uint64_t{part}*rows+row)*columns+std::uint64_t{slice}*width)*bits/8;
             if(role==MmaOperandRole::D && bits!=32) {
               // The existing D16 footprint has a two-byte hole between cells;
               // these are distinct physical fragments, not contiguous bytes.
@@ -529,11 +561,33 @@ void LinkMmaMemory(SemanticProgram& result, const MmaValueLayout& layout,
   });
 }
 
+// Class mode's fixed shape-array tables (table_valuation.h), set while LinkMemory runs: the analysed
+// program is the representatives', whose table lookups are their own exact elements.
+thread_local const a::TableValuation* link_tables = nullptr;
+thread_local std::unordered_map<std::string, std::optional<std::uint64_t>>* link_valued = nullptr;
+// The exact allocation offset of a table-lookup footprint (TableValuation::FootprintOffset): the
+// representative's own address. Memoized per expression text.
+std::optional<std::uint64_t> ValuedTableOffset(const a::ConstantAddressBinding& binding) {
+  if (!link_tables || link_tables->empty() || !link_valued) return std::nullopt;
+  const auto [cached, added] = link_valued->try_emplace(binding.expression);
+  if (added) cached->second = link_tables->FootprintOffset(binding.expression, binding.address_space, binding.allocation);
+  return cached->second;
+}
+
 SemanticMemoryBinding BindMemoryValue(const SourceAccess& access, const ValueAccess& value,
     SemanticOccurrence occurrence, std::uint64_t offset,
     const a::ConstantAddressBinding* address) {
   SemanticMemoryBinding binding{access.key, occurrence, value.reference, access.mode,
       access.address, *access.bytes, {}, {}, offset};
+  // A table-lookup footprint of the analysed program is its exact address there.
+  std::optional<a::ConstantAddressBinding> valued;
+  if (address && !address->expression.empty())
+    if (const auto exact = ValuedTableOffset(*address)) {
+      valued = *address;
+      valued->expression.clear();
+      valued->offset = *exact;
+      address = &*valued;
+    }
   if (!address) binding.unsupported_reason = "Source access has no address binding";
   else if (!address->expression.empty()) binding.unsupported_reason = "Memory address remains symbolic";
   else if (!address->alias_scope.empty() && address->address_space!="tensor")
@@ -544,6 +598,64 @@ SemanticMemoryBinding BindMemoryValue(const SourceAccess& access, const ValueAcc
     binding.unsupported_reason = "Vector component address overflows";
   else binding.region = va::ConstantRegion{AllocationIdentity(*address), address->offset + offset, *value.bytes};
   return binding;
+}
+
+// A shared window read (value_ir_memory.hpp): one Load of a whole declared shared object standing
+// for one data-dependent w-byte read in the CTA's window. It binds to that read's checked access
+// (one source access, one value) with no constant region: the access's address stays symbolic, and
+// memory elimination reads the whole object at its literal window address (the Load's address
+// operand) in the access's window allocation (memory_elimination.cpp, sharedWindowRegion). A checked access
+// with a constant address (the executor knew it after all) is refused there, never re-placed. O(1).
+bool SharedWindowRead(const v::Graph& graph, const ValueAccess& value) {
+  const auto* load = dynamic_cast<const v::LoadOp*>(&graph.node(value.reference.node).operation());
+  return load && va::sharedWindowReadModifiers(load->attributes().native_modifiers);
+}
+SemanticMemoryBinding BindSharedWindowRead(const SourceAccess& access, const ValueAccess& value,
+    SemanticOccurrence occurrence, const a::ConstantAddressBinding* address) {
+  SemanticMemoryBinding binding{access.key, occurrence, value.reference, access.mode,
+      access.address, access.bytes.value_or(0), {}, {}, 0};
+  if (access.mode != a::AccessMode::kRead || !access.bytes || !value.bytes || *access.bytes > *value.bytes)
+    binding.unsupported_reason = "A shared window read does not cover its checked access";
+  else if (!address || address->expression.empty())
+    binding.unsupported_reason = "A shared window read's checked access has no symbolic window address";
+  else binding.unsupported_reason = "Shared window read";
+  return binding;
+}
+
+// A TMA transfer whose value lowering made one Load and one Store per source row (value_ir.cpp,
+// ResolvedTma): each value, in lowering order, takes the next fragments of its own direction, in
+// source order, until its bytes are covered. Returns per fragment (in source order) its value
+// index and, for a value of several fragments, its value byte offset; nullopt unless every
+// fragment is a TMA fragment, every value an ordinary byte extent, fewer values than fragments,
+// and the fragments cover every value exactly once in order. O(fragments + values).
+struct TmaRunPart { std::size_t source, value; std::optional<std::uint64_t> value_byte_offset; };
+template<class S,class V>
+std::optional<std::vector<TmaRunPart>> TmaRunAssignment(std::size_t sources,std::size_t values,S&& source,V&& value) {
+  if(!sources || !values || values>=sources)return std::nullopt;
+  std::map<a::AccessMode,std::vector<std::size_t>> by_mode;
+  for(std::size_t i=0;i<sources;++i) {
+    const SourceAccess& access=source(i);
+    if(!access.tma || !access.ordered_native || !access.bytes || !*access.bytes)return std::nullopt;
+    by_mode[access.mode].push_back(i);
+  }
+  std::map<a::AccessMode,std::size_t> next;
+  std::vector<TmaRunPart> parts;parts.reserve(sources);
+  for(std::size_t j=0;j<values;++j) {
+    const ValueAccess& v=value(j);
+    if(!v.ordinary_scalar || !v.bytes || !*v.bytes || !by_mode.contains(v.mode))return std::nullopt;
+    const auto& queue=by_mode.at(v.mode);auto& at=next[v.mode];
+    const auto begin=parts.size();std::uint64_t payload=0;
+    while(payload<*v.bytes) {
+      if(at==queue.size())return std::nullopt;
+      const auto i=queue[at++];const auto bytes=*source(i).bytes;
+      if(bytes>*v.bytes-payload)return std::nullopt;
+      parts.push_back({i,j,payload});payload+=bytes;
+    }
+    if(parts.size()==begin+1)parts.back().value_byte_offset.reset();
+  }
+  for(const auto& [mode,queue]:by_mode)if(next[mode]!=queue.size())return std::nullopt;
+  std::sort(parts.begin(),parts.end(),[](const auto& x,const auto& y){return x.source<y.source;});
+  return parts;
 }
 
 bool LinkCopyMemory(SemanticProgram& result,const SemanticOccurrence& occurrence,
@@ -568,13 +680,21 @@ bool LinkCopyMemory(SemanticProgram& result,const SemanticOccurrence& occurrence
     const auto& read_instance=read_node.instances().at(read->reference.instance);
     const auto& copy=dynamic_cast<const v::NativeMatrixOp&>(
         result.values.definingNode(read_instance.operands.at(0)).operation());
-    const bool replicated=std::ranges::find(copy.attributes().modifiers,"warpx4")!=copy.attributes().modifiers.end();
+    // A multicast copy reads source rows once per receiving lane quarter.
+    const auto shape=DecodeCopyShape(copy.attributes().modifiers);
+    const bool replicated=shape && shape->multicast!=CopyShape::Multicast::kNone;
     std::uint64_t replicated_size=0;
     for(std::size_t i=0;i<source.size();i+=2) {
       const auto& input=source[i];const auto& output=source[i+1];
       if(input.mode!=a::AccessMode::kRead || output.mode!=a::AccessMode::kWrite || !input.bytes || input.bytes!=output.bytes ||
-          input.key.instruction!=output.key.instruction || input.key.effect_index+1!=output.key.effect_index)
-        throw LayoutError("TMEM copy fragment read/write pairing is invalid");
+          input.key.instruction!=output.key.instruction || input.key.effect_index+1!=output.key.effect_index) {
+        std::string list;
+        for(const auto& access:source)
+          list+=std::string(list.empty()?"":"; ")+(access.mode==a::AccessMode::kRead?"read":"write")+" i"+
+              std::to_string(access.key.instruction.value())+" e"+std::to_string(access.key.effect_index)+" "+
+              (access.bytes?std::to_string(*access.bytes):std::string("?"))+"B";
+        throw LayoutError("TMEM copy fragment read/write pairing is invalid (fragments: "+list+")");
+      }
       const auto& address=*addresses.at(input.address);
       offsets.emplace(Region{AllocationIdentity(address),address.offset,*input.bytes},0);
       if(*input.bytes>UINT64_MAX-replicated_size)throw LayoutError("TMEM copy size overflows");
@@ -684,6 +804,15 @@ void LinkMemory(SemanticProgram& result, bool compact,
       if(value.bytes!=payload)throw LayoutError("Incomplete register payload mapping");
       continue;
     }
+    // An order-free atomic (value_ir_compute.hpp): its reduction Store binds the instruction's one
+    // write effect, of the element's bytes.
+    if (values.size()==1 && values.front().reduction && source.size()==1 && !source.front().ordered_native &&
+        source.front().mode==values.front().mode && source.front().bytes && source.front().bytes==values.front().bytes) {
+      const auto address=addresses.find(source.front().address);
+      AppendMemoryBinding(result.memory_bindings,BindMemoryValue(source.front(),values.front(),occurrence,0,
+          address==addresses.end()?nullptr:address->second));
+      continue;
+    }
     // A bulk reduction: the payload Load and the reduction Store each bind, in source order,
     // the element fragments of their own direction (one per mode).
     if(std::any_of(values.begin(),values.end(),[](const ValueAccess& v){return v.reduction;})) {
@@ -703,6 +832,12 @@ void LinkMemory(SemanticProgram& result, bool compact,
         }
         if(payload!=*value.bytes)throw LayoutError("Incomplete reduction payload mapping");
       }
+      continue;
+    }
+    if (source.size()==1 && values.size()==1 && SharedWindowRead(result.values,values.front())) {
+      const auto address=addresses.find(source.front().address);
+      AppendMemoryBinding(result.memory_bindings,BindSharedWindowRead(source.front(),values.front(),occurrence,
+          address==addresses.end()?nullptr:address->second));
       continue;
     }
     if (LinkCopyMemory(result,occurrence,source,values,addresses)) continue;
@@ -729,6 +864,20 @@ void LinkMemory(SemanticProgram& result, bool compact,
     }
     for (const auto& [mode, endpoint] : endpoints)
       if (!endpoint->bytes || totals[mode] != *endpoint->bytes) contiguous = false;
+    if (!contiguous && !ordered_native)
+      if (const auto parts = TmaRunAssignment(source.size(), values.size(),
+              [&](std::size_t i) -> const SourceAccess& { return source[i]; },
+              [&](std::size_t j) -> const ValueAccess& { return values[j]; })) {
+        for (const auto& part : *parts) {
+          const auto& access = source[part.source];
+          auto value = values[part.value]; value.bytes = access.bytes;
+          const auto address = addresses.find(access.address);
+          auto binding = BindMemoryValue(access, value, occurrence, 0, address == addresses.end() ? nullptr : address->second);
+          binding.value_byte_offset = part.value_byte_offset;
+          AppendMemoryBinding(result.memory_bindings, std::move(binding));
+        }
+        continue;
+      }
     if (!contiguous && !ordered_native) {
       Diagnostic(result, "unsupported_memory_value_mapping",
           "Exact memory/value mapping requires a unique endpoint per direction and matching scalar byte extents (" +
@@ -779,6 +928,35 @@ void ReportValueGraph(const v::Graph& graph, std::uint32_t cta) {
   }
   report.Emit();
 }
+// The atom/red sites the lowering's order_independent_atomics gate rejects when that option is off
+// (lowering_instruction.hpp, ModelLowerer::Impl::Instruction): a synchronous read-modify-write of one
+// 2-, 4- or 8-byte element (a packed .f16x2/.bf16x2 pair is one 4-byte element; no vector, 128-bit,
+// .async or per-lane-address form) that ExactlyCommutativeAtomics does not admit. The conditions are
+// the gate's own, in the same order; lowering reaches the gate for every record of such a site (the
+// semantics are memory/atomic, so no compute, tensor-map or wait-probe path returns before it) or
+// stops earlier with another diagnostic. O(instructions), plus ExactlyCommutativeAtomics once when
+// some site qualifies.
+std::vector<std::uint32_t> GatedAtomicSites(const Function& function) {
+  std::vector<std::uint32_t> sites;
+  const auto has = [](const Instruction& i, std::string_view m) {
+    return std::find(i.modifiers.begin(), i.modifiers.end(), m) != i.modifiers.end();
+  };
+  for (const auto& i : function.instructions) {
+    const auto& s = i.semantics;
+    const auto width = has(i, "f16x2") || has(i, "bf16x2") ? std::optional<std::uint32_t>(4) : i.memory_width;
+    const bool atomic_rmw =
+        s.category == "memory" && s.memory_mode == "atomic" && (i.opcode == "atom" || i.opcode == "red") &&
+        !i.address_lanes && !has(i, "async") && width && (*width == 2 || *width == 4 || *width == 8) &&
+        std::none_of(i.modifiers.begin(), i.modifiers.end(), [](const std::string& m) {
+          return m.starts_with("v") && m.size() > 1 && std::isdigit(static_cast<unsigned char>(m[1]));
+        });
+    if (atomic_rmw) sites.push_back(i.id);
+  }
+  if (sites.empty()) return sites;
+  const auto admitted = ExactlyCommutativeAtomics(function);
+  std::erase_if(sites, [&](std::uint32_t id) { return admitted[id]; });
+  return sites;
+}
 }  // namespace
 
 struct SemanticProgramBuilder::Impl {
@@ -797,6 +975,19 @@ struct SemanticProgramBuilder::Impl {
   std::string address_unavailable;
   // CTAs whose value view was built / was never built (values on demand).
   std::size_t value_view_ctas = 0, deferred_value_view_ctas = 0;
+  // SuspendValues: views only on a bridge query from then on; Finish links no memory.
+  bool values_suspended = false;
+  // The instruction ids of the function's gated atomic sites (GatedAtomicSites), computed at the first
+  // AddCta without order_independent_atomics; gate_reached once a CTA executed one (AddCta), and
+  // values_suspended set after it when its view had no value diagnostic, the one gate_diagnostics holds.
+  std::optional<std::vector<std::uint32_t>> gated_atomic_sites;
+  bool gate_reached = false, suspended_at_atomic_gate = false;
+  std::vector<ValueIrDiagnostic> gate_diagnostics;
+  // The value diagnostics: the extractor's, else the gated-atomic one.
+  const std::vector<ValueIrDiagnostic>& ValueDiagnostics() const {
+    return values.diagnostics().empty() ? gate_diagnostics : values.diagnostics();
+  }
+  std::function<void()> value_view_hook; // SetValueViewHook
   SemanticProgramOptions options;
   Impl(const Module& m, const Function& f, std::function<void()> poll, SemanticProgramOptions options)
       : module(m), function(f),
@@ -833,8 +1024,8 @@ void SemanticProgramBuilder::AddCta(const CtaFacts& facts) {
   const auto first_value_node = impl_->graph.size();
   // The CTA's value view and its bridge index. On demand, the CTAs before the
   // first one that queries the bridge get neither; that CTA builds both at its
-  // first query, before answering it, and every later CTA builds them first,
-  // as without on demand. The extractor's graph and diagnostics then hold no
+  // first query, before answering it, and every later CTA builds them first.
+  // The extractor's graph and diagnostics then hold no
   // view of the CTAs before that one, so an earlier CTA's value diagnostic does
   // not stop it (stop_on_unsupported); its only other state across CTAs is a
   // cache of the function's partition rules.
@@ -845,8 +1036,28 @@ void SemanticProgramBuilder::AddCta(const CtaFacts& facts) {
     ++impl_->value_view_ctas;
     if (a::MemoryProfileEnabled()) ReportValueGraph(impl_->graph, cta);
   };
-  if (!impl_->options.values_on_demand || impl_->value_view_ctas) build_values();
-  const auto instruction_begin = impl_->model.currentProgram().instructions.size();
+  // The first CTA that executes a gated atomic site with order_independent_atomics off
+  // (GatedAtomicSites): its lowering ends with that gate's diagnostic (or an earlier one), so the
+  // program's lowering is incomplete and no stage after it reads a value view or linked memory. That
+  // CTA is built as usual. If its view ended with a value diagnostic, the extractor already builds no
+  // view for the later CTAs (stop_on_unsupported). Otherwise the later CTAs take the
+  // suspended path (SuspendValues): a view only at an address-bridge query, built then exactly as here,
+  // and Finish links no memory; the value diagnostic `gated_atomic_value_view` at the site says that the
+  // values are incomplete (valueDiagnostics, the program's value_diagnostics), as when the extractor had
+  // no model for that atom, so the class admission that follows a value diagnostic (no value
+  // stage lifts) applies as in that case. Suspension changes neither the lowering, its bridge answers
+  // nor the verdict. O(gated sites) per CTA until the gate is reached (the executed counts of the CTA's
+  // records per instruction), GatedAtomicSites once per builder.
+  std::optional<std::uint32_t> gated_site;
+  if (!impl_->gate_reached && !impl_->options.atomics) {
+    if (!impl_->gated_atomic_sites) impl_->gated_atomic_sites = GatedAtomicSites(impl_->function);
+    const auto counts = facts.StaticCounts();
+    for (const auto id : *impl_->gated_atomic_sites)
+      if (id < counts.size() && counts[id]) { gated_site = id; break; }
+  }
+  if (!impl_->values_suspended && (!impl_->options.values_on_demand || impl_->value_view_ctas)) build_values();
+  if (address_values && impl_->value_view_hook) impl_->value_view_hook();
+  const auto instruction_begin = impl_->model.CurrentProgram().instructions.size();
   // A value view that fails inside a bridge query skips lowering's handlers:
   // AddCta throws its exception, as when the view is built before lowering.
   struct ValueViewFailure { std::exception_ptr error; };
@@ -867,33 +1078,54 @@ void SemanticProgramBuilder::AddCta(const CtaFacts& facts) {
     impl_->address_queries += address_values->queries();
     impl_->address_resolved += address_values->resolved();
     if (impl_->address_unavailable.empty())
-      impl_->address_unavailable = address_values->firstUnavailableReason();
+      impl_->address_unavailable = address_values->FirstUnavailableReason();
   } else ++impl_->deferred_value_view_ctas;
+  if (gated_site) {
+    impl_->gate_reached = true;
+    if (impl_->values.diagnostics().empty()) {
+      impl_->values_suspended = impl_->suspended_at_atomic_gate = true;
+      const auto& site = impl_->function.instructions[*gated_site];
+      v::SourceOrigin origin;
+      origin.cta = cta;
+      origin.instruction_index = *gated_site;
+      origin.source_line = site.line;
+      impl_->gate_diagnostics.push_back({"gated_atomic_value_view",
+          "No value view after this CTA: it executes an atomic read-modify-write that needs "
+          "order_independent_atomics (line " + std::to_string(site.line) + ")", std::move(origin)});
+    }
+  }
   if (impl_->options.collect_synchronization_groups) {
     const FactSource::ConsumerScope consumer(facts, {Consumer::Cohorts, 0});
-    BuildCohorts(cta, facts, impl_->model.currentProgram(), instruction_begin,
+    BuildCohorts(cta, facts, impl_->model.CurrentProgram(), instruction_begin,
       impl_->cohorts, impl_->source_cohorts, impl_->poll);
   }
 }
 void SemanticProgramBuilder::TrackUnits(a::UnitQuotient* quotient) noexcept { impl_->model.TrackUnits(quotient); }
+void SemanticProgramBuilder::SuspendValues() noexcept { impl_->values_suspended = true; }
+void SemanticProgramBuilder::SetValueViewHook(std::function<void()> hook) { impl_->value_view_hook = std::move(hook); }
+std::size_t SemanticProgramBuilder::ValueViewCtas() const noexcept { return impl_->value_view_ctas; }
+bool SemanticProgramBuilder::LoweringDiagnosed() const noexcept { return impl_->model.Diagnosed(); }
 const v::Graph& SemanticProgramBuilder::graph() const noexcept { return impl_->graph; }
-const std::vector<ValueIrDiagnostic>& SemanticProgramBuilder::valueDiagnostics() const noexcept { return impl_->values.diagnostics(); }
+const std::vector<ValueIrDiagnostic>& SemanticProgramBuilder::ValueDiagnostics() const noexcept { return impl_->ValueDiagnostics(); }
 SemanticProgram SemanticProgramBuilder::Finish(std::function<void(std::string_view)> stage) {
   if (impl_->finished) throw std::logic_error("SemanticProgramBuilder is finished");
   impl_->finished = true;
   if (stage) stage("frontend.model.finalize");
-  SemanticProgram result{impl_->model.Finish(), std::move(impl_->graph), impl_->values.diagnostics(), {}, {}, {}, {}, std::move(impl_->cohorts)};
+  SemanticProgram result{impl_->model.Finish(), std::move(impl_->graph), impl_->ValueDiagnostics(), {}, {}, {}, {}, std::move(impl_->cohorts)};
   result.source_complete = result.lowering.diagnostics.empty();
   auto& bridge = result.lowering.metadata["address_value_bridge"];
   bridge = {
       {"source", "value_lowering"},
-      {"value_view_complete", result.valuesComplete() && impl_->deferred_value_view_ctas == 0},
+      {"value_view_complete", result.ValuesComplete() && impl_->deferred_value_view_ctas == 0},
       {"queries", impl_->address_queries}, {"resolved", impl_->address_resolved},
       {"unavailable", impl_->address_queries - impl_->address_resolved},
       {"first_unavailable_reason", impl_->address_unavailable}};
   if (impl_->options.values_on_demand)
     bridge["values_on_demand"] = {{"value_view_ctas", impl_->value_view_ctas},
                                   {"deferred_ctas", impl_->deferred_value_view_ctas}};
+  if (impl_->suspended_at_atomic_gate)
+    bridge["gated_atomic_suspension"] = {{"value_view_ctas", impl_->value_view_ctas},
+                                         {"deferred_ctas", impl_->deferred_value_view_ctas}};
   // Preserve value-lowering causes even if memory checking blocks correctness.
   auto& causes = bridge["diagnostics"];
   causes = nlohmann::json::array();
@@ -916,14 +1148,25 @@ SemanticProgram SemanticProgramBuilder::Finish(std::function<void(std::string_vi
     a::ProfileScope profile("frontend.semantic_program.sync_groups");
     BuildSyncGroups(result, impl_->source_cohorts);
   }
-  if (!result.valuesComplete()) {
+  if (!result.ValuesComplete()) {
     const auto& diagnostic = result.value_diagnostics.front();
     Diagnostic(result, "incomplete_value_semantics", diagnostic.code + ": " + diagnostic.message,
         Occurrence(diagnostic.origin));
     return result;
   }
-  if (impl_->options.link_numerical_memory)
+  if (impl_->values_suspended)
+    result.lowering.metadata["address_value_bridge"]["values_suspended"] = {
+        {"value_view_ctas", impl_->value_view_ctas}, {"deferred_ctas", impl_->deferred_value_view_ctas}};
+  if (impl_->options.link_numerical_memory && !impl_->values_suspended) {
+    // Table-lookup footprints bind at the representatives' exact addresses (ValuedTableOffset).
+    const a::TableValuation tables(impl_->options.table_atoms);
+    std::unordered_map<std::string, std::optional<std::uint64_t>> valued;
+    struct Scope {
+      Scope(const a::TableValuation* t, decltype(valued)* v) { link_tables = t; link_valued = v; }
+      ~Scope() { link_tables = nullptr; link_valued = nullptr; }
+    } scope(&tables, &valued);
     LinkMemory(result, impl_->options.compact_memory_linking, stage);
+  }
   result.numerical_mma_layouts=std::move(result.lowering.mma_layouts);
   return result;
 }
@@ -936,7 +1179,7 @@ CheckedMemoryActions BuildTrustedReferenceMemoryActions(
     result.diagnostics.push_back({std::move(code), std::move(message), {}, {}, {}});
   };
   const auto& source = artifact.program;
-  if (!program.valuesComplete() || !program.mappingComplete() || !program.source_complete ||
+  if (!program.ValuesComplete() || !program.MappingComplete() || !program.source_complete ||
       !program.lowering.diagnostics.empty() || !artifact.verification_limitations.empty() ||
       !artifact.source_violations.empty()) {
     fail("incomplete_reference_semantics", "Trusted reference still requires complete source and memory/value translation");

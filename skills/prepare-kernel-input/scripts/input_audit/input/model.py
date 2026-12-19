@@ -53,6 +53,8 @@ class ParameterDeclaration:
     space: str = "global"
     object: str | None = None
     name: str | None = None
+    # False: the object is an uncompared output (a workspace or cache the reference does not return).
+    compare: bool = True
 
 
 @dataclass(frozen=True)
@@ -97,3 +99,5 @@ class KernelInput:
     # passed through, the native verifier validates them.
     pointer_arrays: tuple[Mapping[str, Any], ...] = ()
     tensor_properties: tuple[Mapping[str, Any], ...] = ()
+    # Stated base alignments of input objects ({"object", "base_alignment_bytes", "note"}).
+    allocation_alignments: tuple[Mapping[str, Any], ...] = ()

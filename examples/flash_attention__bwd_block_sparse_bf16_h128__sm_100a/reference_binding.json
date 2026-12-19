@@ -740,7 +740,7 @@
     ],
     "ptx": "corpus/flash_attention__bwd_block_sparse_bf16_h128__sm_100a.ptx",
     "optimized_input": "examples/flash_attention__bwd_block_sparse_bf16_h128__sm_100a/input.json",
-    "optimized_input_sha256": "aaa04a594c9e03ff5e9bfcbe5a77bd8e6f71696029f54bd50f37befad44d5606",
+    "optimized_input_sha256": "277141a64a22290baadcab4f1c6b4c4a9b7ad29cc3d8ece4015f5a8e8f9d2e44",
     "ptx_sha256": "a4d7112014986def3b19a7fd76bb64ea7c5e4c8a0b267cf241147896c7dd55ed",
     "semantics": "ideal_real; fixed scenario b=2, h=8, sq=sk=256, d=128, MHA, sparse block (256,256), no mask_mod, non-causal, 2-CTA; index tensors bounded by input tensor_properties [0, 0]; all written outputs: dQaccum (RMW fp32, 2-CTA tile layout), dK and dV (bf16, overwritten; zero for empty KV tiles).",
     "evidence": "flash_bwd_sm100.py compute_loop: P=exp2(S*scale_log2-LSE), dS=P*(dP-dPsum), both rounded to bf16; Q-direction block-sparse iteration (block_sparse_utils.py get_block_sparse_iteration_info_bwd / get_m_block_from_iter_bwd) visits idx*q_subtile_factor+subtile for slot<cnt of the mask then full list; no mask_mod => only seqlen_k masking; MHA epilogue: dK scaled by softmax_scale, dV unscaled, bf16 TMA store; empty KV tiles zero dK/dV; dQ bulk-reduce-added unscaled.",

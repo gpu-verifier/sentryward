@@ -57,7 +57,7 @@ enum class DiagnosticCode {
 
 // An id rendered into a diagnostic message: its kind, its value and the
 // [begin, begin + size) span of its decimal text. Consumers compare messages
-// with ids taken relative to their CTA (repeated entries, source_json.cpp).
+// with ids taken relative to their CTA (repeated entries, pipeline.cpp).
 enum class MessageIdKind { kInstruction, kActor, kBarrierLifetime, kOther };
 struct MessageId final {
   MessageIdKind kind;

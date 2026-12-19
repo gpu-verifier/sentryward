@@ -1,4 +1,4 @@
-#include "sentryward/frontend/ptx/selector_patterns.h"
+#include "selector_patterns.h"
 #include "sentryward/value_ir/operations.h"
 #include <bit>
 #include <limits>

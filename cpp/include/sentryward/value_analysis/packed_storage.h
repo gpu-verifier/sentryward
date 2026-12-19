@@ -2,7 +2,6 @@
 #include "sentryward/value_ir/graph.h"
 #include "sentryward/value_ir/operations.h"
 #include "sentryward/value_ir/type_conversion.h"
-#include "sentryward/algorithm/diagnostics/compression_audit.h"
 #include <algorithm>
 #include <bit>
 #include <functional>
@@ -35,8 +34,7 @@ std::optional<Bf16PromotionField> bf16PromotionField(
   const auto* op=dynamic_cast<const v::BinaryOp*>(&graph.definingNode(value).operation());
   if(!op)return {};
   const auto& attr=op->attributes();
-  if(attr.rounding!=v::RoundingMode::None || attr.multiply_mode!=v::IntegerMultiplyMode::Low ||
-     attr.saturate || attr.flush_to_zero || attr.propagate_nan)return {};
+  if(!attr.isPlain())return {};
   const auto args=graph.instanceOperands(value);
   if(op->opcode()==v::BinaryOpcode::ShiftLeft && known(args[1])==16)
     return Bf16PromotionField{args[0],0};
@@ -57,8 +55,19 @@ class PackedStorageDecoder final {
   using Value=value_ir::Value;
   using Fields=std::vector<PackedStorageField>;
   using Known=std::function<std::optional<std::int64_t>(Value)>;
-  explicit PackedStorageDecoder(const value_ir::Graph& graph,Known known={})
-      :graph_(graph),known_(std::move(known)) {}
+  // `max_bits`: the widest scalar decoded (64 by default; 128 for wide packed records).
+  explicit PackedStorageDecoder(const value_ir::Graph& graph,Known known={},unsigned max_bits=64)
+      :graph_(graph),known_(std::move(known)),max_bits_(max_bits) {}
+  // Operand nesting one decode follows (decode, borrow).
+  static constexpr unsigned kDecodeDepth=32;
+  // Bounded retention of the composed entries below (each decoded Add/BitOr/Multiply/ShiftLeft or
+  // conversion handle, per instance; leaves are not cached, see decode). With a limit set, a
+  // top-level call (depth 0: borrowComposed, borrow or decode from outside) that finds the cache at
+  // the limit drops it before its lookup; a later decode recomputes the handle's fields. A list a
+  // caller borrowed from an earlier top-level call is invalid after the next top-level call when a
+  // limit is set (the owners that set one keep copies). 0: no limit. One drop per `limit` new
+  // entries, O(1) amortized per call.
+  void boundRetained(std::size_t limit) {retained_limit_=limit;}
   // Source-mapping clients only need fields different from the original
   // handle. Do not allocate/cache an opaque singleton for every numeric op,
   // Load or numeric conversion; decode() still retains its leaf semantics.
@@ -101,26 +110,32 @@ class PackedStorageDecoder final {
         !value.pointer() && type.isScalar() && !type.element().isParameterized() &&
         type.element().width() && type.element().width()<=64)
       return Fields{{value,0,type.element().width()}};
+    // An opaque scalar (inspect's leaf: one complete field) is returned without a cache entry:
+    // borrow would compute the same one-field list here (the same depth cut, resolution, type
+    // checks and field), and it depends on nothing but the handle. Most handles a decode visits
+    // are such leaves (the operands of every decoded pack, per instance), so the cache holds
+    // composed values only. O(1) per leaf.
+    if(depth>=kDecodeDepth)return {};
+    if(auto leaf=opaqueLeaf(value))return leaf;
     const auto result=borrow(value,depth);
     return result?std::optional<Fields>(Fields(result->begin(),result->end())):std::nullopt;
   }
   std::optional<std::span<const PackedStorageField>> borrow(Value value,unsigned depth=0) {
-    if(depth>=32)return {};
+    if(depth>=kDecodeDepth)return {};
+    if(!depth && retained_limit_ && cache_.size()>=retained_limit_)cache_.clear();
     const Key key{value.graphIdentity(),value.nodeId(),value.instanceIndex(),value.resultIndex(),
         reinterpret_cast<std::uintptr_t>(value.conversion().get())};
     // Selection/pointer annotations are deliberately not in the scalar key.
     // They cannot hit a scalar entry; a miss still performs normal validation.
     if(!value.threadSelector() && value.indices().empty() && !value.pointer())
       if(auto found=cache_.find(key);found!=cache_.end()) {
-        SENTRYWARD_AUDIT(audit->add(AuditCounter::packed_storage_cache_hits));
         return view(found->second);
       }
     const auto retained=value;
     value=graph_.resolve(value);
     const auto& type=graph_.type(value);
-    if(!type.isScalar() || !type.element().width() || type.element().width()>64 ||
+    if(!type.isScalar() || !type.element().width() || type.element().width()>max_bits_ ||
        value.threadSelector() || !value.indices().empty() || value.pointer())return {};
-    SENTRYWARD_AUDIT(audit->add(AuditCounter::packed_storage_values));
     auto result=inspect(value,depth);
     if(result) {
       std::sort(result->begin(),result->end(),[](const auto& a,const auto& b){return a.start<b.start;});
@@ -129,7 +144,6 @@ class PackedStorageDecoder final {
         if(!field.width || field.start<end || field.start+field.width>type.element().width())return {};
         end=field.start+field.width;
       }
-      SENTRYWARD_AUDIT(audit->add(AuditCounter::packed_storage_fields,result->size()));
     }
     auto [found,inserted]=cache_.emplace(key,Entry{retained,std::move(result)});
     return view(found->second);
@@ -149,6 +163,8 @@ class PackedStorageDecoder final {
   struct Entry { Value value;std::optional<Fields> fields; };
   const value_ir::Graph& graph_;
   Known known_;
+  unsigned max_bits_ = 64;
+  std::size_t retained_limit_ = 0;
   std::unordered_map<Key,Entry,KeyHash> cache_;
   static std::optional<std::span<const PackedStorageField>> view(const Entry& entry) {
     return entry.fields?std::optional<std::span<const PackedStorageField>>(*entry.fields):std::nullopt;
@@ -170,6 +186,36 @@ class PackedStorageDecoder final {
       return n;
     } catch(const std::exception&) {return {};}
   }
+  // The one-field list inspect returns for `value` when it decomposes nothing (a conversion other
+  // than an equal-width bitcast or plain unsigned widening, a non-bitwise or non-plain operation, or
+  // an operation other than Add, BitOr, Multiply and ShiftLeft), after borrow's resolution and type
+  // checks; nullopt otherwise (the caller then takes borrow's ordinary path).
+  std::optional<Fields> opaqueLeaf(Value value) const {
+    value=graph_.resolve(value);
+    const auto& type=graph_.type(value);
+    if(!type.isScalar() || !type.element().width() || type.element().width()>max_bits_ ||
+       value.threadSelector() || !value.indices().empty() || value.pointer())return {};
+    const auto width=type.element().width();
+    const Fields leaf{{value,0,width}};
+    if(value.conversion()) {
+      const auto& c=*value.conversion();const auto& source=graph_.type(c.source);
+      if(!source.isScalar())return {};
+      const bool bits=c.spec->kind==value_ir::TypeConversionKind::Bitcast && source.element().width()==width;
+      const bool widen=c.spec->kind==value_ir::TypeConversionKind::Convert &&
+          c.spec->attributes==value_ir::ConversionAttributes{} && source.element().isBitLike() &&
+          source.element().kind()!=value_ir::ElementKind::SignedInteger &&
+          type.element().kind()==value_ir::ElementKind::UnsignedInteger && source.element().width()<width;
+      if(bits || widen)return {};
+      return leaf;
+    }
+    const auto* binary=dynamic_cast<const value_ir::BinaryOp*>(&graph_.definingNode(value).operation());
+    if(!binary || !type.element().isBitLike() || !binary->attributes().isPlain())
+      return leaf;
+    const auto opcode=binary->opcode();
+    if(opcode==value_ir::BinaryOpcode::Add || opcode==value_ir::BinaryOpcode::BitOr ||
+       opcode==value_ir::BinaryOpcode::Multiply || opcode==value_ir::BinaryOpcode::ShiftLeft)return {};
+    return leaf;
+  }
   std::optional<Fields> inspect(Value value,unsigned depth) {
     const auto& type=graph_.type(value);const auto width=type.element().width();
     if(value.conversion()) {
@@ -185,10 +231,7 @@ class PackedStorageDecoder final {
       return Fields{{value,0,width}};
     }
     const auto* binary=dynamic_cast<const value_ir::BinaryOp*>(&graph_.definingNode(value).operation());
-    if(!binary || !type.element().isBitLike() ||
-       binary->attributes().rounding!=value_ir::RoundingMode::None ||
-       binary->attributes().multiply_mode!=value_ir::IntegerMultiplyMode::Low ||
-       binary->attributes().saturate || binary->attributes().flush_to_zero || binary->attributes().propagate_nan)
+    if(!binary || !type.element().isBitLike() || !binary->attributes().isPlain())
       return Fields{{value,0,width}};
     const auto args=graph_.instanceOperands(value);
     if(binary->opcode()==value_ir::BinaryOpcode::Add || binary->opcode()==value_ir::BinaryOpcode::BitOr) {

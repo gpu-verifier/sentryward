@@ -2,19 +2,19 @@
   "schema": "sentryward.kernel-results.v1",
   "verification_results_source": {
     "repository": "gpu-verifier/sentryward",
-    "revision": "7c5dcdc7bc65f2f97a2318b868376e324d0fc460",
+    "revision": "d969240df5725f60bc854d2d0ccbfa56702c9457",
     "path": "examples/results.md",
-    "sha256": "7d7e4aedec751f942195b21215edd990bdc8a4bfe03689dd3005bd2708e17e8b"
+    "sha256": "9cda9b3f6f7b752bc8f57b213c1e66b46f5d2324551bbf9442291eb0a3223ab5"
   },
   "counts": {
-    "not_wellsynced": 5,
-    "invalid_lifecycle": 27,
-    "potential_race": 18,
-    "verified": 80,
-    "unsupported": 28,
-    "equivalence_not_proven": 8,
-    "memory_budget_exceeded": 2,
-    "timeout": 1
+    "not_wellsynced": 9,
+    "invalid_lifecycle": 33,
+    "potential_race": 50,
+    "not_equivalent": 1,
+    "verified": 76,
+    "unsupported": 16,
+    "equivalence_not_proven": 2,
+    "memory_budget_exceeded": 2
   },
   "synchronization_removal_study": {
     "schema": "sentryward.sync-removal-study.v1",
@@ -63,7 +63,7 @@
           "path": "examples/cutlass112_blackwell_ssd.compute_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 44.238718226,
+      "analysis_time_seconds": 19.034791881,
       "analysis_time_source": {
         "path": "examples/cutlass112_blackwell_ssd.compute_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -95,7 +95,7 @@
           "path": "examples/cutlass77_blackwell_fmha_fp16.compute_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 5.464684841,
+      "analysis_time_seconds": 3.342928552,
       "analysis_time_source": {
         "path": "examples/cutlass77_blackwell_fmha_fp16.compute_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -103,8 +103,13 @@
     },
     {
       "name": "cutlass86_blackwell_mixed_dtype_gemm.compute_100a",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "potential_race",
+      "diagnostics": [
+        {
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/cutlass86_blackwell_mixed_dtype_gemm.compute_100a.ptx"
@@ -162,7 +167,7 @@
           "https://github.com/wmdi/wasp_verification/issues/60"
         ]
       },
-      "analysis_time_seconds": 44.045793783,
+      "analysis_time_seconds": 2.676434647,
       "analysis_time_source": {
         "path": "examples/cutlass86_blackwell_mixed_dtype_gemm.compute_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -170,8 +175,13 @@
     },
     {
       "name": "cutlass92_blackwell_moe_gemm_regular.compute_100a",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "potential_race",
+      "diagnostics": [
+        {
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/cutlass92_blackwell_moe_gemm_regular.compute_100a.ptx"
@@ -229,7 +239,7 @@
           "https://github.com/wmdi/wasp_verification/issues/62"
         ]
       },
-      "analysis_time_seconds": 0.70557792,
+      "analysis_time_seconds": 0.372944551,
       "analysis_time_source": {
         "path": "examples/cutlass92_blackwell_moe_gemm_regular.compute_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -261,7 +271,7 @@
           "path": "examples/cutlass93_blackwell_low_latency_gqa.compute_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 8.081716724,
+      "analysis_time_seconds": 6.328654931,
       "analysis_time_source": {
         "path": "examples/cutlass93_blackwell_low_latency_gqa.compute_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -269,8 +279,13 @@
     },
     {
       "name": "cutlass__block-scaled-gemm-mixed-8-bit__sm_100a",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "potential_race",
+      "diagnostics": [
+        {
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/cutlass__block-scaled-gemm-mixed-8-bit__sm_100a.ptx"
@@ -328,7 +343,7 @@
           "https://github.com/wmdi/wasp_verification/issues/65"
         ]
       },
-      "analysis_time_seconds": 5.669309055,
+      "analysis_time_seconds": 1.057824285,
       "analysis_time_source": {
         "path": "examples/cutlass__block-scaled-gemm-mixed-8-bit__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -336,8 +351,13 @@
     },
     {
       "name": "cutlass__block-scaled-gemm-mxfp4__sm_100a",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "potential_race",
+      "diagnostics": [
+        {
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/cutlass__block-scaled-gemm-mxfp4__sm_100a.ptx"
@@ -395,7 +415,7 @@
           "https://github.com/wmdi/wasp_verification/issues/67"
         ]
       },
-      "analysis_time_seconds": 6.239525455,
+      "analysis_time_seconds": 1.117642203,
       "analysis_time_source": {
         "path": "examples/cutlass__block-scaled-gemm-mxfp4__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -403,8 +423,13 @@
     },
     {
       "name": "cutlass__block-scaled-moe-fp4__sm_100a",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "potential_race",
+      "diagnostics": [
+        {
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/cutlass__block-scaled-moe-fp4__sm_100a.ptx"
@@ -422,7 +447,7 @@
           "path": "examples/cutlass__block-scaled-moe-fp4__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 89.016340525,
+      "analysis_time_seconds": 4.009154948,
       "analysis_time_source": {
         "path": "examples/cutlass__block-scaled-moe-fp4__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -430,8 +455,13 @@
     },
     {
       "name": "cutlass__block-scaled-mxfp4-gemm-2sm__sm_100a",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "potential_race",
+      "diagnostics": [
+        {
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/cutlass__block-scaled-mxfp4-gemm-2sm__sm_100a.ptx"
@@ -489,7 +519,7 @@
           "https://github.com/wmdi/wasp_verification/issues/70"
         ]
       },
-      "analysis_time_seconds": 10.365309562,
+      "analysis_time_seconds": 2.314347327,
       "analysis_time_source": {
         "path": "examples/cutlass__block-scaled-mxfp4-gemm-2sm__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -497,8 +527,13 @@
     },
     {
       "name": "cutlass__blockwise-scaled-gemm-runtime-fp8__sm_100a",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "potential_race",
+      "diagnostics": [
+        {
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/cutlass__blockwise-scaled-gemm-runtime-fp8__sm_100a.ptx"
@@ -556,7 +591,7 @@
           "https://github.com/wmdi/wasp_verification/issues/72"
         ]
       },
-      "analysis_time_seconds": 1.355946529,
+      "analysis_time_seconds": 0.54035811,
       "analysis_time_source": {
         "path": "examples/cutlass__blockwise-scaled-gemm-runtime-fp8__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -623,7 +658,7 @@
           "https://github.com/wmdi/wasp_verification/issues/74"
         ]
       },
-      "analysis_time_seconds": 4.495876417,
+      "analysis_time_seconds": 3.095375075,
       "analysis_time_source": {
         "path": "examples/cutlass__dense-gemm-f16-cp-async-alignment-fallback__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -655,7 +690,7 @@
           "path": "examples/cutlass__dense-gemm-f16-stream-k__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 0.900743892,
+      "analysis_time_seconds": 1.217641105,
       "analysis_time_source": {
         "path": "examples/cutlass__dense-gemm-f16-stream-k__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -663,8 +698,13 @@
     },
     {
       "name": "cutlass__dense-gemm-f16-tma-1sm__sm_100a",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "potential_race",
+      "diagnostics": [
+        {
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/cutlass__dense-gemm-f16-tma-1sm__sm_100a.ptx"
@@ -722,7 +762,7 @@
           "https://github.com/wmdi/wasp_verification/issues/77"
         ]
       },
-      "analysis_time_seconds": 4.945397165,
+      "analysis_time_seconds": 1.519233979,
       "analysis_time_source": {
         "path": "examples/cutlass__dense-gemm-f16-tma-1sm__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -730,8 +770,13 @@
     },
     {
       "name": "cutlass__dense-gemm-f16-tma-2sm__sm_100a",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "potential_race",
+      "diagnostics": [
+        {
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/cutlass__dense-gemm-f16-tma-2sm__sm_100a.ptx"
@@ -789,7 +834,7 @@
           "https://github.com/wmdi/wasp_verification/issues/79"
         ]
       },
-      "analysis_time_seconds": 22.669241322,
+      "analysis_time_seconds": 7.702448741,
       "analysis_time_source": {
         "path": "examples/cutlass__dense-gemm-f16-tma-2sm__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -856,7 +901,7 @@
           "https://github.com/wmdi/wasp_verification/issues/81"
         ]
       },
-      "analysis_time_seconds": 1.06565402,
+      "analysis_time_seconds": 0.882849752,
       "analysis_time_source": {
         "path": "examples/cutlass__dense-gemm-fp8-cp-async-fallback__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -864,8 +909,13 @@
     },
     {
       "name": "cutlass__dense-gemm-fp8__sm_100a",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "potential_race",
+      "diagnostics": [
+        {
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/cutlass__dense-gemm-fp8__sm_100a.ptx"
@@ -923,7 +973,7 @@
           "https://github.com/wmdi/wasp_verification/issues/83"
         ]
       },
-      "analysis_time_seconds": 2.189355577,
+      "analysis_time_seconds": 0.562587987,
       "analysis_time_source": {
         "path": "examples/cutlass__dense-gemm-fp8__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -950,7 +1000,7 @@
           "path": "examples/cutlass__grouped-block-scaled-gemm-mxfp4__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 33.546422369,
+      "analysis_time_seconds": 20.437672844,
       "analysis_time_source": {
         "path": "examples/cutlass__grouped-block-scaled-gemm-mxfp4__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -977,7 +1027,7 @@
           "path": "examples/cutlass__grouped-block-scaled-mxfp4-gemm-2sm__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 44.333640523,
+      "analysis_time_seconds": 29.025600308,
       "analysis_time_source": {
         "path": "examples/cutlass__grouped-block-scaled-mxfp4-gemm-2sm__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -1009,7 +1059,7 @@
           "path": "examples/cutlass__grouped-blockwise-scaled-gemm-fp8__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 70.989379557,
+      "analysis_time_seconds": 36.859229511,
       "analysis_time_source": {
         "path": "examples/cutlass__grouped-blockwise-scaled-gemm-fp8__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -1036,7 +1086,7 @@
           "path": "examples/cutlass__grouped-gemm-f16-2sm__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 205.015789033,
+      "analysis_time_seconds": 123.040181602,
       "analysis_time_source": {
         "path": "examples/cutlass__grouped-gemm-f16-2sm__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -1063,7 +1113,7 @@
           "path": "examples/cutlass__grouped-gemm-f16-stream-k__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 179.303695903,
+      "analysis_time_seconds": 107.936791505,
       "analysis_time_source": {
         "path": "examples/cutlass__grouped-gemm-f16-stream-k__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -1090,7 +1140,7 @@
           "path": "examples/cutlass__grouped-gemm-f16__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 46.412524948,
+      "analysis_time_seconds": 29.337361289,
       "analysis_time_source": {
         "path": "examples/cutlass__grouped-gemm-f16__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -1098,8 +1148,13 @@
     },
     {
       "name": "cutlass__moe-gemm-f16-mixed-cp-async__sm_100a",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "potential_race",
+      "diagnostics": [
+        {
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/cutlass__moe-gemm-f16-mixed-cp-async__sm_100a.ptx"
@@ -1117,7 +1172,7 @@
           "path": "examples/cutlass__moe-gemm-f16-mixed-cp-async__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 37.12369566,
+      "analysis_time_seconds": 7.565339867,
       "analysis_time_source": {
         "path": "examples/cutlass__moe-gemm-f16-mixed-cp-async__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -1125,11 +1180,11 @@
     },
     {
       "name": "cutlass__sparse-block-scaled-gemm-mxfp8__sm_100a",
-      "result": "unsupported",
+      "result": "potential_race",
       "diagnostics": [
         {
-          "code": "unsupported_mma_value_mapping",
-          "stage": "equivalence"
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
         }
       ],
       "files": {
@@ -1149,7 +1204,7 @@
           "path": "examples/cutlass__sparse-block-scaled-gemm-mxfp8__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 23.984507283,
+      "analysis_time_seconds": 15.503479727,
       "analysis_time_source": {
         "path": "examples/cutlass__sparse-block-scaled-gemm-mxfp8__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -1157,11 +1212,11 @@
     },
     {
       "name": "cutlass__sparse-block-scaled-gemm-nvfp4__sm_100a",
-      "result": "unsupported",
+      "result": "potential_race",
       "diagnostics": [
         {
-          "code": "unsupported_mma_value_mapping",
-          "stage": "equivalence"
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
         }
       ],
       "files": {
@@ -1181,7 +1236,7 @@
           "path": "examples/cutlass__sparse-block-scaled-gemm-nvfp4__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 21.918724298,
+      "analysis_time_seconds": 14.206049585,
       "analysis_time_source": {
         "path": "examples/cutlass__sparse-block-scaled-gemm-nvfp4__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -1189,11 +1244,11 @@
     },
     {
       "name": "cutlass__sparse-block-scaled-mxfp8-gemm-2sm__sm_100a",
-      "result": "unsupported",
+      "result": "potential_race",
       "diagnostics": [
         {
-          "code": "unsupported_mma_value_mapping",
-          "stage": "equivalence"
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
         }
       ],
       "files": {
@@ -1213,7 +1268,7 @@
           "path": "examples/cutlass__sparse-block-scaled-mxfp8-gemm-2sm__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 23.323270622,
+      "analysis_time_seconds": 15.796034067,
       "analysis_time_source": {
         "path": "examples/cutlass__sparse-block-scaled-mxfp8-gemm-2sm__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -1245,7 +1300,7 @@
           "path": "examples/cutlass__sparse-gemm-f16-stream-k-1sm__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 3.587964365,
+      "analysis_time_seconds": 6.984488868,
       "analysis_time_source": {
         "path": "examples/cutlass__sparse-gemm-f16-stream-k-1sm__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -1277,7 +1332,7 @@
           "path": "examples/cutlass__sparse-gemm-f16-stream-k-2sm__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 3.389784963,
+      "analysis_time_seconds": 6.517205352,
       "analysis_time_source": {
         "path": "examples/cutlass__sparse-gemm-f16-stream-k-2sm__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -1285,11 +1340,11 @@
     },
     {
       "name": "cutlass__sparse-gemm-f16__sm_100a",
-      "result": "unsupported",
+      "result": "potential_race",
       "diagnostics": [
         {
-          "code": "unsupported_mma_value_mapping",
-          "stage": "equivalence"
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
         }
       ],
       "files": {
@@ -1309,7 +1364,7 @@
           "path": "examples/cutlass__sparse-gemm-f16__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 19.070295685,
+      "analysis_time_seconds": 12.525881538,
       "analysis_time_source": {
         "path": "examples/cutlass__sparse-gemm-f16__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -1317,11 +1372,11 @@
     },
     {
       "name": "cutlass__sparse-gemm-runtime-fp8-family__sm_100a",
-      "result": "unsupported",
+      "result": "potential_race",
       "diagnostics": [
         {
-          "code": "unsupported_mma_value_mapping",
-          "stage": "equivalence"
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
         }
       ],
       "files": {
@@ -1341,7 +1396,7 @@
           "path": "examples/cutlass__sparse-gemm-runtime-fp8-family__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 17.069440011,
+      "analysis_time_seconds": 10.89183452,
       "analysis_time_source": {
         "path": "examples/cutlass__sparse-gemm-runtime-fp8-family__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -1349,8 +1404,13 @@
     },
     {
       "name": "deepgemm__deepgemm_sm100_bf16_gemm_m128_n256_k128__sm_100f",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "invalid_lifecycle",
+      "diagnostics": [
+        {
+          "code": "distributed_shared_access_before_owner_exit_not_proven",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/deepgemm__deepgemm_sm100_bf16_gemm_m128_n256_k128__sm_100f.ptx"
@@ -1408,7 +1468,7 @@
           "https://github.com/wmdi/wasp_verification/issues/99"
         ]
       },
-      "analysis_time_seconds": 1.016948745,
+      "analysis_time_seconds": 0.473065311,
       "analysis_time_source": {
         "path": "examples/deepgemm__deepgemm_sm100_bf16_gemm_m128_n256_k128__sm_100f/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -1440,7 +1500,7 @@
           "path": "examples/deepgemm__deepgemm_sm100_mqa_logits_m128_n512_h8_d64__sm_100f/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 1.913116508,
+      "analysis_time_seconds": 1.526533137,
       "analysis_time_source": {
         "path": "examples/deepgemm__deepgemm_sm100_mqa_logits_m128_n512_h8_d64__sm_100f/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -1472,7 +1532,7 @@
           "path": "examples/flash_attention__bwd_block_sparse_bf16_h128__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 85.940403825,
+      "analysis_time_seconds": 6.410819942,
       "analysis_time_source": {
         "path": "examples/flash_attention__bwd_block_sparse_bf16_h128__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -1480,11 +1540,11 @@
     },
     {
       "name": "flash_attention__bwd_dense_bf16_h64__sm_100a",
-      "result": "equivalence_not_proven",
+      "result": "potential_race",
       "diagnostics": [
         {
-          "code": "not_proven",
-          "stage": "equivalence"
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
         }
       ],
       "files": {
@@ -1544,7 +1604,7 @@
           "https://github.com/wmdi/wasp_verification/issues/103"
         ]
       },
-      "analysis_time_seconds": 148.20509457,
+      "analysis_time_seconds": 3.777996353,
       "analysis_time_source": {
         "path": "examples/flash_attention__bwd_dense_bf16_h64__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -1576,7 +1636,7 @@
           "path": "examples/flash_attention__bwd_dense_fp16_h128_causal_gqa__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 11.630063099,
+      "analysis_time_seconds": 2.591195617,
       "analysis_time_source": {
         "path": "examples/flash_attention__bwd_dense_fp16_h128_causal_gqa__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -1608,7 +1668,7 @@
           "path": "examples/flash_attention__bwd_deterministic_bf16_h128__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 1.091883486,
+      "analysis_time_seconds": 1.002012583,
       "analysis_time_source": {
         "path": "examples/flash_attention__bwd_deterministic_bf16_h128__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -1644,7 +1704,7 @@
           "path": "examples/flash_attention__bwd_hd256_bf16_2cta__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 11.318523456,
+      "analysis_time_seconds": 7.959980224,
       "analysis_time_source": {
         "path": "examples/flash_attention__bwd_hd256_bf16_2cta__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -1676,7 +1736,7 @@
           "path": "examples/flash_attention__bwd_mla_sparse_bf16__dk__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 0.218971428,
+      "analysis_time_seconds": 0.225411853,
       "analysis_time_source": {
         "path": "examples/flash_attention__bwd_mla_sparse_bf16__dk__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -1684,8 +1744,13 @@
     },
     {
       "name": "flash_attention__bwd_mla_sparse_bf16__dq_dqv__sm_100a",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "potential_race",
+      "diagnostics": [
+        {
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/flash_attention__bwd_mla_sparse_bf16__dq_dqv__sm_100a.ptx"
@@ -1703,7 +1768,7 @@
           "path": "examples/flash_attention__bwd_mla_sparse_bf16__dq_dqv__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 218.612830476,
+      "analysis_time_seconds": 3.463387607,
       "analysis_time_source": {
         "path": "examples/flash_attention__bwd_mla_sparse_bf16__dq_dqv__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -1735,7 +1800,7 @@
           "path": "examples/flash_attention__bwd_mla_sparse_bf16__main__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 0.181929912,
+      "analysis_time_seconds": 0.208113516,
       "analysis_time_source": {
         "path": "examples/flash_attention__bwd_mla_sparse_bf16__main__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -1767,7 +1832,7 @@
           "path": "examples/flash_attention__bwd_varlen_bf16_h128__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 75.958670695,
+      "analysis_time_seconds": 70.324458465,
       "analysis_time_source": {
         "path": "examples/flash_attention__bwd_varlen_bf16_h128__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -1799,7 +1864,7 @@
           "path": "examples/flash_attention__fwd_block_sparse_bf16_h128__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 103.462132197,
+      "analysis_time_seconds": 51.225912697,
       "analysis_time_source": {
         "path": "examples/flash_attention__fwd_block_sparse_bf16_h128__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -1866,7 +1931,7 @@
           "https://github.com/wmdi/wasp_verification/issues/236"
         ]
       },
-      "analysis_time_seconds": 3.136793679,
+      "analysis_time_seconds": 1.973522873,
       "analysis_time_source": {
         "path": "examples/flash_attention__fwd_dense_bf16_h192_dv128__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -1938,7 +2003,7 @@
           "https://github.com/wmdi/wasp_verification/issues/231"
         ]
       },
-      "analysis_time_seconds": 2.213261974,
+      "analysis_time_seconds": 1.430667114,
       "analysis_time_source": {
         "path": "examples/flash_attention__fwd_dense_bf16_h64__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -2005,7 +2070,7 @@
           "https://github.com/wmdi/wasp_verification/issues/238"
         ]
       },
-      "analysis_time_seconds": 12.116682061,
+      "analysis_time_seconds": 7.897121041,
       "analysis_time_source": {
         "path": "examples/flash_attention__fwd_dense_fp16_h128_causal_gqa__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -2077,7 +2142,7 @@
           "https://github.com/wmdi/wasp_verification/issues/233"
         ]
       },
-      "analysis_time_seconds": 2.663752881,
+      "analysis_time_seconds": 1.684620568,
       "analysis_time_source": {
         "path": "examples/flash_attention__fwd_fp8_h128__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -2153,7 +2218,7 @@
           "https://github.com/wmdi/wasp_verification/issues/113"
         ]
       },
-      "analysis_time_seconds": 8.111154353,
+      "analysis_time_seconds": 6.231009966,
       "analysis_time_source": {
         "path": "examples/flash_attention__fwd_hd256_bf16_2cta__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -2189,7 +2254,7 @@
           "path": "examples/flash_attention__fwd_mla_dense_bf16__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 2.812141923,
+      "analysis_time_seconds": 1.795947477,
       "analysis_time_source": {
         "path": "examples/flash_attention__fwd_mla_dense_bf16__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -2225,7 +2290,7 @@
           "path": "examples/flash_attention__fwd_mla_sparse_bf16__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 1.459107963,
+      "analysis_time_seconds": 1.854727727,
       "analysis_time_source": {
         "path": "examples/flash_attention__fwd_mla_sparse_bf16__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -2292,9 +2357,45 @@
           "https://github.com/wmdi/wasp_verification/issues/294"
         ]
       },
-      "analysis_time_seconds": 56.974127192,
+      "analysis_time_seconds": 31.080607445,
       "analysis_time_source": {
         "path": "examples/flash_attention__fwd_paged_bf16_h128__sm_100a/output.json",
+        "field": "pipeline_elapsed_seconds"
+      }
+    },
+    {
+      "name": "flash_attention__fwd_sm100__hd256_bf16_2cta__sm_100a",
+      "result": "invalid_lifecycle",
+      "diagnostics": [
+        {
+          "code": "access_completion_before_deallocation_not_proven",
+          "stage": "synchronization"
+        },
+        {
+          "code": "paired_access_completion_before_deallocation_not_proven",
+          "stage": "synchronization"
+        }
+      ],
+      "files": {
+        "ptx": {
+          "path": "corpus/flash_attention__fwd_sm100__hd256_bf16_2cta__sm_100a.ptx"
+        },
+        "input": {
+          "path": "examples/flash_attention__fwd_sm100__hd256_bf16_2cta__sm_100a/input.json"
+        },
+        "result": {
+          "path": "examples/flash_attention__fwd_sm100__hd256_bf16_2cta__sm_100a/output.json"
+        },
+        "reference": {
+          "path": "examples/flash_attention__fwd_sm100__hd256_bf16_2cta__sm_100a/reference.py"
+        },
+        "reference_binding": {
+          "path": "examples/flash_attention__fwd_sm100__hd256_bf16_2cta__sm_100a/reference_binding.json"
+        }
+      },
+      "analysis_time_seconds": 8.908078654,
+      "analysis_time_source": {
+        "path": "examples/flash_attention__fwd_sm100__hd256_bf16_2cta__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
       }
     },
@@ -2364,7 +2465,7 @@
           "https://github.com/wmdi/wasp_verification/issues/118"
         ]
       },
-      "analysis_time_seconds": 2.172972267,
+      "analysis_time_seconds": 1.362485689,
       "analysis_time_source": {
         "path": "examples/flash_attention__fwd_split_bf16_h64__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -2396,7 +2497,7 @@
           "path": "examples/flash_attention__fwd_varlen_bf16_h128__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 5.371457731,
+      "analysis_time_seconds": 3.018193416,
       "analysis_time_source": {
         "path": "examples/flash_attention__fwd_varlen_bf16_h128__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -2407,8 +2508,8 @@
       "result": "unsupported",
       "diagnostics": [
         {
-          "code": "uninitialized_memory_read",
-          "stage": "equivalence"
+          "code": "control_predicate_not_static",
+          "stage": "synchronization"
         }
       ],
       "files": {
@@ -2428,7 +2529,7 @@
           "path": "examples/flashinfer__bgmv_moe__moe_bgmv_bf16_bf16_bf16__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 1.975938422,
+      "analysis_time_seconds": 1.738125496,
       "analysis_time_source": {
         "path": "examples/flashinfer__bgmv_moe__moe_bgmv_bf16_bf16_bf16__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -2455,7 +2556,7 @@
           "path": "examples/flashinfer__blackwell_bgmv_moe__blackwell_bgmv_moe_bf16_h2688_sm100a__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 41.858427297,
+      "analysis_time_seconds": 31.984086832,
       "analysis_time_source": {
         "path": "examples/flashinfer__blackwell_bgmv_moe__blackwell_bgmv_moe_bf16_h2688_sm100a__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -2487,7 +2588,7 @@
           "path": "examples/flashinfer__blackwell_msa__decode_m16_bf16_flat__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 5.992011384,
+      "analysis_time_seconds": 5.595034232,
       "analysis_time_source": {
         "path": "examples/flashinfer__blackwell_msa__decode_m16_bf16_flat__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -2519,7 +2620,7 @@
           "path": "examples/flashinfer__blackwell_msa__decode_m16_bf16_paged__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 5.950210393,
+      "analysis_time_seconds": 4.579485086,
       "analysis_time_source": {
         "path": "examples/flashinfer__blackwell_msa__decode_m16_bf16_paged__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -2551,7 +2652,7 @@
           "path": "examples/flashinfer__blackwell_msa__decode_m16_bf16_query_fp8_kv_paged__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 10.800378605,
+      "analysis_time_seconds": 10.568677287,
       "analysis_time_source": {
         "path": "examples/flashinfer__blackwell_msa__decode_m16_bf16_query_fp8_kv_paged__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -2559,11 +2660,11 @@
     },
     {
       "name": "flashinfer__blackwell_msa__long_prefill_paged_bf16_gqa16_sm100__sm_100a",
-      "result": "timeout",
+      "result": "memory_budget_exceeded",
       "diagnostics": [
         {
-          "code": "timeout",
-          "stage": "synchronization"
+          "code": "process_memory_budget_exceeded",
+          "stage": "equivalence"
         }
       ],
       "files": {
@@ -2577,10 +2678,10 @@
           "path": "examples/flashinfer__blackwell_msa__long_prefill_paged_bf16_gqa16_sm100__sm_100a/output.json"
         }
       },
-      "analysis_time_seconds": 500.087423764,
+      "analysis_time_seconds": null,
       "analysis_time_source": {
         "path": "examples/flashinfer__blackwell_msa__long_prefill_paged_bf16_gqa16_sm100__sm_100a/output.json",
-        "field": "elapsed_seconds"
+        "field": "pipeline_elapsed_seconds"
       }
     },
     {
@@ -2609,9 +2710,41 @@
           "path": "examples/flashinfer__blackwell_msa__prefill_union_bf16_flat__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 1.808551026,
+      "analysis_time_seconds": 1.946856871,
       "analysis_time_source": {
         "path": "examples/flashinfer__blackwell_msa__prefill_union_bf16_flat__sm_100a/output.json",
+        "field": "pipeline_elapsed_seconds"
+      }
+    },
+    {
+      "name": "flashinfer__blackwell_msa__prefill_union_bf16_flat_cake_1a404b55__sm_100a",
+      "result": "verified",
+      "diagnostics": [
+        {
+          "code": "total_definedness_not_proven",
+          "stage": "equivalence"
+        }
+      ],
+      "files": {
+        "ptx": {
+          "path": "corpus/flashinfer__blackwell_msa__prefill_union_bf16_flat_cake_1a404b55__sm_100a.ptx"
+        },
+        "input": {
+          "path": "examples/flashinfer__blackwell_msa__prefill_union_bf16_flat_cake_1a404b55__sm_100a/input.json"
+        },
+        "result": {
+          "path": "examples/flashinfer__blackwell_msa__prefill_union_bf16_flat_cake_1a404b55__sm_100a/output.json"
+        },
+        "reference": {
+          "path": "examples/flashinfer__blackwell_msa__prefill_union_bf16_flat_cake_1a404b55__sm_100a/reference.py"
+        },
+        "reference_binding": {
+          "path": "examples/flashinfer__blackwell_msa__prefill_union_bf16_flat_cake_1a404b55__sm_100a/reference_binding.json"
+        }
+      },
+      "analysis_time_seconds": 761.951440851,
+      "analysis_time_source": {
+        "path": "examples/flashinfer__blackwell_msa__prefill_union_bf16_flat_cake_1a404b55__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
       }
     },
@@ -2641,19 +2774,51 @@
           "path": "examples/flashinfer__blackwell_msa__prefill_union_bf16_paged__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 1.598662714,
+      "analysis_time_seconds": 1.731703238,
       "analysis_time_source": {
         "path": "examples/flashinfer__blackwell_msa__prefill_union_bf16_paged__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
       }
     },
     {
-      "name": "flashinfer__blackwell_msa__reverse_prefill_bf16_paged_topk4_qload4__sm_100a",
-      "result": "memory_budget_exceeded",
+      "name": "flashinfer__blackwell_msa__prefill_union_bf16_paged_cake_9d11f8cb__sm_100a",
+      "result": "verified",
       "diagnostics": [
         {
-          "code": "process_memory_budget_exceeded",
+          "code": "total_definedness_not_proven",
           "stage": "equivalence"
+        }
+      ],
+      "files": {
+        "ptx": {
+          "path": "corpus/flashinfer__blackwell_msa__prefill_union_bf16_paged_cake_9d11f8cb__sm_100a.ptx"
+        },
+        "input": {
+          "path": "examples/flashinfer__blackwell_msa__prefill_union_bf16_paged_cake_9d11f8cb__sm_100a/input.json"
+        },
+        "result": {
+          "path": "examples/flashinfer__blackwell_msa__prefill_union_bf16_paged_cake_9d11f8cb__sm_100a/output.json"
+        },
+        "reference": {
+          "path": "examples/flashinfer__blackwell_msa__prefill_union_bf16_paged_cake_9d11f8cb__sm_100a/reference.py"
+        },
+        "reference_binding": {
+          "path": "examples/flashinfer__blackwell_msa__prefill_union_bf16_paged_cake_9d11f8cb__sm_100a/reference_binding.json"
+        }
+      },
+      "analysis_time_seconds": 218.51319218,
+      "analysis_time_source": {
+        "path": "examples/flashinfer__blackwell_msa__prefill_union_bf16_paged_cake_9d11f8cb__sm_100a/output.json",
+        "field": "pipeline_elapsed_seconds"
+      }
+    },
+    {
+      "name": "flashinfer__blackwell_msa__reverse_prefill_bf16_paged_topk4_qload4__sm_100a",
+      "result": "potential_race",
+      "diagnostics": [
+        {
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
         }
       ],
       "files": {
@@ -2667,21 +2832,16 @@
           "path": "examples/flashinfer__blackwell_msa__reverse_prefill_bf16_paged_topk4_qload4__sm_100a/output.json"
         }
       },
-      "analysis_time_seconds": 347.936402703,
+      "analysis_time_seconds": 657.132790363,
       "analysis_time_source": {
         "path": "examples/flashinfer__blackwell_msa__reverse_prefill_bf16_paged_topk4_qload4__sm_100a/output.json",
-        "field": "elapsed_seconds"
+        "field": "pipeline_elapsed_seconds"
       }
     },
     {
       "name": "flashinfer__cake_kda_decode__sm100_split8__sm_100a",
-      "result": "unsupported",
-      "diagnostics": [
-        {
-          "code": "expression_form_unsupported",
-          "stage": "equivalence"
-        }
-      ],
+      "result": "verified",
+      "diagnostics": [],
       "files": {
         "ptx": {
           "path": "corpus/flashinfer__cake_kda_decode__sm100_split8__sm_100a.ptx"
@@ -2699,7 +2859,7 @@
           "path": "examples/flashinfer__cake_kda_decode__sm100_split8__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 2.523361252,
+      "analysis_time_seconds": 2.314093213,
       "analysis_time_source": {
         "path": "examples/flashinfer__cake_kda_decode__sm100_split8__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -2731,7 +2891,7 @@
           "path": "examples/flashinfer__cake_kda_fused__sm100_unbounded_softplus__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 19.47566507,
+      "analysis_time_seconds": 13.654645991,
       "analysis_time_source": {
         "path": "examples/flashinfer__cake_kda_fused__sm100_unbounded_softplus__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -2739,11 +2899,11 @@
     },
     {
       "name": "flashinfer__cake_kda_packed_t1__cpasync_tile128_register_pipeline__sm_100a",
-      "result": "equivalence_not_proven",
+      "result": "unsupported",
       "diagnostics": [
         {
-          "code": "not_proven",
-          "stage": "equivalence"
+          "code": "control_predicate_not_static",
+          "stage": "synchronization"
         }
       ],
       "files": {
@@ -2763,7 +2923,7 @@
           "path": "examples/flashinfer__cake_kda_packed_t1__cpasync_tile128_register_pipeline__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 80.777640282,
+      "analysis_time_seconds": 0.177552478,
       "analysis_time_source": {
         "path": "examples/flashinfer__cake_kda_packed_t1__cpasync_tile128_register_pipeline__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -2771,11 +2931,11 @@
     },
     {
       "name": "flashinfer__cake_kda_packed_t1__register_tile8_interleaved__sm_100a",
-      "result": "equivalence_not_proven",
+      "result": "unsupported",
       "diagnostics": [
         {
-          "code": "not_proven",
-          "stage": "equivalence"
+          "code": "control_predicate_not_static",
+          "stage": "synchronization"
         }
       ],
       "files": {
@@ -2795,9 +2955,63 @@
           "path": "examples/flashinfer__cake_kda_packed_t1__register_tile8_interleaved__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 18.711440947,
+      "analysis_time_seconds": 0.017101063,
       "analysis_time_source": {
         "path": "examples/flashinfer__cake_kda_packed_t1__register_tile8_interleaved__sm_100a/output.json",
+        "field": "pipeline_elapsed_seconds"
+      }
+    },
+    {
+      "name": "flashinfer__cake_kda_train__dqkg_davq__sm_100a",
+      "result": "verified",
+      "diagnostics": [],
+      "files": {
+        "ptx": {
+          "path": "corpus/flashinfer__cake_kda_train__dqkg_davq__sm_100a.ptx"
+        },
+        "input": {
+          "path": "examples/flashinfer__cake_kda_train__dqkg_davq__sm_100a/input.json"
+        },
+        "result": {
+          "path": "examples/flashinfer__cake_kda_train__dqkg_davq__sm_100a/output.json"
+        },
+        "reference": {
+          "path": "examples/flashinfer__cake_kda_train__dqkg_davq__sm_100a/reference.py"
+        },
+        "reference_binding": {
+          "path": "examples/flashinfer__cake_kda_train__dqkg_davq__sm_100a/reference_binding.json"
+        }
+      },
+      "analysis_time_seconds": 48.066518832,
+      "analysis_time_source": {
+        "path": "examples/flashinfer__cake_kda_train__dqkg_davq__sm_100a/output.json",
+        "field": "pipeline_elapsed_seconds"
+      }
+    },
+    {
+      "name": "flashinfer__cake_kda_train__fwdh_p3_o__sm_100a",
+      "result": "verified",
+      "diagnostics": [],
+      "files": {
+        "ptx": {
+          "path": "corpus/flashinfer__cake_kda_train__fwdh_p3_o__sm_100a.ptx"
+        },
+        "input": {
+          "path": "examples/flashinfer__cake_kda_train__fwdh_p3_o__sm_100a/input.json"
+        },
+        "result": {
+          "path": "examples/flashinfer__cake_kda_train__fwdh_p3_o__sm_100a/output.json"
+        },
+        "reference": {
+          "path": "examples/flashinfer__cake_kda_train__fwdh_p3_o__sm_100a/reference.py"
+        },
+        "reference_binding": {
+          "path": "examples/flashinfer__cake_kda_train__fwdh_p3_o__sm_100a/reference_binding.json"
+        }
+      },
+      "analysis_time_seconds": 7.514661152,
+      "analysis_time_source": {
+        "path": "examples/flashinfer__cake_kda_train__fwdh_p3_o__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
       }
     },
@@ -2862,7 +3076,7 @@
           "https://github.com/wmdi/wasp_verification/issues/134"
         ]
       },
-      "analysis_time_seconds": 36.0418495,
+      "analysis_time_seconds": 24.441532569,
       "analysis_time_source": {
         "path": "examples/flashinfer__cake_mamba_ssd_combined__exact_bf16_batched__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -2870,13 +3084,8 @@
     },
     {
       "name": "flashinfer__cake_mamba_ssd_combined__exact_bf16_varlen__sm_100a",
-      "result": "equivalence_not_proven",
-      "diagnostics": [
-        {
-          "code": "not_proven",
-          "stage": "equivalence"
-        }
-      ],
+      "result": "verified",
+      "diagnostics": [],
       "files": {
         "ptx": {
           "path": "corpus/flashinfer__cake_mamba_ssd_combined__exact_bf16_varlen__sm_100a.ptx"
@@ -2894,7 +3103,7 @@
           "path": "examples/flashinfer__cake_mamba_ssd_combined__exact_bf16_varlen__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 92.331719272,
+      "analysis_time_seconds": 95.846106598,
       "analysis_time_source": {
         "path": "examples/flashinfer__cake_mamba_ssd_combined__exact_bf16_varlen__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -2902,11 +3111,11 @@
     },
     {
       "name": "flashinfer__cake_selective_state_update__mtp_horizontal__sm_100a",
-      "result": "unsupported",
+      "result": "not_wellsynced",
       "diagnostics": [
         {
-          "code": "tma_data_dependent_coordinate",
-          "stage": "equivalence"
+          "code": "issue_not_ordered_before_next_phase",
+          "stage": "synchronization"
         }
       ],
       "files": {
@@ -2926,7 +3135,7 @@
           "path": "examples/flashinfer__cake_selective_state_update__mtp_horizontal__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 1.141791701,
+      "analysis_time_seconds": 107.649133634,
       "analysis_time_source": {
         "path": "examples/flashinfer__cake_selective_state_update__mtp_horizontal__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -2934,13 +3143,8 @@
     },
     {
       "name": "flashinfer__cake_selective_state_update__mtp_short__sm_100a",
-      "result": "unsupported",
-      "diagnostics": [
-        {
-          "code": "expression_form_unsupported",
-          "stage": "equivalence"
-        }
-      ],
+      "result": "verified",
+      "diagnostics": [],
       "files": {
         "ptx": {
           "path": "corpus/flashinfer__cake_selective_state_update__mtp_short__sm_100a.ptx"
@@ -2958,9 +3162,36 @@
           "path": "examples/flashinfer__cake_selective_state_update__mtp_short__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 4.64400806,
+      "analysis_time_seconds": 4.637013975,
       "analysis_time_source": {
         "path": "examples/flashinfer__cake_selective_state_update__mtp_short__sm_100a/output.json",
+        "field": "pipeline_elapsed_seconds"
+      }
+    },
+    {
+      "name": "flashinfer__cake_selective_state_update__mtp_short_ring_heads64_groups8_t1__sm_100a",
+      "result": "verified",
+      "diagnostics": [],
+      "files": {
+        "ptx": {
+          "path": "corpus/flashinfer__cake_selective_state_update__mtp_short_ring_heads64_groups8_t1__sm_100a.ptx"
+        },
+        "input": {
+          "path": "examples/flashinfer__cake_selective_state_update__mtp_short_ring_heads64_groups8_t1__sm_100a/input.json"
+        },
+        "result": {
+          "path": "examples/flashinfer__cake_selective_state_update__mtp_short_ring_heads64_groups8_t1__sm_100a/output.json"
+        },
+        "reference": {
+          "path": "examples/flashinfer__cake_selective_state_update__mtp_short_ring_heads64_groups8_t1__sm_100a/reference.py"
+        },
+        "reference_binding": {
+          "path": "examples/flashinfer__cake_selective_state_update__mtp_short_ring_heads64_groups8_t1__sm_100a/reference_binding.json"
+        }
+      },
+      "analysis_time_seconds": 83.057362519,
+      "analysis_time_source": {
+        "path": "examples/flashinfer__cake_selective_state_update__mtp_short_ring_heads64_groups8_t1__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
       }
     },
@@ -2990,7 +3221,7 @@
           "path": "examples/flashinfer__cake_selective_state_update__stp_bf16_direct__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 1.406401589,
+      "analysis_time_seconds": 1.108027168,
       "analysis_time_source": {
         "path": "examples/flashinfer__cake_selective_state_update__stp_bf16_direct__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -3022,19 +3253,46 @@
           "path": "examples/flashinfer__cake_selective_state_update__stp_bf16_persistent__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 1.316838856,
+      "analysis_time_seconds": 1.000267975,
       "analysis_time_source": {
         "path": "examples/flashinfer__cake_selective_state_update__stp_bf16_persistent__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
       }
     },
     {
+      "name": "flashinfer__cake_selective_state_update__stp_dim128_hpc1_s2w4__sm_100a",
+      "result": "verified",
+      "diagnostics": [],
+      "files": {
+        "ptx": {
+          "path": "corpus/flashinfer__cake_selective_state_update__stp_dim128_hpc1_s2w4__sm_100a.ptx"
+        },
+        "input": {
+          "path": "examples/flashinfer__cake_selective_state_update__stp_dim128_hpc1_s2w4__sm_100a/input.json"
+        },
+        "result": {
+          "path": "examples/flashinfer__cake_selective_state_update__stp_dim128_hpc1_s2w4__sm_100a/output.json"
+        },
+        "reference": {
+          "path": "examples/flashinfer__cake_selective_state_update__stp_dim128_hpc1_s2w4__sm_100a/reference.py"
+        },
+        "reference_binding": {
+          "path": "examples/flashinfer__cake_selective_state_update__stp_dim128_hpc1_s2w4__sm_100a/reference_binding.json"
+        }
+      },
+      "analysis_time_seconds": 9.683054434,
+      "analysis_time_source": {
+        "path": "examples/flashinfer__cake_selective_state_update__stp_dim128_hpc1_s2w4__sm_100a/output.json",
+        "field": "pipeline_elapsed_seconds"
+      }
+    },
+    {
       "name": "flashinfer__cake_vsa__blk64_persistent_ws_m64n256__sm_100a",
-      "result": "unsupported",
+      "result": "equivalence_not_proven",
       "diagnostics": [
         {
-          "code": "unsupported_memory_layout",
-          "stage": "synchronization"
+          "code": "not_proven",
+          "stage": "equivalence"
         }
       ],
       "files": {
@@ -3054,7 +3312,7 @@
           "path": "examples/flashinfer__cake_vsa__blk64_persistent_ws_m64n256__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 1.310144424,
+      "analysis_time_seconds": 147.997256973,
       "analysis_time_source": {
         "path": "examples/flashinfer__cake_vsa__blk64_persistent_ws_m64n256__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -3086,7 +3344,7 @@
           "path": "examples/flashinfer__cake_vsa__ultrasparse_bsr__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 7.903749086,
+      "analysis_time_seconds": 22.359396884,
       "analysis_time_source": {
         "path": "examples/flashinfer__cake_vsa__ultrasparse_bsr__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -3094,13 +3352,8 @@
     },
     {
       "name": "flashinfer__cascade__merge_state_bf16__sm_100a",
-      "result": "equivalence_not_proven",
-      "diagnostics": [
-        {
-          "code": "not_proven",
-          "stage": "equivalence"
-        }
-      ],
+      "result": "verified",
+      "diagnostics": [],
       "files": {
         "ptx": {
           "path": "corpus/flashinfer__cascade__merge_state_bf16__sm_100a.ptx"
@@ -3118,7 +3371,7 @@
           "path": "examples/flashinfer__cascade__merge_state_bf16__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 0.098864037,
+      "analysis_time_seconds": 0.869692476,
       "analysis_time_source": {
         "path": "examples/flashinfer__cascade__merge_state_bf16__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -3150,7 +3403,7 @@
           "path": "examples/flashinfer__flash_kda__cake_flashkda_bf16_persistent_m128__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 0.468261761,
+      "analysis_time_seconds": 2.771438102,
       "analysis_time_source": {
         "path": "examples/flashinfer__flash_kda__cake_flashkda_bf16_persistent_m128__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -3176,7 +3429,7 @@
           "path": "examples/flashinfer__flash_kda_backward__flashkda_backward__sm_100a/output.json"
         }
       },
-      "analysis_time_seconds": 0.481556027,
+      "analysis_time_seconds": 0.584339901,
       "analysis_time_source": {
         "path": "examples/flashinfer__flash_kda_backward__flashkda_backward__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -3208,7 +3461,7 @@
           "path": "examples/flashinfer__flash_kda_training__cake_flashkda_training_c16_aligned_forward_36075669f2__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 88.079442691,
+      "analysis_time_seconds": 55.86848487,
       "analysis_time_source": {
         "path": "examples/flashinfer__flash_kda_training__cake_flashkda_training_c16_aligned_forward_36075669f2__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -3235,7 +3488,7 @@
           "path": "examples/flashinfer__fused_moe_cutlass__cutlass_kernel_file_gemm_grouped_sm100_M128_BS_group0.generated__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 55.455236406,
+      "analysis_time_seconds": 32.568152643,
       "analysis_time_source": {
         "path": "examples/flashinfer__fused_moe_cutlass__cutlass_kernel_file_gemm_grouped_sm100_M128_BS_group0.generated__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -3262,7 +3515,7 @@
           "path": "examples/flashinfer__fused_moe_cutlass__cutlass_kernel_file_gemm_grouped_sm100_M128_group0.generated__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 40.076211099,
+      "analysis_time_seconds": 24.408930841,
       "analysis_time_source": {
         "path": "examples/flashinfer__fused_moe_cutlass__cutlass_kernel_file_gemm_grouped_sm100_M128_group0.generated__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -3289,7 +3542,7 @@
           "path": "examples/flashinfer__fused_moe_cutlass_static__moe_gemm_kernels_bf16_bf16__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 132.898823246,
+      "analysis_time_seconds": 64.909676905,
       "analysis_time_source": {
         "path": "examples/flashinfer__fused_moe_cutlass_static__moe_gemm_kernels_bf16_bf16__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -3316,7 +3569,7 @@
           "path": "examples/flashinfer__fused_moe_cutlass_static__moe_gemm_kernels_bf16_uint4__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 261.620080265,
+      "analysis_time_seconds": 139.256447774,
       "analysis_time_source": {
         "path": "examples/flashinfer__fused_moe_cutlass_static__moe_gemm_kernels_bf16_uint4__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -3343,7 +3596,7 @@
           "path": "examples/flashinfer__fused_moe_cutlass_static__moe_gemm_kernels_fp8_fp8__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 84.29136812,
+      "analysis_time_seconds": 46.448624198,
       "analysis_time_source": {
         "path": "examples/flashinfer__fused_moe_cutlass_static__moe_gemm_kernels_fp8_fp8__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -3351,8 +3604,13 @@
     },
     {
       "name": "flashinfer__gemm_sm100_module__gemm_groupwise_e4m3_bf16_majorfalse_mma1_sm100__sm_100a",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "potential_race",
+      "diagnostics": [
+        {
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/flashinfer__gemm_sm100_module__gemm_groupwise_e4m3_bf16_majorfalse_mma1_sm100__sm_100a.ptx"
@@ -3410,7 +3668,7 @@
           "https://github.com/wmdi/wasp_verification/issues/152"
         ]
       },
-      "analysis_time_seconds": 6.855135038,
+      "analysis_time_seconds": 0.917774687,
       "analysis_time_source": {
         "path": "examples/flashinfer__gemm_sm100_module__gemm_groupwise_e4m3_bf16_majorfalse_mma1_sm100__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -3418,8 +3676,13 @@
     },
     {
       "name": "flashinfer__gemm_sm100_module__gemm_groupwise_e4m3_bf16_majorfalse_mma2_sm100__sm_100a",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "potential_race",
+      "diagnostics": [
+        {
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/flashinfer__gemm_sm100_module__gemm_groupwise_e4m3_bf16_majorfalse_mma2_sm100__sm_100a.ptx"
@@ -3477,7 +3740,7 @@
           "https://github.com/wmdi/wasp_verification/issues/154"
         ]
       },
-      "analysis_time_seconds": 14.796425609,
+      "analysis_time_seconds": 1.921297139,
       "analysis_time_source": {
         "path": "examples/flashinfer__gemm_sm100_module__gemm_groupwise_e4m3_bf16_majorfalse_mma2_sm100__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -3504,7 +3767,7 @@
           "path": "examples/flashinfer__gemm_sm100_module__group_gemm_mxfp4_groupwise_e4m3_bf16_mma1_swapfalse_sm100__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 44.651341188,
+      "analysis_time_seconds": 28.598643076,
       "analysis_time_source": {
         "path": "examples/flashinfer__gemm_sm100_module__group_gemm_mxfp4_groupwise_e4m3_bf16_mma1_swapfalse_sm100__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -3531,7 +3794,7 @@
           "path": "examples/flashinfer__gemm_sm100_module__group_gemm_mxfp4_groupwise_e4m3_bf16_mma2_swapfalse_sm100__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 67.439763081,
+      "analysis_time_seconds": 39.575168922,
       "analysis_time_source": {
         "path": "examples/flashinfer__gemm_sm100_module__group_gemm_mxfp4_groupwise_e4m3_bf16_mma2_swapfalse_sm100__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -3539,8 +3802,13 @@
     },
     {
       "name": "flashinfer__gemm_sm100_module_cutlass_bf16__bf16_gemm_cutlass___nv_bfloat16_128_128_128__sm_100a",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "potential_race",
+      "diagnostics": [
+        {
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/flashinfer__gemm_sm100_module_cutlass_bf16__bf16_gemm_cutlass___nv_bfloat16_128_128_128__sm_100a.ptx"
@@ -3598,7 +3866,7 @@
           "https://github.com/wmdi/wasp_verification/issues/158"
         ]
       },
-      "analysis_time_seconds": 4.493256081,
+      "analysis_time_seconds": 0.925553592,
       "analysis_time_source": {
         "path": "examples/flashinfer__gemm_sm100_module_cutlass_bf16__bf16_gemm_cutlass___nv_bfloat16_128_128_128__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -3606,8 +3874,13 @@
     },
     {
       "name": "flashinfer__gemm_sm100_module_cutlass_fp4__fp4_gemm_cutlass___nv_bfloat16_128_128_256__sm_100a",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "potential_race",
+      "diagnostics": [
+        {
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/flashinfer__gemm_sm100_module_cutlass_fp4__fp4_gemm_cutlass___nv_bfloat16_128_128_256__sm_100a.ptx"
@@ -3665,7 +3938,7 @@
           "https://github.com/wmdi/wasp_verification/issues/160"
         ]
       },
-      "analysis_time_seconds": 2.696762747,
+      "analysis_time_seconds": 0.809068918,
       "analysis_time_source": {
         "path": "examples/flashinfer__gemm_sm100_module_cutlass_fp4__fp4_gemm_cutlass___nv_bfloat16_128_128_256__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -3673,8 +3946,13 @@
     },
     {
       "name": "flashinfer__gemm_sm100_module_cutlass_fp8__fp8_gemm_cutlass___nv_bfloat16_128_128_128__sm_100a",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "potential_race",
+      "diagnostics": [
+        {
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/flashinfer__gemm_sm100_module_cutlass_fp8__fp8_gemm_cutlass___nv_bfloat16_128_128_128__sm_100a.ptx"
@@ -3732,7 +4010,7 @@
           "https://github.com/wmdi/wasp_verification/issues/162"
         ]
       },
-      "analysis_time_seconds": 5.332998544,
+      "analysis_time_seconds": 0.828694699,
       "analysis_time_source": {
         "path": "examples/flashinfer__gemm_sm100_module_cutlass_fp8__fp8_gemm_cutlass___nv_bfloat16_128_128_128__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -3740,8 +4018,13 @@
     },
     {
       "name": "flashinfer__gemm_sm100_module_cutlass_mxfp8__mxfp8_gemm_cutlass___nv_bfloat16_128_128_256__sm_100a",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "potential_race",
+      "diagnostics": [
+        {
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/flashinfer__gemm_sm100_module_cutlass_mxfp8__mxfp8_gemm_cutlass___nv_bfloat16_128_128_256__sm_100a.ptx"
@@ -3799,7 +4082,7 @@
           "https://github.com/wmdi/wasp_verification/issues/164"
         ]
       },
-      "analysis_time_seconds": 3.119169926,
+      "analysis_time_seconds": 0.926767911,
       "analysis_time_source": {
         "path": "examples/flashinfer__gemm_sm100_module_cutlass_mxfp8__mxfp8_gemm_cutlass___nv_bfloat16_128_128_256__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -3807,8 +4090,13 @@
     },
     {
       "name": "flashinfer__gemm_sm100_module_cutlass_nvfp4_svdquant__nvfp4_svdquant_gemm_cutlass_Tactic1Sm128x128x128Config__sm_100a",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "potential_race",
+      "diagnostics": [
+        {
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/flashinfer__gemm_sm100_module_cutlass_nvfp4_svdquant__nvfp4_svdquant_gemm_cutlass_Tactic1Sm128x128x128Config__sm_100a.ptx"
@@ -3866,7 +4154,7 @@
           "https://github.com/wmdi/wasp_verification/issues/166"
         ]
       },
-      "analysis_time_seconds": 16.898810972,
+      "analysis_time_seconds": 0.898310849,
       "analysis_time_source": {
         "path": "examples/flashinfer__gemm_sm100_module_cutlass_nvfp4_svdquant__nvfp4_svdquant_gemm_cutlass_Tactic1Sm128x128x128Config__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -3898,7 +4186,7 @@
           "path": "examples/flashinfer__norm__fused_add_rmsnorm_bf16__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 0.068716478,
+      "analysis_time_seconds": 0.068862627,
       "analysis_time_source": {
         "path": "examples/flashinfer__norm__fused_add_rmsnorm_bf16__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -3952,7 +4240,7 @@
         },
         "references": []
       },
-      "analysis_time_seconds": 0.56405691,
+      "analysis_time_seconds": 0.35070342,
       "analysis_time_source": {
         "path": "examples/flashinfer__rope__apply_rope_pos_ids_bf16__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -3960,13 +4248,8 @@
     },
     {
       "name": "flashinfer__selective_state_update_sm100_patched_upstream_compat__selective_state_update_s_bf16_i_bf16_w_bf16_a_f32_si_i64_d_64_ds_128_nt_4_cs_i32_na_i32_sm100_selective_state_update__sm_100a",
-      "result": "equivalence_not_proven",
-      "diagnostics": [
-        {
-          "code": "not_proven",
-          "stage": "equivalence"
-        }
-      ],
+      "result": "verified",
+      "diagnostics": [],
       "files": {
         "ptx": {
           "path": "corpus/flashinfer__selective_state_update_sm100_patched_upstream_compat__selective_state_update_s_bf16_i_bf16_w_bf16_a_f32_si_i64_d_64_ds_128_nt_4_cs_i32_na_i32_sm100_selective_state_update__sm_100a.ptx"
@@ -3984,7 +4267,7 @@
           "path": "examples/flashinfer__selective_state_update_sm100_patched_upstream_compat__selective_state_update_s_bf16_i_bf16_w_bf16_a_f32_si_i64_d_64_ds_128_nt_4_cs_i32_na_i32_sm100_selective_state_update__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 0.515415793,
+      "analysis_time_seconds": 0.602401975,
       "analysis_time_source": {
         "path": "examples/flashinfer__selective_state_update_sm100_patched_upstream_compat__selective_state_update_s_bf16_i_bf16_w_bf16_a_f32_si_i64_d_64_ds_128_nt_4_cs_i32_na_i32_sm100_selective_state_update__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -4011,7 +4294,7 @@
           "path": "examples/flashinfer__single_decode__bf16_hd128__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 26.336105882,
+      "analysis_time_seconds": 2.253080984,
       "analysis_time_source": {
         "path": "examples/flashinfer__single_decode__bf16_hd128__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -4043,7 +4326,7 @@
           "path": "examples/flashinfer__single_prefill_fa2__bf16_hd128_causal__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 2.652797006,
+      "analysis_time_seconds": 2.04562002,
       "analysis_time_source": {
         "path": "examples/flashinfer__single_prefill_fa2__bf16_hd128_causal__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -4110,7 +4393,7 @@
           "https://github.com/wmdi/wasp_verification/issues/173"
         ]
       },
-      "analysis_time_seconds": 0.937839278,
+      "analysis_time_seconds": 1.181269041,
       "analysis_time_source": {
         "path": "examples/flashinfer__tinygemm2_sm100__deep_shallow_pdl_matrix__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -4142,7 +4425,7 @@
           "path": "examples/flashinfer__xqa_standard__input_bf16_kv_bf16_page32_head128_group8_sliding0__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 2.042939379,
+      "analysis_time_seconds": 1.149661263,
       "analysis_time_source": {
         "path": "examples/flashinfer__xqa_standard__input_bf16_kv_bf16_page32_head128_group8_sliding0__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -4174,7 +4457,7 @@
           "path": "examples/flashinfer__xqa_standard__input_bf16_kv_bf16_page32_head128_group8_sliding1__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 2.075379349,
+      "analysis_time_seconds": 1.152495712,
       "analysis_time_source": {
         "path": "examples/flashinfer__xqa_standard__input_bf16_kv_bf16_page32_head128_group8_sliding1__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -4182,13 +4465,8 @@
     },
     {
       "name": "flashinfer__xqa_standard__input_bf16_kv_fp8_page32_head128_group8_sliding0__sm_100a",
-      "result": "unsupported",
-      "diagnostics": [
-        {
-          "code": "expression_form_unsupported",
-          "stage": "equivalence"
-        }
-      ],
+      "result": "verified",
+      "diagnostics": [],
       "files": {
         "ptx": {
           "path": "corpus/flashinfer__xqa_standard__input_bf16_kv_fp8_page32_head128_group8_sliding0__sm_100a.ptx"
@@ -4206,9 +4484,126 @@
           "path": "examples/flashinfer__xqa_standard__input_bf16_kv_fp8_page32_head128_group8_sliding0__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 19.681978915,
+      "analysis_time_seconds": 8.468815223,
       "analysis_time_source": {
         "path": "examples/flashinfer__xqa_standard__input_bf16_kv_fp8_page32_head128_group8_sliding0__sm_100a/output.json",
+        "field": "pipeline_elapsed_seconds"
+      }
+    },
+    {
+      "name": "flashmla__flashmla_get_mla_metadata_topklen__sm_100a",
+      "result": "verified",
+      "diagnostics": [],
+      "files": {
+        "ptx": {
+          "path": "corpus/flashmla__flashmla_get_mla_metadata_topklen__sm_100a.ptx"
+        },
+        "input": {
+          "path": "examples/flashmla__flashmla_get_mla_metadata_topklen__sm_100a/input.json"
+        },
+        "result": {
+          "path": "examples/flashmla__flashmla_get_mla_metadata_topklen__sm_100a/output.json"
+        },
+        "reference": {
+          "path": "examples/flashmla__flashmla_get_mla_metadata_topklen__sm_100a/reference.py"
+        },
+        "reference_binding": {
+          "path": "examples/flashmla__flashmla_get_mla_metadata_topklen__sm_100a/reference_binding.json"
+        }
+      },
+      "analysis_time_seconds": 0.730881299,
+      "analysis_time_source": {
+        "path": "examples/flashmla__flashmla_get_mla_metadata_topklen__sm_100a/output.json",
+        "field": "pipeline_elapsed_seconds"
+      }
+    },
+    {
+      "name": "flashmla__flashmla_permute_q_b_proj__sm_100a",
+      "result": "verified",
+      "diagnostics": [],
+      "files": {
+        "ptx": {
+          "path": "corpus/flashmla__flashmla_permute_q_b_proj__sm_100a.ptx"
+        },
+        "input": {
+          "path": "examples/flashmla__flashmla_permute_q_b_proj__sm_100a/input.json"
+        },
+        "result": {
+          "path": "examples/flashmla__flashmla_permute_q_b_proj__sm_100a/output.json"
+        },
+        "reference": {
+          "path": "examples/flashmla__flashmla_permute_q_b_proj__sm_100a/reference.py"
+        },
+        "reference_binding": {
+          "path": "examples/flashmla__flashmla_permute_q_b_proj__sm_100a/reference_binding.json"
+        }
+      },
+      "analysis_time_seconds": 10.982122573,
+      "analysis_time_source": {
+        "path": "examples/flashmla__flashmla_permute_q_b_proj__sm_100a/output.json",
+        "field": "pipeline_elapsed_seconds"
+      }
+    },
+    {
+      "name": "flashmla__flashmla_permute_wv_proj__sm_100a",
+      "result": "verified",
+      "diagnostics": [],
+      "files": {
+        "ptx": {
+          "path": "corpus/flashmla__flashmla_permute_wv_proj__sm_100a.ptx"
+        },
+        "input": {
+          "path": "examples/flashmla__flashmla_permute_wv_proj__sm_100a/input.json"
+        },
+        "result": {
+          "path": "examples/flashmla__flashmla_permute_wv_proj__sm_100a/output.json"
+        },
+        "reference": {
+          "path": "examples/flashmla__flashmla_permute_wv_proj__sm_100a/reference.py"
+        },
+        "reference_binding": {
+          "path": "examples/flashmla__flashmla_permute_wv_proj__sm_100a/reference_binding.json"
+        }
+      },
+      "analysis_time_seconds": 6.823059568,
+      "analysis_time_source": {
+        "path": "examples/flashmla__flashmla_permute_wv_proj__sm_100a/output.json",
+        "field": "pipeline_elapsed_seconds"
+      }
+    },
+    {
+      "name": "flashmla__flashmla_sm100_fused_core_attn_v41_h128_prefill_norm__sm_100a",
+      "result": "invalid_lifecycle",
+      "diagnostics": [
+        {
+          "code": "distributed_shared_access_before_owner_exit_not_proven",
+          "stage": "synchronization"
+        },
+        {
+          "code": "paired_access_completion_before_deallocation_not_proven",
+          "stage": "synchronization"
+        }
+      ],
+      "files": {
+        "ptx": {
+          "path": "corpus/flashmla__flashmla_sm100_fused_core_attn_v41_h128_prefill_norm__sm_100a.ptx"
+        },
+        "input": {
+          "path": "examples/flashmla__flashmla_sm100_fused_core_attn_v41_h128_prefill_norm__sm_100a/input.json"
+        },
+        "result": {
+          "path": "examples/flashmla__flashmla_sm100_fused_core_attn_v41_h128_prefill_norm__sm_100a/output.json"
+        },
+        "reference": {
+          "path": "examples/flashmla__flashmla_sm100_fused_core_attn_v41_h128_prefill_norm__sm_100a/reference.py"
+        },
+        "reference_binding": {
+          "path": "examples/flashmla__flashmla_sm100_fused_core_attn_v41_h128_prefill_norm__sm_100a/reference_binding.json"
+        }
+      },
+      "analysis_time_seconds": 2.855445205,
+      "analysis_time_source": {
+        "path": "examples/flashmla__flashmla_sm100_fused_core_attn_v41_h128_prefill_norm__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
       }
     },
@@ -4238,9 +4633,236 @@
           "path": "examples/flashmla__flashmla_sm100_sparse_decode_v32_h64__sm_100f/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 3.51788216,
+      "analysis_time_seconds": 3.858574357,
       "analysis_time_source": {
         "path": "examples/flashmla__flashmla_sm100_sparse_decode_v32_h64__sm_100f/output.json",
+        "field": "pipeline_elapsed_seconds"
+      }
+    },
+    {
+      "name": "flashmla__flashmla_sm100_sparse_decode_v41_h128_no_split__sm_100a",
+      "result": "not_wellsynced",
+      "diagnostics": [
+        {
+          "code": "not_wellsynced",
+          "stage": "synchronization"
+        }
+      ],
+      "files": {
+        "ptx": {
+          "path": "corpus/flashmla__flashmla_sm100_sparse_decode_v41_h128_no_split__sm_100a.ptx"
+        },
+        "input": {
+          "path": "examples/flashmla__flashmla_sm100_sparse_decode_v41_h128_no_split__sm_100a/input.json"
+        },
+        "result": {
+          "path": "examples/flashmla__flashmla_sm100_sparse_decode_v41_h128_no_split__sm_100a/output.json"
+        },
+        "reference": {
+          "path": "examples/flashmla__flashmla_sm100_sparse_decode_v41_h128_no_split__sm_100a/reference.py"
+        },
+        "reference_binding": {
+          "path": "examples/flashmla__flashmla_sm100_sparse_decode_v41_h128_no_split__sm_100a/reference_binding.json"
+        }
+      },
+      "analysis_time_seconds": 5.929150807,
+      "analysis_time_source": {
+        "path": "examples/flashmla__flashmla_sm100_sparse_decode_v41_h128_no_split__sm_100a/output.json",
+        "field": "pipeline_elapsed_seconds"
+      }
+    },
+    {
+      "name": "flashmla__flashmla_sm100_sparse_decode_v41_h64_no_split__sm_100a",
+      "result": "verified",
+      "diagnostics": [
+        {
+          "code": "total_definedness_not_proven",
+          "stage": "equivalence"
+        }
+      ],
+      "files": {
+        "ptx": {
+          "path": "corpus/flashmla__flashmla_sm100_sparse_decode_v41_h64_no_split__sm_100a.ptx"
+        },
+        "input": {
+          "path": "examples/flashmla__flashmla_sm100_sparse_decode_v41_h64_no_split__sm_100a/input.json"
+        },
+        "result": {
+          "path": "examples/flashmla__flashmla_sm100_sparse_decode_v41_h64_no_split__sm_100a/output.json"
+        },
+        "reference": {
+          "path": "examples/flashmla__flashmla_sm100_sparse_decode_v41_h64_no_split__sm_100a/reference.py"
+        },
+        "reference_binding": {
+          "path": "examples/flashmla__flashmla_sm100_sparse_decode_v41_h64_no_split__sm_100a/reference_binding.json"
+        }
+      },
+      "analysis_time_seconds": 27.655733972,
+      "analysis_time_source": {
+        "path": "examples/flashmla__flashmla_sm100_sparse_decode_v41_h64_no_split__sm_100a/output.json",
+        "field": "pipeline_elapsed_seconds"
+      }
+    },
+    {
+      "name": "flashmla__flashmla_sm100_sparse_decode_v41fp4_h64_no_split__sm_100a",
+      "result": "verified",
+      "diagnostics": [
+        {
+          "code": "total_definedness_not_proven",
+          "stage": "equivalence"
+        }
+      ],
+      "files": {
+        "ptx": {
+          "path": "corpus/flashmla__flashmla_sm100_sparse_decode_v41fp4_h64_no_split__sm_100a.ptx"
+        },
+        "input": {
+          "path": "examples/flashmla__flashmla_sm100_sparse_decode_v41fp4_h64_no_split__sm_100a/input.json"
+        },
+        "result": {
+          "path": "examples/flashmla__flashmla_sm100_sparse_decode_v41fp4_h64_no_split__sm_100a/output.json"
+        },
+        "reference": {
+          "path": "examples/flashmla__flashmla_sm100_sparse_decode_v41fp4_h64_no_split__sm_100a/reference.py"
+        },
+        "reference_binding": {
+          "path": "examples/flashmla__flashmla_sm100_sparse_decode_v41fp4_h64_no_split__sm_100a/reference_binding.json"
+        }
+      },
+      "analysis_time_seconds": 138.663854437,
+      "analysis_time_source": {
+        "path": "examples/flashmla__flashmla_sm100_sparse_decode_v41fp4_h64_no_split__sm_100a/output.json",
+        "field": "pipeline_elapsed_seconds"
+      }
+    },
+    {
+      "name": "flashmla__flashmla_sm100_sparse_prefill_h128_k512__sm_100a",
+      "result": "invalid_lifecycle",
+      "diagnostics": [
+        {
+          "code": "distributed_shared_access_before_owner_exit_not_proven",
+          "stage": "synchronization"
+        },
+        {
+          "code": "paired_access_completion_before_deallocation_not_proven",
+          "stage": "synchronization"
+        }
+      ],
+      "files": {
+        "ptx": {
+          "path": "corpus/flashmla__flashmla_sm100_sparse_prefill_h128_k512__sm_100a.ptx"
+        },
+        "input": {
+          "path": "examples/flashmla__flashmla_sm100_sparse_prefill_h128_k512__sm_100a/input.json"
+        },
+        "result": {
+          "path": "examples/flashmla__flashmla_sm100_sparse_prefill_h128_k512__sm_100a/output.json"
+        },
+        "reference": {
+          "path": "examples/flashmla__flashmla_sm100_sparse_prefill_h128_k512__sm_100a/reference.py"
+        },
+        "reference_binding": {
+          "path": "examples/flashmla__flashmla_sm100_sparse_prefill_h128_k512__sm_100a/reference_binding.json"
+        }
+      },
+      "analysis_time_seconds": 48.746507493,
+      "analysis_time_source": {
+        "path": "examples/flashmla__flashmla_sm100_sparse_prefill_h128_k512__sm_100a/output.json",
+        "field": "pipeline_elapsed_seconds"
+      }
+    },
+    {
+      "name": "flashmla__flashmla_sm100_sparse_prefill_h128_small_topk_k512__sm_100a",
+      "result": "invalid_lifecycle",
+      "diagnostics": [
+        {
+          "code": "distributed_shared_access_before_owner_exit_not_proven",
+          "stage": "synchronization"
+        },
+        {
+          "code": "paired_access_completion_before_deallocation_not_proven",
+          "stage": "synchronization"
+        }
+      ],
+      "files": {
+        "ptx": {
+          "path": "corpus/flashmla__flashmla_sm100_sparse_prefill_h128_small_topk_k512__sm_100a.ptx"
+        },
+        "input": {
+          "path": "examples/flashmla__flashmla_sm100_sparse_prefill_h128_small_topk_k512__sm_100a/input.json"
+        },
+        "result": {
+          "path": "examples/flashmla__flashmla_sm100_sparse_prefill_h128_small_topk_k512__sm_100a/output.json"
+        },
+        "reference": {
+          "path": "examples/flashmla__flashmla_sm100_sparse_prefill_h128_small_topk_k512__sm_100a/reference.py"
+        },
+        "reference_binding": {
+          "path": "examples/flashmla__flashmla_sm100_sparse_prefill_h128_small_topk_k512__sm_100a/reference_binding.json"
+        }
+      },
+      "analysis_time_seconds": 3.41186588,
+      "analysis_time_source": {
+        "path": "examples/flashmla__flashmla_sm100_sparse_prefill_h128_small_topk_k512__sm_100a/output.json",
+        "field": "pipeline_elapsed_seconds"
+      }
+    },
+    {
+      "name": "flashmla__flashmla_sm100_sparse_prefill_h64_k512__sm_100a",
+      "result": "verified",
+      "diagnostics": [],
+      "files": {
+        "ptx": {
+          "path": "corpus/flashmla__flashmla_sm100_sparse_prefill_h64_k512__sm_100a.ptx"
+        },
+        "input": {
+          "path": "examples/flashmla__flashmla_sm100_sparse_prefill_h64_k512__sm_100a/input.json"
+        },
+        "result": {
+          "path": "examples/flashmla__flashmla_sm100_sparse_prefill_h64_k512__sm_100a/output.json"
+        },
+        "reference": {
+          "path": "examples/flashmla__flashmla_sm100_sparse_prefill_h64_k512__sm_100a/reference.py"
+        },
+        "reference_binding": {
+          "path": "examples/flashmla__flashmla_sm100_sparse_prefill_h64_k512__sm_100a/reference_binding.json"
+        }
+      },
+      "analysis_time_seconds": 36.058161085,
+      "analysis_time_source": {
+        "path": "examples/flashmla__flashmla_sm100_sparse_prefill_h64_k512__sm_100a/output.json",
+        "field": "pipeline_elapsed_seconds"
+      }
+    },
+    {
+      "name": "flashmla__flashmla_smxx_decode_combine_bf16_splits160__sm_100a",
+      "result": "verified",
+      "diagnostics": [
+        {
+          "code": "total_definedness_not_proven",
+          "stage": "equivalence"
+        }
+      ],
+      "files": {
+        "ptx": {
+          "path": "corpus/flashmla__flashmla_smxx_decode_combine_bf16_splits160__sm_100a.ptx"
+        },
+        "input": {
+          "path": "examples/flashmla__flashmla_smxx_decode_combine_bf16_splits160__sm_100a/input.json"
+        },
+        "result": {
+          "path": "examples/flashmla__flashmla_smxx_decode_combine_bf16_splits160__sm_100a/output.json"
+        },
+        "reference": {
+          "path": "examples/flashmla__flashmla_smxx_decode_combine_bf16_splits160__sm_100a/reference.py"
+        },
+        "reference_binding": {
+          "path": "examples/flashmla__flashmla_smxx_decode_combine_bf16_splits160__sm_100a/reference_binding.json"
+        }
+      },
+      "analysis_time_seconds": 10.756653926,
+      "analysis_time_source": {
+        "path": "examples/flashmla__flashmla_smxx_decode_combine_bf16_splits160__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
       }
     },
@@ -4265,7 +4887,7 @@
           "path": "examples/pytorch__aten_Copy__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 0.011604788,
+      "analysis_time_seconds": 0.019015392,
       "analysis_time_source": {
         "path": "examples/pytorch__aten_Copy__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -4292,7 +4914,7 @@
           "path": "examples/pytorch__aten_GroupMM_bf16_grouped__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 17.461003649,
+      "analysis_time_seconds": 12.865359215,
       "analysis_time_source": {
         "path": "examples/pytorch__aten_GroupMM_bf16_grouped__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -4300,13 +4922,8 @@
     },
     {
       "name": "pytorch__aten_MaxUnpooling__sm_100a",
-      "result": "unsupported",
-      "diagnostics": [
-        {
-          "code": "symbolic_write_outside_output",
-          "stage": "equivalence"
-        }
-      ],
+      "result": "verified",
+      "diagnostics": [],
       "files": {
         "ptx": {
           "path": "corpus/pytorch__aten_MaxUnpooling__sm_100a.ptx"
@@ -4324,7 +4941,7 @@
           "path": "examples/pytorch__aten_MaxUnpooling__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 0.031543757,
+      "analysis_time_seconds": 0.037708632,
       "analysis_time_source": {
         "path": "examples/pytorch__aten_MaxUnpooling__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -4382,7 +4999,7 @@
           "https://github.com/wmdi/wasp_verification/issues/270"
         ]
       },
-      "analysis_time_seconds": 0.029105903,
+      "analysis_time_seconds": 0.030359202,
       "analysis_time_source": {
         "path": "examples/pytorch__aten_MultiMarginLoss__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -4414,7 +5031,7 @@
           "path": "examples/pytorch__aten_MultiMarginLoss_v2.8.0__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 0.021323509,
+      "analysis_time_seconds": 0.02174189,
       "analysis_time_source": {
         "path": "examples/pytorch__aten_MultiMarginLoss_v2.8.0__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -4481,7 +5098,7 @@
           "https://github.com/wmdi/wasp_verification/issues/184"
         ]
       },
-      "analysis_time_seconds": 0.837061572,
+      "analysis_time_seconds": 0.668381913,
       "analysis_time_source": {
         "path": "examples/pytorch__aten_Normalization__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -4489,8 +5106,13 @@
     },
     {
       "name": "pytorch__aten_RowwiseScaledMM_fp8__sm_100a",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "potential_race",
+      "diagnostics": [
+        {
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/pytorch__aten_RowwiseScaledMM_fp8__sm_100a.ptx"
@@ -4548,7 +5170,7 @@
           "https://github.com/wmdi/wasp_verification/issues/186"
         ]
       },
-      "analysis_time_seconds": 5.600609036,
+      "analysis_time_seconds": 1.070861236,
       "analysis_time_source": {
         "path": "examples/pytorch__aten_RowwiseScaledMM_fp8__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -4615,7 +5237,7 @@
           "https://github.com/wmdi/wasp_verification/issues/188"
         ]
       },
-      "analysis_time_seconds": 9.485971197,
+      "analysis_time_seconds": 6.445700195,
       "analysis_time_source": {
         "path": "examples/pytorch__aten_SoftMax__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -4626,7 +5248,7 @@
       "result": "potential_race",
       "diagnostics": [
         {
-          "code": "same_value_writes_unchecked",
+          "code": "same_value_writes_unproven",
           "stage": "synchronization"
         }
       ],
@@ -4641,7 +5263,7 @@
           "path": "examples/pytorch__aten_Sorting_kthvalue_v2.8.0__sm_100a/output.json"
         }
       },
-      "analysis_time_seconds": 0.394230512,
+      "analysis_time_seconds": 1.908645539,
       "analysis_time_source": {
         "path": "examples/pytorch__aten_Sorting_kthvalue_v2.8.0__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -4704,7 +5326,7 @@
           "https://github.com/wmdi/wasp_verification/issues/271"
         ]
       },
-      "analysis_time_seconds": 0.212753549,
+      "analysis_time_seconds": 0.242002536,
       "analysis_time_source": {
         "path": "examples/pytorch__aten_WeightNorm__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -4765,9 +5387,63 @@
           "https://github.com/wmdi/wasp_verification/issues/191"
         ]
       },
-      "analysis_time_seconds": 0.095902665,
+      "analysis_time_seconds": 0.07476247,
       "analysis_time_source": {
         "path": "examples/pytorch__aten_layer_norm_kernel__sm_100a/output.json",
+        "field": "pipeline_elapsed_seconds"
+      }
+    },
+    {
+      "name": "tensorrt_llm__aux_kdaDecode_kdaDecodeLegacy__sm_100f",
+      "result": "verified",
+      "diagnostics": [],
+      "files": {
+        "ptx": {
+          "path": "corpus/tensorrt_llm__aux_kdaDecode_kdaDecodeLegacy__sm_100f.ptx"
+        },
+        "input": {
+          "path": "examples/tensorrt_llm__aux_kdaDecode_kdaDecodeLegacy__sm_100f/input.json"
+        },
+        "result": {
+          "path": "examples/tensorrt_llm__aux_kdaDecode_kdaDecodeLegacy__sm_100f/output.json"
+        },
+        "reference": {
+          "path": "examples/tensorrt_llm__aux_kdaDecode_kdaDecodeLegacy__sm_100f/reference.py"
+        },
+        "reference_binding": {
+          "path": "examples/tensorrt_llm__aux_kdaDecode_kdaDecodeLegacy__sm_100f/reference_binding.json"
+        }
+      },
+      "analysis_time_seconds": 13.19141037,
+      "analysis_time_source": {
+        "path": "examples/tensorrt_llm__aux_kdaDecode_kdaDecodeLegacy__sm_100f/output.json",
+        "field": "pipeline_elapsed_seconds"
+      }
+    },
+    {
+      "name": "tensorrt_llm__aux_kdaDecode_kdaDecodeOptimized__sm_100f",
+      "result": "verified",
+      "diagnostics": [],
+      "files": {
+        "ptx": {
+          "path": "corpus/tensorrt_llm__aux_kdaDecode_kdaDecodeOptimized__sm_100f.ptx"
+        },
+        "input": {
+          "path": "examples/tensorrt_llm__aux_kdaDecode_kdaDecodeOptimized__sm_100f/input.json"
+        },
+        "result": {
+          "path": "examples/tensorrt_llm__aux_kdaDecode_kdaDecodeOptimized__sm_100f/output.json"
+        },
+        "reference": {
+          "path": "examples/tensorrt_llm__aux_kdaDecode_kdaDecodeOptimized__sm_100f/reference.py"
+        },
+        "reference_binding": {
+          "path": "examples/tensorrt_llm__aux_kdaDecode_kdaDecodeOptimized__sm_100f/reference_binding.json"
+        }
+      },
+      "analysis_time_seconds": 10.901047771,
+      "analysis_time_source": {
+        "path": "examples/tensorrt_llm__aux_kdaDecode_kdaDecodeOptimized__sm_100f/output.json",
         "field": "pipeline_elapsed_seconds"
       }
     },
@@ -4826,7 +5502,7 @@
           "https://github.com/wmdi/wasp_verification/issues/193"
         ]
       },
-      "analysis_time_seconds": 3.126822012,
+      "analysis_time_seconds": 2.745642316,
       "analysis_time_source": {
         "path": "examples/tensorrt_llm__aux_kdaDecode_kdaDecode__sm_100f/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -4834,8 +5510,13 @@
     },
     {
       "name": "tensorrt_llm__cutlass_fp4_gemm_bf16__sm_100f",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "potential_race",
+      "diagnostics": [
+        {
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/tensorrt_llm__cutlass_fp4_gemm_bf16__sm_100f.ptx"
@@ -4893,7 +5574,7 @@
           "https://github.com/wmdi/wasp_verification/issues/196"
         ]
       },
-      "analysis_time_seconds": 4.042663785,
+      "analysis_time_seconds": 0.762014946,
       "analysis_time_source": {
         "path": "examples/tensorrt_llm__cutlass_fp4_gemm_bf16__sm_100f/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -4925,7 +5606,7 @@
           "path": "examples/tensorrt_llm__cutlass_fp8_blockscale_gemm__sm_100f/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 0.337809135,
+      "analysis_time_seconds": 0.293849416,
       "analysis_time_source": {
         "path": "examples/tensorrt_llm__cutlass_fp8_blockscale_gemm__sm_100f/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -4933,8 +5614,13 @@
     },
     {
       "name": "tensorrt_llm__cutlass_fp8_rowwise_gemm_bf16__sm_100f",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "potential_race",
+      "diagnostics": [
+        {
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/tensorrt_llm__cutlass_fp8_rowwise_gemm_bf16__sm_100f.ptx"
@@ -4992,7 +5678,7 @@
           "https://github.com/wmdi/wasp_verification/issues/199"
         ]
       },
-      "analysis_time_seconds": 1.045577679,
+      "analysis_time_seconds": 0.554889098,
       "analysis_time_source": {
         "path": "examples/tensorrt_llm__cutlass_fp8_rowwise_gemm_bf16__sm_100f/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -5000,8 +5686,13 @@
     },
     {
       "name": "tensorrt_llm__cutlass_mixed_runner_bf16_int4_gemm_fg_scaleonly__sm_100f",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "potential_race",
+      "diagnostics": [
+        {
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/tensorrt_llm__cutlass_mixed_runner_bf16_int4_gemm_fg_scaleonly__sm_100f.ptx"
@@ -5059,7 +5750,7 @@
           "https://github.com/wmdi/wasp_verification/issues/201"
         ]
       },
-      "analysis_time_seconds": 8.094538726,
+      "analysis_time_seconds": 1.099964557,
       "analysis_time_source": {
         "path": "examples/tensorrt_llm__cutlass_mixed_runner_bf16_int4_gemm_fg_scaleonly__sm_100f/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -5086,7 +5777,7 @@
           "path": "examples/tensorrt_llm__cutlass_moe_moe_gemm_kernels_fp8_fp8__sm_100f/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 83.990580508,
+      "analysis_time_seconds": 47.036257954,
       "analysis_time_source": {
         "path": "examples/tensorrt_llm__cutlass_moe_moe_gemm_kernels_fp8_fp8__sm_100f/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -5094,8 +5785,13 @@
     },
     {
       "name": "tensorrt_llm__cutlass_moe_moe_gemm_kernels_fp8_uint4__sm_100f",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "equivalence_not_proven",
+      "diagnostics": [
+        {
+          "code": "not_proven",
+          "stage": "equivalence"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/tensorrt_llm__cutlass_moe_moe_gemm_kernels_fp8_uint4__sm_100f.ptx"
@@ -5113,7 +5809,7 @@
           "path": "examples/tensorrt_llm__cutlass_moe_moe_gemm_kernels_fp8_uint4__sm_100f/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 227.098490325,
+      "analysis_time_seconds": 156.723033863,
       "analysis_time_source": {
         "path": "examples/tensorrt_llm__cutlass_moe_moe_gemm_kernels_fp8_uint4__sm_100f/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -5171,7 +5867,7 @@
           "https://github.com/wmdi/wasp_verification/issues/272"
         ]
       },
-      "analysis_time_seconds": 1.73802809,
+      "analysis_time_seconds": 0.833089602,
       "analysis_time_source": {
         "path": "examples/tensorrt_llm__llama4Bf16Bf16Gemm__sm_100f/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -5179,8 +5875,13 @@
     },
     {
       "name": "tensorrt_llm__llama4Fp8Fp8GemmSwiGLU__sm_100f",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "not_equivalent",
+      "diagnostics": [
+        {
+          "code": "certified_counterexample",
+          "stage": "equivalence"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/tensorrt_llm__llama4Fp8Fp8GemmSwiGLU__sm_100f.ptx"
@@ -5229,7 +5930,7 @@
           "https://github.com/wmdi/wasp_verification/issues/273"
         ]
       },
-      "analysis_time_seconds": 1.127891714,
+      "analysis_time_seconds": 0.901899778,
       "analysis_time_source": {
         "path": "examples/tensorrt_llm__llama4Fp8Fp8GemmSwiGLU__sm_100f/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -5237,13 +5938,8 @@
     },
     {
       "name": "tensorrt_llm__selective_scan_chunkscan_bf16_bf16__sm_100f",
-      "result": "equivalence_not_proven",
-      "diagnostics": [
-        {
-          "code": "not_proven",
-          "stage": "equivalence"
-        }
-      ],
+      "result": "verified",
+      "diagnostics": [],
       "files": {
         "ptx": {
           "path": "corpus/tensorrt_llm__selective_scan_chunkscan_bf16_bf16__sm_100f.ptx"
@@ -5261,7 +5957,7 @@
           "path": "examples/tensorrt_llm__selective_scan_chunkscan_bf16_bf16__sm_100f/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 49.824945124,
+      "analysis_time_seconds": 27.468844688,
       "analysis_time_source": {
         "path": "examples/tensorrt_llm__selective_scan_chunkscan_bf16_bf16__sm_100f/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -5293,7 +5989,7 @@
           "path": "examples/tensorrt_llm__selective_scan_selectiveScan__sm_100f/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 0.029731167,
+      "analysis_time_seconds": 0.034237533,
       "analysis_time_source": {
         "path": "examples/tensorrt_llm__selective_scan_selectiveScan__sm_100f/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -5301,8 +5997,13 @@
     },
     {
       "name": "thunderkittens__thunderkittens_bf16_b200_gemm__sm_100a",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "invalid_lifecycle",
+      "diagnostics": [
+        {
+          "code": "distributed_shared_access_before_owner_exit_not_proven",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/thunderkittens__thunderkittens_bf16_b200_gemm__sm_100a.ptx"
@@ -5360,7 +6061,7 @@
           "https://github.com/wmdi/wasp_verification/issues/209"
         ]
       },
-      "analysis_time_seconds": 1.47533464,
+      "analysis_time_seconds": 0.482435132,
       "analysis_time_source": {
         "path": "examples/thunderkittens__thunderkittens_bf16_b200_gemm__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -5392,7 +6093,7 @@
           "path": "examples/tilelang-gemm-sm100-tcgen5mma/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 11.542471442,
+      "analysis_time_seconds": 7.166951938,
       "analysis_time_source": {
         "path": "examples/tilelang-gemm-sm100-tcgen5mma/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -5459,7 +6160,7 @@
           "https://github.com/wmdi/wasp_verification/issues/275"
         ]
       },
-      "analysis_time_seconds": 5.094651309,
+      "analysis_time_seconds": 3.036332324,
       "analysis_time_source": {
         "path": "examples/tilelang-online-softmax/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -5526,7 +6227,7 @@
           "https://github.com/wmdi/wasp_verification/issues/277"
         ]
       },
-      "analysis_time_seconds": 107.299699416,
+      "analysis_time_seconds": 36.487366041,
       "analysis_time_source": {
         "path": "examples/tilelang-ws-gemm-barrierpipe-stage2/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -5593,7 +6294,7 @@
           "https://github.com/wmdi/wasp_verification/issues/279"
         ]
       },
-      "analysis_time_seconds": 68.296910863,
+      "analysis_time_seconds": 36.64048691,
       "analysis_time_source": {
         "path": "examples/tilelang-ws-gemm-copy-0-gemm-1/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -5660,7 +6361,7 @@
           "https://github.com/wmdi/wasp_verification/issues/281"
         ]
       },
-      "analysis_time_seconds": 109.639518814,
+      "analysis_time_seconds": 35.225716501,
       "analysis_time_source": {
         "path": "examples/tilelang-ws-gemm-copy-1-gemm-0/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -5692,7 +6393,7 @@
           "path": "examples/tilelang-ws-gemm-copy-gemm-0-1/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 0.458456604,
+      "analysis_time_seconds": 0.366563452,
       "analysis_time_source": {
         "path": "examples/tilelang-ws-gemm-copy-gemm-0-1/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -5759,7 +6460,7 @@
           "https://github.com/wmdi/wasp_verification/issues/283"
         ]
       },
-      "analysis_time_seconds": 105.398376378,
+      "analysis_time_seconds": 35.252465059,
       "analysis_time_source": {
         "path": "examples/tilelang-ws-gemm-softpipe-stage2/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -5785,7 +6486,7 @@
           "path": "examples/tirx-basic-allgather-gemm/output.json"
         }
       },
-      "analysis_time_seconds": 0.219764958,
+      "analysis_time_seconds": 0.258198131,
       "analysis_time_source": {
         "path": "examples/tirx-basic-allgather-gemm/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -5852,7 +6553,7 @@
           "https://github.com/wmdi/wasp_verification/issues/296"
         ]
       },
-      "analysis_time_seconds": 0.115957453,
+      "analysis_time_seconds": 0.111105541,
       "analysis_time_source": {
         "path": "examples/tirx-basic-rmsnorm/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -5860,11 +6561,11 @@
     },
     {
       "name": "tirx-curated-kda-forward",
-      "result": "unsupported",
+      "result": "memory_budget_exceeded",
       "diagnostics": [
         {
-          "code": "schedule_dependent_wait_unsupported",
-          "stage": "synchronization"
+          "code": "process_memory_budget_exceeded",
+          "stage": "equivalence"
         }
       ],
       "files": {
@@ -5878,7 +6579,7 @@
           "path": "examples/tirx-curated-kda-forward/output.json"
         }
       },
-      "analysis_time_seconds": 2.917322383,
+      "analysis_time_seconds": null,
       "analysis_time_source": {
         "path": "examples/tirx-curated-kda-forward/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -5904,7 +6605,7 @@
           "path": "examples/tirx-curated-msa-decode/output.json"
         }
       },
-      "analysis_time_seconds": 0.17350726,
+      "analysis_time_seconds": 0.171937275,
       "analysis_time_source": {
         "path": "examples/tirx-curated-msa-decode/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -5930,7 +6631,7 @@
           "path": "examples/tirx-curated-msa-prefill/output.json"
         }
       },
-      "analysis_time_seconds": 0.17636938,
+      "analysis_time_seconds": 0.179028998,
       "analysis_time_source": {
         "path": "examples/tirx-curated-msa-prefill/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -5938,10 +6639,10 @@
     },
     {
       "name": "tirx-curated-vsa",
-      "result": "memory_budget_exceeded",
+      "result": "not_wellsynced",
       "diagnostics": [
         {
-          "code": "process_memory_budget_exceeded",
+          "code": "issue_not_ordered_before_next_phase",
           "stage": "synchronization"
         }
       ],
@@ -5962,10 +6663,10 @@
           "path": "examples/tirx-curated-vsa/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 490.184124133,
+      "analysis_time_seconds": 835.694508139,
       "analysis_time_source": {
         "path": "examples/tirx-curated-vsa/output.json",
-        "field": "elapsed_seconds"
+        "field": "pipeline_elapsed_seconds"
       }
     },
     {
@@ -5994,7 +6695,7 @@
           "path": "examples/tirx-flashattention-forward/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 36.386832561,
+      "analysis_time_seconds": 21.934766978,
       "analysis_time_source": {
         "path": "examples/tirx-flashattention-forward/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -6026,7 +6727,7 @@
           "path": "examples/tirx-flashattention-forward-causal/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 132.867320308,
+      "analysis_time_seconds": 66.928199281,
       "analysis_time_source": {
         "path": "examples/tirx-flashattention-forward-causal/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -6034,13 +6735,8 @@
     },
     {
       "name": "tirx-flashinfer-quantization-nvfp4",
-      "result": "unsupported",
-      "diagnostics": [
-        {
-          "code": "saturation_input_finiteness_not_proven",
-          "stage": "equivalence"
-        }
-      ],
+      "result": "verified",
+      "diagnostics": [],
       "files": {
         "ptx": {
           "path": "corpus/tirx-flashinfer-quantization-nvfp4.ptx"
@@ -6085,7 +6781,7 @@
         },
         "references": []
       },
-      "analysis_time_seconds": 0.039264844,
+      "analysis_time_seconds": 0.057488986,
       "analysis_time_source": {
         "path": "examples/tirx-flashinfer-quantization-nvfp4/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -6111,7 +6807,7 @@
           "path": "examples/tirx-flashinfer-topk-filtered/output.json"
         }
       },
-      "analysis_time_seconds": 1.067695544,
+      "analysis_time_seconds": 1.303267644,
       "analysis_time_source": {
         "path": "examples/tirx-flashinfer-topk-filtered/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -6143,7 +6839,7 @@
           "path": "examples/triton__triton_ws.exact-3.8.0__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 1.662670904,
+      "analysis_time_seconds": 1.117841221,
       "analysis_time_source": {
         "path": "examples/triton__triton_ws.exact-3.8.0__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -6210,7 +6906,7 @@
           "https://github.com/wmdi/wasp_verification/issues/285"
         ]
       },
-      "analysis_time_seconds": 0.041303239,
+      "analysis_time_seconds": 0.040493845,
       "analysis_time_source": {
         "path": "examples/tritongluon-03-async-copy/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -6274,7 +6970,7 @@
           "https://github.com/wmdi/wasp_verification/issues/287"
         ]
       },
-      "analysis_time_seconds": 24.839836759,
+      "analysis_time_seconds": 21.173205871,
       "analysis_time_source": {
         "path": "examples/tritongluon-03-async-pipelined/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -6301,7 +6997,7 @@
           "path": "examples/tritongluon-04-tma-pipelined/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 151.213713484,
+      "analysis_time_seconds": 26.761111514,
       "analysis_time_source": {
         "path": "examples/tritongluon-04-tma-pipelined/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -6328,7 +7024,7 @@
           "path": "examples/tritongluon-06-tcgen05-blocked-matmul/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 2.773599296,
+      "analysis_time_seconds": 2.624337511,
       "analysis_time_source": {
         "path": "examples/tritongluon-06-tcgen05-blocked-matmul/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -6355,7 +7051,7 @@
           "path": "examples/tritongluon-06-tcgen05-tmem/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 0.678770088,
+      "analysis_time_seconds": 0.477792285,
       "analysis_time_source": {
         "path": "examples/tritongluon-06-tcgen05-tmem/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -6411,7 +7107,7 @@
           "https://github.com/wmdi/wasp_verification/issues/288"
         ]
       },
-      "analysis_time_seconds": 48.505039455,
+      "analysis_time_seconds": 34.267826963,
       "analysis_time_source": {
         "path": "examples/tritongluon-07-persistence/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -6438,7 +7134,7 @@
           "path": "examples/tritongluon-07-persistence-stealb/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 14.955058326,
+      "analysis_time_seconds": 9.781112915,
       "analysis_time_source": {
         "path": "examples/tritongluon-07-persistence-stealb/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -6465,7 +7161,7 @@
           "path": "examples/tritongluon-08-ws-elementwise/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 84.233299471,
+      "analysis_time_seconds": 40.186895983,
       "analysis_time_source": {
         "path": "examples/tritongluon-08-ws-elementwise/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -6473,8 +7169,13 @@
     },
     {
       "name": "tritongluon-08-ws-matmul-512",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "not_wellsynced",
+      "diagnostics": [
+        {
+          "code": "issue_not_ordered_before_next_phase",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/tritongluon-08-ws-matmul-512.ptx"
@@ -6492,7 +7193,7 @@
           "path": "examples/tritongluon-08-ws-matmul-512/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 3.738568512,
+      "analysis_time_seconds": 4.761287874,
       "analysis_time_source": {
         "path": "examples/tritongluon-08-ws-matmul-512/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -6524,7 +7225,7 @@
           "path": "examples/tritongluon-10-matmul-accumulate/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 8.091376526,
+      "analysis_time_seconds": 5.896390842,
       "analysis_time_source": {
         "path": "examples/tritongluon-10-matmul-accumulate/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -6551,7 +7252,7 @@
           "path": "examples/tritongluon-10-tcgen05-copy/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 1.867735613,
+      "analysis_time_seconds": 1.217741867,
       "analysis_time_source": {
         "path": "examples/tritongluon-10-tcgen05-copy/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -6578,7 +7279,7 @@
           "path": "examples/tritongluon-12-cluster-launch-control/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 26.22347127,
+      "analysis_time_seconds": 18.753793802,
       "analysis_time_source": {
         "path": "examples/tritongluon-12-cluster-launch-control/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -6610,7 +7311,7 @@
           "path": "examples/vllm__dsv3_fused_a_gemm__sm_100f/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 3.525394587,
+      "analysis_time_seconds": 3.234528254,
       "analysis_time_source": {
         "path": "examples/vllm__dsv3_fused_a_gemm__sm_100f/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -6668,7 +7369,7 @@
           "https://github.com/wmdi/wasp_verification/issues/290"
         ]
       },
-      "analysis_time_seconds": 0.176584678,
+      "analysis_time_seconds": 0.698558382,
       "analysis_time_source": {
         "path": "examples/vllm__fp8_dynamic_per_token_scaled_quant__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -6676,13 +7377,8 @@
     },
     {
       "name": "vllm__fused_gdn_decode_kernel__sm_100f",
-      "result": "unsupported",
-      "diagnostics": [
-        {
-          "code": "expression_form_unsupported",
-          "stage": "equivalence"
-        }
-      ],
+      "result": "verified",
+      "diagnostics": [],
       "files": {
         "ptx": {
           "path": "corpus/vllm__fused_gdn_decode_kernel__sm_100f.ptx"
@@ -6700,7 +7396,7 @@
           "path": "examples/vllm__fused_gdn_decode_kernel__sm_100f/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 20.666195658,
+      "analysis_time_seconds": 85.677259981,
       "analysis_time_source": {
         "path": "examples/vllm__fused_gdn_decode_kernel__sm_100f/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -6732,7 +7428,7 @@
           "path": "examples/vllm__fused_kda_decode_kernel__sm_100f/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 2.567631364,
+      "analysis_time_seconds": 1.971928447,
       "analysis_time_source": {
         "path": "examples/vllm__fused_kda_decode_kernel__sm_100f/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -6799,7 +7495,7 @@
           "https://github.com/wmdi/wasp_verification/issues/216"
         ]
       },
-      "analysis_time_seconds": 1.304152518,
+      "analysis_time_seconds": 0.596831997,
       "analysis_time_source": {
         "path": "examples/vllm__fused_qknorm_rope__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -6826,7 +7522,7 @@
           "path": "examples/vllm__grouped_mm_c3x_sm100__sm_100f/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 74.107878673,
+      "analysis_time_seconds": 41.72542113,
       "analysis_time_source": {
         "path": "examples/vllm__grouped_mm_c3x_sm100__sm_100f/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -6884,7 +7580,7 @@
           "https://github.com/wmdi/wasp_verification/issues/291"
         ]
       },
-      "analysis_time_seconds": 0.906132075,
+      "analysis_time_seconds": 1.00178412,
       "analysis_time_source": {
         "path": "examples/vllm__layernorm_fused_add_rms_norm__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -6892,13 +7588,8 @@
     },
     {
       "name": "vllm__moe_topk_softmax__sm_100a",
-      "result": "equivalence_not_proven",
-      "diagnostics": [
-        {
-          "code": "not_proven",
-          "stage": "equivalence"
-        }
-      ],
+      "result": "verified",
+      "diagnostics": [],
       "files": {
         "ptx": {
           "path": "corpus/vllm__moe_topk_softmax__sm_100a.ptx"
@@ -6916,7 +7607,7 @@
           "path": "examples/vllm__moe_topk_softmax__sm_100a/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 1.749227052,
+      "analysis_time_seconds": 1.030861755,
       "analysis_time_source": {
         "path": "examples/vllm__moe_topk_softmax__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -6943,7 +7634,7 @@
           "path": "examples/vllm__mxfp4_blockwise_moe_kernel__sm_100f/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 36.060459351,
+      "analysis_time_seconds": 23.119900002,
       "analysis_time_source": {
         "path": "examples/vllm__mxfp4_blockwise_moe_kernel__sm_100f/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -6970,7 +7661,7 @@
           "path": "examples/vllm__nvfp4_blockwise_moe_kernel__sm_100f/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 52.437979368,
+      "analysis_time_seconds": 30.360994541,
       "analysis_time_source": {
         "path": "examples/vllm__nvfp4_blockwise_moe_kernel__sm_100f/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -7046,7 +7737,7 @@
           "https://github.com/wmdi/wasp_verification/issues/223"
         ]
       },
-      "analysis_time_seconds": 3.413944191,
+      "analysis_time_seconds": 2.57314876,
       "analysis_time_source": {
         "path": "examples/vllm__nvfp4_scaled_mm_kernels__sm_100f/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -7100,7 +7791,7 @@
         },
         "references": []
       },
-      "analysis_time_seconds": 0.06428754,
+      "analysis_time_seconds": 0.053598251,
       "analysis_time_source": {
         "path": "examples/vllm__pos_encoding_rotary_embedding__sm_100a/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -7108,8 +7799,13 @@
     },
     {
       "name": "vllm__scaled_mm_blockwise_sm100_fp8__sm_100f",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "potential_race",
+      "diagnostics": [
+        {
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/vllm__scaled_mm_blockwise_sm100_fp8__sm_100f.ptx"
@@ -7167,7 +7863,7 @@
           "https://github.com/wmdi/wasp_verification/issues/226"
         ]
       },
-      "analysis_time_seconds": 3.251325907,
+      "analysis_time_seconds": 0.650005147,
       "analysis_time_source": {
         "path": "examples/vllm__scaled_mm_blockwise_sm100_fp8__sm_100f/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -7175,8 +7871,13 @@
     },
     {
       "name": "vllm__scaled_mm_sm100_fp8__sm_100f",
-      "result": "verified",
-      "diagnostics": [],
+      "result": "potential_race",
+      "diagnostics": [
+        {
+          "code": "conflicting_accesses_unordered",
+          "stage": "synchronization"
+        }
+      ],
       "files": {
         "ptx": {
           "path": "corpus/vllm__scaled_mm_sm100_fp8__sm_100f.ptx"
@@ -7234,7 +7935,7 @@
           "https://github.com/wmdi/wasp_verification/issues/228"
         ]
       },
-      "analysis_time_seconds": 1.563236075,
+      "analysis_time_seconds": 0.451575622,
       "analysis_time_source": {
         "path": "examples/vllm__scaled_mm_sm100_fp8__sm_100f/output.json",
         "field": "pipeline_elapsed_seconds"
@@ -7246,6 +7947,10 @@
       "diagnostics": [
         {
           "code": "allocation_before_use_not_proven",
+          "stage": "synchronization"
+        },
+        {
+          "code": "distributed_shared_access_before_owner_exit_not_proven",
           "stage": "synchronization"
         }
       ],
@@ -7266,7 +7971,7 @@
           "path": "examples/vllm__sm100_cutlass_mla_kernel__sm_100f/reference_binding.json"
         }
       },
-      "analysis_time_seconds": 4.91393259,
+      "analysis_time_seconds": 3.403508476,
       "analysis_time_source": {
         "path": "examples/vllm__sm100_cutlass_mla_kernel__sm_100f/output.json",
         "field": "pipeline_elapsed_seconds"

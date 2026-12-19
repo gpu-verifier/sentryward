@@ -27,8 +27,10 @@ struct ValuePipelineResult final {
 };
 
 // Requires completed checks or an explicit trusted-reference order contract.
+// `lifting`: class mode's tables (memory elimination's same-value write proof), else null.
 ValuePipelineResult runValuePasses(value_ir::Graph& graph,
     MemoryActionRange actions, const CheckedOrderContract& contract,
-    const std::function<void(std::string_view)>& before_pass = {});
+    const std::function<void(std::string_view)>& before_pass = {},
+    const UnitLifting* lifting = nullptr);
 
 }  // namespace sentryward::value_analysis

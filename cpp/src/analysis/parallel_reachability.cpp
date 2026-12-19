@@ -31,13 +31,13 @@ struct ParallelReachability::Impl {
       : graph(g), options(o), threads(n) {
     if (n == 0 || n > 64) throw std::invalid_argument("sync threads must be 1..64");
   }
-  ~Impl() { Stop(); }
-  void Stop() {
+  ~Impl() { stop(); }
+  void stop() {
     { std::lock_guard lock(mutex); stopping = true; }
     ready.notify_all();
     for (auto& worker : workers) if (worker.joinable()) worker.join();
   }
-  void Start() {
+  void start() {
     if (!workers.empty()) return;
     try {
       for (std::size_t i = 0; i < threads; ++i) {
@@ -73,7 +73,7 @@ struct ParallelReachability::Impl {
         });
       }
     } catch (...) {
-      Stop();
+      stop();
       workers.clear();
       stopping = false;
       throw;
@@ -87,12 +87,12 @@ ParallelReachability::ParallelReachability(const HappensBeforeGraph& graph,
 ParallelReachability::~ParallelReachability() = default;
 bool ParallelReachability::enabled() const noexcept { return impl_->threads > 1; }
 
-void ParallelReachability::For(std::size_t count,
+void ParallelReachability::forEach(std::size_t count,
     const std::function<void(std::size_t, ReachabilityOracle&)>& task) {
   if (count == 0) return;
   ProfileScope batch("parallel.batch");
   batch.nodes = count;
-  impl_->Start();
+  impl_->start();
   std::unique_lock lock(impl_->mutex);
   impl_->count = count;
   impl_->next.store(0, std::memory_order_relaxed);

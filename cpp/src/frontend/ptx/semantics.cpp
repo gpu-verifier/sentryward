@@ -1,4 +1,5 @@
-#include "sentryward/frontend/ptx/module.h"
+#include "module.h"
+#include "sentryward/support/text.h"
 
 #include <algorithm>
 #include <initializer_list>
@@ -6,10 +7,6 @@
 
 namespace sentryward::frontend::ptx {
 namespace {
-bool In(std::string_view value,
-        std::initializer_list<std::string_view> values) {
-  return std::find(values.begin(), values.end(), value) != values.end();
-}
 std::string Join(const std::vector<std::string> &parts) {
   std::string result;
   for (const auto &part : parts) {
@@ -260,7 +257,13 @@ Semantics Classify(const Instruction &i) {
   }
   if (base=="tensormap") {
     const auto &m=i.modifiers;
-    const bool replace=m.size()==6 && m[0]=="replace" && m[1]=="tile" && m[3]=="shared::cta" && m[4]=="b1024";
+    // tensormap.replace.tile on a shared::cta map: .<field>, .global_address.<alloc_class> and the
+    // allocation-class-only form .<alloc_small|alloc_large> (PTX ISA 9.5).
+    const bool replace=m.size()>=5 && m[0]=="replace" && m[1]=="tile" &&
+        ((m.size()==6 && m[3]=="shared::cta" && m[4]=="b1024") ||
+         (m.size()==7 && m[2]=="global_address" && In(m[3],{"alloc_small","alloc_large","alloc_same"}) &&
+          m[4]=="shared::cta" && m[5]=="b1024") ||
+         (m.size()==5 && In(m[2],{"alloc_small","alloc_large"}) && m[3]=="shared::cta" && m[4]=="b1024"));
     const bool copy=m.size()==8 && m[0]=="cp_fenceproxy" && m[1]=="global" && m[2]=="shared::cta" &&
         m[3]=="tensormap::generic" && m[4]=="release" && In(m[5],{"cta","cluster","gpu","sys"}) && m[6]=="sync" && m[7]=="aligned";
     s.memory_effect=true; s=finish("async",replace?"tensor_map_replace":"tensor_map_copy"); s.modeled=replace||copy; return s;

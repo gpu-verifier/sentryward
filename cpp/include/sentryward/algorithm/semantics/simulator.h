@@ -6,7 +6,7 @@
 #include <variant>
 #include <vector>
 
-#include "sentryward/algorithm/base/result.h"
+#include "sentryward/support/result.h"
 #include "sentryward/algorithm/event_ir/program.h"
 #include "sentryward/algorithm/semantics/reference_trace.h"
 
@@ -35,6 +35,55 @@ enum class SimulationErrorCode {
   kArrivalOverflow,
   kNamedArrivalCountMismatch,
 };
+
+// The name of `code` in the JSON report.
+[[nodiscard]] inline const char* ToString(SimulationErrorCode code) {
+  switch (code) {
+    case SimulationErrorCode::kMalformedProgram:
+      return "malformed_program";
+    case SimulationErrorCode::kDeadlock:
+      return "deadlock";
+    case SimulationErrorCode::kUseBeforeInitialization:
+      return "use_before_initialization";
+    case SimulationErrorCode::kDuplicateInitialization:
+      return "duplicate_initialization";
+    case SimulationErrorCode::kZeroExpectedArrivals:
+      return "zero_expected_arrivals";
+    case SimulationErrorCode::kArrivalUnderflow:
+      return "arrival_underflow";
+    case SimulationErrorCode::kTransactionOverflow:
+      return "transaction_overflow";
+    case SimulationErrorCode::kTransactionUnderflow:
+      return "transaction_underflow";
+    case SimulationErrorCode::kPhaseOverflow:
+      return "phase_overflow";
+    case SimulationErrorCode::kMissingSuccessfulWaitHandoff:
+      return "missing_successful_wait_handoff";
+    case SimulationErrorCode::kMissingStateToken:
+      return "missing_state_token";
+    case SimulationErrorCode::kStateBarrierMismatch:
+      return "state_barrier_mismatch";
+    case SimulationErrorCode::kStaleStateWait:
+      return "stale_state_wait";
+    case SimulationErrorCode::kInvalidParity:
+      return "invalid_parity";
+    case SimulationErrorCode::kStaleParityWait:
+      return "stale_parity_wait";
+    case SimulationErrorCode::kWaitDoneBeforeIssue:
+      return "wait_done_before_issue";
+    case SimulationErrorCode::kWaitTargetIncomplete:
+      return "wait_target_incomplete";
+    case SimulationErrorCode::kCollectiveMismatch:
+      return "collective_mismatch";
+    case SimulationErrorCode::kUnexpectedUrgentEvent:
+      return "unexpected_urgent_event";
+    case SimulationErrorCode::kArrivalOverflow:
+      return "arrival_overflow";
+    case SimulationErrorCode::kNamedArrivalCountMismatch:
+      return "named_barrier_count_mismatch";
+  }
+  return "unknown";
+}
 
 struct ReferenceDeadlock final {
   std::vector<EventId> executed;
@@ -82,7 +131,7 @@ struct SimulationStatistics final {
 };
 
 struct SimulationOptions final {
-  // Legacy strict mode rejects negative transaction counts.
+  // Strict mode: reject negative transaction counts.
   bool reject_negative_tx = false;
   bool batch_arrivals = true;
   bool batch_templates = true;

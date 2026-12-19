@@ -1,8 +1,10 @@
-#include "sentryward/frontend/ptx/branch_scope_capture.h"
+#include "branch_scope_capture.h"
 namespace sentryward::frontend::ptx {
 namespace {
 namespace v=value_ir;
-constexpr std::size_t maxFacts=4096;
+// Observations are per visit of a template (its reached group), so a launch-wide verification capture
+// (decided branch conditions) holds a bounded number; past it the capture is unavailable.
+constexpr std::size_t maxFacts=std::size_t(1)<<18;
 void validateHeader(const v::Graph& graph, const BranchScopeObservation& fact) {
   const auto predicate = fact.predicate;
   if (!graph.contains(predicate) || !predicate.indices().empty() || predicate.threadSelector() ||

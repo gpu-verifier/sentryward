@@ -1,12 +1,14 @@
-#include "sentryward/algorithm/diagnostics/development_trace.h"
 #include "sentryward/value_analysis/indexed_source.h"
 #include "sentryward/value_analysis/scalar_specialization.h"
 #include "sentryward/value_analysis/ideal_scalar_semantics.h"
 #include "sentryward/value_analysis/packed_storage.h"
 #include "sentryward/value_ir/operations.h"
 #include "sentryward/value_ir/ptx_operation.h"
-#include "sentryward/algorithm/diagnostics/compression_audit.h"
 #include "sentryward/algorithm/diagnostics/performance_profile.h"
+#include "sentryward/algorithm/base/table_reset.h"
+#include "sentryward/algorithm/base/template_records.h"
+#include "sentryward/algorithm/base/work_bounds.h"
+#include "sentryward/support/scoped_assign.h"
 #include <algorithm>
 #include <bit>
 #include <set>
@@ -18,11 +20,31 @@
 #include <numeric>
 
 namespace sentryward::value_analysis {
+// The indexed-source proofs' work bound per domain (and of the match worklist): a terminal bound,
+// which work_bounds can lift. The depth bound in charge() is a stack guard and is never lifted.
+static std::size_t kIndexedSourceWork() { return work_bounds::Bound<std::size_t>(2000000); }
+// Template nesting one match or slice query follows (Matcher::charge, slice, sliceImpl).
+constexpr unsigned kMatchDepth=128;
+// Interpretation edges compared per value (fixedProjection, sameFixedInterpretation).
+constexpr unsigned kInterpretationDepth=32;
+// See indexed_source.h. Recursion depth 4; deeper annotations are left out of the key.
+std::size_t annotatedValueKey(const value_ir::Value& value,unsigned depth) {
+  std::size_t h=0;
+  const auto mix=[&](std::size_t x){h^=std::hash<std::size_t>{}(x)+std::size_t(0x9e3779b97f4a7c15ULL)+(h<<6)+(h>>2);};
+  mix(value.nodeId());mix(value.instanceIndex());mix(value.resultIndex());mix(value.indices().size());
+  if(depth>=4)return h;
+  for(const auto& index:value.indices())mix(annotatedValueKey(index,depth+1));
+  mix(bool(value.pointer()));
+  if(const auto& conversion=value.conversion()) {
+    mix(1+std::size_t(conversion->spec->kind));mix(std::size_t(conversion->spec->target.element().kind()));
+    mix(annotatedValueKey(conversion->source,depth+1));
+  } else mix(0);
+  if(const auto* selector=value.threadSelector())mix(annotatedValueKey(*selector,depth+1));
+  else mix(1);
+  return h;
+}
 namespace {
 namespace v = value_ir;
-std::string attrs(const v::Operation& op) {
-  std::ostringstream out; op.printAttributes(out); return out.str();
-}
 std::optional<std::int64_t> literal(const std::string& text) {
   try {
     std::size_t used=0; auto x=std::stoll(text,&used,0);
@@ -53,12 +75,7 @@ class Matcher {
   using Kind=Use::Kind;
   std::size_t member_count=0;
   std::size_t coordinate_xor=0;
-  static bool admittedPure(const v::Operation& operation) {
-    return dynamic_cast<const v::UnaryOp*>(&operation) || dynamic_cast<const v::BinaryOp*>(&operation) ||
-        dynamic_cast<const v::FmaOp*>(&operation) || dynamic_cast<const v::CompareOp*>(&operation) ||
-        dynamic_cast<const v::SelectOp*>(&operation) || dynamic_cast<const v::IdealExp2Op*>(&operation) ||
-        dynamic_cast<const v::PtxScalarOp*>(&operation);
-  }
+  static bool admittedPure(const v::Operation& operation) {return v::isScalarArithmetic(operation);}
   struct CoordinateTree {
     struct Run {std::size_t first,count;std::int64_t stride;};
     std::size_t count=0,base=1;
@@ -97,16 +114,18 @@ class Matcher {
   struct SelectorBounds {std::uint64_t lo,hi;std::size_t end=SIZE_MAX;const CoordinateTree* coordinates=nullptr;};
   struct FixedSelector {v::Value value;std::size_t end=SIZE_MAX;};
   struct SelectorFact {v::Value value;std::optional<SelectorBounds> bounds;};
-  using SelectorKey=std::tuple<const void*,std::uint64_t,std::size_t,std::size_t,std::size_t,std::size_t,std::size_t,std::size_t>;
-  std::map<SelectorKey,std::vector<SelectorFact>> selector_facts;
+  // (context domain, CTA, context member, value node, member, result, annotation key, selector scope).
+  using SelectorKey=std::tuple<const void*,std::uint64_t,std::size_t,std::size_t,std::size_t,std::size_t,std::size_t,std::size_t,std::size_t>;
+  // Hashed, not ordered: only looked up (find / operator[]), never iterated.
+  std::unordered_map<SelectorKey,std::vector<SelectorFact>,TupleHash> selector_facts;
   struct FixedFact {v::Value value;std::optional<FixedSelector> proof;};
-  std::map<SelectorKey,std::vector<FixedFact>> fixed_selector_facts;
+  std::unordered_map<SelectorKey,std::vector<FixedFact>,TupleHash> fixed_selector_facts;
   std::map<std::tuple<const void*,std::uint64_t,unsigned>,std::optional<CoordinateTree>> coordinate_bounds;
   std::size_t selector_scope_begin=0,selector_scope_end=SIZE_MAX;
   std::size_t selector_truncated=0;
   std::size_t selector_member_visits=0,selector_new_states=0,selector_hits=0,selector_collision_checks=0;
   void selectorWork(std::size_t amount=1) {
-    if(amount>2000000-work)throw IndexedSourceLimit("indexed source selector-domain proof budget exceeded");
+    if(amount>kIndexedSourceWork()-work)throw IndexedSourceLimit("indexed source selector-domain proof budget exceeded");
     work+=amount;
   }
   const CoordinateTree* coordinateMetadata(v::Value value,unsigned axis) {
@@ -176,7 +195,7 @@ class Matcher {
     const auto origin=context_node.instanceOrigin(context.instanceIndex());
     if(!context_node.hasUniformThreadTemplate() || !origin.cta)return {};
     const SelectorKey key{context_node.instanceThreads().storageIdentity(),*origin.cta,context.instanceIndex(),
-        value.nodeId(),value.instanceIndex(),value.resultIndex(),selector_scope_begin,selector_scope_end};
+        value.nodeId(),value.instanceIndex(),value.resultIndex(),annotatedValueKey(value),selector_scope_begin,selector_scope_end};
     if(auto found=fixed_selector_facts.find(key);found!=fixed_selector_facts.end())
       for(const auto& entry:found->second){selectorWork();++selector_collision_checks;
         if(entry.value==value){++selector_hits;return entry.proof;}}
@@ -242,7 +261,7 @@ class Matcher {
     // Fixed/SameDomain is relative to the concrete context binding; retain
     // it until a separate normalized-domain proof can justify sharing.
     const SelectorKey key{domain,*context_origin.cta,context.instanceIndex(),
-        value.nodeId(),value.instanceIndex(),value.resultIndex(),selector_scope_begin,selector_scope_end};
+        value.nodeId(),value.instanceIndex(),value.resultIndex(),annotatedValueKey(value),selector_scope_begin,selector_scope_end};
     if(auto found=selector_facts.find(key);found!=selector_facts.end())
       for(const auto& entry:found->second){selectorWork();++selector_collision_checks;
         if(entry.value==value){++selector_hits;return entry.bounds;}}
@@ -326,7 +345,7 @@ class Matcher {
   bool denseDomain(const v::Value& value) {
     if(!coordinate_metadata_indexed) {
       g.forEachThreadBinding([&](const v::SourceOrigin& origin) {
-        if(++work>2000000)throw IndexedSourceLimit("indexed source coordinate metadata budget exceeded");
+        if(++work>kIndexedSourceWork())throw IndexedSourceLimit("indexed source coordinate metadata budget exceeded");
         if(!origin.cta)return;
         auto [it,inserted]=linear_x_ctas.try_emplace(*origin.cta,true);
         if(!origin.thread || !origin.thread_coordinates || origin.thread_coordinates->at(0)!=*origin.thread)
@@ -339,14 +358,13 @@ class Matcher {
     const auto& members=g.node(value.nodeId()).instanceThreads();
     auto [it,inserted]=dense_member_domains.try_emplace(members.storageIdentity(),true);
     if(inserted)for(std::size_t i=0;i<members.size();++i) {
-      if(++work>2000000)throw IndexedSourceLimit("indexed source member-domain proof budget exceeded");
+      if(++work>kIndexedSourceWork())throw IndexedSourceLimit("indexed source member-domain proof budget exceeded");
       if(members[i]!=i){it->second=false;break;}
     }
     return it->second;
   }
   std::optional<std::size_t> fixedXorSelector(const v::Value& value) {
     const auto fail=[&](const char* reason)->std::optional<std::size_t> {
-      SENTRYWARD_AUDIT(audit->event("SOURCE_SELECTOR_REJECT",reason,value.instanceIndex(),member_count,value.nodeId()));
       return {};
     };
     if(!value.threadSelector() || !value.indices().empty() || value.conversion() || value.pointer())return {};
@@ -376,7 +394,7 @@ class Matcher {
   std::unordered_map<const v::Operation*,std::string> operation_attributes;
   const std::string& attributes(const v::Operation& op) {
     auto [it,inserted]=operation_attributes.try_emplace(&op);
-    if(inserted)it->second=attrs(op);
+    if(inserted)it->second=v::operationAttributes(op);
     return it->second;
   }
   struct Equation { __int128 row=0,col=0,value=0; };
@@ -440,6 +458,9 @@ class Matcher {
     std::uint64_t read_offset = 0;
     const InitialReadFamily* initial_pattern = nullptr;
     std::optional<v::Value> initial_reader = {};
+    // The resolution passed a data Select whose known predicate does not choose the same operand
+    // at every instance of its node (memberLocalSelection): the source is this member's own.
+    bool member_local = false;
   };
   std::map<MemoryInstance,InitialReadFamily> initial_ranges;
   using InitialDomainKey=std::tuple<std::size_t,std::size_t,std::size_t,std::uint64_t,std::size_t>;
@@ -456,7 +477,7 @@ class Matcher {
       base+=coefficient*shifted;
       coefficients[divisor]+=coefficient;
       for(std::uint64_t bit=1;bit && bit<=shifted;bit*=2)if(shifted&bit) {
-        if(++work>2000000)throw IndexedSourceLimit("indexed source coordinate composition budget exceeded");
+        if(++work>kIndexedSourceWork())throw IndexedSourceLimit("indexed source coordinate composition budget exceeded");
         if(divisor>UINT64_MAX/(2*bit))return false;
         coefficients[divisor*bit]-=2*bit*coefficient;
         coefficients[divisor*bit*2]+=4*bit*coefficient;
@@ -482,16 +503,6 @@ class Matcher {
       const v::Value& target,std::size_t index,std::size_t end) {
     const auto reject=[&](const char* reason,const InitialReadFamily* range=nullptr,
         std::size_t lo=0,std::size_t hi=0) {
-      SENTRYWARD_AUDIT({
-        (void)audit;
-        static std::set<std::tuple<std::size_t,std::string>> shown;
-        if(shown.size()<32 && shown.emplace(target.nodeId(),reason).second) {
-          SENTRYWARD_DEBUG_PRINT(indexed_source_0);
-          for(const auto& q:binding.quotient_terms)SENTRYWARD_DEBUG_PRINT(indexed_source_1);
-          if(range)SENTRYWARD_DEBUG_PRINT(indexed_source_2);
-          SENTRYWARD_DEBUG_PRINT(indexed_source_3);
-        }
-      });
       return false;
     };
     if(grid_columns || binding.period || !slice.initial_reader ||
@@ -514,7 +525,7 @@ class Matcher {
           range.initial.region.bytes!=binding.initial->region.bytes)return reject("coverage_or_source",&range);
       const auto count=std::min(stop-cursor,range.count-(cursor-range.first.instance));
       const auto lo=cursor-origin,hi=lo+count-1;
-      if(work>2000000-(binding.quotient_terms.size()+1))
+      if(work>kIndexedSourceWork()-(binding.quotient_terms.size()+1))
         throw IndexedSourceLimit("indexed source range proof budget exceeded");
       work+=binding.quotient_terms.size()+1;
       // A retained affine range may only contain one cell of each quotient.
@@ -595,6 +606,8 @@ class Matcher {
     // 0 unknown, 1 ineligible, 2 eligible. Depends only on this retained full
     // typed use and immutable graph metadata, never on a query coordinate.
     unsigned char template_eligibility=0;
+    // memberLocalSelection's answer for this use, once computed.
+    bool member_local_checked=false,member_local=false;
     bool promotion_checked=false;
     std::optional<Bf16PromotionField> promotion;
     bool read_checked=false;
@@ -602,8 +615,22 @@ class Matcher {
     std::unique_ptr<SliceFact> first_slice;
     std::unique_ptr<SliceFacts> other_slices;
   };
+  // The last field hashes the component selection (indicesHash): Values of one producer that
+  // select different components fall into different buckets, so a lookup compares (Value ==)
+  // only the entries of its own selection instead of every component of the matrix.
   using InterpretationKey=std::tuple<std::size_t,std::size_t,std::size_t,
-      const v::TypeConversion*,const v::Value*,const v::PointerProperties*>;
+      const v::TypeConversion*,const v::Value*,const v::PointerProperties*,std::size_t>;
+  // Equal Values have equal indices, hence equal hashes (Value == compares indices elementwise,
+  // and equal Values agree on graph, node, result and instance). O(selection size).
+  static std::size_t indicesHash(const v::Value& value) {
+    std::size_t h=value.indices().size();
+    const auto mix=[&](std::size_t x){h^=x+std::size_t(0x9e3779b97f4a7c15ULL)+(h<<6)+(h>>2);};
+    for(const auto& index:value.indices()) {
+      mix(index.graphIdentity());mix(index.nodeId());mix(index.resultIndex());mix(index.instanceIndex());
+      mix(indicesHash(index));
+    }
+    return h;
+  }
   std::unordered_map<InterpretationKey,std::vector<std::unique_ptr<Interpretation>>,TupleHash> interpretations;
   std::unordered_map<std::tuple<std::size_t,std::size_t,std::size_t>,Interpretation,TupleHash> plain_interpretations;
   std::size_t interpretation_count=0,interpretation_hits=0,interpretation_misses=0;
@@ -611,10 +638,22 @@ class Matcher {
   std::size_t interpretation_discards=0;
   std::size_t stored_requests=0,request_endpoint_lookups=0,prototype_fact_reuses=0;
   std::unordered_map<Ptr,Ptr> one_hot_seeds;
-  void beginDomain() {
-    uses.clear();
-    one_hot_seeds.clear();
-    bit_test_fits.clear();
+  // While set, the active proof tables (memo, template_memo, exact_nodes, uses, one_hot_seeds,
+  // bit_test_fits) are the saved finite-slice proofs of domains with this many members
+  // (slice_proofs; see runSlices). Another domain kind first saves them back (saveSliceProofs).
+  std::optional<std::size_t> slice_proof_members;
+  static constexpr std::size_t kSliceProofEntries=std::size_t(1)<<21;
+  std::size_t domain_serial=0,slice_proof_reuses=0;
+  void beginDomain(bool keep_slice_proofs=false) {
+    ++domain_serial;
+    // Reset, not clear(): these tables are emptied for every domain (once per MMA instance's
+    // operand slices), and clear() would zero-fill the largest bucket array they ever had.
+    if(!keep_slice_proofs) {
+      saveSliceProofs();
+      algorithm::ResetTable(uses);
+      algorithm::ResetTable(one_hot_seeds);
+      algorithm::ResetTable(bit_test_fits);
+    }
     // Interpretation/selection/type facts depend only on the immutable input,
     // not on this domain's coordinate fit. Reuse them across source domains.
     // Evict only BETWEEN domains: a recursive match borrows stable references.
@@ -623,31 +662,27 @@ class Matcher {
     constexpr std::size_t retained_fact_limit=1u<<20;
     if(interpretation_count>retained_fact_limit) {
       interpretation_discards+=interpretation_count;
-      SENTRYWARD_AUDIT(audit->add(AuditCounter::cache_clears);
-        audit->add(AuditCounter::cache_entries_discarded,interpretation_count));
       interpretations.clear();plain_interpretations.clear();interpretation_count=0;
     }
   }
   Interpretation& interpretation(const v::Value& value) {
-    if(value.indices().empty() && !value.threadSelector() && !value.conversion() && !value.pointer()) {
+    if(value.isBare() && !value.pointer()) {
       auto [it,inserted]=plain_interpretations.try_emplace({value.nodeId(),value.instanceIndex(),value.resultIndex()});
       if(inserted){it->second.input=value;it->second.canonical=g.canonicalInterpretation(value);
-        ++interpretation_count;++interpretation_misses;
-        SENTRYWARD_AUDIT(audit->add(AuditCounter::source_fact_misses));}
-      else {++interpretation_hits;SENTRYWARD_AUDIT(audit->add(AuditCounter::source_fact_hits));}
+        ++interpretation_count;++interpretation_misses;}
+      else {++interpretation_hits;}
       return it->second;
     }
     auto& bucket=interpretations[{value.nodeId(),value.instanceIndex(),value.resultIndex(),
-        value.conversion().get(),value.threadSelector(),value.pointer().get()}];
-    for(const auto& item:bucket)if(item->input==value){++interpretation_hits;
-      SENTRYWARD_AUDIT(audit->add(AuditCounter::source_fact_hits));return *item;}
+        value.conversion().get(),value.threadSelector(),value.pointer().get(),indicesHash(value)}];
+    for(const auto& item:bucket)if(item->input==value){++interpretation_hits;return *item;}
     // Full typed handles distinguish component selections and retain their
     // annotation owners. Heap entries remain stable across table/vector growth.
     auto item=std::make_unique<Interpretation>();
     item->input=value;item->canonical=g.canonicalInterpretation(value);
     auto& result=*item;bucket.push_back(std::move(item));
     ++interpretation_count;++interpretation_misses;
-    SENTRYWARD_AUDIT(audit->add(AuditCounter::source_fact_misses));return result;
+    return result;
   }
   const v::Value& canonical(const v::Value& value) {return interpretation(value).canonical;}
   bool preserve_data_select=false;
@@ -664,6 +699,48 @@ class Matcher {
       cached=value==item.canonical?&item:&interpretation(value);
     }
     return *cached;
+  }
+  // Whether every instance of the data Select `select` (a node result) has a known predicate with
+  // the literal `choice` ("0"/"1"), i.e. the same operand is chosen for every member of the node.
+  // O(instances of the node) specialization queries, once per node and result (uniform_choices).
+  std::unordered_map<std::uint64_t,bool> uniform_choices;
+  bool uniformChoice(const v::Value& select,const std::string& choice) {
+    const auto key=(std::uint64_t(select.nodeId())<<4)|(select.resultIndex()&15)|(choice=="1"?8u:0u);
+    if(const auto found=uniform_choices.find(key);found!=uniform_choices.end())return found->second;
+    const auto& node=g.node(select.nodeId());
+    bool uniform=select.resultIndex()<8;
+    for(std::size_t instance=0;uniform && instance<node.instanceCount();++instance) {
+      const auto operands=g.instanceOperands(node.result(select.resultIndex(),instance));
+      const auto condition=operands.size()==3?specialization.known(operands[0]):std::nullopt;
+      uniform=condition && condition->type=="pred" && condition->literal==choice;
+    }
+    return uniform_choices.emplace(key,uniform).first->second;
+  }
+  // Whether selected(item) resolved a data Select by a known predicate that does not choose the
+  // same operand at every instance of that Select's node. Such a resolution is exact for this one
+  // member only: a certificate built on its chosen operand must not be extended to other members
+  // (template memo, spatial or thread-invariant ranges), since another member may choose the other
+  // operand. Mirrors ScalarSpecialization::selected's data-select steps (the same structural
+  // selection between them). O(selection chain) per use, cached; uniformChoice memoized per node.
+  bool memberLocalSelection(Interpretation& item) {
+    if(preserve_data_select)return false;
+    if(item.member_local_checked)return item.member_local;
+    item.member_local_checked=true;
+    const auto& chosen=selected(item);
+    if(!item.selected_structural)item.selected_structural=specialization.selected(item.canonical,0,true);
+    if(chosen==*item.selected_structural)return item.member_local=false;
+    auto value=*item.selected_structural;
+    for(unsigned step=0;step<128;++step) {
+      if(value.conversion() || value.pointer() || !value.indices().empty() || value.threadSelector() ||
+         !dynamic_cast<const v::SelectOp*>(&g.node(value.nodeId()).operation()))break;
+      const auto operands=g.instanceOperands(value);
+      if(operands.size()!=3)break;
+      const auto condition=specialization.known(operands[0]);
+      if(!condition || condition->type!="pred" || (condition->literal!="0" && condition->literal!="1"))break;
+      if(!uniformChoice(value,condition->literal))return item.member_local=true;
+      value=specialization.selected(operands[condition->literal=="1"?1:2],0,true);
+    }
+    return item.member_local=false;
   }
   const v::ValueType& valueType(Interpretation& item) {
     if(!item.type)item.type=&g.type(item.canonical);
@@ -688,7 +765,8 @@ class Matcher {
   // Exact nodes are interned; persistent refinement shares unchanged children.
   // A diamond costs its distinct use edges, not its tree expansion.
   using ValueKey=std::tuple<std::size_t,std::size_t,std::size_t>;
-  std::unordered_map<ValueKey,std::vector<Ptr>,TupleHash> exact_nodes;
+  // Keyed also by the selection hash (indicesHash): a bucket holds one component's uses.
+  std::unordered_map<std::tuple<std::size_t,std::size_t,std::size_t,std::size_t>,std::vector<Ptr>,TupleHash> exact_nodes;
   std::unordered_map<std::size_t,std::vector<Ptr>> uses;
   struct Certificate {
     Ptr result;
@@ -706,7 +784,16 @@ class Matcher {
     // coordinate-dependent proofs: that destroys their exact-value reuse.
     bool thread_invariant = false;
   };
-  struct Memo { Ptr input; v::Value target; Certificate certificate; };
+  // A proof that extends past the target at `index` (spatial or rebinding-invariant) restricted
+  // to that target, as a thread-selected finite slice: no range, no member-coordinate map.
+  static void memberOnly(Certificate& certificate,std::size_t index) {
+    if(!certificate.spatial && !certificate.thread_invariant)return;
+    certificate.begin=index;certificate.end=index+1;certificate.spatial=false;
+    certificate.index_stride=1;certificate.thread_invariant=false;
+  }
+  // domain: the beginDomain serial of the domain that proved it (slice_proof_reuses counts the
+  // hits of entries an earlier finite-slice domain proved).
+  struct Memo { Ptr input; v::Value target; Certificate certificate; std::size_t domain=0; };
   // Almost every structural key has one typed target. Store its certificate
   // inline rather than allocating/freeing a one-element vector per visited use.
   // Full-handle collisions remain exact and allocate only when encountered.
@@ -718,9 +805,26 @@ class Matcher {
     v::Value target;
     __int128 instance_base;
     Certificate certificate;
+    std::size_t domain=0;
   };
   using TemplateKey=std::tuple<const Use*,std::size_t,std::size_t,std::size_t>;
   std::unordered_map<TemplateKey,TemplateMemo,TupleHash> template_memo;
+  // The finite-slice proof tables of each member count (runSlices), swapped with the active
+  // tables: O(1) per switch, no copy. The active set while slice_proof_members is set.
+  struct SliceProofTables {
+    decltype(memo) saved_memo;decltype(template_memo) saved_template_memo;decltype(exact_nodes) saved_exact_nodes;
+    decltype(uses) saved_uses;decltype(one_hot_seeds) saved_one_hot_seeds;decltype(bit_test_fits) saved_bit_test_fits;
+  };
+  std::unordered_map<std::size_t,SliceProofTables> slice_proofs;
+  void swapSliceProofs(SliceProofTables& saved) {
+    std::swap(memo,saved.saved_memo);std::swap(template_memo,saved.saved_template_memo);
+    std::swap(exact_nodes,saved.saved_exact_nodes);std::swap(uses,saved.saved_uses);
+    std::swap(one_hot_seeds,saved.saved_one_hot_seeds);std::swap(bit_test_fits,saved.saved_bit_test_fits);
+  }
+  void saveSliceProofs() {
+    if(!slice_proof_members)return;
+    swapSliceProofs(slice_proofs[*slice_proof_members]);slice_proof_members.reset();
+  }
   struct Request {
     Ptr old;v::Value input;std::size_t index;std::size_t coordinate_xor=0;
     // Interpretation entries are stable across hash-table growth. Eviction is
@@ -729,10 +833,6 @@ class Matcher {
     Interpretation* facts=nullptr;
     Interpretation* prototype_facts=nullptr;
   };
-  std::optional<Request> grid_failure_witness;
-  unsigned grid_failure_witnesses=0;
-  unsigned mapped_admission_witnesses=0;
-  unsigned mapped_root_witnesses=0;
   struct MatchResult {Request request;std::optional<Certificate> value;bool done=false,charged=false;};
   using JobKey=std::tuple<const Use*,std::size_t,std::size_t,std::size_t,std::size_t,std::size_t>;
   struct MatchDriver {
@@ -758,22 +858,13 @@ class Matcher {
     return operand_cache.emplace(key,std::move(list).toVector()).first->second;
   }
   void charge(unsigned depth) {
-    if(++work>2000000 || depth>128) {
-      SENTRYWARD_AUDIT({
-        audit->event("SOURCE_MATCH_LIMIT",depth>128?"template_depth":"use_target_work",work,depth);
-        const auto end=std::min<unsigned>(depth,128);
-        for(unsigned d=end>8?end-8:0;d<=end;++d) {
-          const auto& [a,b,index]=match_stack[d];
-          const auto& x=g.node(a.nodeId());const auto& y=g.node(b.nodeId());
-          SENTRYWARD_DEBUG_PRINT(indexed_source_4);
-        }
-      });
+    if(++work>kIndexedSourceWork() || depth>kMatchDepth) {
       throw IndexedSourceLimit("indexed source matching exceeds its work or depth budget");
     }
   }
   Ptr exact(const v::Value& input) {
     const auto& value=canonical(input);
-    auto& bucket=exact_nodes[{value.nodeId(),value.instanceIndex(),value.resultIndex()}];
+    auto& bucket=exact_nodes[{value.nodeId(),value.instanceIndex(),value.resultIndex(),indicesHash(value)}];
     for(const auto& entry:bucket)if(entry->prototype==value)return entry;
     auto node=std::make_shared<const Use>(Use{value,Kind::Exact,{},{}});
     bucket.push_back(node);return node;
@@ -789,8 +880,10 @@ class Matcher {
     };
     if(grid_columns)return std::make_shared<const Use>(Use{value,kind,payload(),std::move(children)});
     auto hash=TupleHash{}(std::tuple{value.nodeId(),value.instanceIndex(),value.resultIndex(),std::size_t(kind)});
-    const auto mix=[&](auto x){hash^=std::hash<decltype(x)>{}(x)+0x9e3779b9+(hash<<6)+(hash>>2);};
+    const auto mix=[&](auto x){HashCombine(hash,std::hash<decltype(x)>{}(x));};
     for(const auto& child:children)mix(child.get());
+    // Equal prototypes have equal selections (indicesHash), so equal uses keep equal hashes.
+    mix(indicesHash(value));
     if(binding){mix(binding->base);mix(binding->stride);mix(binding->period);mix(binding->outer_stride);mix(binding->power_of_two);
       for(const auto& t:binding->quotient_terms){mix(t.divisor);mix(t.coefficient);}}
     const auto sameBinding=[](const auto& a,const auto& b) {
@@ -801,7 +894,7 @@ class Matcher {
          a->producer_uses_bindings!=b->producer_uses_bindings || a->period!=b->period ||
          a->outer_stride!=b->outer_stride || a->numerical_field!=b->numerical_field ||
          a->quotient_terms!=b->quotient_terms || a->power_of_two!=b->power_of_two ||
-         bool(a->initial)!=bool(b->initial))return false;
+         a->region_fragment!=b->region_fragment || a->addend!=b->addend || bool(a->initial)!=bool(b->initial))return false;
       if(!a->initial)return true;
       const auto& x=*a->initial;const auto& y=*b->initial;
       return x.id==y.id && x.region.allocation==y.region.allocation &&
@@ -841,13 +934,6 @@ class Matcher {
     const auto end=sampleEnd(b,index);
     return {std::move(node),index,end};
   }
-#if defined(SENTRYWARD_ENABLE_COMPRESSION_AUDIT)
-  unsigned attribute_witnesses=0;
-  unsigned slice_witnesses=0;
-  std::array<unsigned,3> range_witnesses{};
-  unsigned binding_witnesses=0;
-  std::array<std::tuple<v::Value,v::Value,std::size_t>,129> match_stack{};
-#endif
   using SliceKey=std::tuple<std::size_t,std::size_t,std::uint64_t,std::uint64_t>;
   std::unordered_map<SliceKey,std::optional<Slice>,TupleHash> slices;
   std::set<SliceKey> active_slices;
@@ -857,24 +943,13 @@ class Matcher {
   std::set<const AssembledRead*> reported_extents;
   bool rejected([[maybe_unused]] const char* reason,[[maybe_unused]] v::Value a,
                 [[maybe_unused]] v::Value b,[[maybe_unused]] std::size_t index) {
-    SENTRYWARD_AUDIT(audit->event("SOURCE_PATTERN_REJECTED",reason,index,b.nodeId(),a.nodeId()));
-    SENTRYWARD_AUDIT({
-      (void)audit;
-      if(attribute_witnesses<8 && (std::string_view(reason)=="operation_attributes_mismatch" ||
-          std::string_view(reason)=="operation_mismatch")) {
-        ++attribute_witnesses;
-        const auto& x=valueNode(a).operation();const auto& y=valueNode(b).operation();
-        SENTRYWARD_DEBUG_PRINT(indexed_source_5);
-      }
-    });
     return false;
   }
   static std::optional<Slice> copySlice(const Slice* source) {
     return source?std::optional<Slice>(*source):std::nullopt;
   }
   const Slice* slice(const v::Value& input,std::uint64_t offset,std::uint64_t width,unsigned depth=0) {
-    SENTRYWARD_AUDIT(audit->add(AuditCounter::source_slice_queries));
-    if(depth>128)return nullptr;
+    if(depth>kMatchDepth)return nullptr;
     auto& facts=interpretation(input);
     const auto same=[&](const auto& entry){return entry->offset==offset && entry->width==width;};
     if(facts.first_slice && same(facts.first_slice))
@@ -883,6 +958,7 @@ class Matcher {
     if(facts.other_slices)if(auto it=facts.other_slices->find(key);it!=facts.other_slices->end())
       return it->second?&*it->second:nullptr;
     auto source=sliceImpl(input,offset,width,depth);
+    if(source && !source->member_local && memberLocalSelection(facts))source->member_local=true;
     const Slice* result=nullptr;
     if(!facts.first_slice) {
       facts.first_slice=std::make_unique<SliceFact>(SliceFact{offset,width,std::move(source)});
@@ -899,7 +975,7 @@ class Matcher {
     return result;
   }
   std::optional<Slice> sliceImpl(const v::Value& input,std::uint64_t offset,std::uint64_t width,unsigned depth) {
-    if(depth>128)return {};
+    if(depth>kMatchDepth)return {};
     const auto& value=selected(input);
     if(value.threadSelector())return {};
     if(!value.indices().empty()) {
@@ -929,8 +1005,12 @@ class Matcher {
       if(auto fields=packed.borrowComposed(value))for(const auto& field:*fields)
         if(field.value!=value && !(field.start%8) && !(field.width%8) &&
            offset>=field.start/8 && offset-field.start/8<=field.width/8 &&
-           width<=field.width/8-(offset-field.start/8))
-          return copySlice(slice(field.value,offset-field.start/8,width,depth+1));
+           width<=field.width/8-(offset-field.start/8)) {
+          // A copy: the nested slice() may decode at top level, which can drop the decoder's
+          // bounded cache and the borrowed list with it (PackedStorageDecoder::boundRetained).
+          const auto source=field.value;const auto start=field.start/8;
+          return copySlice(slice(source,offset-start,width,depth+1));
+        }
     }
     if(value.conversion()) {
       const auto& c=*value.conversion();
@@ -963,7 +1043,7 @@ class Matcher {
       } else {
         const auto& assembly=std::get<AssembledRead>(*raw);
         const auto& extents=piece_ends.extents(assembly);
-        // Our first use of an unrepresentable assembly reports its first bad
+        // The first use of an unrepresentable assembly reports its first bad
         // piece: the same bitSize() error, or the extent limit. Later uses
         // search the representable prefix, as after a partial measurement.
         if(extents.stop!=AssembledPieceEnds::Stop::None && reported_extents.insert(&assembly).second) {
@@ -1053,7 +1133,7 @@ class Matcher {
       if(old->kind==Kind::Binding) {
         const auto& previous=*old->binding;
         if(bool(previous.initial)!=bool(initial) || !sameProducer(previous) || previous.numerical_field!=field ||
-           previous.power_of_two!=power_of_two ||
+           previous.power_of_two!=power_of_two || previous.region_fragment || previous.addend ||
            (initial && previous.initial->region.allocation!=initial->region.allocation))return {};
         fit=grid_fits.at(old.get());
         binding=previous;
@@ -1096,7 +1176,6 @@ class Matcher {
           old->binding->stride==col && old->binding->period==*grid_columns &&
           old->binding->outer_stride==row && old->binding->quotient_terms==binding.quotient_terms) {
         grid_fits.at(old.get())=std::move(fit);
-        SENTRYWARD_AUDIT(audit->event("SOURCE_BINDING_REUSE","unchanged_affine_grid_map",1,1));
         return bindingCertificate(old,index,fit.size==2);
       }
       binding.base=static_cast<std::int64_t>(base);binding.stride=col;
@@ -1110,7 +1189,7 @@ class Matcher {
     if(old->kind==Kind::Binding) {
       const auto& binding=*old->binding;
       if(binding.base!=a || bool(binding.initial)!=bool(initial) || !sameProducer(binding) || binding.numerical_field!=field ||
-          binding.power_of_two!=power_of_two ||
+          binding.power_of_two!=power_of_two || binding.region_fragment || binding.addend ||
           (initial && binding.initial->region.allocation!=initial->region.allocation))return {};
       const auto expected=indexedBindingValue(binding,index);if(!expected)return {};
       if(*expected==b)return bindingCertificate(old,index);
@@ -1185,7 +1264,7 @@ class Matcher {
   // This examines annotations only, never operands or expression ancestors.
   bool fixedProjection(v::Value value,bool bits_only=false) const {
     const auto node=value.nodeId(),instance=value.instanceIndex(),result=value.resultIndex();
-    for(unsigned depth=0;depth<32;++depth) {
+    for(unsigned depth=0;depth<kInterpretationDepth;++depth) {
       if(value.threadSelector() || value.pointer())return false;
       for(const auto& coordinate:value.indices()) {
         if(coordinate.threadSelector() || coordinate.pointer() || coordinate.conversion() ||
@@ -1202,7 +1281,7 @@ class Matcher {
     return false;
   }
   bool sameFixedInterpretation(v::Value a,v::Value b) const {
-    for(unsigned depth=0;depth<32;++depth) {
+    for(unsigned depth=0;depth<kInterpretationDepth;++depth) {
       if(a.nodeId()!=b.nodeId() || a.resultIndex()!=b.resultIndex() ||
          a.indices().size()!=b.indices().size() ||
          !std::equal(a.indices().begin(),a.indices().end(),b.indices().begin()) ||
@@ -1257,9 +1336,17 @@ class Matcher {
     result.end=index+extent;result.spatial=true;result.index_stride=step;
     result.thread_invariant=false;
   }
+  // A slice resolved through a member-local selection proves the target at `index` only.
   std::optional<Certificate> sourceSlices(const Ptr& old,const v::Value& b,std::size_t index,unsigned depth,
       const Slice* sa,const Slice* sb,std::optional<v::ElementType> field={},
       Interpretation* a_facts=nullptr,Interpretation* b_facts=nullptr) {
+    auto result=sourceSlicesImpl(old,b,index,depth,sa,sb,field,a_facts,b_facts);
+    if(result && ((sa && sa->member_local) || (sb && sb->member_local)))memberOnly(*result,index);
+    return result;
+  }
+  std::optional<Certificate> sourceSlicesImpl(const Ptr& old,const v::Value& b,std::size_t index,unsigned depth,
+      const Slice* sa,const Slice* sb,std::optional<v::ElementType> field,
+      Interpretation* a_facts,Interpretation* b_facts) {
     const auto& a=old->prototype;
     const auto a_type=[&]() -> const v::ValueType& {return valueType(a_facts?*a_facts:interpretation(a));};
     const auto b_type=[&]() -> const v::ValueType& {return valueType(b_facts?*b_facts:interpretation(b));};
@@ -1284,29 +1371,6 @@ class Matcher {
             extendAffineMemberRange(*result,b,index,sb->pattern->first.instance,
                 sb->pattern->count,sb->pattern->byte_stride);
           }
-          SENTRYWARD_AUDIT(if(result && !result->spatial) {
-            const auto* reason=!sb->pattern?"missing_read_from_range":
-                (!fixedProjection(a,true) || !fixedProjection(b,true))?"nonfixed_projection":
-                b.nodeId()!=sb->pattern->first.node?"indirect_read_context":
-                field?"packed_numerical_field":grid_columns?"grid_coordinate_scope":
-                !result->result->binding?"missing_index_binding":"source_stride_not_certified";
-            audit->event("SOURCE_RANGE_PROOF_BOUNDARY",reason,index,1,b.nodeId());
-            const auto witness_kind=sb->pattern?0u:valueNode(b).instanceCount()>1?2u:1u;
-            if(range_witnesses[witness_kind]<8) {
-              ++range_witnesses[witness_kind];
-              const auto show=[&](const v::Value& x,const Slice* slice) {
-                SENTRYWARD_DEBUG_PRINT(indexed_source_6);
-                if(slice->pattern)SENTRYWARD_DEBUG_PRINT(indexed_source_7);
-                else {
-                  SENTRYWARD_DEBUG_PRINT(indexed_source_8);
-                  const auto* direct=memory.readSlicePattern({x.nodeId(),x.instanceIndex()},0,0);
-                  if(direct)SENTRYWARD_DEBUG_PRINT(indexed_source_9);
-                }
-              };
-              SENTRYWARD_DEBUG_PRINT(indexed_source_10);
-              show(a,sa);SENTRYWARD_DEBUG_PRINT(indexed_source_11);show(b,sb);SENTRYWARD_DEBUG_PRINT(indexed_source_12);
-            }
-          });
           // A concrete target can reuse its exact index-map certificate. This
           // is NOT a certificate for other members: ordinary memo checks the
           // full Value; matchTemplate additionally requires a spatial or
@@ -1363,7 +1427,7 @@ class Matcher {
             }
             const auto at=[&](std::size_t member)->std::optional<std::int64_t> {
               const std::size_t cost=std::bit_width(initial_ranges.size()+1)+1;
-              if(cost>2000000-work)throw IndexedSourceLimit("indexed source range proof budget exceeded");
+              if(cost>kIndexedSourceWork()-work)throw IndexedSourceLimit("indexed source range proof budget exceeded");
               work+=cost;
               if(member>SIZE_MAX-origin)return {};
               const auto mapped=(origin+member)^coordinate_xor;
@@ -1455,10 +1519,9 @@ class Matcher {
     if(!match_driver) {
       MatchDriver driver;match_driver=&driver;
       struct Reset {MatchDriver*& p;~Reset(){p=nullptr;}} reset{match_driver};
-      struct RestoreCoordinate {std::size_t& value;std::size_t saved;~RestoreCoordinate(){value=saved;}}
-        restore_coordinate{coordinate_xor,coordinate_xor};
+      const ScopedAssign restore_coordinate(coordinate_xor);
       const auto add=[&](Request r) {
-        if(driver.results.size()>=2000000)throw IndexedSourceLimit("indexed source worklist budget exceeded");
+        if(driver.results.size()>=kIndexedSourceWork())throw IndexedSourceLimit("indexed source worklist budget exceeded");
         ++stored_requests;
         if(!r.facts){++request_endpoint_lookups;r.facts=&interpretation(r.input);}
         if(!r.prototype_facts){++request_endpoint_lookups;r.prototype_facts=&interpretation(r.old->prototype);}
@@ -1483,7 +1546,6 @@ class Matcher {
       }
       return driver.results[0].value;
     }
-    SENTRYWARD_AUDIT((void)audit;match_stack[std::min<unsigned>(depth,128)]={old->prototype,input,index});
     if(retained_facts)++worklist_fact_reuses;
     auto& input_info=retained_facts?*retained_facts:interpretation(input);
     const auto& b=input_info.canonical;
@@ -1496,7 +1558,7 @@ class Matcher {
          (entry.certificate.thread_invariant ||
           static_cast<__int128>(b.instanceIndex()^coordinate_xor)==entry.instance_base+index/entry.certificate.index_stride) &&
          sameFixedInterpretation(entry.target,b)) {
-        SENTRYWARD_AUDIT(audit->add(AuditCounter::source_template_proof_hits));
+        if(entry.domain!=domain_serial)++slice_proof_reuses;
         return entry.certificate;
       }
     }
@@ -1514,7 +1576,7 @@ class Matcher {
         if(covers(entry)){cached=&entry;break;}
     }
     if(cached) {
-        SENTRYWARD_AUDIT(audit->event("SOURCE_PROOF_REUSE","immutable_use_and_member_interval",1,1));
+        if(cached->domain!=domain_serial)++slice_proof_reuses;
         return cached->certificate;
     }
     // Cache hits must not allocate worklist records. Only a genuinely unknown
@@ -1527,21 +1589,19 @@ class Matcher {
       }
       driver.needed=std::move(request);return {};
     }
-    SENTRYWARD_AUDIT(audit->add(AuditCounter::source_pair_visits));
     // The budget counts matching states, as in recursive evaluation. Resuming
     // the same state after a child completes is not a new dependency pair.
-    // Actual resumed visits remain visible in source_pair_visits diagnostics.
     auto& job=match_driver->results[match_driver->active];
     if(!job.charged){charge(depth);job.charged=true;}
     if(prototype_facts)++prototype_fact_reuses;
     auto& prototype_info=prototype_facts?*prototype_facts:interpretation(old->prototype);
     auto result=matchImpl(old,prototype_info,input_info,index,depth);
-    SENTRYWARD_AUDIT((void)audit;if(!result && !match_driver->needed && !grid_failure_witness)
-      grid_failure_witness=Request{old,input,index,coordinate_xor};);
+    if(result && (result->spatial || result->thread_invariant) &&
+       (memberLocalSelection(input_info) || memberLocalSelection(prototype_info)))memberOnly(*result,index);
     if(result) {
       if(template_target && (result->spatial || result->thread_invariant) && result->end>index+1)
         template_memo.insert_or_assign(template_key,TemplateMemo{old,b,
-            static_cast<__int128>(b.instanceIndex()^coordinate_xor)-index/result->index_stride,*result});
+            static_cast<__int128>(b.instanceIndex()^coordinate_xor)-index/result->index_stride,*result,domain_serial});
       // Retain the input pointer as well as the result: raw addresses in the
       // cache must not be recycled while their certificates are still live.
       // Recursive child matches may rehash memo, so obtain the slot anew.
@@ -1549,16 +1609,16 @@ class Matcher {
       // A conditional range may be shared by DAG parents at THIS coordinate.
       // covers() forbids reusing it at a different coordinate merely because
       // the concrete Value repeats; template_memo checks the instance map.
-      if(found==memo.end())memo.emplace(key,MemoBucket{{old,b,*result},{}});
+      if(found==memo.end())memo.emplace(key,MemoBucket{{old,b,*result,domain_serial},{}});
       else {
         auto& bucket=found->second;
-        if(bucket.first.target==b)bucket.first.certificate=*result;
+        if(bucket.first.target==b){bucket.first.certificate=*result;bucket.first.domain=domain_serial;}
         else {
           if(!bucket.collisions)bucket.collisions=std::make_unique<std::vector<Memo>>();
           auto& entries=*bucket.collisions;
           auto entry=std::find_if(entries.begin(),entries.end(),[&](const auto& x){return x.target==b;});
-          if(entry==entries.end())entries.push_back({old,b,*result});
-          else entry->certificate=*result;
+          if(entry==entries.end())entries.push_back({old,b,*result,domain_serial});
+          else {entry->certificate=*result;entry->domain=domain_serial;}
         }
       }
     }
@@ -1590,17 +1650,12 @@ class Matcher {
           result->index_stride=1;result->thread_invariant=false;
         }
         if(result)result->thread_invariant=false;
-        SENTRYWARD_AUDIT(if(result && !result->spatial && result->end>index+1)
-          audit->event("SOURCE_GRID_SELECTOR_REUSE","exact_target_coordinate_domain",index,result->end,result->index_stride));
         return result;
       }
       const auto am=fixedXorSelector(a),bm=fixedXorSelector(input);
       if(!am || !bm || *am!=*bm)return {};
-      const auto saved=coordinate_xor;coordinate_xor^=*am;
-      struct Restore {std::size_t& value;std::size_t saved;~Restore(){value=saved;}} restore{coordinate_xor,saved};
+      const ScopedAssign restore(coordinate_xor,coordinate_xor^*am);
       auto result=forward(old,selected_a,selected_b,index,depth,Kind::Selected);
-      SENTRYWARD_AUDIT(if(!result && !match_driver->needed)
-        audit->event("SOURCE_SELECTOR_REJECT","selected_child",index,coordinate_xor,a.nodeId()));
       return result;
     }
     if(old->kind==Kind::Selected || selected_a!=a)
@@ -1761,7 +1816,7 @@ class Matcher {
           const bool equal=predicate==P::Equal;
           Conditional result{{tests[side],args[equal?2:1],args[equal?1:2]},std::nullopt};
           auto test=bitsSource(tests[side]);
-          if(!test.conversion() && test.indices().empty() && !test.threadSelector() && !test.pointer()) {
+          if(test.isBare() && !test.pointer()) {
             auto& ti=interpretation(test);
             const auto* operation=dynamic_cast<const v::BinaryOp*>(&valueNode(ti).operation());
             if(operation && operation->opcode()==v::BinaryOpcode::BitAnd) {
@@ -1877,16 +1932,6 @@ class Matcher {
         if(matched->spatial)unproved_spatial=true;
         else scoped_selector_children.push_back(bb[i]);
       }
-      SENTRYWARD_AUDIT(if(!proved && b_node.hasUniformThreadTemplate() && a.instanceIndex()!=b.instanceIndex() &&
-          binding_witnesses<8) {
-        ++binding_witnesses;
-        audit->event("SOURCE_BINDING_BOUNDARY","child_member_map_not_certified",index,1,b.nodeId());
-        SENTRYWARD_DEBUG_PRINT(indexed_source_13);
-        if(matched->result->binding) {
-          const auto& m=*matched->result->binding;
-          SENTRYWARD_DEBUG_PRINT(indexed_source_14);
-        }
-      });
       template_proved=template_proved && proved;
       if(matched->spatial && !proved)end=std::min(end,index+1);
     }
@@ -1903,11 +1948,7 @@ class Matcher {
       const auto available=b_node.instanceCount()-b.instanceIndex();
       const auto extent=end-index;
       const auto members=std::min(available,extent/step+bool(extent%step));
-      const auto saved_begin=selector_scope_begin,saved_end=selector_scope_end;
-      struct RestoreSelectorScope {
-        std::size_t& begin;std::size_t& end;std::size_t old_begin,old_end;
-        ~RestoreSelectorScope(){begin=old_begin;end=old_end;}
-      } restore{selector_scope_begin,selector_scope_end,saved_begin,saved_end};
+      const ScopedAssign restore_begin(selector_scope_begin),restore_end(selector_scope_end);
       selector_scope_begin=b.instanceIndex();selector_scope_end=selector_scope_begin+members;
       bool complete=members!=0;
       for(const auto& child:scoped_selector_children) {
@@ -1949,7 +1990,10 @@ class Matcher {
   Matcher(const v::Graph& graph,const MemoryEliminationResult& r,AssembledPieceEnds& shared_piece_ends):g(graph),memory(r),specialization(graph),
       packed(graph,[this](auto value)->std::optional<std::int64_t> {
         auto known=specialization.known(value);return known?literal(known->literal):std::nullopt;
-      }),piece_ends(shared_piece_ends){indexInitialRanges();}
+      }),piece_ends(shared_piece_ends){packed.boundRetained(kPackedFieldEntries);indexInitialRanges();}
+  // The field decoder's retained composed entries (PackedStorageDecoder::boundRetained): one per
+  // decoded handle and instance, they grow with every packed operand an element-wise fold reads.
+  static constexpr std::size_t kPackedFieldEntries=std::size_t(1)<<20;
   ~Matcher() {
     sentryward::algorithm::ProfileScope facts("value_analysis.indexed_source.immutable_facts");
     facts.nodes=interpretation_hits;facts.edges=interpretation_misses;
@@ -1970,22 +2014,6 @@ class Matcher {
     charge(0);
     const auto resolved=slice(item.value,item.offset,item.bytes);
     const auto rejected=[&]([[maybe_unused]] const char* reason)->std::optional<v::Value> {
-      SENTRYWARD_AUDIT({
-        (void)audit;
-        static thread_local unsigned witnesses=0;
-        if(grid_index && witnesses<8) {
-          ++witnesses;
-          SENTRYWARD_DEBUG_PRINT(indexed_source_15);
-          if(resolved)if(const auto* value=std::get_if<v::Value>(&resolved->source)) {
-            SENTRYWARD_DEBUG_PRINT(indexed_source_16);
-            if(const auto* c=dynamic_cast<const v::ConstantOp*>(&g.node(value->nodeId()).operation()))
-              SENTRYWARD_DEBUG_PRINT(indexed_source_17);
-          }
-          if(resolved)if(const auto* initial=std::get_if<InitialMemorySymbol>(&resolved->source))
-            SENTRYWARD_DEBUG_PRINT(indexed_source_18);
-          SENTRYWARD_DEBUG_PRINT(indexed_source_19);
-        }
-      });
       return {};
     };
     if(!resolved)return rejected("unresolved");
@@ -2012,15 +2040,72 @@ class Matcher {
     // existing complete grid proof, selector handling and bounded fitting.
     return masked(prepared,columns,work);
   }
+  // Results of runSlices by their complete slice list. runSlices is a function of the slices
+  // (Value ==, offset, bytes) and the immutable graph and memory result: every proof table it
+  // uses is reset at its start (beginDomain, memo, template_memo, exact_nodes, work), grid mode
+  // is off outside runGridSlices, and the retained fact tables (interpretations, slices) are
+  // caches of pure functions. So an equal list has an equal result. One native MMA fragment is
+  // the operand of many instances (an A fragment held in registers across the N tiles of a warp
+  // tile, a Q fragment across every K tile): each instance's view is then the stored result,
+  // not a new proof over the operand's producer DAG. A throw (budget or depth) is never stored.
+  // Lookup: O(slices x annotation depth) hashing, then == on the slices of colliding entries.
+  // Memory: the keys of at most kSliceDomainRecords stored slices; the table is dropped
+  // (between calls) when that is exceeded, which only costs recomputation.
+  struct SliceDomainEntry {
+    std::vector<IndexedSourceSlice> slices;
+    std::optional<IndexedSource> result;
+  };
+  std::unordered_map<std::size_t,std::vector<SliceDomainEntry>> slice_domains;
+  std::size_t slice_domain_records=0,slice_domain_reuses=0;
+  static constexpr std::size_t kSliceDomainRecords=std::size_t(1)<<22;
+  static bool sameSlices(std::span<const IndexedSourceSlice> a,std::span<const IndexedSourceSlice> b) {
+    if(a.size()!=b.size())return false;
+    for(std::size_t i=0;i<a.size();++i)
+      if(a[i].offset!=b[i].offset || a[i].bytes!=b[i].bytes || !(a[i].value==b[i].value))return false;
+    return true;
+  }
+  std::size_t proofReuses() const {return slice_proof_reuses;}
+  std::optional<IndexedSource> cachedSlices(std::span<const IndexedSourceSlice> values) {
+    std::size_t hash=values.size();
+    const auto mix=[&](std::size_t x){hash^=std::hash<std::size_t>{}(x)+std::size_t(0x9e3779b97f4a7c15ULL)+(hash<<6)+(hash>>2);};
+    for(const auto& item:values){mix(annotatedValueKey(item.value));mix(item.offset);mix(item.bytes);}
+    if(auto found=slice_domains.find(hash);found!=slice_domains.end())
+      for(const auto& entry:found->second)if(sameSlices(entry.slices,values)){++slice_domain_reuses;return entry.result;}
+    auto result=runSlices(values);
+    if(slice_domain_records+values.size()>kSliceDomainRecords){slice_domains.clear();slice_domain_records=0;}
+    slice_domain_records+=values.size();
+    slice_domains[hash].push_back({{values.begin(),values.end()},result});
+    return result;
+  }
   std::optional<IndexedSource> runSlices(std::span<const IndexedSourceSlice> values) {
-    beginDomain();
-    struct FiniteSlices {
-      bool& flag;bool previous;
-      explicit FiniteSlices(bool& value):flag(value),previous(value){flag=true;}
-      ~FiniteSlices(){flag=previous;}
-    } finite_slices{finite_slice_domain};
-    grid_failure_witness.reset();
-    work=0;memo.clear();template_memo.clear();exact_nodes.clear();member_count=values.size();
+    // Finite-slice domains with the same member count share their proof tables (slice_proofs). A
+    // memo entry states that a use node matches one full target Value at one member index
+    // (ordinary memo: the exact target; template memo: the target's instance map); a use node
+    // is an immutable, interned description of the values at every member index. Neither
+    // refers to the slices of the domain that proved it: the domain enters only through the
+    // member count (certificate ends), the finite-slice mode (no grid: grid_columns is unset
+    // outside runGridSlices, whose tables are separate resets) and coordinate_xor (in the key).
+    // So an entry is as true in a later domain with the same member count as in its own, and a
+    // later domain that reaches the same use node and target (the row scale of an online
+    // softmax rescaled accumulator, in every N tile of every MMA chain) reuses the proof instead
+    // of walking its producer DAG again (through every earlier iteration's running maximum).
+    // Results are unchanged: a hit returns what the recomputation returns. The tables of another
+    // member count, or of another domain kind (beginDomain), are kept apart (swapped, never
+    // mixed); a count's tables are emptied past kSliceProofEntries entries.
+    if(slice_proof_members!=values.size()) {
+      saveSliceProofs();
+      swapSliceProofs(slice_proofs[values.size()]);slice_proof_members=values.size();
+    }
+    const bool keep=memo.size()<kSliceProofEntries && template_memo.size()<kSliceProofEntries &&
+        uses.size()<kSliceProofEntries && exact_nodes.size()<kSliceProofEntries;
+    if(!keep) {
+      algorithm::ResetTable(uses);algorithm::ResetTable(one_hot_seeds);algorithm::ResetTable(bit_test_fits);
+    }
+    beginDomain(true);
+    const ScopedAssign finite_slices(finite_slice_domain,true);
+    work=0;
+    if(!keep){algorithm::ResetTable(memo);algorithm::ResetTable(template_memo);algorithm::ResetTable(exact_nodes);}
+    member_count=values.size();
     if(values.size()<3 || !values.front().bytes)return {};
     // A matrix read can resolve to whole scalar computed values. Seed the
     // existing matcher with those exact resolved values, not with a matrix
@@ -2051,7 +2136,6 @@ class Matcher {
     const auto sa=slice(first.value,first.offset,first.bytes);
     if(!sa)return {};
     for(std::size_t i=1;i<values.size();++i) {
-      SENTRYWARD_AUDIT(audit->add(AuditCounter::source_members_validated));
       const auto& next=values[i];if(next.bytes!=first.bytes)return {};
       std::optional<Certificate> result;
       const auto sb=slice(next.value,next.offset,next.bytes);
@@ -2070,38 +2154,13 @@ class Matcher {
         result=match(root,next.value,i);
       else result=sourceSlices(root,next.value,i,0,sa,sb);
       if(!result) {
-        SENTRYWARD_AUDIT({
-          (void)audit;
-          if(slice_witnesses++<8) {
-          const auto sb=slice(next.value,next.offset,next.bytes);
-          SENTRYWARD_DEBUG_PRINT(indexed_source_20);
-          if(auto* initial=std::get_if<InitialMemorySymbol>(&sa->source))
-            SENTRYWARD_DEBUG_PRINT(indexed_source_21);
-          if(sb)if(auto* initial=std::get_if<InitialMemorySymbol>(&sb->source))
-            SENTRYWARD_DEBUG_PRINT(indexed_source_22);
-          if(root->binding)SENTRYWARD_DEBUG_PRINT(indexed_source_23);
-          SENTRYWARD_DEBUG_PRINT(indexed_source_24);
-          if(grid_failure_witness) {
-            const auto& witness=*grid_failure_witness;
-            const auto left=witness.old->prototype,right=witness.input;
-            const auto print=[&](const char* label,const v::Value& value) {
-              const auto& node=g.node(value.nodeId());
-              SENTRYWARD_DEBUG_PRINT(indexed_source_25);
-            };
-            SENTRYWARD_DEBUG_PRINT(indexed_source_26);
-            print("left",left);print("right",right);SENTRYWARD_DEBUG_PRINT(indexed_source_27);
-          }
-          }
-        });
         return {};
       }
       root=std::move(result->result);
     }
-    SENTRYWARD_AUDIT(audit->event("SOURCE_SLICE_DOMAIN","native_operand_layout",values.size(),1,root->prototype.nodeId()));
     return IndexedSource{root->prototype,values.size(),root};
   }
   IndexedSource finishSource(v::Value prototype,std::size_t count,const Ptr& root) {
-    SENTRYWARD_AUDIT(audit->event("SOURCE_USE_ROOT","retained_immutable_root",count,1,root->prototype.nodeId()));
     return IndexedSource{g.canonicalInterpretation(prototype),count,root};
   }
   v::Value fixedMember(v::Value prototype,std::size_t member) const {
@@ -2122,7 +2181,7 @@ class Matcher {
   }
   std::optional<IndexedSource> runTemplate(const IndexedSourceTemplate& domain) {
     beginDomain();grid_columns.reset();grid_fits.clear();
-    work=0;memo.clear();template_memo.clear();exact_nodes.clear();member_count=domain.count;
+    work=0;algorithm::ResetTable(memo);algorithm::ResetTable(template_memo);algorithm::ResetTable(exact_nodes);member_count=domain.count;
     const auto& first=domain.prototype;
     if(domain.count<3 || !g.contains(first) || !fixedProjection(first))return {};
     const auto& node=g.node(first.nodeId());
@@ -2136,8 +2195,6 @@ class Matcher {
       auto found=match(root,fixedMember(first,first.instanceIndex()+i),i);
       if(!found || found->end<domain.count || found->index_stride!=1 ||
          (!found->spatial && !found->thread_invariant)) {
-        SENTRYWARD_AUDIT(audit->event("TEMPLATE_SOURCE_UNSUPPORTED","read_from_domain_not_certified",
-            domain.count,1,first.nodeId()));
         return {};
       }
       root=std::move(found->result);
@@ -2145,7 +2202,7 @@ class Matcher {
     return finishSource(first,domain.count,root);
   }
   std::optional<IndexedSource> run(std::span<const v::Value> values) {
-    // The legacy finite-record interface must inspect its records, but it need
+    // The finite-record interface must inspect its records, but it need
     // not inspect their expression ancestors. An already-template-shaped input
     // is sent to the same non-materializing public domain implementation.
     if(values.size()>=3) {
@@ -2164,14 +2221,12 @@ class Matcher {
     }
     beginDomain();
     grid_columns.reset();grid_fits.clear();
-    work=0;memo.clear();template_memo.clear();exact_nodes.clear();member_count=values.size();
+    work=0;algorithm::ResetTable(memo);algorithm::ResetTable(template_memo);algorithm::ResetTable(exact_nodes);member_count=values.size();
     if(values.size()<3)return {};
     auto root=exact(values.front());std::size_t count=1;
     for(std::size_t i=1;i<values.size();++i) {
-      SENTRYWARD_AUDIT(audit->add(AuditCounter::source_members_validated));
       auto matched=match(root,values[i],i);
       if(!matched) {
-        SENTRYWARD_AUDIT(audit->event("SOURCE_USE_REJECTED","nonuniform_use_pattern",i,1,root->prototype.nodeId()));
         break;
       }
       root=std::move(matched->result);++count;
@@ -2188,10 +2243,7 @@ class Matcher {
     const auto type=valueType(value).element().toString();
     if(value.conversion()) {
       const auto& c=*value.conversion();auto src=constant(c.source,depth+1);if(!src)return {};
-      auto step=std::string(c.spec->kind==v::TypeConversionKind::Bitcast?"Bitcast":"Convert");
-      if(c.spec->kind==v::TypeConversionKind::Convert)step+=' '+attrs(v::ConvertOp(c.spec->target,c.spec->attributes));
-      return equivalence::constantValue(src->type,src->literal,
-          std::string(step)+'('+src->type+" -> "+type+')',type);
+      return constantThroughConversion(*src,c,type);
     }
     if(const auto* c=dynamic_cast<const v::ConstantOp*>(&valueNode(value).operation()))
       return equivalence::constantValue(type,c->literal());
@@ -2203,63 +2255,9 @@ class Matcher {
     // coordinate-varying known predicate must not turn identical Select
     // templates into unrelated chosen operands. Thread selection still resolves
     // exact occurrences; both branches and the predicate are matched below.
-    struct PreserveSelect {
-      bool& flag;bool previous;
-      explicit PreserveSelect(bool& f):flag(f),previous(f){flag=true;}
-      ~PreserveSelect(){flag=previous;}
-    } preserve_select{preserve_data_select};
+    const ScopedAssign preserve_select(preserve_data_select,true);
     beginDomain();
-    grid_failure_witness.reset();
     const auto rejected=[&](const char* reason,std::size_t index) {
-      SENTRYWARD_AUDIT((void)audit;if(values.size()>=3 && grid_failure_witnesses<4) {
-        ++grid_failure_witnesses;
-        SENTRYWARD_DEBUG_PRINT(indexed_source_28);
-        if(index<values.size())SENTRYWARD_DEBUG_PRINT(indexed_source_29);
-        if(grid_failure_witness) {
-          const auto& w=*grid_failure_witness;
-          SENTRYWARD_DEBUG_PRINT(indexed_source_30);
-          if(w.old->binding) {
-            const auto& b=*w.old->binding;
-            SENTRYWARD_DEBUG_PRINT(indexed_source_31);
-            if(b.producer)SENTRYWARD_DEBUG_PRINT(indexed_source_32);
-          }
-          if(w.input.threadSelector()) {
-            const auto selector=*w.input.threadSelector();
-            const auto known=specialization.known(selector);
-            const auto& source=valueNode(w.input);
-            SENTRYWARD_DEBUG_PRINT(indexed_source_33);
-            for(std::size_t j=0;j<std::min<std::size_t>(source.instanceThreads().size(),8);++j)
-              SENTRYWARD_DEBUG_PRINT(indexed_source_34);
-            const auto resolved=selected(w.input);
-            SENTRYWARD_DEBUG_PRINT(indexed_source_35);
-            std::vector<v::Value> pending{selector};
-            for(unsigned n=0;n<8 && n<pending.size();++n) {
-              const auto v=pending[n];const auto& op=valueNode(v).operation();
-              const auto k=specialization.known(v);
-              SENTRYWARD_DEBUG_PRINT(indexed_source_36);
-              if(!k && dynamic_cast<const v::BinaryOp*>(&op)) {
-                std::ostringstream attrs;op.printAttributes(attrs);
-                std::vector<equivalence::ConstantValue> constants;
-                bool complete=true;
-                SENTRYWARD_DEBUG_PRINT(indexed_source_37);
-                for(const auto& operand:g.instance(v).operands) {
-                  const auto c=specialization.known(operand);
-                  SENTRYWARD_DEBUG_PRINT(indexed_source_38);
-                  if(c)constants.push_back(*c);else complete=false;
-                }
-                if(complete) {
-                  const auto direct=equivalence::constantOperation(std::string(op.name()),
-                      g.type(v).element().toString(),attrs.str(),constants);
-                  SENTRYWARD_DEBUG_PRINT(indexed_source_39);
-                }
-              }
-              if(pending.size()<16)for(const auto& child:g.instance(v).operands)
-                if(pending.size()<16)pending.push_back(child);
-            }
-          }
-        }
-        SENTRYWARD_DEBUG_PRINT(indexed_source_40);
-      });
       (void)reason;(void)index;
     };
     // A bounded two-axis proof over existing records. Mask membership is exact,
@@ -2274,39 +2272,6 @@ class Matcher {
       ++preparation_work;prepared.push_back(selected(interpretation(value)));
     }
     values=prepared;
-    SENTRYWARD_AUDIT({
-      (void)audit;
-      if(mapped_admission_witnesses<4 && !values.empty()) {
-        ++mapped_admission_witnesses;
-        std::size_t casts=0,selectors=0,components=0,pointers=0,node_changes=0,spec_changes=0;
-        std::size_t first_change=SIZE_MAX,base_node=0,base_result=0,minimum=SIZE_MAX,maximum=0;
-        std::vector<const v::TypeConversionSpec*> specs;
-        for(auto x=values.front();x.conversion() && specs.size()<32;x=x.conversion()->source)
-          specs.push_back(x.conversion()->spec.get());
-        __int128 base=0,row=0,col=0;bool affine=true;
-        for(std::size_t i=0;i<values.size();++i) {
-          auto x=values[i];casts+=bool(x.conversion());
-          selectors+=bool(x.threadSelector());components+=!x.indices().empty();pointers+=bool(x.pointer());
-          std::size_t depth=0;
-          while(x.conversion() && depth<32) {
-            if(depth>=specs.size() || *specs[depth]!=*x.conversion()->spec)++spec_changes;
-            x=x.conversion()->source;++depth;
-          }
-          if(depth!=specs.size() || x.conversion())++spec_changes;
-          selectors+=bool(x.threadSelector());components+=!x.indices().empty();pointers+=bool(x.pointer());
-          if(!i){base_node=x.nodeId();base_result=x.resultIndex();base=x.instanceIndex();}
-          if(x.nodeId()!=base_node || x.resultIndex()!=base_result) {
-            ++node_changes;if(first_change==SIZE_MAX)first_change=i;
-          }
-          minimum=std::min(minimum,x.instanceIndex());maximum=std::max(maximum,x.instanceIndex());
-          if(i==1)col=__int128(x.instanceIndex())-base;
-          if(i==columns)row=__int128(x.instanceIndex())-base;
-          // Rows before the second are checked with row=0; row0 is unaffected.
-          if(__int128(x.instanceIndex())!=base+row*(i/columns)+col*(i%columns))affine=false;
-        }
-        SENTRYWARD_DEBUG_PRINT(indexed_source_41);
-      }
-    });
     std::vector<std::size_t> active;
     std::int64_t min_live=INT64_MAX,max_live=INT64_MIN,min_zero=INT64_MAX,max_zero=INT64_MIN;
     for(std::size_t i=0;i<values.size();++i) {
@@ -2325,7 +2290,7 @@ class Matcher {
       else {rejected("zero_mask",0);return {};}
     }
     work=preparation_charge+preparation_work;charge(0);
-    memo.clear();template_memo.clear();exact_nodes.clear();grid_fits.clear();member_count=values.size();
+    algorithm::ResetTable(memo);algorithm::ResetTable(template_memo);algorithm::ResetTable(exact_nodes);algorithm::ResetTable(grid_fits);member_count=values.size();
     grid_columns=columns;grid_origin=active[0];grid_max_validated=grid_origin;grid_prefix={};
     struct Reset {std::optional<std::uint64_t>& x;~Reset(){x.reset();}} reset{grid_columns};
     // Establish a candidate's independent coordinate axes early, then walk
@@ -2352,11 +2317,9 @@ class Matcher {
     auto root=exact(values[grid_origin]);
     for(auto i:order) {
       if(i==grid_origin)continue;
-      SENTRYWARD_AUDIT(audit->add(AuditCounter::source_members_validated));
       auto found=match(root,values[i],i);
       if(!found) {
         rejected("member_match",i);
-        SENTRYWARD_AUDIT(audit->event("GRID_SOURCE_REJECTED","nonuniform_grid_use",i,values.size(),root->prototype.nodeId()));
         return {};
       }
       root=std::move(found->result);
@@ -2367,17 +2330,6 @@ class Matcher {
     }
     IndexedSource result{g.canonicalInterpretation(values[grid_origin]),values.size(),root};
     result.zero_mask=mask;
-    SENTRYWARD_AUDIT({
-      (void)audit;
-      if(mapped_root_witnesses<4) {
-        ++mapped_root_witnesses;
-        // Only the direct retained root payload, never an ancestor walk.
-        const auto* binding=root->binding.get();
-        SENTRYWARD_DEBUG_PRINT(indexed_source_42);
-      }
-    });
-    SENTRYWARD_AUDIT(audit->event("GRID_SOURCE_DOMAIN",mask?"validated_affine_diagonal_zero_mask":"validated_affine_grid",
-        values.size(),mask?2:1,root->prototype.nodeId()));
     return result;
   }
 };
@@ -2394,8 +2346,71 @@ std::optional<std::int64_t> indexedBindingValue(const IndexedValueBinding& b,std
   if(result<INT64_MIN || result>INT64_MAX)return {};
   return static_cast<std::int64_t>(result);
 }
+std::vector<ThreadBindingRun> threadBindingRuns(const v::Graph& graph,
+    v::Value value,v::Value context,std::size_t first,std::size_t last) {
+  using Relation=v::Graph::ThreadBindingRelation;
+  std::vector<ThreadBindingRun> runs;
+  if(last<first)return runs;
+  const auto relation=graph.threadBindingRelation(value,context);
+  if(relation==Relation::Fixed){runs.push_back({first,{true,0,0}});return runs;}
+  if(relation==Relation::SameDomain){runs.push_back({first,{}});return runs;}
+  value=graph.resolve(value);context=graph.resolve(context);
+  // The identity-preserving annotations threadBindingMap peels, and nothing else.
+  for(unsigned depth=0;;++depth) {
+    if(depth==128 || value.pointer() || value.threadSelector())return {};
+    for(const auto& index:value.indices())
+      if(graph.threadBindingRelation(index,context)!=Relation::Fixed)return {};
+    if(!value.indices().empty())value=value.withoutSelection();
+    if(!value.conversion())break;
+    auto source=graph.resolve(value.conversion()->source);
+    if(source.nodeId()!=value.nodeId() || source.instanceIndex()!=value.instanceIndex())return {};
+    value=std::move(source);
+  }
+  if(value.pointer() || !value.isBare())return {};
+  const auto& producer=graph.definingNode(value);const auto& consumer=graph.definingNode(context);
+  const auto& p=producer.instanceThreads();const auto& c=consumer.instanceThreads();
+  if(!consumer.hasUniformThreadTemplate() || !producer.hasUniformThreadTemplate() ||
+      !consumer.origin().cta || producer.origin().cta!=consumer.origin().cta ||
+      p.empty() || c.empty() || value.instanceIndex()>=p.size() || context.instanceIndex()>=c.size() ||
+      p.at(value.instanceIndex())!=c.at(context.instanceIndex()) || last>=c.size())return {};
+  // Producer member of consumer member k: the producer instance of k's thread.
+  std::size_t begin=first;__int128 at_begin=0,stride=0;
+  const auto close=[&](std::size_t end)->bool {
+    const auto base=at_begin-stride*__int128(begin);
+    if(base<INT64_MIN || base>INT64_MAX || stride<INT64_MIN || stride>INT64_MAX)return false;
+    runs.push_back({begin,{false,static_cast<std::int64_t>(base),end-begin>1?static_cast<std::int64_t>(stride):0}});
+    return true;
+  };
+  for(std::size_t k=first;k<=last;++k) {
+    const auto j=p.indexOf(c.at(k));
+    if(!j || *j>=producer.instanceCount())return {};
+    if(k==begin){at_begin=*j;stride=0;continue;}
+    if(k==begin+1){stride=__int128(*j)-at_begin;continue;}
+    if(__int128(*j)==at_begin+stride*__int128(k-begin))continue;
+    if(!close(k))return {};
+    begin=k;at_begin=*j;stride=0;
+  }
+  if(!close(last+1))return {};
+  return runs;
+}
+namespace {
+std::shared_ptr<const IndexedSourceUse> bindSourceUseImpl(const v::Graph& graph,
+    v::Value operand,v::Value consumer,std::int64_t base,std::int64_t stride,
+    const std::pair<std::size_t,std::size_t>* members);
+}
 std::shared_ptr<const IndexedSourceUse> bindSourceUse(const v::Graph& graph,
     v::Value operand,v::Value consumer,std::int64_t base,std::int64_t stride) {
+  return bindSourceUseImpl(graph,operand,consumer,base,stride,nullptr);
+}
+std::shared_ptr<const IndexedSourceUse> bindSourceUseOn(const v::Graph& graph,
+    v::Value operand,v::Value consumer,std::int64_t base,std::int64_t stride,std::size_t first,std::size_t last) {
+  const std::pair<std::size_t,std::size_t> members{first,last};
+  return bindSourceUseImpl(graph,operand,consumer,base,stride,&members);
+}
+namespace {
+std::shared_ptr<const IndexedSourceUse> bindSourceUseImpl(const v::Graph& graph,
+    v::Value operand,v::Value consumer,std::int64_t base,std::int64_t stride,
+    const std::pair<std::size_t,std::size_t>* members) {
   using U=IndexedSourceUse;
   // Annotation depth is independent of represented thread count. Ordinary
   // operands remain lazy MemberTemplate leaves; do not descend their DAG.
@@ -2429,6 +2444,10 @@ std::shared_ptr<const IndexedSourceUse> bindSourceUse(const v::Graph& graph,
       // The separate component children choose each receiver's elements.
       return std::make_shared<U>(U{value,U::Kind::Exact,{},{}});
     auto map=graph.threadBindingMap(value,consumer);
+    // Restricted to the queried consumer members: one affine run over them binds exactly there.
+    if(!map && members && !value.threadSelector())
+      if(const auto runs=threadBindingRuns(graph,value,consumer,members->first,members->second);runs.size()==1)
+        map=runs.front().map;
     if(!map && value.threadSelector() && !value.pointer())
       // A selection is indexed in the receiver's domain: its member is the selector's,
       // evaluated at the receiver's own thread, and it reads the selected source there
@@ -2444,6 +2463,7 @@ std::shared_ptr<const IndexedSourceUse> bindSourceUse(const v::Graph& graph,
     return std::make_shared<U>(U{value,U::Kind::MemberTemplate,std::move(binding),{}});
   };
   return bind(bind,operand,0);
+}
 }
 std::vector<IndexedValueBinding> indexedSourceBindings(const IndexedSource& source) {
   using Use=IndexedSourceUse;using Kind=Use::Kind;
@@ -2472,8 +2492,10 @@ std::optional<IndexedSource> IndexedSourceMatcher::matchTemplate(const IndexedSo
   return impl_->runTemplate(domain);
 }
 std::optional<IndexedSource> IndexedSourceMatcher::matchSlices(std::span<const IndexedSourceSlice> values) {
-  return impl_->runSlices(values);
+  return impl_->cachedSlices(values);
 }
+std::size_t IndexedSourceMatcher::sliceDomainReuses() const {return impl_->slice_domain_reuses;}
+std::size_t IndexedSourceMatcher::sliceProofReuses() const {return impl_->proofReuses();}
 std::optional<IndexedSource> IndexedSourceMatcher::matchGrid(
     std::span<const v::Value> values,std::uint64_t columns) {
   return impl_->masked(values,columns);
@@ -2491,7 +2513,6 @@ std::vector<IndexedSourceDomain> IndexedSourceMatcher::partition(std::span<const
       domains.push_back({begin,count,std::make_shared<const IndexedSource>(std::move(*source))});
       begin+=count;
     } else domains.push_back({begin++,1,{}});
-    SENTRYWARD_AUDIT(audit->add(AuditCounter::source_domains_planned));
   }
   return domains;
 }

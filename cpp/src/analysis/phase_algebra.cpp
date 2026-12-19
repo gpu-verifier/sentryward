@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <limits>
 
-#include "sentryward/algorithm/base/checked_int.h"
+#include "sentryward/support/checked_int.h"
 
 namespace sentryward::algorithm {
 namespace {
@@ -14,7 +14,7 @@ struct SignedSum final {
   std::uint64_t positive = 0;
   std::uint64_t negative = 0;
 
-  [[nodiscard]] bool Add(std::int64_t value) {
+  [[nodiscard]] bool add(std::int64_t value) {
     const bool is_negative = value < 0;
     const auto magnitude = is_negative
         ? std::uint64_t{0} - static_cast<std::uint64_t>(value)
@@ -26,7 +26,7 @@ struct SignedSum final {
     return true;
   }
 
-  [[nodiscard]] std::optional<std::int64_t> Value() const {
+  [[nodiscard]] std::optional<std::int64_t> value() const {
     constexpr auto maximum =
         static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max());
     if (positive >= negative) {
@@ -56,18 +56,18 @@ std::optional<AlgebraicPhaseBounds> TryBoundPhaseWithoutDependencies(
     if (effect.arrival_increment != 0) return std::nullopt;
     const auto weight = effect.transaction_weight;
     const bool arrival = effect.arrival_weight > 0;
-    if (!total.Add(weight)) return std::nullopt;
+    if (!total.add(weight)) return std::nullopt;
     // min over arbitrary subsets: forced contributions plus every optional
     // negative contribution. Every graph ideal is one of these subsets.
     if ((weight < 0 || (arrival && !reject_negative_tx)) &&
-        !transaction_bound.Add(weight)) return std::nullopt;
-    if ((arrival || weight < 0) && !zero_pending_bound.Add(weight))
+        !transaction_bound.add(weight)) return std::nullopt;
+    if ((arrival || weight < 0) && !zero_pending_bound.add(weight))
       return std::nullopt;
     if (!arrival) ++nonarrivals;
   }
   if (total.positive != total.negative) return std::nullopt;
-  const auto transaction = transaction_bound.Value();
-  const auto zero_pending = zero_pending_bound.Value();
+  const auto transaction = transaction_bound.value();
+  const auto zero_pending = zero_pending_bound.value();
   if (!transaction || *transaction < 0 || !zero_pending) return std::nullopt;
 
   AlgebraicPhaseBounds result{*transaction, {}};

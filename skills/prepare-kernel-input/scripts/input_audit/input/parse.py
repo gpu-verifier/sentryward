@@ -84,7 +84,7 @@ def _scalar(value: Any, type_name: str, path: str) -> int | float | bool | None:
 
 
 def parse_kernel_input(value: Mapping[str, Any]) -> KernelInput:
-    root = _object(value, {"schema", "entry", "launch", "arguments", "declarations", "shape_arrays", "tma_descriptors", "branch_decisions", "assumptions", "address_invariants", "data_branch_loop_iterations", "pointer_arrays", "tensor_properties"}, "$")
+    root = _object(value, {"schema", "entry", "launch", "arguments", "declarations", "shape_arrays", "tma_descriptors", "branch_decisions", "assumptions", "address_invariants", "data_branch_loop_iterations", "pointer_arrays", "tensor_properties", "allocation_alignments"}, "$")
     try:
         assumptions = validate_assumptions(root.get("assumptions", {}))
     except ValueError as error:
@@ -95,6 +95,7 @@ def parse_kernel_input(value: Mapping[str, Any]) -> KernelInput:
                               {"parameter", "offset", "entries"})
     tensor_properties = _records(root.get("tensor_properties", []), "$.tensor_properties",
                                  {"object", "element_type", "property", "value"})
+    allocation_alignments = _allocation_alignments(root.get("allocation_alignments", []))
     loop_iterations = (_integer(root["data_branch_loop_iterations"], "$.data_branch_loop_iterations", minimum=1)
                        if "data_branch_loop_iterations" in root else None)
     if root.get("schema") != SCHEMA:
@@ -115,7 +116,7 @@ def parse_kernel_input(value: Mapping[str, Any]) -> KernelInput:
     declarations = []
     for index, item in enumerate(_list(root.get("declarations", []), "$.declarations")):
         path = f"$.declarations[{index}]"
-        item = _object(item, {"parameter", "offset", "type", "space", "object", "name"}, path)
+        item = _object(item, {"parameter", "offset", "type", "space", "object", "name", "compare"}, path)
         type_name = item.get("type")
         if not isinstance(type_name, str) or type_name not in SCALAR_TYPES | {"pointer", "tensor_map"}:
             raise InputContractError("invalid_declaration_type", path + ".type", "unknown parameter type")
@@ -123,12 +124,20 @@ def parse_kernel_input(value: Mapping[str, Any]) -> KernelInput:
             raise InputContractError("invalid_value", path + ".space", "only global input pointers are supported")
         if "object" in item and type_name not in {"pointer", "tensor_map"}:
             raise InputContractError("invalid_value", path + ".object", "scalar declarations do not name memory objects")
+        if "compare" in item:
+            if item["compare"] is not False:
+                raise InputContractError("invalid_value", path + ".compare",
+                                         "compare accepts only false (outputs are compared by default)")
+            if type_name != "pointer" or "object" not in item:
+                raise InputContractError("invalid_value", path + ".compare",
+                                         "only a pointer declaration that names an object can mark it uncompared")
         declarations.append(ParameterDeclaration(
             _selector(item.get("parameter"), path + ".parameter"), type_name,
             _integer(item.get("offset", 0), path + ".offset"),
             item.get("space", "global"),
             _string(item["object"], path + ".object") if "object" in item else None,
             _string(item["name"], path + ".name") if "name" in item else None,
+            "compare" not in item,
         ))
     from .bindings import expand_named_arguments
     arguments = []
@@ -188,7 +197,28 @@ def parse_kernel_input(value: Mapping[str, Any]) -> KernelInput:
         decisions.append(BranchDecision(line, taken, note, seed))
     return KernelInput(parsed_launch, entry, tuple(arguments), tuple(declarations), tuple(shape_arrays),
                        parse_descriptors(root.get("tma_descriptors", [])), tuple(decisions), assumptions,
-                       address_invariants, loop_iterations, pointer_arrays, tensor_properties)
+                       address_invariants, loop_iterations, pointer_arrays, tensor_properties,
+                       allocation_alignments)
+
+
+def _allocation_alignments(value: Any) -> tuple[Mapping[str, Any], ...]:
+    """Stated base alignments of input objects (the native parser's contract): a power of two."""
+    records = _records(value, "$.allocation_alignments", {"object", "base_alignment_bytes", "note"})
+    objects = set()
+    for index, item in enumerate(records):
+        path = f"$.allocation_alignments[{index}]"
+        name = _string(item.get("object"), path + ".object")
+        if name in objects:
+            raise InputContractError("duplicate_allocation_alignment", path + ".object",
+                                     "the object's alignment is already stated")
+        objects.add(name)
+        bytes_ = _integer(item.get("base_alignment_bytes"), path + ".base_alignment_bytes", minimum=1)
+        if bytes_ & (bytes_ - 1) or bytes_ > 1 << 40:
+            raise InputContractError("invalid_allocation_alignment", path + ".base_alignment_bytes",
+                                     "expected a power of two between 1 and 2^40")
+        if "note" in item:
+            _string(item["note"], path + ".note")
+    return records
 
 
 def _records(value: Any, path: str, keys: set[str] | None = None, *,
@@ -230,7 +260,7 @@ def validate_kernel_input(value: KernelInput) -> KernelInput:
         "dynamic_shared_bytes": value.launch.dynamic_shared_bytes,
     }, "arguments": [], "declarations": []}
     raw["assumptions"] = validate_assumptions(value.assumptions)
-    for name in ("address_invariants", "pointer_arrays", "tensor_properties"):
+    for name in ("address_invariants", "pointer_arrays", "tensor_properties", "allocation_alignments"):
         items = getattr(value, name)
         if items:
             # Malformed records stay as they are: parse_kernel_input reports them.
@@ -259,6 +289,8 @@ def validate_kernel_input(value: KernelInput) -> KernelInput:
                     record["object"] = item.object
                 if item.name is not None:
                     record["name"] = item.name
+                if not item.compare:
+                    record["compare"] = False
             raw[field_name].append(record)
     raw["shape_arrays"] = []
     for index, item in enumerate(value.shape_arrays):

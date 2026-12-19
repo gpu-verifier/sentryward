@@ -1,21 +1,16 @@
 #include "sentryward/algorithm/event_ir/dag.h"
-#include "sentryward/algorithm/semantics/template_schedule.h"
+#include "sentryward/algorithm/event_ir/template_schedule.h"
+#include "sentryward/algorithm/base/topological_order.h"
 
+#include <algorithm>
 #include <cstdint>
+#include <functional>
 #include <limits>
 #include <queue>
 #include <stdexcept>
 #include <utility>
 
 namespace sentryward::algorithm {
-
-namespace {
-
-std::size_t indexOf(EventId id) {
-  return static_cast<std::size_t>(id.value());
-}
-
-}  // namespace
 
 CsrAdjacency::CsrAdjacency(const EventRecords& events, const EventEdges& edges) : count_(events.size()) {
   const auto count = count_;
@@ -48,7 +43,7 @@ CsrAdjacency::CsrAdjacency(const EventRecords& events, const EventEdges& edges) 
   predecessor_offsets_.back()=successor_offsets_.back()=edges.size();
 }
 
-EventDag::EventDag(EventRecords events, EventEdges edges)
+EventDag::EventDag(EventRecords events, EventEdges edges, bool acyclic)
     : events_(std::move(events)), edges_(std::move(edges)),
       adjacency_(new CsrAdjacency(events_, edges_)) {
   forward_ordered_ = true;
@@ -57,7 +52,25 @@ EventDag::EventDag(EventRecords events, EventEdges edges)
         std::int64_t(edge.from.value()) + delta[0] * std::int64_t(count - 1) <
         std::int64_t(edge.to.value()) + delta[1] * std::int64_t(count - 1);
   });
-  acyclic_ = forward_ordered_ || computeAcyclic();
+  acyclic_ = forward_ordered_ || acyclic || computeAcyclic();
+}
+
+EventDag EventDag::without(std::span<const std::size_t> removed) const {
+  if (std::adjacent_find(removed.begin(), removed.end(), std::greater_equal<>()) != removed.end() ||
+      (!removed.empty() && removed.back() >= edges_.size()))
+    throw std::invalid_argument("removed edges must be ascending edge indices");
+  if (removed.empty()) return EventDag(events_, edges_, acyclic_);
+  auto edges = edges_.prefix(removed.front());
+  auto next = removed.begin();
+  for (std::size_t index = removed.front(); index < edges_.size(); ++index) {
+    if (next != removed.end() && *next == index) {
+      ++next;
+      continue;
+    }
+    edges.pushBackAffine(edges_[index]);
+  }
+  edges.shrink_to_fit();
+  return EventDag(events_, std::move(edges), acyclic_);
 }
 
 std::size_t EventDag::eventCount() const noexcept { return events_.size(); }
@@ -91,71 +104,31 @@ std::optional<EventOrder> EventDag::topologicalOrder() const {
   if (!acyclic_) {
     return std::nullopt;
   }
-  if (events_.unrolledBindingCount() * 2 < eventCount())
+  if (MostlyTemplateCompressed(events_))
     return TemplateTopologicalOrder(events_, edges_,adjacency_->relationStorage());
   std::vector<std::size_t> indegree(events_.size());
   for (std::size_t index = 0; index < events_.size(); ++index) {
     indegree[index] = predecessors(EventId(index)).size();
   }
-
-  auto greaterId = [](EventId left, EventId right) {
-    return left.value() > right.value();
-  };
-  std::priority_queue<EventId, std::vector<EventId>, decltype(greaterId)> ready(
-      greaterId);
-  for (std::size_t index = 0; index < indegree.size(); ++index) {
-    if (indegree[index] == 0) {
-      ready.push(EventId(static_cast<std::uint32_t>(index)));
-    }
-  }
-
-  std::vector<EventId> order;
-  order.reserve(events_.size());
-  while (!ready.empty()) {
-    const EventId current = ready.top();
-    ready.pop();
-    order.push_back(current);
-
-    for (EventId successor : successors(current)) {
-      std::size_t& remaining = indegree[indexOf(successor)];
-      --remaining;
-      if (remaining == 0) {
-        ready.push(successor);
-      }
-    }
-  }
-
-  if (order.size() != events_.size()) {
-    return std::nullopt;
-  }
-  return order;
+  auto order = MinIdTopologicalOrder(indegree, [&](EventId current, auto&& release) {
+    for (EventId successor : successors(current)) release(successor);
+  });
+  if (!order) return std::nullopt;
+  return std::move(*order);
 }
 
 bool EventDag::computeAcyclic() const {
-  if (events_.unrolledBindingCount() * 2 < eventCount())
+  if (MostlyTemplateCompressed(events_))
     return TemplateTopologicalOrder(events_, edges_,adjacency_->relationStorage()).has_value();
   std::vector<std::size_t> indegree(events_.size());
-  std::vector<EventId> ready;
   for (std::size_t index = 0; index < events_.size(); ++index) {
     indegree[index] = predecessors(EventId(index)).size();
-    if (indegree[index] == 0) {
-      ready.emplace_back(static_cast<std::uint32_t>(index));
-    }
   }
-  // Only the active frontier is needed for the boolean result. The stable
-  // topologicalOrder() API still uses its deterministic minimum-ID queue.
-  std::size_t visited = 0;
-  while (!ready.empty()) {
-    const EventId current = ready.back();
-    ready.pop_back();
-    ++visited;
-    for (EventId successor : successors(current)) {
-      if (--indegree[indexOf(successor)] == 0) {
-        ready.push_back(successor);
-      }
-    }
-  }
-  return visited == events_.size();
+  // Only the visited count is needed for the boolean result; topologicalOrder()
+  // keeps its deterministic minimum-ID queue.
+  return IsAcyclicKahn(indegree, [&](std::uint32_t current, auto&& release) {
+    for (EventId successor : successors(EventId(current))) release(successor.value());
+  });
 }
 
 bool EventDag::isAcyclic() const { return acyclic_; }

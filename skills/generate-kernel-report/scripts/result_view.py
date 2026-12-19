@@ -39,6 +39,7 @@ RESULTS = {
     'not_wellsynced': STATUSES['synchronization_candidate'],
     'potential_race': STATUSES['race_candidate'],
     'invalid_lifecycle': STATUSES['unsafe_lifecycle'],
+    'undefined_behavior': ('UNDEFINED BEHAVIOR', 'An executed instruction can reach behavior the PTX ISA leaves undefined; the diagnostic names the condition, the value source and a witness value. No equivalence is checked.'),
     'equivalence_not_proven': ('EQUIVALENCE NOT PROVEN', 'The numerical comparison did not establish equivalence; memory and synchronization checks remain separate below.'),
     'unsupported': ('ANALYSIS UNSUPPORTED', 'A required operation is unsupported. The saved checks identify which analyses completed.'),
     'invalid_input': ('INVALID INPUT', 'The verifier rejected the input; no successful verification is inferred.'),
@@ -89,8 +90,8 @@ def _records(value):
 
 
 def _outcome(result):
-    # A present but unknown/null public result must not fall back to a legacy
-    # success status. Do not normalize or overwrite any saved verifier fields.
+    # A present but unknown/null public result must not fall back to the deprecated
+    # `status` field. Do not normalize or overwrite any saved verifier fields.
     return result.get('result', result.get('status', MISSING))
 
 
@@ -115,6 +116,22 @@ def _check_summary(result):
         elif 'memory' not in checks and checks.get('synchronization') == 'failed':
             body += 'This output has no separate memory check: the synchronization check includes the memory analysis, which reported the potential race.\n\n'
     return body
+
+
+def _uncompared_outputs(result):
+    """Kernel outputs the input declared uncompared ("compare": false): the equivalence check left their final
+    contents out of the output comparison. Saved under equivalence.uncompared_outputs; empty when none."""
+    listed = _records(_mapping(result.get('equivalence')).get('uncompared_outputs'))
+    if not listed:
+        return ''
+    names = []
+    for item in listed:
+        item = _mapping(item)
+        names.append(_inline(item.get('object', MISSING)) + ' (allocation ' + _inline(item.get('allocation', MISSING)) +
+                     ', input ' + _inline(item.get('declaration', MISSING)) + ')')
+    return ('**Outputs left out of the comparison:** ' + ', '.join(names) + ' · ' + _cite(result, '/equivalence/uncompared_outputs') +
+            '. The input declares them uncompared (`"compare": false`): the equivalence result says nothing about their final'
+            ' contents. Race, lifecycle and memory checks still cover them.\n\n')
 
 
 def _result_consistency(result):
@@ -804,6 +821,11 @@ def render_result(run_input, result, ptx, artifacts, title=None, *, report_path=
     status = _view_kind(result)
     vocabulary = RESULTS if 'result' in result else STATUSES
     headline, description = vocabulary.get(saved if isinstance(saved, str) else '', ('RESULT NOT RECOGNIZED', 'No success verdict is inferred from a missing, null or unrecognized status.'))
+    if saved == 'race_free' and _mapping(result.get('checks')).get('equivalence') == 'not_requested':
+        # No reference was supplied: race_free (equivalence checking skipped).
+        headline += '<br/>EQUIVALENCE CHECKING SKIPPED'
+        description += (' No reference was supplied, so equivalence checking was skipped, and with it the'
+                        ' value-stage checks that run with the reference (such as sparse-metadata validity).')
     lifecycle_diagnostics_only = saved == 'invalid_lifecycle' and not any(key in result for key in ('failed_required_orders', 'failed_required_orders_count'))
     if lifecycle_diagnostics_only:
         headline = 'LIFECYCLE CHECK FAILED'
@@ -838,6 +860,7 @@ def render_result(run_input, result, ptx, artifacts, title=None, *, report_path=
             body += '**Operation:** ' + _inline(operation) + '.\n\n'
         elif saved == 'verified':
             body += '**Scope:** not saved. The label alone does not identify which operation was verified.\n\n'
+        body += _uncompared_outputs(result)
         body += _result_consistency(result)
         body += _primary_diagnostic(result, ptx, artifacts)
     if 'analysis_target' in result or 'recovery_policy' in result:

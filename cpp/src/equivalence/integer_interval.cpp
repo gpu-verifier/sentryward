@@ -76,10 +76,6 @@ Result externalIndex(Type type,std::uint64_t extent) {
   if(!extent || extent-1>static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()))return {};
   return interval(type,0,static_cast<std::int64_t>(extent-1));
 }
-Result externalIndex(std::string_view type,std::uint64_t extent) {
-  auto parsed=parseType(type);if(!parsed)return {};
-  return externalIndex(*parsed,extent);
-}
 Result apply(Operation operation,const Interval& a,const Interval& b) {
   if(a.type!=b.type || !admissible(a) || !admissible(b))return {};
   std::int64_t lower=0,upper=0;

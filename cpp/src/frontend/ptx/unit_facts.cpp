@@ -1,4 +1,4 @@
-#include "sentryward/frontend/ptx/unit_facts.h"
+#include "unit_facts.h"
 
 #include <algorithm>
 #include <array>
@@ -76,7 +76,7 @@ std::optional<Integer> FactSource::Special(const std::string &name) const {
   return answer;
 }
 
-std::optional<Integer> FactSource::LegacyUniformOnlyValue(RecordRef leader, std::span<const LaneRef> members,
+std::optional<Integer> FactSource::SharedTemplateUniformValue(RecordRef leader, std::span<const LaneRef> members,
                                                           std::string_view name) const {
   std::optional<Integer> answer;
   // A cohort-wide value must hold for every member. metadata() returns one
@@ -103,7 +103,7 @@ std::optional<Integer> FactSource::LegacyUniformOnlyValue(RecordRef leader, std:
     if (uniform) answer = agreed;
   }
   if (recording()) [[unlikely]]
-    Note(query::LegacyUniform{leader, Expanded(leader.lane), name, answer, members});
+    Note(query::SharedTemplateUniform{leader, Expanded(leader.lane), name, answer, members});
   return answer;
 }
 
@@ -116,7 +116,9 @@ void FactSource::Note(const QueryEvent &event) const {
   (funnel.tape ? funnel.tape : sink_)->On(event, funnel.current, funnel.slot_depth != 0, funnel.partition_depth != 0);
 }
 
-std::pair<unsigned, bool> ShuffleSource(const FactSource &facts, RecordRef at) {
+namespace {
+struct ShuffleLanes { int source; bool valid; bool issuer_member, source_member; };
+ShuffleLanes ShuffleLanesAt(const FactSource &facts, RecordRef at) {
   const auto meta = facts.Meta(at);
   const auto &i = facts.function().instructions[meta.instruction_id()];
   const auto known = [&](unsigned index) -> Integer {
@@ -139,9 +141,21 @@ std::pair<unsigned, bool> ShuffleSource(const FactSource &facts, RecordRef at) {
   const bool valid = Has(i, "up") ? source >= int(maximum) : source <= int(maximum);
   if (!valid) source = lane_id;
   const auto bits = (mask & 0xffffffff).convert_to<std::uint32_t>();
-  if (source < 0 || source >= 32 || !(bits & (1u << lane_id)) || !(bits & (1u << source)))
+  return {source, valid, bool(bits & (1u << lane_id)), source >= 0 && source < 32 && bool(bits & (1u << source))};
+}
+} // namespace
+
+std::pair<unsigned, bool> ShuffleSource(const FactSource &facts, RecordRef at) {
+  const auto lanes = ShuffleLanesAt(facts, at);
+  if (!lanes.issuer_member || !lanes.source_member)
     throw std::invalid_argument("Shuffle issuer or source is outside membermask");
-  return {unsigned(source), valid};
+  return {unsigned(lanes.source), lanes.valid};
+}
+
+bool ShuffleSourceUndefined(const FactSource &facts, RecordRef at) {
+  const auto lanes = ShuffleLanesAt(facts, at);
+  if (!lanes.issuer_member) throw std::invalid_argument("Shuffle issuer is outside membermask");
+  return !lanes.source_member;
 }
 
 PartitionCursor FactSource::BeginPartition(std::span<const LaneRef> members, std::size_t pos,

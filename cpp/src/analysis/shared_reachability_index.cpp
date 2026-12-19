@@ -50,7 +50,7 @@ SharedReachabilityIndex::SharedReachabilityIndex(
 }
 
 void SharedReachabilityIndex::build(std::size_t count,
-                                    const NeighborProvider& neighbors,
+                                    const NeighborProvider& provider,
                                     RowHasher hasher) {
   if (count > std::numeric_limits<std::uint32_t>::max()) {
     throw std::length_error("shared reachability event ID overflow");
@@ -65,7 +65,7 @@ void SharedReachabilityIndex::build(std::size_t count,
     std::vector<std::uint64_t> hashes;
     std::vector<EventId> row;
     for (std::size_t index = 0; index < count; ++index) {
-      const auto adjacent = neighbors(EventId(static_cast<std::uint32_t>(index)));
+      const auto adjacent = provider(EventId(static_cast<std::uint32_t>(index)));
       row.assign(adjacent.begin(), adjacent.end());
       std::sort(row.begin(), row.end());
       row.erase(std::unique(row.begin(), row.end()), row.end());
@@ -77,7 +77,7 @@ void SharedReachabilityIndex::build(std::size_t count,
       while (table[slot] != kEmptySlot) {
         const auto state = table[slot];
         if (hashes[state] == hash &&
-            std::ranges::equal(row, Neighbors(state))) {
+            std::ranges::equal(row, neighbors(state))) {
           break;
         }
         slot = (slot + 1) & (table.size() - 1);
@@ -114,16 +114,16 @@ void SharedReachabilityIndex::build(std::size_t count,
   row_neighbors_.shrink_to_fit();
 }
 
-SharedReachabilityIndex::StateId SharedReachabilityIndex::StateFor(
+SharedReachabilityIndex::StateId SharedReachabilityIndex::stateFor(
     EventId event) const {
   return state_of_.at(event.value());
 }
 
-std::size_t SharedReachabilityIndex::StateCount() const noexcept {
+std::size_t SharedReachabilityIndex::stateCount() const noexcept {
   return baseStateCount() + singletons_.size();
 }
 
-EventNeighbors SharedReachabilityIndex::Neighbors(StateId state) const {
+EventNeighbors SharedReachabilityIndex::neighbors(StateId state) const {
   if (state >= baseStateCount()) {
     return adjacency(singletons_.at(state - baseStateCount()));
   }
@@ -132,7 +132,7 @@ EventNeighbors SharedReachabilityIndex::Neighbors(StateId state) const {
       begin, row_offsets_[state + 1] - begin);
 }
 
-void SharedReachabilityIndex::SyncGraphChanges() {
+void SharedReachabilityIndex::syncGraphChanges() {
   if (graph_ == nullptr || observed_version_ == graph_->version()) return;
   if (graph_->eventCount() < state_of_.size() ||
       graph_->edgeCount() < observed_edge_count_) {
@@ -181,7 +181,7 @@ EventNeighbors SharedReachabilityIndex::adjacency(EventId event) const {
 
 SharedReachabilityIndex::StateId SharedReachabilityIndex::appendSingleton(
     EventId event) {
-  const auto state = checkedState(StateCount());
+  const auto state = checkedState(stateCount());
   singletons_.push_back(event);
   return state;
 }

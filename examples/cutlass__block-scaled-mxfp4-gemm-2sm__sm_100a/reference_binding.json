@@ -215,7 +215,7 @@
     "layout_source": "https://github.com/NVIDIA/cutlass/blob/0efeafbafc16d5b8b17fd74bbac79674325b38a2/include/cutlass/detail/sm100_blockscaled_layout.hpp",
     "evidence": "Original packed A/B and physical scale storage; 32-element scale blocks; UE8M0 scale encoding. Output is row major (N is the fast coordinate). The upstream collective get_tma_store_d builds the D tensor from problem_shape_mnl and args.dD. For M=256,N=128 and packed row-major f32 D, the TMA dimensions are [128,256,1], with coordinate strides [4,512,131072] bytes. The D descriptor in input.json uses these dimensions, so the output is the full 256x128 tensor.",
     "semantics": "ideal_real tensor arithmetic; FP4 nibble decoding and scale indexing retained",
-    "optimized_input_sha256": "2ac1e2316c637d73a1d5e1c4dadc1d01b880dd1d973c91d984de78a4fe90dc75",
+    "optimized_input_sha256": "28d0e8b13ed960cb76a4611be1bb1311cfa806faf30a14baac3803569a445a22",
     "ptx_sha256": "257ec70b0c6b32b9037edbe6753c436ab7ea74414c103fd1e92901c8c3432b57",
     "upstream": [
       "https://github.com/NVIDIA/cutlass/blob/0efeafbafc16d5b8b17fd74bbac79674325b38a2/include/cutlass/gemm/kernel/sm100_gemm_tma_warpspecialized.hpp",

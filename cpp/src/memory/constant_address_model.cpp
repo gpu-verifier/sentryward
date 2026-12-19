@@ -1,4 +1,5 @@
 #include "sentryward/algorithm/memory/constant_address_model.h"
+#include "sentryward/support/hash.h"
 
 #include <algorithm>
 #include <iterator>
@@ -138,8 +139,7 @@ std::size_t ConstantAddressModel::PairHash::operator()(
     const PairKey& pair) const noexcept {
   std::size_t result = 0;
   const auto mix = [&](std::uint64_t value) {
-    result ^= std::hash<std::uint64_t>{}(value) + 0x9e3779b97f4a7c15ULL +
-              (result << 6) + (result >> 2);
+    HashCombine64(result, std::hash<std::uint64_t>{}(value));
   };
   for (const FootprintKey* key : {&pair.first, &pair.second}) {
     mix(static_cast<std::uint64_t>(key->kind));

@@ -16,8 +16,11 @@ bool isDenseTmaStore(std::string_view opcode) {
   opcode.remove_prefix(prefix.size());
   enum Modifier : unsigned {
     kRank = 1, kGlobal = 2, kShared = 4, kBulkGroup = 8,
-    kTile = 16, kWeak = 32, kCacheHint = 64,
+    kLoadMode = 16, kWeak = 32, kCacheHint = 64,
   };
+  // .tile and .im2col_no_offs are the two load modes of a dense, non-reducing shared::cta -> global store whose
+  // footprint is fully decided by the operands (PTX ISA cp.async.bulk.tensor; im2col changes only which global bytes
+  // the box covers). At most one load mode token. tile::scatter4, im2col_no_offs::w and cp.reduce stay excluded.
   unsigned seen = 0;
   while (!opcode.empty()) {
     const auto separator = opcode.find('.');
@@ -30,7 +33,7 @@ bool isDenseTmaStore(std::string_view opcode) {
       if (!(seen & kGlobal)) return false;
       modifier = kShared;
     } else if (token == "bulk_group") modifier = kBulkGroup;
-    else if (token == "tile") modifier = kTile;
+    else if (token == "tile" || token == "im2col_no_offs") modifier = kLoadMode;
     else if (token == "weak") modifier = kWeak;
     else if (token == "L2::cache_hint") modifier = kCacheHint;
     else return false;
@@ -128,7 +131,7 @@ DuplicateTmaStores::DuplicateTmaStores(const SourceProgram& source) {
 
 bool DuplicateTmaStores::contains(const MemoryAccess& first,
                                  const MemoryAccess& second) const {
-  if (!mayContain(first) || !mayContain(second) ||
+  if (!MayContain(first) || !MayContain(second) ||
       first.actor == second.actor || first.address != second.address ||
       first.bytes != second.bytes ||
       first.effect_index != second.effect_index ||
@@ -141,14 +144,14 @@ bool DuplicateTmaStores::contains(const MemoryAccess& first,
   return x.copy_class == y.copy_class && x.actor->lane != y.actor->lane;
 }
 
-bool DuplicateTmaStores::mayContain(const MemoryAccess& access) const {
+bool DuplicateTmaStores::MayContain(const MemoryAccess& access) const {
   return access.mode == AccessMode::kWrite &&
          access.operand == AccessOperand::kEffect && access.bytes &&
          *access.bytes != 0 && entries_.contains(access.instruction.value());
 }
 
-std::optional<std::size_t> DuplicateTmaStores::copyClass(const MemoryAccess& access) const {
-  if (!mayContain(access)) return {};
+std::optional<std::size_t> DuplicateTmaStores::CopyClass(const MemoryAccess& access) const {
+  if (!MayContain(access)) return {};
   const auto& entry=entries_.at(access.instruction.value());
   if(!entry.distinct_lanes)return {};
   return entry.copy_class;

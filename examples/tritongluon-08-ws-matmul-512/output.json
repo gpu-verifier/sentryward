@@ -4,7 +4,7 @@
   "assumptions": [
     {
       "category": "analysis assumption",
-      "enabled": true,
+      "enabled": false,
       "key": "duplicate_tma_store_benign",
       "label": "Duplicate TMA stores",
       "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
@@ -44,7 +44,7 @@
     },
     {
       "category": "analysis assumption",
-      "enabled": false,
+      "enabled": true,
       "key": "order_independent_atomics",
       "label": "Order-independent atomics",
       "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
@@ -56,18 +56,679 @@
       "key": "floating_values_in_range",
       "label": "Floating values stay in range",
       "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
-      "triggered": false
+      "triggered": null
     }
   ],
   "checks": {
-    "equivalence": "passed",
-    "synchronization": "passed"
+    "equivalence": "not_run",
+    "synchronization": "failed"
   },
-  "diagnostics": [],
+  "diagnostics": [
+    {
+      "code": "issue_not_ordered_before_next_phase",
+      "details": {
+        "internal_stage": "synchronization_check",
+        "issue": 829541,
+        "phase": {
+          "barrier": 11,
+          "generation": 0
+        },
+        "required_events": {
+          "events": [
+            726
+          ],
+          "total": 1,
+          "truncated": false
+        }
+      },
+      "message": "Wait check failed: issue_not_ordered_before_next_phase.",
+      "stage": "synchronization"
+    }
+  ],
   "evidence": {
-    "race_count": 0,
-    "race_samples_truncated": false,
-    "races": []
+    "counterexample": {
+      "candidate_order": {
+        "events": [
+          0,
+          1,
+          31077,
+          31078,
+          31079,
+          31080,
+          35372,
+          35373,
+          35374,
+          35375,
+          39667,
+          39668,
+          39669,
+          39670,
+          43962,
+          43963,
+          43964,
+          43965,
+          48257,
+          48258,
+          48259,
+          48260,
+          52552,
+          52553,
+          52554,
+          52555,
+          56847,
+          56848,
+          56849,
+          56850,
+          61142,
+          61143
+        ],
+        "total": 942209,
+        "truncated": true
+      },
+      "candidate_order_preserved": true,
+      "executed_prefix": {
+        "events": [
+          0,
+          1,
+          31077,
+          31078,
+          31079,
+          31080,
+          35372,
+          35373,
+          35374,
+          35375,
+          39667,
+          39668,
+          39669,
+          39670,
+          43962,
+          43963,
+          43964,
+          43965,
+          48257,
+          48258,
+          48259,
+          48260,
+          52552,
+          52553,
+          52554,
+          52555,
+          56847,
+          56848,
+          56849,
+          56850,
+          61142,
+          61143
+        ],
+        "total": 198777,
+        "truncated": true
+      },
+      "first_unexecuted": 829542,
+      "replayed_candidate_order": {
+        "events": [
+          0,
+          1,
+          31077,
+          31078,
+          31079,
+          31080,
+          35372,
+          35373,
+          35374,
+          35375,
+          39667,
+          39668,
+          39669,
+          39670,
+          43962,
+          43963,
+          43964,
+          43965,
+          48257,
+          48258,
+          48259,
+          48260,
+          52552,
+          52553,
+          52554,
+          52555,
+          56847,
+          56848,
+          56849,
+          56850,
+          61142,
+          61143
+        ],
+        "total": 941359,
+        "truncated": true
+      },
+      "unexecuted_candidate": {
+        "events": [
+          829542,
+          829543,
+          829544,
+          829545,
+          829548,
+          829546,
+          829547,
+          829549,
+          829550,
+          829551,
+          829552,
+          829553,
+          829554,
+          829556,
+          829555,
+          829557,
+          829558,
+          829559,
+          877803,
+          877804,
+          877805,
+          877807,
+          877806,
+          877808,
+          877809,
+          877810,
+          879859,
+          879860,
+          879861,
+          879863,
+          879862,
+          879864
+        ],
+        "total": 742761,
+        "truncated": true
+      }
+    },
+    "provenance_events_total": 942209,
+    "rejection": {
+      "code": "issue_not_ordered_before_next_phase",
+      "issue": 829541,
+      "message": "Wait check failed: issue_not_ordered_before_next_phase.",
+      "phase": {
+        "barrier": 11,
+        "generation": 0
+      },
+      "required_events": {
+        "events": [
+          726
+        ],
+        "total": 1,
+        "truncated": false
+      }
+    },
+    "rejection_kind": "wait_condition",
+    "source_event_scope": "reported_witness_events",
+    "source_events": [
+      {
+        "column": 1,
+        "event": 0,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 0,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 1,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 0,
+        "line": 541
+      },
+      {
+        "column": 17,
+        "event": 726,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 88,
+        "line": 533
+      },
+      {
+        "column": 1,
+        "event": 31077,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 573,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 31078,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 573,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 31079,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 573,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 31080,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 574,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 35372,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 1104,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 35373,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 1104,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 35374,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 1104,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 35375,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 1105,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 39667,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 1635,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 39668,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 1635,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 39669,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 1635,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 39670,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 1636,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 43962,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 2166,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 43963,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 2166,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 43964,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 2166,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 43965,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 2167,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 48257,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 2697,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 48258,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 2697,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 48259,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 2697,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 48260,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 2698,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 52552,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 3228,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 52553,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 3228,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 52554,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 3228,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 52555,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 3229,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 56847,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 3759,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 56848,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 3759,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 56849,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 3759,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 56850,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 3760,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 61142,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 4290,
+        "line": 541
+      },
+      {
+        "column": 1,
+        "event": 61143,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 4290,
+        "line": 541
+      },
+      {
+        "column": 9,
+        "event": 829541,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 86849,
+        "line": 473
+      },
+      {
+        "column": 9,
+        "event": 829542,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 86849,
+        "line": 473
+      },
+      {
+        "column": 13,
+        "event": 829543,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 86850,
+        "line": 478
+      },
+      {
+        "column": 13,
+        "event": 829544,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 86850,
+        "line": 478
+      },
+      {
+        "column": 13,
+        "event": 829545,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 86851,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 829546,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 86851,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 829547,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 86851,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 829548,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 86851,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 829549,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 86852,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 829550,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 86852,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 829551,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 86853,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 829552,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 86853,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 829553,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 86854,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 829554,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 86854,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 829555,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 86854,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 829556,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 86854,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 829557,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 86855,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 829558,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 86855,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 829559,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 86856,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 877803,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 87830,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 877804,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 87831,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 877805,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 87831,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 877806,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 87831,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 877807,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 87831,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 877808,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 87832,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 877809,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 87832,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 877810,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 87833,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 879859,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 88577,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 879860,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 88578,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 879861,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 88578,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 879862,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 88578,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 879863,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 88578,
+        "line": 475
+      },
+      {
+        "column": 13,
+        "event": 879864,
+        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
+        "instruction": 88579,
+        "line": 475
+      }
+    ],
+    "synthetic_events": [],
+    "unmapped_witness_events": [],
+    "witness_event_list_limit": 32,
+    "witness_event_lists_truncated": true
   },
   "frontend_assumptions": {
     "assertion_failure_forms": [
@@ -85,7 +746,7 @@
       "preferred_lane": 0,
       "strategy": "preferred_member"
     },
-    "election_uses": 24832,
+    "election_uses": 11712,
     "fixed_election": true,
     "isolated_launch": true,
     "noalias_unbounded": false,
@@ -106,524 +767,56 @@
         2
       ],
       "solver": "z3",
-      "solver_timeout_ms": 100
+      "solver_rlimit": 100000
     },
     "counts": {
-      "edges": 481979,
-      "events": 175056,
-      "instructions": 25115,
-      "memory_accesses": 128457,
+      "edges": 2708355,
+      "events": 942033,
+      "instructions": 110947,
       "threads": 256
     },
-    "eliminated_synchronization": [
-      {
-        "barrier": 11,
-        "barrier_kind": "mbarrier",
-        "count": 8,
-        "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
-        "line": 533
-      }
-    ],
     "equivalence": {
-      "access_validity": "no_unresolved_symbolic_byte_reads",
-      "arena_nodes": 323,
-      "comparison_elapsed_seconds": 0.002150407,
-      "context_declaration": {
-        "assumptions": [],
-        "fixed_inputs": [],
-        "inputs": [],
-        "predicate_nodes": []
-      },
-      "context_policy": "explicit native caller premises; no implied provenance certification",
-      "counters": {
-        "add_term_visits": 760,
-        "affine_output_decline_singleton_projection_ambiguous": 8,
-        "affine_state_banks": 1,
-        "call_definition_node_visits": 72,
-        "canonical_factor_visits": 64,
-        "canonical_node_visits": 112,
-        "certified_state_pattern_cache_hits": 7,
-        "certified_state_pattern_decline_no_certified_state": 1,
-        "certified_state_pattern_work": 12,
-        "coefficient_normalizations": 1,
-        "completed_reductions": 8,
-        "coverage_polynomial_peak": 4,
-        "coverage_polynomial_visits": 48,
-        "coverage_stored_piece_visits": 8,
-        "ep_body_anchor_edges": 36,
-        "ep_body_anchor_nodes": 55,
-        "ep_body_call_rebuilds": 6,
-        "ep_body_deferred_call_anchors": 16,
-        "ep_body_deferred_unmatched_anchors": 16,
-        "ep_body_instance_cache_entries": 8,
-        "ep_body_obligations": 14,
-        "ep_body_pattern_anchor_cache_hits": 26,
-        "ep_body_proofs": 14,
-        "ep_body_read_anchor_rejections": 12,
-        "ep_body_target_anchor_cache_hits": 11,
-        "ep_identity_proofs": 22,
-        "ep_scalar_attempts": 22,
-        "ep_scalar_proofs": 22,
-        "finite_bilinear_banks": 1,
-        "finite_bilinear_fusions": 0,
-        "finite_bilinear_masks": 0,
-        "finite_bilinear_singleton_sums": 0,
-        "finite_bilinear_swaps": 0,
-        "finite_bilinear_work": 456,
-        "finite_state_reuse_banks": 1,
-        "fp_idiom_power_constructions": 0,
-        "fp_idiom_rm_producers": 0,
-        "ideal_additive_compiler_exp_sequences": 0,
-        "ideal_compiler_exp_sequences": 0,
-        "ideal_compiler_log2_polynomials": 0,
-        "ideal_compiler_lse_sequences": 0,
-        "ideal_single_constant_exp_sequences": 0,
-        "imported_context_nodes": 265,
-        "importer_scope_banks": 2,
-        "importer_scope_binder_hits": 16,
-        "importer_scope_binders_created": 16,
-        "importer_scope_leaf_lookups": 32,
-        "importer_scope_nested_body_fallbacks": 16,
-        "intern_requests": 2353,
-        "local_pattern_candidates": 48,
-        "masked_sum_prefix_queries": 24,
-        "normalization_cache_context_changes": 8,
-        "normalization_node_visits": 186,
-        "parametric_state_attempts": 0,
-        "pattern_build_peak_nodes": 3,
-        "pattern_build_unique_nodes": 24,
-        "pattern_node_visits": 102,
-        "select_max_probe_ancestor_nodes": 0,
-        "select_max_probe_temporary_nodes": 0,
-        "summary_bind_nodes": 16,
-        "symbolic_byte_reads_without_extent_proof": 0
-      },
-      "definedness": {
-        "partial_equivalence_families": 0,
-        "proved_families": 8,
-        "status": "proved"
-      },
-      "diagnostics": [],
-      "elapsed_s": 0.001472185,
-      "engine": "reference_guided_cpp",
-      "ep_profile": {
-        "body_instantiation_s": 0.0,
-        "body_scalar_s": 0.0,
-        "candidate_discovery_and_bookkeeping_s": 0.0,
-        "cross_product_s": 0.0,
-        "enabled": false,
-        "equal_s": 0.0,
-        "fraction": {
-          "computations": 0,
-          "previously_completed": 0,
-          "repeated_across_queries": 0,
-          "requests": 0,
-          "shared_hits": 0,
-          "unique_query_nodes": 0
-        },
-        "fraction_witness_s": 0.0,
-        "match_total_s": 0.0,
-        "normal": {
-          "computations": 0,
-          "previously_completed": 0,
-          "repeated_across_queries": 0,
-          "requests": 0,
-          "shared_hits": 0,
-          "unique_query_nodes": 0
-        },
-        "ordinary_polynomial_s": 0.0,
-        "polynomial": {
-          "computations": 0,
-          "previously_completed": 0,
-          "repeated_across_queries": 0,
-          "requests": 0,
-          "shared_hits": 0,
-          "unique_query_nodes": 0
-        },
-        "query_count": 22,
-        "reset_s": 0.0,
-        "reuse_cache": true,
-        "shared_evictions": 0
-      },
-      "equivalence_context": {
-        "applied_predicates": 0,
-        "element_assumptions": 0,
-        "fixed_input_elements": 0,
-        "scoped_predicates": 0
-      },
-      "equivalence_contract": "same_domain_and_equal_values; total definedness reported separately",
-      "equivalent_families": 8,
-      "finished_families": 8,
-      "idealizations_applied": [],
-      "input_contract_applied_reads": [],
-      "legacy_scalar_fallback": false,
-      "mapping_input_memory_constraints": {},
-      "native_context": null,
-      "normalized_reachable_nodes": 15,
-      "numerical_result": "verified",
-      "pattern_nodes": 30,
-      "peak_rss_kib": 800344,
-      "peak_rss_scope": "process_lifetime_not_comparison_delta",
-      "piece_nodes": 30,
-      "piece_union": {
-        "abstract_optimized_replacements": 0,
-        "abstract_reference_replacements": 0,
-        "abstraction": "schema-defined functions from sealed equalities; no additional input assumptions",
-        "collected_pieces": 0,
-        "late_certificates": "accepted_until_each_schema_is_complete",
-        "method": "complete_output_equalities_with_finite_piece_union",
-        "replacements": 0,
-        "schemas": [],
-        "stored_dag_work": 0,
-        "work_limit": 2000000
-      },
-      "prerequisites": "caller must combine numerical proof with synchronization, memory and scope results",
-      "raw_nodes": [
-        34,
-        68
-      ],
-      "reference_term_patterns": 3,
-      "row_groups": [
+      "diagnostics": [
         {
-          "count": 8,
-          "families": [
-            [
-              0,
-              7
-            ]
-          ],
-          "record": {
-            "affine_state_decline": "singleton_projection_ambiguous",
-            "equivalence_contract": "existing_total_value_proof",
-            "optimized_bilinear_proof": {
-              "coverage": "required_by_subsequent_native_reduction_check",
-              "fusions": 0,
-              "invariant_factor_pulls": 0,
-              "method": "finite_distributivity_and_sum_interchange",
-              "projection_axis": 4294967295,
-              "projection_read": 4294967295,
-              "singleton_sums": 0,
-              "stored_work": 33,
-              "swaps": 0,
-              "zero_masks": 0
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "failed"
             },
-            "reference_bilinear_proof": {
-              "coverage": "required_by_subsequent_native_reduction_check",
-              "fusions": 0,
-              "invariant_factor_pulls": 0,
-              "method": "finite_distributivity_and_sum_interchange",
-              "projection_axis": 4294967295,
-              "projection_read": 4294967295,
-              "singleton_sums": 0,
-              "stored_work": 24,
-              "swaps": 0,
-              "zero_masks": 0
-            },
-            "scalar_engine": "mandatory_exponential_polynomial",
-            "status": "equivalent",
-            "total_definedness": "proved"
+            "prerequisite_result": "not_wellsynced"
           },
-          "timing_s": {
-            "affine_state_pattern_s": 0.00011385099999999988,
-            "cumulative_elapsed_s": 0.001436005,
-            "left_import_s": 0.00036294099999999987,
-            "left_normalize_s": 0.0001286309999999997,
-            "parametric_state_s": 1.3399999999997398e-06,
-            "piece_union_record_s": 4.79999999999643e-07,
-            "piece_union_seal_s": 5.900000000000198e-07,
-            "right_import_s": 0.00038164099999999973,
-            "right_normalize_s": 0.0001972600000000001
-          }
+          "stage": "equivalence_check"
         }
-      ],
-      "scalar_engine": "mandatory_exponential_polynomial",
-      "semantics": "ideal_real numerical contract; exact word/index import; conditional on reported native premises, fixed input values and any input_contract",
-      "stages_s": {
-        "affine_state_pattern_s": 0.00011385099999999988,
-        "exponential_polynomial_s": 0.0,
-        "left_import_s": 0.00036294099999999987,
-        "left_normalize_s": 0.0001286309999999997,
-        "parametric_state_s": 1.3399999999997398e-06,
-        "piece_union_record_s": 4.79999999999643e-07,
-        "piece_union_reuse_s": 0.0,
-        "piece_union_seal_s": 5.900000000000198e-07,
-        "proof_reuse_s": 0.0,
-        "right_import_s": 0.00038164099999999973,
-        "right_normalize_s": 0.0001972600000000001,
-        "state_pattern_s": 0.0
-      },
-      "timings": {
-        "load_and_scope_analysis": 0.000187651
-      },
-      "total_output_families": 8,
-      "transport": "in_memory_cpp_objects",
-      "unmatched_reasons": {}
+      ]
     },
     "frontend": {
-      "address_value_bridge": {
-        "diagnostics": [],
-        "first_unavailable_reason": "",
-        "queries": 0,
-        "resolved": 0,
-        "source": "value_lowering",
-        "unavailable": 0,
-        "value_view_complete": true
-      },
       "cluster_completion_joins": 0,
-      "cta_count": 8,
-      "dependency_compression": {
-        "bulk_read_wait": {
-          "consumers": 640,
-          "emitted_references": 4,
-          "original_references": 10,
-          "prefix_effects": 0
-        },
-        "tcgen_commit": {
-          "consumers": 9,
-          "emitted_references": 49,
-          "original_references": 176,
-          "prefix_effects": 9
-        },
-        "tcgen_load_wait": {
-          "consumers": 128,
-          "emitted_references": 512,
-          "original_references": 512,
-          "prefix_effects": 0
-        }
-      },
+      "cta_count": 1,
       "diagnostic_sample_count": 0,
-      "discharged_codes": [
-        "mma_memory_effect_refinement",
-        "tcgen_pipeline_effect_refinement",
-        "tcgen_commit_notification_order_refinement"
-      ],
-      "executed_records": 809296,
-      "frontend_assumptions": {
-        "assertion_failure_forms": [
-          "trap",
-          "__assertfail"
-        ],
-        "assertion_uses": 0,
-        "atomic_uses": 0,
-        "bounded_loop_uses": 0,
-        "clc_failure": true,
-        "clc_uses": 0,
-        "data_branch_decisions": [],
-        "election_policy": {
-          "fallback": "lowest_member",
-          "preferred_lane": 0,
-          "strategy": "preferred_member"
-        },
-        "election_uses": 24832,
-        "fixed_election": true,
-        "isolated_launch": true,
-        "noalias_unbounded": false,
-        "opaque_compute_regions": [],
-        "pointer_contract": {
-          "aliasing": "distinct_objects_noalias",
-          "extent_bytes": "unbounded"
-        },
-        "representative_branch_uses": 0,
-        "trap_only_equality_assertions_hold": true
-      },
+      "executed_records": 511042,
       "implementation": "cpp",
-      "input_objects": [],
-      "lowered_instruction_count": 25115,
-      "mma_refinement": {
-        "blocked": [],
-        "discharged": 32
-      },
-      "reached_opcodes": {
-        "add.s32": 90368,
-        "add.s64": 12288,
-        "and.b32": 4352,
-        "and.pred": 16384,
-        "bar.sync": 15360,
-        "bar.warp.sync": 8448,
-        "barrier.sync": 8192,
-        "bfe.u32": 4096,
-        "bra": 3584,
-        "bra.uni": 5376,
-        "brx.idx": 2048,
-        "cp.async.bulk.commit_group": 4096,
-        "cp.async.bulk.tensor.2d.global.shared::cta.bulk_group": 32,
-        "cp.async.bulk.tensor.2d.shared::cta.global.mbarrier::complete_tx::bytes": 320,
-        "cp.async.bulk.wait_group.read": 5120,
-        "cvt.rn.f16x2.f32": 131072,
-        "cvt.u64.u32": 4096,
-        "cvta.param.u64": 6144,
-        "div.s32": 4096,
-        "elect.sync": 24832,
-        "fence.proxy.async.shared::cta": 4096,
-        "ld.param.b32": 5120,
-        "ld.shared.b32": 2048,
-        "ld.shared.b8": 2048,
-        "mad.lo.s32": 1792,
-        "mbarrier.arrive.expect_tx.shared::cta.b64": 64,
-        "mbarrier.arrive.shared::cta.b64": 8,
-        "mbarrier.init.shared::cta.b64": 96,
-        "mbarrier.try_wait.parity.shared::cta.b64": 5376,
-        "min.s32": 1280,
-        "mov.b32": 8704,
-        "mov.b64": 268288,
-        "mov.pred": 2304,
-        "mov.u32": 5120,
-        "mul.lo.s32": 1280,
-        "not.b32": 1536,
-        "or.b32": 4864,
-        "or.b64": 4096,
-        "rem.s32": 1280,
-        "ret": 2048,
-        "selp.b32": 10752,
-        "setmaxnreg.dec.sync.aligned.u32": 1024,
-        "setmaxnreg.inc.sync.aligned.u32": 6144,
-        "setp.eq.b32": 7936,
-        "setp.gt.u32": 2048,
-        "setp.lt.s32": 6400,
-        "setp.lt.u32": 5376,
-        "setp.ne.b32": 3328,
-        "shfl.sync.idx.b32": 5120,
-        "shl.b32": 22016,
-        "shr.s32": 6144,
-        "shr.u32": 5120,
-        "st.shared.b32": 2048,
-        "st.shared::cta.v4.b32": 32768,
-        "sub.s32": 2560,
-        "tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32": 256,
-        "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64": 72,
-        "tcgen05.dealloc.cta_group::1.sync.aligned.b32": 256,
-        "tcgen05.ld.sync.aligned.32x32b.x64.b32": 4096,
-        "tcgen05.mma.cta_group::1.kind::f16": 256,
-        "tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned": 256,
-        "tcgen05.wait::ld.sync.aligned": 1024,
-        "xor.b32": 12544
-      },
-      "shared_constant_propagation": {
-        "read_from_dependencies": 256,
-        "representation": "sparse_known_bytes",
-        "validation": "pending_backend"
-      },
-      "source_binding_storage": {
-        "binding_templates": 9,
-        "generated_address_rows": 0,
-        "generated_body_rows": 0,
-        "generated_memory_instances": 0,
-        "logical_instructions": 25115,
-        "stored_bindings": 3272
-      },
-      "source_edge_storage": {
-        "binding_templates": 281,
-        "logical_edges": 24859,
-        "stored_bindings": 281
-      },
-      "tcgen_history_refinement": {
-        "blocked": [],
-        "notifications": 9,
-        "operations": 32
-      },
-      "thread_count": 2048,
-      "unsupported_occurrence_counts": {},
-      "user_branch_decisions": []
+      "lowered_instruction_count": 110947,
+      "thread_count": 256
     },
     "frontend_value_validation": {
       "required_orders": 256,
-      "status": "validated"
-    },
-    "hb_queries": {
-      "memory": {
-        "algorithm": "not-built",
-        "batches": 0,
-        "cache_hits": 0,
-        "dfs_queries": 0,
-        "edge_visits": 0,
-        "filtered_queries": 0,
-        "queries": 0,
-        "shared_peak_index_bytes": 0
-      },
-      "required_orders": {
-        "algorithm": "member-relations",
-        "batches": 1,
-        "edge_visits": 195549,
-        "member_enumerations": 0,
-        "request_construction": {
-          "concrete_pair_materializations": 0,
-          "endpoint_reads": 3029,
-          "family_requests": 382,
-          "logical_orders": 14209,
-          "owner_bindings": 1142,
-          "stored_orders": 724
-        }
-      },
-      "shared_constant_interference": {
-        "algorithm": "event-family-relations",
-        "batches": 2,
-        "cache_hits": 0,
-        "dfs_queries": 0,
-        "edge_visits": 3613,
-        "filtered_queries": 16384,
-        "queries": 49152,
-        "shared_peak_index_bytes": 1056768
-      }
+      "status": "pending"
     },
     "implementation": "cpp",
-    "memory_analysis": {
-      "address_candidates": 271015,
-      "address_model": {
-        "cache_hits": 0,
-        "congruence_disjoint": 0,
-        "ground_disjoint": 0,
-        "ground_overlap": 0,
-        "injective_disjoint": 0,
-        "layer0_disjoint": 0,
-        "refined_pairs": 0,
-        "solver_queries": 0,
-        "solver_sat": 0,
-        "solver_unknown": 0,
-        "solver_unsat": 0
-      },
-      "candidate_generation_fallback": false,
-      "exhaustive": false,
-      "family_analysis": {
-        "access_families": 70645,
-        "affine_member_rows": 52672,
-        "candidate_relations": 118579,
-        "hb_frontier_pieces": 40248,
-        "hb_member_enumerations": 0,
-        "logical_accesses": 128457
-      },
-      "hb_algorithm": "member-relations",
-      "hb_batches": 414,
-      "hb_cache_hits": 0,
-      "hb_dfs_queries": 0,
-      "hb_edge_visits": 3746375,
-      "hb_filtered_queries": 0,
-      "hb_peak_index_bytes": 0,
-      "hb_queries": 271015,
-      "hb_query_seconds": 0.3592269659999999,
-      "overlap_queries": 260,
-      "strategy": "conflict-family",
-      "unordered_candidates_examined": 260
-    },
-    "memory_analysis_complete": true,
+    "memory_analysis_complete": false,
     "mma_operand_ordering": {},
     "mode": "verify",
-    "peak_footprint_mib": 783.59765625,
-    "required_order_domains": 724,
-    "required_orders": 14209,
-    "same_value_writes": {
-      "groups": 2,
-      "site_pairs": 8,
-      "status": "proven",
-      "warnings": 8,
-      "writes": 256
-    },
-    "search_complete": true,
+    "peak_footprint_mib": 1556.80078125,
+    "required_order_domains": 3071,
+    "required_orders": 83640,
     "semantic_assumptions": {
       "bounded_computation_loops": false,
       "clc_always_fails": true,
-      "duplicate_tma_store_benign": true,
+      "duplicate_tma_store_benign": false,
       "floating_values_in_range": true,
-      "order_independent_atomics": false,
+      "order_independent_atomics": true,
       "representative_branches": false,
       "representative_election": true
     },
@@ -632,219 +825,79 @@
       "binding_diagnostics": [],
       "execution_cohorts": 14,
       "mapping_complete": true,
-      "memory_binding_stored_rows": 118306,
-      "memory_binding_templates": 16450,
-      "memory_bindings": 233729,
+      "memory_binding_stored_rows": 674780,
+      "memory_binding_templates": 159250,
+      "memory_bindings": 1498043,
       "memory_linking_templates_used": true,
-      "synchronization_groups": 887,
+      "synchronization_groups": 4774,
       "synchronization_groups_materialized": true,
-      "synthetic_synchronization_nodes": 17,
-      "thread_prefix_groups": 88658,
+      "synthetic_synchronization_nodes": 97,
+      "thread_prefix_groups": 538322,
       "value_diagnostic_count": 0,
       "value_diagnostics": []
     },
     "source_violations": [],
+    "stage": "synchronization_check",
     "synchronization_input": {
       "compute_access_binding": "after_happens_before",
       "kind": "ordering_endpoints",
       "memory_address_payloads": false
     },
     "template_execution": {
-      "completed_ctas": 8,
+      "completed_ctas": 1,
       "coordinate_bindings": 0,
-      "logical_thread_steps": 864256,
-      "path_entries": 26256,
-      "record_bindings": 41992,
-      "record_nodes": 24184,
-      "splits": 56,
-      "template_steps": 25624,
-      "thread_memberships": 2048,
-      "value_nodes": 23652
+      "logical_thread_steps": 540512,
+      "path_entries": 17202,
+      "record_bindings": 44808,
+      "record_nodes": 16943,
+      "splits": 7,
+      "template_steps": 17908,
+      "thread_memberships": 256,
+      "value_nodes": 16747
     },
     "thread_record_compression": {
-      "completed_ctas": 8,
+      "completed_ctas": 1,
       "enabled": true,
       "estimated_pool_bytes_sum": 0,
       "intern_calls": 0,
-      "logical_records": 809296,
+      "logical_records": 511042,
       "record_handle_bytes": 32,
       "templates": 0,
       "unique_bindings": 0
     },
-    "unresolved_count": 0,
     "value_analysis": {
-      "diagnostics": [],
-      "duplicate_write_value_checks": 254,
-      "equivalence_check": "equivalent",
-      "initial_memory_regions": 16512,
-      "initial_read_families": 16512,
-      "memory_action_storage": {
-        "logical_actions": 233729,
-        "stored_runs": 118552
-      },
-      "output_region_families": 0,
-      "output_regions": 2752,
-      "passes": [
+      "diagnostics": [
         {
-          "name": "packing",
-          "rewritten_instances": 32768,
-          "rewritten_nodes": 768,
-          "semantics": "exact_fixed_width"
-        },
-        {
-          "abstraction": "matched approximation and clamp replaced by ideal Exp2",
-          "name": "software_exp2",
-          "rewritten_instances": 0,
-          "rewritten_nodes": 0,
-          "semantics": "ideal_exp2"
-        },
-        {
-          "converted_instances": 152172,
-          "name": "type_edges",
-          "removed_nodes": 3950
-        },
-        {
-          "name": "memory_elimination"
-        },
-        {
-          "elements": 0,
-          "identities": 39,
-          "layouts": 2816,
-          "mapping_blocks": 3340,
-          "name": "view_normalization",
-          "original_pieces": 190336,
-          "reused_initial_reads": 16512,
-          "reused_views": 4,
-          "segmented": 0,
-          "slices": 524,
-          "stored_mapping_blocks": 3336,
-          "typed_output_pieces": 0,
-          "typed_output_regions": 0
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "failed"
+            },
+            "prerequisite_result": "not_wellsynced",
+            "prerequisite_status": "not_wellsynced"
+          },
+          "stage": "pipeline"
         }
       ],
-      "processed_memory_actions": 233729,
-      "processed_memory_families": 0,
-      "read_substitutions": 20383,
-      "scalar_fold": {
-        "construction_collections": 0,
-        "diagnostics": [],
-        "output_count": 262144,
-        "output_families_merged": 0,
-        "output_family_count": 8,
-        "output_root_count": 8,
-        "peak_construction_nodes": 414,
-        "shared_view_projection_hits": 16,
-        "source_outputs": 2752,
-        "spatial_families_projected": 1,
-        "spatial_outputs_projected": 32768,
-        "spatial_template_operations": 0,
-        "statistics": {
-          "constants": 10,
-          "edges": 102,
-          "folds": 16,
-          "indices": 4,
-          "initial_cells": 6,
-          "logical_iterations": 384,
-          "logical_iterations_overflow": false,
-          "max_fold_nesting": 2,
-          "nodes": 68,
-          "nodes_before_final_collection": 414,
-          "nodes_reclaimed": 346,
-          "operations": 32,
-          "parameters": 0,
-          "range_descriptions": 16,
-          "storage_nodes": 68,
-          "unique_fold_bodies": 16
-        }
-      },
-      "serialization": {
-        "action_patterns": 118552,
-        "binding_patterns": 118306,
-        "domain_refinements": 181210,
-        "elapsed_seconds": 0.682735734,
-        "event_families": 178437,
-        "expanded_event_records": 0,
-        "largest_batch_members": 96,
-        "logical_actions": 233729,
-        "logical_events": 589326,
-        "peak_rss_mib_at_completion": 781.5859375,
-        "reachability_queries": 0,
-        "relations": 483713,
-        "rss_mib_at_completion": 596.76953125,
-        "scheduled_batches": 178437,
-        "singleton_batches": 171461,
-        "value_families": 84644
-      },
-      "shared_read_families": 13,
-      "shared_read_instances": 492,
-      "stored_read_substitutions": 19891
+      "equivalence_check": "blocked",
+      "prerequisite_status": "not_wellsynced"
     },
-    "value_ir_instance_count": 219557,
-    "value_ir_node_count": 81419,
-    "value_view_complete": true,
-    "verification_elapsed_seconds": 2.168980182,
-    "verification_result": "race_free"
+    "value_ir_instance_count": 2166507,
+    "value_ir_node_count": 521112,
+    "value_view_complete": true
   },
-  "peak_rss_mib": 783.59765625,
-  "pipeline_elapsed_seconds": 3.738568512,
-  "result": "verified",
-  "rss_limit_mib": null,
+  "peak_rss_mib": 1590.79296875,
+  "pipeline_elapsed_seconds": 4.761287874,
+  "result": "not_wellsynced",
+  "rss_limit_mib": 85274,
   "schema": "spverify.native-result/v1",
   "scope": {
     "operation": "kernel_verification"
   },
   "verification_limitations": [],
-  "warning_count": 8,
-  "warning_samples_truncated": true,
-  "warnings": [
-    {
-      "code": "same-value-writes",
-      "first": {
-        "access_index": 0,
-        "actor": 0,
-        "bytes": 4,
-        "effect_index": 0,
-        "endpoint": {
-          "address": 1,
-          "kind": "memory"
-        },
-        "event": 149,
-        "instruction": 59,
-        "location": {
-          "column": 1,
-          "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
-          "line": 541
-        },
-        "mode": "write"
-      },
-      "message": "Unordered plain writes cover the same bytes; the value analysis proved that they store equal values, so they do not race (docs/assumptions.md, Same-value writes).",
-      "overlap": "constant byte ranges intersect",
-      "region": {
-        "address_space": "shared",
-        "allocation": "cta:(0, 0, 0):shared:physical.shared.cta.0",
-        "bytes": 4,
-        "offset": 213088
-      },
-      "second": {
-        "access_index": 0,
-        "actor": 1,
-        "bytes": 4,
-        "effect_index": 0,
-        "endpoint": {
-          "address": 1,
-          "kind": "memory"
-        },
-        "event": 6512,
-        "instruction": 200,
-        "location": {
-          "column": 1,
-          "file": "/raid/user_data/ziweizho/wasp-cand-20260927/worktrees/triton-c01b6774/python/tutorials/gluon/08-warp-specialization.py",
-          "line": 541
-        },
-        "mode": "write"
-      }
-    }
-  ],
-  "wellsync_timeout_seconds": 500.0,
-  "whole_pipeline_timeout_seconds": 498.582
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.56
 }

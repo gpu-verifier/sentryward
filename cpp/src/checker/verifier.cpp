@@ -1,7 +1,6 @@
 #include "sentryward/algorithm/checker/verifier.h"
 
 #include <stdexcept>
-#include <utility>
 
 namespace sentryward::algorithm {
 
@@ -31,24 +30,6 @@ VerificationStatus VerificationResult::status() const {
       return VerificationStatus::kUnresolved;
   }
   throw std::logic_error("invalid memory race status");
-}
-
-VerificationResult Verifier::Run(const SourceProgram& source,
-                                 MemoryModel& memory,
-                                 const VerificationOptions& options) const {
-  VerificationResult result{
-      WellSyncChecker{}.Run(source, options.synchronization), {}, {}};
-  if (!result.synchronization.passed()) {
-    return result;
-  }
-  auto analysis = MemoryRaceChecker{}.Run(
-      source, *result.synchronization.certificate(), memory, options.memory);
-  if (analysis) {
-    result.memory = std::move(analysis).value();
-  } else {
-    result.memory_error = std::move(analysis).error();
-  }
-  return result;
 }
 
 }  // namespace sentryward::algorithm

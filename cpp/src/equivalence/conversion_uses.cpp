@@ -79,12 +79,9 @@ std::optional<ConstantValue> exactIntegerFloatingValue(
 std::optional<FloatingClampRange> exactFloatingClampRange(
     const scalar_fold::Graph& graph,const scalar_fold::Ref& ref) {
   namespace s=scalar_fold;
-  const auto plain=[](const s::Ref& use) {
-    return use.conversion.empty() && use.converted_type.empty() && use.pointer_provenance.empty();
-  };
-  if(!plain(ref))return {};
+  if(!s::plainUse(ref))return {};
   const auto literal=[&](const s::Ref& use)->std::optional<double> {
-    if(!plain(use))return {};
+    if(!s::plainUse(use))return {};
     const auto& n=graph.node(use);
     if(n.kind!=s::Kind::Constant || n.type!="f32" || !n.attributes.empty() || n.fold ||
         !n.operands.empty() || n.name.size()>128)return {};
@@ -122,7 +119,7 @@ std::optional<FloatingClampRange> exactFloatingClampRange(
   for(unsigned side=0;side<2;++side) {
     const auto a=literal(outer.operands[side]);
     const auto& inside=outer.operands[1-side];
-    if(!a || !plain(inside))continue;
+    if(!a || !s::plainUse(inside))continue;
     const auto& inner=graph.node(inside);
     if(!clamp_head(inner,outer.name=="Maximum"?"Minimum":"Maximum"))continue;
     for(unsigned endpoint=0;endpoint<2;++endpoint) {
@@ -185,78 +182,6 @@ std::optional<BitcastPrefix> leadingBitcast(
   auto prefix=leadingConversion(source,conversion);
   if(!prefix || prefix->operation!="Bitcast" || !width(source) || width(source)!=width(prefix->target))return {};
   return BitcastPrefix{std::move(prefix->target),std::move(prefix->remainder)};
-}
-std::optional<BitcastPrefix> floatingStorageReadPrefix(
-    const scalar_fold::Graph& graph,const scalar_fold::Ref& ref) {
-  const auto& n=graph.node(ref);
-  // bf16 is a floating format, never a b-prefixed bit-vector tag. Require an
-  // exact canonical storage spelling rather than just testing its first byte.
-  const bool storage=n.type=="b8" || n.type=="b16" || n.type=="b32" || n.type=="b64" ||
-      n.type=="u8" || n.type=="u16" || n.type=="u32" || n.type=="u64" ||
-      n.type=="s8" || n.type=="s16" || n.type=="s32" || n.type=="s64";
-  if(!storage || n.kind!=scalar_fold::Kind::InitialCell || !n.attributes.empty() ||
-      n.fold || n.name.empty() || n.name.size()>4096 || n.operands.size()!=1 ||
-      !ref.pointer_provenance.empty() || ref.conversion.size()>128 ||
-      ref.converted_type.empty() || ref.converted_type.size()>128)return {};
-  const auto& address=n.operands[0];
-  if(!address.pointer_provenance.empty() || address.conversion.size()>128 ||
-      address.converted_type.size()>128 || graph.type(address)!="u64")return {};
-  auto prefix=leadingBitcast(n.type,ref.conversion);
-  if(!prefix || !exactFloatingWidening(prefix->target,prefix->target) ||
-      (prefix->remainder.empty() && (graph.type(ref)!=prefix->target ||
-       ref.conversion!="Bitcast("+n.type+" -> "+prefix->target+")")))return {};
-  return prefix;
-}
-bool idealFloatingStorageReadUse(
-    const scalar_fold::Graph& graph,const scalar_fold::Ref& ref,bool storage_tail) {
-  const auto prefix=floatingStorageReadPrefix(graph,ref);
-  return prefix && idealNumericConversion(prefix->target,graph.type(ref),
-      prefix->remainder,storage_tail);
-}
-namespace {
-bool idealConversion(const std::string& source,const std::string& target,
-                     const std::string& conversion,bool storage_tail,bool output_saturation) {
-  const auto floating=[](const std::string& t){return t=="real" || exactFloatingWidening(t,t);};
-  if(!floating(source))return false;
-  auto current=source;
-  for(std::size_t pos=0;pos<conversion.size();) {
-    const auto end=conversion.find("; ",pos);
-    const auto step=conversion.substr(pos,end==std::string::npos?end:end-pos);
-    const auto begin=step.find('('),arrow=step.find(" -> ");
-    if(begin==std::string::npos || arrow==std::string::npos || arrow<=begin || step.back()!=')')return false;
-    auto op=step.substr(0,begin);while(!op.empty() && op.back()==' ')op.pop_back();
-    const auto from=step.substr(begin+1,arrow-begin-1);
-    const auto to=step.substr(arrow+4,step.size()-arrow-5);
-    if(from!=current)return false;
-    if(storage_tail && end==std::string::npos && op=="Bitcast" && floating(from) &&
-       !to.empty() && std::string("bsu").find(to[0])!=std::string::npos &&
-       width(from) && width(from)==width(to))return to==target;
-    if(output_saturation) {
-      // Admit only the existing, explicitly spelled floating conversion modes.
-      // Unknown modifiers and integer conversions are never numerical aliases.
-      for(const auto* suffix:{" saturate_finite"," saturate"})
-        if(op.ends_with(suffix)) {op.resize(op.size()-std::string(suffix).size());break;}
-    }
-    if(!floating(from) || !floating(to) ||
-       (op!="Convert" && op!="NumericInterpretation" &&
-        op!="Convert rounding=nearest-even" && op!="Convert rounding=zero" &&
-        op!="Convert rounding=negative-infinity" && op!="Convert rounding=positive-infinity"))
-      return false;
-    current=to;
-    if(end==std::string::npos)break;
-    pos=end+2;
-  }
-  return current==target;
-}
-}
-bool idealNumericConversion(const std::string& source,const std::string& target,
-                            const std::string& conversion,bool storage_tail) {
-  return idealConversion(source,target,conversion,storage_tail,false);
-}
-bool idealNumericOutputConversion(const std::string& source,const std::string& target,
-                                 const std::string& conversion) {
-  return conversion.size()<=128 && source.size()<=128 && target.size()<=128 &&
-      idealConversion(source,target,conversion,true,true);
 }
 std::optional<std::string> normalizeConversions(
     const std::string& source, const std::string& target, const std::string& conversion) {

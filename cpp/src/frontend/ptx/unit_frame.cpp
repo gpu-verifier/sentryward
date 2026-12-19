@@ -1,6 +1,6 @@
-#include "sentryward/frontend/ptx/unit_frame.h"
+#include "unit_frame.h"
 
-#include "sentryward/frontend/ptx/resources.h"
+#include "resources.h"
 
 #include <initializer_list>
 #include <utility>

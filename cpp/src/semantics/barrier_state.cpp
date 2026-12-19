@@ -2,7 +2,7 @@
 
 #include <limits>
 
-#include "sentryward/algorithm/base/checked_int.h"
+#include "sentryward/support/checked_int.h"
 
 namespace sentryward::algorithm {
 
@@ -32,11 +32,11 @@ std::int64_t signedTransaction(std::uint64_t value) {
 Result<void, BarrierRuntimeError> BarrierRuntime::Initialize(
     std::uint32_t expected_arrivals) {
   if (initialized_) {
-    return Result<void, BarrierRuntimeError>::Failure(
+    return Fail(
         error(BarrierRuntimeErrorCode::kAlreadyInitialized, barrier_, phase_));
   }
   if (expected_arrivals == 0) {
-    return Result<void, BarrierRuntimeError>::Failure(
+    return Fail(
         error(BarrierRuntimeErrorCode::kZeroExpectedArrivals, barrier_, 0));
   }
 
@@ -52,47 +52,46 @@ Result<void, BarrierRuntimeError> BarrierRuntime::Initialize(
 Result<BarrierTransition, BarrierRuntimeError> BarrierRuntime::NamedArrive(
     std::uint32_t expected_arrivals, std::uint32_t arrivals) {
   if (!expected_arrivals)
-    return Result<BarrierTransition, BarrierRuntimeError>::Failure(
+    return Fail(
         error(BarrierRuntimeErrorCode::kZeroExpectedArrivals, barrier_, phase_));
   if (!initialized_ || pending_arrivals_ == expected_arrivals_) {
     initialized_ = true;
     expected_arrivals_ = pending_arrivals_ = expected_arrivals;
   } else if (expected_arrivals != expected_arrivals_) {
-    return Result<BarrierTransition, BarrierRuntimeError>::Failure(
+    return Fail(
         error(BarrierRuntimeErrorCode::kNamedArrivalCountMismatch, barrier_, phase_));
   }
   const auto phase = phase_;
   if (!arrivals || arrivals > pending_arrivals_)
-    return Result<BarrierTransition, BarrierRuntimeError>::Failure(
+    return Fail(
         error(BarrierRuntimeErrorCode::kArrivalUnderflow, barrier_, phase_));
   pending_arrivals_ -= arrivals;
   auto completion = CompletePhaseIfReady();
-  if (!completion) return Result<BarrierTransition, BarrierRuntimeError>::Failure(completion.error());
-  return Result<BarrierTransition, BarrierRuntimeError>::Success(
-      BarrierTransition{phase, std::nullopt, completion.value()});
+  if (!completion) return Fail(completion.error());
+  return BarrierTransition{phase, std::nullopt, completion.value()};
 }
 
 Result<BarrierTransition, BarrierRuntimeError> BarrierRuntime::ApplyUpdate(
     std::uint32_t arrival_decrement, std::uint64_t transaction_increment,
     bool produces_state) {
   if (!initialized_) {
-    return Result<BarrierTransition, BarrierRuntimeError>::Failure(
+    return Fail(
         error(BarrierRuntimeErrorCode::kNotInitialized, barrier_, phase_));
   }
   if (arrival_decrement > 0 && phase_ > 0 &&
       !successful_waits_.contains(phase_ - 1)) {
-    return Result<BarrierTransition, BarrierRuntimeError>::Failure(
+    return Fail(
         error(BarrierRuntimeErrorCode::kMissingSuccessfulWaitHandoff, barrier_,
               phase_));
   }
   if (arrival_decrement > pending_arrivals_) {
-    return Result<BarrierTransition, BarrierRuntimeError>::Failure(
+    return Fail(
         error(BarrierRuntimeErrorCode::kArrivalUnderflow, barrier_, phase_));
   }
   const auto transaction =
       CheckedAdd(biasedTransaction(transaction_count_), transaction_increment);
   if (!transaction) {
-    return Result<BarrierTransition, BarrierRuntimeError>::Failure(
+    return Fail(
         error(BarrierRuntimeErrorCode::kTransactionOverflow, barrier_, phase_));
   }
 
@@ -101,7 +100,7 @@ Result<BarrierTransition, BarrierRuntimeError> BarrierRuntime::ApplyUpdate(
   const std::int64_t new_transaction = signedTransaction(transaction.value());
   const bool completes = new_pending == 0 && new_transaction == 0;
   if (completes && phase_ == std::numeric_limits<std::uint32_t>::max()) {
-    return Result<BarrierTransition, BarrierRuntimeError>::Failure(
+    return Fail(
         error(BarrierRuntimeErrorCode::kPhaseOverflow, barrier_, phase_));
   }
 
@@ -114,79 +113,75 @@ Result<BarrierTransition, BarrierRuntimeError> BarrierRuntime::ApplyUpdate(
 
   auto completion = CompletePhaseIfReady();
   if (!completion) {
-    return Result<BarrierTransition, BarrierRuntimeError>::Failure(
+    return Fail(
         completion.error());
   }
-  return Result<BarrierTransition, BarrierRuntimeError>::Success(
-      BarrierTransition{effect_phase, token, completion.value()});
+  return BarrierTransition{effect_phase, token, completion.value()};
 }
 
 Result<BarrierTransition, BarrierRuntimeError> BarrierRuntime::CompleteTx(
     std::uint64_t bytes) {
   if (!initialized_) {
-    return Result<BarrierTransition, BarrierRuntimeError>::Failure(
+    return Fail(
         error(BarrierRuntimeErrorCode::kNotInitialized, barrier_, phase_));
   }
   const std::uint64_t biased = biasedTransaction(transaction_count_);
   if (bytes > biased) {
-    return Result<BarrierTransition, BarrierRuntimeError>::Failure(error(
+    return Fail(error(
         BarrierRuntimeErrorCode::kTransactionUnderflow, barrier_, phase_));
   }
 
   const std::uint32_t effect_phase = phase_;
   const std::int64_t new_transaction_count = signedTransaction(biased - bytes);
   if (reject_negative_tx_ && new_transaction_count < 0) {
-    return Result<BarrierTransition, BarrierRuntimeError>::Failure(error(
+    return Fail(error(
         BarrierRuntimeErrorCode::kTransactionUnderflow, barrier_, phase_));
   }
   const bool completes = pending_arrivals_ == 0 && new_transaction_count == 0;
   if (completes && phase_ == std::numeric_limits<std::uint32_t>::max()) {
-    return Result<BarrierTransition, BarrierRuntimeError>::Failure(
+    return Fail(
         error(BarrierRuntimeErrorCode::kPhaseOverflow, barrier_, phase_));
   }
 
   transaction_count_ = new_transaction_count;
   auto completion = CompletePhaseIfReady();
   if (!completion) {
-    return Result<BarrierTransition, BarrierRuntimeError>::Failure(
+    return Fail(
         completion.error());
   }
-  return Result<BarrierTransition, BarrierRuntimeError>::Success(
-      BarrierTransition{effect_phase, std::nullopt, completion.value()});
+  return BarrierTransition{effect_phase, std::nullopt, completion.value()};
 }
 
 Result<BarrierTransition, BarrierRuntimeError> BarrierRuntime::AddArrivals(
     std::uint32_t arrivals) {
   if (!initialized_) {
-    return Result<BarrierTransition, BarrierRuntimeError>::Failure(
+    return Fail(
         error(BarrierRuntimeErrorCode::kNotInitialized, barrier_, phase_));
   }
   const auto pending = CheckedAdd(pending_arrivals_, arrivals);
   if (!pending) {
-    return Result<BarrierTransition, BarrierRuntimeError>::Failure(
+    return Fail(
         error(BarrierRuntimeErrorCode::kArrivalOverflow, barrier_, phase_));
   }
   pending_arrivals_ = pending.value();
-  return Result<BarrierTransition, BarrierRuntimeError>::Success(
-      BarrierTransition{phase_, std::nullopt, std::nullopt});
+  return BarrierTransition{phase_, std::nullopt, std::nullopt};
 }
 
 Result<PhaseKey, BarrierRuntimeError> BarrierRuntime::SelectStateWaitTarget(
     StateToken state) const {
   if (!initialized_) {
-    return Result<PhaseKey, BarrierRuntimeError>::Failure(
+    return Fail(
         error(BarrierRuntimeErrorCode::kNotInitialized, barrier_, phase_));
   }
   if (state.barrier != barrier_) {
-    return Result<PhaseKey, BarrierRuntimeError>::Failure(error(
+    return Fail(error(
         BarrierRuntimeErrorCode::kStateBarrierMismatch, barrier_, phase_));
   }
   if (state.phase != phase_ && !(phase_ > 0 && state.phase == phase_ - 1)) {
-    return Result<PhaseKey, BarrierRuntimeError>::Failure(
+    return Fail(
         error(BarrierRuntimeErrorCode::kStaleState, barrier_, phase_));
   }
-  return Result<PhaseKey, BarrierRuntimeError>::Success(
-      PhaseKey{barrier_, state.phase});
+  return PhaseKey{barrier_, state.phase};
 }
 
 Result<std::optional<PhaseKey>, BarrierRuntimeError>
@@ -213,11 +208,11 @@ BarrierRuntime::SelectParityWaitTarget(std::uint8_t parity) const {
 Result<void, BarrierRuntimeError> BarrierRuntime::RecordSuccessfulWait(
     std::uint32_t phase) {
   if (!initialized_) {
-    return Result<void, BarrierRuntimeError>::Failure(
+    return Fail(
         error(BarrierRuntimeErrorCode::kNotInitialized, barrier_, phase_));
   }
   if (!isPhaseCompleted(phase)) {
-    return Result<void, BarrierRuntimeError>::Failure(error(
+    return Fail(error(
         BarrierRuntimeErrorCode::kWaitForIncompletePhase, barrier_, phase));
   }
   successful_waits_.insert(phase);
@@ -231,7 +226,7 @@ BarrierRuntime::CompletePhaseIfReady() {
         std::nullopt);
   }
   if (phase_ == std::numeric_limits<std::uint32_t>::max()) {
-    return Result<std::optional<PhaseKey>, BarrierRuntimeError>::Failure(
+    return Fail(
         error(BarrierRuntimeErrorCode::kPhaseOverflow, barrier_, phase_));
   }
 

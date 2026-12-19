@@ -11,6 +11,7 @@ from sentryward import summarize
 from sentryward.__main__ import main
 from sentryward.results import (
     FINDINGS,
+    RESULTS,
     apply_fail_on,
     encode_result,
     expand_fail_on,
@@ -65,6 +66,15 @@ def _run(argv, result=RACE):
 class ExpandFailOnTests(unittest.TestCase):
     def test_findings_alias(self):
         self.assertEqual(expand_fail_on(["findings"]), set(FINDINGS))
+
+    def test_findings_covers_every_finding_category(self):
+        # Every public category that reports a kernel finding, including the
+        # undefined_behavior and not_equivalent categories added on main.
+        self.assertEqual(set(FINDINGS), {
+            "not_wellsynced", "potential_race", "invalid_lifecycle",
+            "undefined_behavior", "equivalence_not_proven", "not_equivalent",
+        })
+        self.assertLessEqual(set(FINDINGS), RESULTS)
 
     def test_any_excludes_clean_passes(self):
         selected = expand_fail_on(["any"])

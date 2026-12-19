@@ -1,0 +1,4681 @@
+{
+  "assumption_dependent": true,
+  "assumption_reporting": "triggered=null means applicability was not measured or analysis was not reached",
+  "assumptions": [
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": true
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "failed"
+  },
+  "diagnostics": [
+    {
+      "code": "distributed_shared_access_before_owner_exit_not_proven",
+      "details": {
+        "constraint": "distributed_shared_access_before_owner_exit",
+        "count": 2,
+        "internal_stage": "lifecycle_check",
+        "witnesses": [
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 107016,
+            "from_site": {
+              "location": {
+                "column": 14,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm100/intrinsics.cuh",
+                "line": 258
+              },
+              "ptx": {
+                "instruction_index": 3067,
+                "occurrence": 8,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 219993,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/cuda_kernels/sm100/prefill/sparse/fwd/head128/instantiations/../phase1.cuh",
+                "line": 627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 107082,
+            "from_site": {
+              "location": {
+                "column": 14,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm100/intrinsics.cuh",
+                "line": 258
+              },
+              "ptx": {
+                "instruction_index": 3197,
+                "occurrence": 8,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 219993,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/cuda_kernels/sm100/prefill/sparse/fwd/head128/instantiations/../phase1.cuh",
+                "line": 627
+              }
+            }
+          }
+        ],
+        "witnesses_truncated": false
+      },
+      "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+      "stage": "synchronization"
+    },
+    {
+      "code": "paired_access_completion_before_deallocation_not_proven",
+      "details": {
+        "constraint": "tmem_group2_access_before_dealloc",
+        "count": 32768,
+        "internal_stage": "lifecycle_check",
+        "witnesses": [
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 745,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 1350,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 764,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 1569,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 783,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 1819,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 802,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 2069,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 1532,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 1350,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 1550,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 1569,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 1568,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 1819,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 1586,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 2069,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 2315,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 1350,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 2333,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 1569,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 2351,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 1819,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 2369,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 2069,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 3098,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 1350,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 3116,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 1569,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 3134,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 1819,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 3152,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 2069,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 3881,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 1350,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 3899,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 1569,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 3917,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 1819,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 3935,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 2069,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 4664,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 1350,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 4682,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 1569,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 4700,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 1819,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 4718,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 2069,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 5447,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 1350,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 5465,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 1569,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 5483,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 1819,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 5501,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 2069,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 6230,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 1350,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 6248,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 1569,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 6266,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 1819,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 6284,
+            "from_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3791
+              },
+              "ptx": {
+                "instruction_index": 2069,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 111503,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 166
+              },
+              "ptx": {
+                "instruction_index": 2321,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          }
+        ],
+        "witnesses_truncated": true
+      },
+      "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+      "stage": "synchronization"
+    }
+  ],
+  "evidence": {
+    "failed_required_orders": [
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 745,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 1350,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 764,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 1569,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 783,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 1819,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 802,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 2069,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 1532,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 1350,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 1550,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 1569,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 1568,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 1819,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 1586,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 2069,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 2315,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 1350,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 2333,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 1569,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 2351,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 1819,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 2369,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 2069,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 3098,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 1350,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 3116,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 1569,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 3134,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 1819,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 3152,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 2069,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 3881,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 1350,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 3899,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 1569,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 3917,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 1819,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 3935,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 2069,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 4664,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 1350,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 4682,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 1569,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 4700,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 1819,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 4718,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 2069,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 5447,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 1350,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 5465,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 1569,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 5483,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 1819,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 5501,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 2069,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 6230,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 1350,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 6248,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 1569,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 6266,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 1819,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 6284,
+        "from_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3791
+          },
+          "ptx": {
+            "instruction_index": 2069,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "tmem_group2_access_before_dealloc",
+        "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+        "to_instruction": 111503,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 166
+          },
+          "ptx": {
+            "instruction_index": 2321,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      }
+    ],
+    "failed_required_orders_count": 32770,
+    "failed_required_orders_sample_limit": 32,
+    "failed_required_orders_truncated": true
+  },
+  "frontend_assumptions": {
+    "assertion_failure_forms": [
+      "trap",
+      "__assertfail"
+    ],
+    "assertion_uses": 64,
+    "atomic_uses": 0,
+    "bounded_loop_uses": 0,
+    "branch_choices_with_static_visits": [
+      2929
+    ],
+    "clc_failure": true,
+    "clc_uses": 0,
+    "data_branch_decisions": [],
+    "election_policy": {
+      "fallback": "lowest_member",
+      "preferred_lane": 0,
+      "strategy": "preferred_member"
+    },
+    "election_uses": 1184,
+    "fixed_election": true,
+    "isolated_launch": true,
+    "noalias_unbounded": false,
+    "opaque_compute_regions": [],
+    "pointer_contract": {
+      "aliasing": "distinct_objects_noalias",
+      "extent_bytes": "unbounded"
+    },
+    "representative_branch_uses": 0,
+    "shape_input_contract": {
+      "kind": "fixed_read_only",
+      "origin": "shape_arrays",
+      "regions": [
+        {
+          "allocation": "topk_length",
+          "byte_offset": 0,
+          "bytes": 4,
+          "resource": "input.arg0.72"
+        }
+      ],
+      "text": "Configured shape bytes retain their supplied values and are not written during the analyzed execution."
+    },
+    "tensor_properties": {
+      "kind": "fixed_read_only",
+      "origin": "tensor_properties",
+      "properties": [
+        {
+          "element_type": "s32",
+          "object": "indices",
+          "property": "lower_bound",
+          "value": -2147483648
+        },
+        {
+          "element_type": "s32",
+          "object": "indices",
+          "property": "upper_bound",
+          "value": 2147483647
+        }
+      ],
+      "regions": [
+        {
+          "allocation": "indices",
+          "byte_offset": 0,
+          "bytes": "whole_object",
+          "resource": "input.arg0.56"
+        }
+      ],
+      "text": "Elements of these objects satisfy the stated bounds and injectivity (trusted, not checked); the objects are not written during the analyzed execution."
+    },
+    "tensor_property_decisions": [],
+    "trap_only_equality_assertions_hold": true
+  },
+  "internal": {
+    "address_model": {
+      "address_invariants": [],
+      "kind": "symbolic",
+      "layers": [
+        0,
+        2
+      ],
+      "solver": "z3",
+      "solver_rlimit": 100000
+    },
+    "counts": {
+      "edges": 13266179,
+      "events": 3595340,
+      "instructions": 220560,
+      "threads": 1024
+    },
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "incomplete"
+            },
+            "prerequisite_result": "invalid_lifecycle"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "error": {
+      "code": "distributed_shared_access_before_owner_exit_not_proven",
+      "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits."
+    },
+    "frontend": {
+      "cluster_completion_joins": 1,
+      "cta_count": 2,
+      "diagnostic_sample_count": 0,
+      "executed_records": 2596501,
+      "implementation": "cpp",
+      "lowered_instruction_count": 220560,
+      "thread_count": 1024
+    },
+    "hb_queries": {
+      "required_orders": {
+        "algorithm": "member-relations",
+        "batches": 9,
+        "edge_visits": 67809556,
+        "member_enumerations": 0,
+        "request_construction": {
+          "concrete_pair_materializations": 0,
+          "endpoint_reads": 217400,
+          "family_requests": 23303,
+          "logical_orders": 3255213,
+          "owner_bindings": 345317,
+          "stored_orders": 70587
+        }
+      }
+    },
+    "implementation": "cpp",
+    "memory_analysis_complete": false,
+    "mma_operand_ordering": {},
+    "mode": "verify",
+    "peak_footprint_mib": 3114.37890625,
+    "required_order_domains": 70587,
+    "required_orders": 3255213,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "binding_diagnostic_count": 0,
+      "binding_diagnostics": [],
+      "execution_cohorts": 46,
+      "mapping_complete": true,
+      "memory_binding_stored_rows": 2049817,
+      "memory_binding_templates": 85733,
+      "memory_bindings": 2599650,
+      "memory_linking_templates_used": true,
+      "synchronization_groups": 7158,
+      "synchronization_groups_materialized": true,
+      "synthetic_synchronization_nodes": 1133,
+      "thread_prefix_groups": 956356,
+      "value_diagnostic_count": 0,
+      "value_diagnostics": []
+    },
+    "source_violations": [],
+    "stage": "lifecycle_check",
+    "synchronization_input": {
+      "compute_access_binding": "after_happens_before",
+      "kind": "ordering_endpoints",
+      "memory_address_payloads": false
+    },
+    "template_execution": {
+      "completed_ctas": 2,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 2604666,
+      "path_entries": 107187,
+      "record_bindings": 73066,
+      "record_nodes": 70539,
+      "splits": 22,
+      "template_steps": 70867,
+      "thread_memberships": 1024,
+      "value_nodes": 25841
+    },
+    "thread_record_compression": {
+      "completed_ctas": 2,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 2596501,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "incomplete"
+            },
+            "prerequisite_result": "invalid_lifecycle",
+            "prerequisite_status": "unsafe_lifecycle"
+          },
+          "stage": "pipeline"
+        }
+      ],
+      "equivalence_check": "blocked",
+      "prerequisite_status": "unsafe_lifecycle"
+    },
+    "value_ir_instance_count": 9167249,
+    "value_ir_node_count": 837453,
+    "value_view_complete": true
+  },
+  "peak_rss_mib": 3122.46875,
+  "pipeline_elapsed_seconds": 48.746507493,
+  "result": "invalid_lifecycle",
+  "rss_limit_mib": 85274,
+  "schema": "spverify.native-result/v1",
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "verification_limitations": [],
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.47
+}

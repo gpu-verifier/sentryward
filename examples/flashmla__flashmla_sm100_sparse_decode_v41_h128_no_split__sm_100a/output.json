@@ -1,0 +1,1054 @@
+{
+  "assumption_dependent": true,
+  "assumption_reporting": "triggered=null means applicability was not measured or analysis was not reached",
+  "assumptions": [
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": true
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": true
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "failed"
+  },
+  "diagnostics": [
+    {
+      "code": "not_wellsynced",
+      "details": {
+        "internal_stage": "synchronization_check"
+      },
+      "message": "The reference execution cannot advance; events remain blocked.",
+      "stage": "synchronization"
+    }
+  ],
+  "evidence": {
+    "counterexample": {
+      "candidate_order": {
+        "events": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          28199,
+          28934,
+          29669,
+          30404,
+          31139,
+          31874,
+          32609,
+          33344,
+          34079,
+          34814,
+          35549,
+          36284,
+          37019,
+          37754,
+          38489,
+          39224,
+          39959,
+          40694,
+          41429,
+          42164,
+          42899,
+          43634,
+          44369,
+          45104,
+          45839
+        ],
+        "total": 1452824,
+        "truncated": true
+      },
+      "candidate_order_preserved": true,
+      "executed_prefix": {
+        "events": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          28199,
+          28934,
+          29669,
+          30404,
+          31139,
+          31874,
+          32609,
+          33344,
+          34079,
+          34814,
+          35549,
+          36284,
+          37019,
+          37754,
+          38489,
+          39224,
+          39959,
+          40694,
+          41429,
+          42164,
+          42899,
+          43634,
+          44369,
+          45104,
+          45839
+        ],
+        "total": 1452824,
+        "truncated": true
+      },
+      "replayed_candidate_order": {
+        "events": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          28199,
+          28934,
+          29669,
+          30404,
+          31139,
+          31874,
+          32609,
+          33344,
+          34079,
+          34814,
+          35549,
+          36284,
+          37019,
+          37754,
+          38489,
+          39224,
+          39959,
+          40694,
+          41429,
+          42164,
+          42899,
+          43634,
+          44369,
+          45104,
+          45839
+        ],
+        "total": 1452824,
+        "truncated": true
+      },
+      "stop": {
+        "blocked": {
+          "events": [
+            28198,
+            28933,
+            29668,
+            30403,
+            31138,
+            31873,
+            32608,
+            33343,
+            34078,
+            34813,
+            35548,
+            36283,
+            37018,
+            37753,
+            38488,
+            39223,
+            39958,
+            40693,
+            41428,
+            42163,
+            42898,
+            43633,
+            44368,
+            45103,
+            45838,
+            46573,
+            47308,
+            48043,
+            48778,
+            49513,
+            50248,
+            50983
+          ],
+          "total": 13576,
+          "truncated": true
+        },
+        "executed": {
+          "events": [
+            0,
+            3,
+            1,
+            2,
+            4,
+            5,
+            6,
+            28199,
+            28934,
+            29669,
+            30404,
+            31139,
+            31874,
+            32609,
+            33344,
+            34079,
+            34814,
+            35549,
+            36284,
+            37019,
+            37754,
+            38489,
+            39224,
+            39959,
+            40694,
+            41429,
+            42164,
+            42899,
+            43634,
+            44369,
+            45104,
+            45839
+          ],
+          "total": 1452824,
+          "truncated": true
+        },
+        "message": "The reference execution cannot advance; events remain blocked."
+      },
+      "unexecuted_candidate": {
+        "events": [],
+        "total": 0,
+        "truncated": false
+      }
+    },
+    "provenance_events_total": 1466400,
+    "rejection": {
+      "blocked": {
+        "events": [
+          28198,
+          28933,
+          29668,
+          30403,
+          31138,
+          31873,
+          32608,
+          33343,
+          34078,
+          34813,
+          35548,
+          36283,
+          37018,
+          37753,
+          38488,
+          39223,
+          39958,
+          40693,
+          41428,
+          42163,
+          42898,
+          43633,
+          44368,
+          45103,
+          45838,
+          46573,
+          47308,
+          48043,
+          48778,
+          49513,
+          50248,
+          50983
+        ],
+        "total": 13576,
+        "truncated": true
+      },
+      "executed": {
+        "events": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          28199,
+          28934,
+          29669,
+          30404,
+          31139,
+          31874,
+          32609,
+          33344,
+          34079,
+          34814,
+          35549,
+          36284,
+          37019,
+          37754,
+          38489,
+          39224,
+          39959,
+          40694,
+          41429,
+          42164,
+          42899,
+          43634,
+          44369,
+          45104,
+          45839
+        ],
+        "total": 1452824,
+        "truncated": true
+      },
+      "message": "The reference execution cannot advance; events remain blocked."
+    },
+    "rejection_kind": "reference_deadlock",
+    "source_event_scope": "reported_witness_events",
+    "source_events": [
+      {
+        "column": 9,
+        "event": 0,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 0,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 1,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 0,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 2,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 0,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 3,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 0,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 4,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 1,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 5,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 1,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 6,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 2,
+        "line": 373
+      },
+      {
+        "column": 5,
+        "event": 28198,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 120,
+        "line": 64
+      },
+      {
+        "column": 9,
+        "event": 28199,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 121,
+        "line": 373
+      },
+      {
+        "column": 5,
+        "event": 28933,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 216,
+        "line": 64
+      },
+      {
+        "column": 9,
+        "event": 28934,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 217,
+        "line": 373
+      },
+      {
+        "column": 5,
+        "event": 29668,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 312,
+        "line": 64
+      },
+      {
+        "column": 9,
+        "event": 29669,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 313,
+        "line": 373
+      },
+      {
+        "column": 5,
+        "event": 30403,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 408,
+        "line": 64
+      },
+      {
+        "column": 9,
+        "event": 30404,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 409,
+        "line": 373
+      },
+      {
+        "column": 5,
+        "event": 31138,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 504,
+        "line": 64
+      },
+      {
+        "column": 9,
+        "event": 31139,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 505,
+        "line": 373
+      },
+      {
+        "column": 5,
+        "event": 31873,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 600,
+        "line": 64
+      },
+      {
+        "column": 9,
+        "event": 31874,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 601,
+        "line": 373
+      },
+      {
+        "column": 5,
+        "event": 32608,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 696,
+        "line": 64
+      },
+      {
+        "column": 9,
+        "event": 32609,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 697,
+        "line": 373
+      },
+      {
+        "column": 5,
+        "event": 33343,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 792,
+        "line": 64
+      },
+      {
+        "column": 9,
+        "event": 33344,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 793,
+        "line": 373
+      },
+      {
+        "column": 5,
+        "event": 34078,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 888,
+        "line": 64
+      },
+      {
+        "column": 9,
+        "event": 34079,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 889,
+        "line": 373
+      },
+      {
+        "column": 5,
+        "event": 34813,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 984,
+        "line": 64
+      },
+      {
+        "column": 9,
+        "event": 34814,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 985,
+        "line": 373
+      },
+      {
+        "column": 5,
+        "event": 35548,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 1080,
+        "line": 64
+      },
+      {
+        "column": 9,
+        "event": 35549,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 1081,
+        "line": 373
+      },
+      {
+        "column": 5,
+        "event": 36283,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 1176,
+        "line": 64
+      },
+      {
+        "column": 9,
+        "event": 36284,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 1177,
+        "line": 373
+      },
+      {
+        "column": 5,
+        "event": 37018,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 1272,
+        "line": 64
+      },
+      {
+        "column": 9,
+        "event": 37019,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 1273,
+        "line": 373
+      },
+      {
+        "column": 5,
+        "event": 37753,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 1368,
+        "line": 64
+      },
+      {
+        "column": 9,
+        "event": 37754,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 1369,
+        "line": 373
+      },
+      {
+        "column": 5,
+        "event": 38488,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 1464,
+        "line": 64
+      },
+      {
+        "column": 9,
+        "event": 38489,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 1465,
+        "line": 373
+      },
+      {
+        "column": 5,
+        "event": 39223,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 1560,
+        "line": 64
+      },
+      {
+        "column": 9,
+        "event": 39224,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 1561,
+        "line": 373
+      },
+      {
+        "column": 5,
+        "event": 39958,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 1656,
+        "line": 64
+      },
+      {
+        "column": 9,
+        "event": 39959,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 1657,
+        "line": 373
+      },
+      {
+        "column": 5,
+        "event": 40693,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 1752,
+        "line": 64
+      },
+      {
+        "column": 9,
+        "event": 40694,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 1753,
+        "line": 373
+      },
+      {
+        "column": 5,
+        "event": 41428,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 1848,
+        "line": 64
+      },
+      {
+        "column": 9,
+        "event": 41429,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 1849,
+        "line": 373
+      },
+      {
+        "column": 5,
+        "event": 42163,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 1944,
+        "line": 64
+      },
+      {
+        "column": 9,
+        "event": 42164,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 1945,
+        "line": 373
+      },
+      {
+        "column": 5,
+        "event": 42898,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 2040,
+        "line": 64
+      },
+      {
+        "column": 9,
+        "event": 42899,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 2041,
+        "line": 373
+      },
+      {
+        "column": 5,
+        "event": 43633,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 2136,
+        "line": 64
+      },
+      {
+        "column": 9,
+        "event": 43634,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 2137,
+        "line": 373
+      },
+      {
+        "column": 5,
+        "event": 44368,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 2232,
+        "line": 64
+      },
+      {
+        "column": 9,
+        "event": 44369,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 2233,
+        "line": 373
+      },
+      {
+        "column": 5,
+        "event": 45103,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 2328,
+        "line": 64
+      },
+      {
+        "column": 9,
+        "event": 45104,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 2329,
+        "line": 373
+      },
+      {
+        "column": 5,
+        "event": 45838,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 2424,
+        "line": 64
+      },
+      {
+        "column": 9,
+        "event": 45839,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/../cuda-13.2/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 2425,
+        "line": 373
+      },
+      {
+        "column": 5,
+        "event": 46573,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 2520,
+        "line": 64
+      },
+      {
+        "column": 5,
+        "event": 47308,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 2616,
+        "line": 64
+      },
+      {
+        "column": 5,
+        "event": 48043,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 2712,
+        "line": 64
+      },
+      {
+        "column": 5,
+        "event": 48778,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 2808,
+        "line": 64
+      },
+      {
+        "column": 5,
+        "event": 49513,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 2904,
+        "line": 64
+      },
+      {
+        "column": 5,
+        "event": 50248,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 3000,
+        "line": 64
+      },
+      {
+        "column": 5,
+        "event": 50983,
+        "file": "/home/ubuntu/sentryward-timeouts-20261016/cr/fmla/FlashMLA/csrc/3rdparty/kerutils/include/kerutils/device/cuda/sm90/intrinsics.cuh",
+        "instruction": 3096,
+        "line": 64
+      }
+    ],
+    "synthetic_events": [],
+    "unmapped_witness_events": [],
+    "witness_event_list_limit": 32,
+    "witness_event_lists_truncated": true
+  },
+  "frontend_assumptions": {
+    "assertion_failure_forms": [
+      "trap",
+      "__assertfail"
+    ],
+    "assertion_uses": 256,
+    "atomic_uses": 0,
+    "bounded_loop_uses": 0,
+    "branch_choices_with_static_visits": [
+      17318
+    ],
+    "clc_failure": true,
+    "clc_uses": 3600,
+    "data_branch_decisions": [],
+    "election_policy": {
+      "fallback": "lowest_member",
+      "preferred_lane": 0,
+      "strategy": "preferred_member"
+    },
+    "election_uses": 3968,
+    "fixed_election": true,
+    "isolated_launch": true,
+    "noalias_unbounded": false,
+    "opaque_compute_regions": [],
+    "pointer_contract": {
+      "aliasing": "distinct_objects_noalias",
+      "extent_bytes": "unbounded"
+    },
+    "representative_branch_uses": 0,
+    "tensor_properties": {
+      "kind": "fixed_read_only",
+      "origin": "tensor_properties",
+      "properties": [
+        {
+          "element_type": "s32",
+          "object": "indices",
+          "property": "lower_bound",
+          "value": -1
+        },
+        {
+          "element_type": "s32",
+          "object": "indices",
+          "property": "upper_bound",
+          "value": 3359
+        },
+        {
+          "element_type": "s32",
+          "object": "topk_length",
+          "property": "lower_bound",
+          "value": 0
+        },
+        {
+          "element_type": "s32",
+          "object": "topk_length",
+          "property": "upper_bound",
+          "value": 64
+        }
+      ],
+      "regions": [
+        {
+          "allocation": "indices",
+          "byte_offset": 0,
+          "bytes": "whole_object",
+          "resource": "input.arg0.72"
+        },
+        {
+          "allocation": "topk_length",
+          "byte_offset": 0,
+          "bytes": "whole_object",
+          "resource": "input.arg0.80"
+        }
+      ],
+      "text": "Elements of these objects satisfy the stated bounds and injectivity (trusted, not checked); the objects are not written during the analyzed execution."
+    },
+    "tensor_property_decisions": [
+      {
+        "lines": [
+          9333,
+          11527,
+          11856,
+          11872,
+          12594,
+          13134,
+          13468,
+          13499,
+          13519,
+          13788,
+          13806,
+          13837,
+          14506,
+          14663,
+          14820,
+          15100,
+          15391,
+          19854
+        ],
+        "object": "topk_length"
+      }
+    ],
+    "trap_only_equality_assertions_hold": true
+  },
+  "internal": {
+    "address_model": {
+      "address_invariants": [],
+      "kind": "symbolic",
+      "layers": [
+        0,
+        2
+      ],
+      "solver": "z3",
+      "solver_rlimit": 100000
+    },
+    "counts": {
+      "edges": 4728440,
+      "events": 1466400,
+      "instructions": 259760,
+      "threads": 4096
+    },
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "failed"
+            },
+            "prerequisite_result": "not_wellsynced"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "frontend": {
+      "cluster_completion_joins": 12,
+      "cta_count": 8,
+      "diagnostic_sample_count": 0,
+      "executed_records": 2290900,
+      "implementation": "cpp",
+      "lowered_instruction_count": 259760,
+      "thread_count": 4096
+    },
+    "implementation": "cpp",
+    "memory_analysis_complete": false,
+    "mma_operand_ordering": {},
+    "mode": "verify",
+    "peak_footprint_mib": 1340.6484375,
+    "required_order_domains": 15448,
+    "required_orders": 581488,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "binding_diagnostic_count": 0,
+      "binding_diagnostics": [],
+      "execution_cohorts": 304,
+      "mapping_complete": true,
+      "memory_binding_stored_rows": 638860,
+      "memory_binding_templates": 28992,
+      "memory_bindings": 815720,
+      "memory_linking_templates_used": true,
+      "synchronization_groups": 7508,
+      "synchronization_groups_materialized": true,
+      "synthetic_synchronization_nodes": 220,
+      "thread_prefix_groups": 583068,
+      "value_diagnostic_count": 0,
+      "value_diagnostics": []
+    },
+    "source_violations": [],
+    "stage": "synchronization_check",
+    "synchronization_input": {
+      "compute_access_binding": "after_happens_before",
+      "kind": "ordering_endpoints",
+      "memory_address_payloads": false
+    },
+    "template_execution": {
+      "completed_ctas": 8,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 2334220,
+      "path_entries": 87700,
+      "record_bindings": 30932,
+      "record_nodes": 75956,
+      "splits": 148,
+      "template_steps": 77280,
+      "thread_memberships": 4096,
+      "value_nodes": 13247
+    },
+    "thread_record_compression": {
+      "completed_ctas": 8,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 2290900,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "failed"
+            },
+            "prerequisite_result": "not_wellsynced",
+            "prerequisite_status": "not_wellsynced"
+          },
+          "stage": "pipeline"
+        }
+      ],
+      "equivalence_check": "blocked",
+      "prerequisite_status": "not_wellsynced"
+    },
+    "value_ir_instance_count": 7938632,
+    "value_ir_node_count": 495228,
+    "value_view_complete": true
+  },
+  "peak_rss_mib": 1363.734375,
+  "pipeline_elapsed_seconds": 5.929150807,
+  "result": "not_wellsynced",
+  "rss_limit_mib": 85274,
+  "schema": "spverify.native-result/v1",
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "verification_limitations": [],
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.44
+}

@@ -315,26 +315,47 @@ bool LinkMemoryDomains(SemanticProgram& result) {
         const SemanticOccurrence occurrence{cta,std::uint32_t(domain.first/32),std::uint32_t(domain.first%32),instruction,occ};
         // Actor domains were cut at warp boundaries, so lane is affine here.
         require(domain.first/32==domain.last()/32,"Binding domain crosses a warp boundary");
+        // The constant address of `source` at the domain's first thread.
+        const auto address_of=[&](const S& source) {
+          auto address=*source.column->address;address.address=source.access.address;
+          address.offset=advance(source.column->address_offset,source.column->offset_step,source.begin);
+          return address;
+        };
+        // Appends `binding` of `source` and `value` over the domain: one binding, or affine
+        // columns stepping instruction, lane, instance, address and (when `offset_column`)
+        // address offset.
+        const auto append=[&](SemanticMemoryBinding binding,const S& source,const V& value,bool offset_column) {
+          SemanticMemoryBindingCodec::Delta delta{};
+          delta[0]=source.column->instruction_step*std::int64_t(source.step);
+          delta[3]=domain.step;delta[7]=value.column->instance_step*value.step;
+          delta[8]=source.column->address_step*std::int64_t(source.step);
+          if(offset_column)delta[9]=source.column->offset_step*std::int64_t(source.step);
+          if(domain.count==1)result.memory_bindings.push_back(std::move(binding));
+          else result.memory_bindings.appendAffineColumns({binding},{delta},domain.count);
+        };
         if(values.size()==1 && values.front().access.ordered_payload) {
           const auto& value=values.front();std::uint64_t payload=0;
           for(const auto& source:sources) {
             require(source.access.ordered_native && source.access.mode==value.access.mode &&
                 source.access.bytes && value.access.bytes && payload<=*value.access.bytes &&
                 *source.access.bytes<=*value.access.bytes-payload,"Register payload does not match source fragments");
-            auto address=*source.column->address;address.address=source.access.address;
-            address.offset=advance(source.column->address_offset,source.column->offset_step,source.begin);
+            const auto address=address_of(source);
             auto part=value.access;part.bytes=source.access.bytes;
             auto binding=BindMemoryValue(source.access,part,occurrence,0,&address);
             binding.value_byte_offset=payload;payload+=*source.access.bytes;
-            SemanticMemoryBindingCodec::Delta delta{};
-            delta[0]=source.column->instruction_step*std::int64_t(source.step);
-            delta[3]=domain.step;delta[7]=value.column->instance_step*value.step;
-            delta[8]=source.column->address_step*std::int64_t(source.step);
-            delta[9]=source.column->offset_step*std::int64_t(source.step);
-            if(domain.count==1)result.memory_bindings.push_back(std::move(binding));
-            else result.memory_bindings.appendAffineColumns({binding},{delta},domain.count);
+            append(std::move(binding),source,value,true);
           }
           require(value.access.bytes==payload,"Incomplete register payload mapping");
+          continue;
+        }
+        // An order-free atomic (value_ir_compute.hpp): its reduction Store, the one write effect.
+        if(sources.size()==1 && values.size()==1 && values.front().access.reduction &&
+            !sources.front().access.ordered_native && sources.front().access.mode==values.front().access.mode &&
+            sources.front().access.bytes && sources.front().access.bytes==values.front().access.bytes) {
+          const auto& source=sources.front();const auto& value=values.front();
+          const auto address=address_of(source);
+          auto binding=BindMemoryValue(source.access,value.access,occurrence,0,&address);
+          append(std::move(binding),source,value,true);
           continue;
         }
         // A bulk reduction: the payload Load and the reduction Store each bind, in source
@@ -349,21 +370,22 @@ bool LinkMemoryDomains(SemanticProgram& result) {
               if(source.access.mode!=value.access.mode)continue;
               require(source.access.ordered_native && source.access.bytes &&
                   *source.access.bytes<=*value.access.bytes-payload,"Reduction payload does not match its element fragments");
-              auto address=*source.column->address;address.address=source.access.address;
-              address.offset=advance(source.column->address_offset,source.column->offset_step,source.begin);
+              const auto address=address_of(source);
               auto part=value.access;part.bytes=source.access.bytes;
               auto binding=BindMemoryValue(source.access,part,occurrence,0,&address);
               binding.value_byte_offset=payload;payload+=*source.access.bytes;
-              SemanticMemoryBindingCodec::Delta delta{};
-              delta[0]=source.column->instruction_step*std::int64_t(source.step);
-              delta[3]=domain.step;delta[7]=value.column->instance_step*value.step;
-              delta[8]=source.column->address_step*std::int64_t(source.step);
-              delta[9]=source.column->offset_step*std::int64_t(source.step);
-              if(domain.count==1)result.memory_bindings.push_back(std::move(binding));
-              else result.memory_bindings.appendAffineColumns({binding},{delta},domain.count);
+              append(std::move(binding),source,value,true);
             }
             require(payload==*value.access.bytes,"Incomplete reduction payload mapping");
           }
+          continue;
+        }
+        // A shared window read (BindSharedWindowRead): its one checked access, no constant region.
+        if(sources.size()==1 && values.size()==1 && SharedWindowRead(result.values,values.front().access)) {
+          const auto& source=sources.front();const auto& value=values.front();
+          const auto address=address_of(source);
+          auto binding=BindSharedWindowRead(source.access,value.access,occurrence,&address);
+          append(std::move(binding),source,value,false);
           continue;
         }
         bool ordered=sources.size()==values.size();
@@ -378,6 +400,20 @@ bool LinkMemoryDomains(SemanticProgram& result) {
           else totals[value.access.mode]+=*value.access.bytes;
         }
         for(auto [mode,i]:endpoints)if(totals[mode]!=sources[i].access.bytes)contiguous=false;
+        if(!ordered && !contiguous)
+          if(const auto parts=TmaRunAssignment(sources.size(),values.size(),
+                [&](std::size_t i)->const SourceAccess&{return sources[i].access;},
+                [&](std::size_t j)->const ValueAccess&{return values[j].access;})) {
+            for(const auto& part:*parts) {
+              const auto& source=sources[part.source];const auto& value=values[part.value];
+              const auto address=address_of(source);
+              auto piece=value.access;piece.bytes=source.access.bytes;
+              auto binding=BindMemoryValue(source.access,piece,occurrence,0,&address);
+              binding.value_byte_offset=part.value_byte_offset;
+              append(std::move(binding),source,value,true);
+            }
+            continue;
+          }
         if(!ordered && !contiguous) {
           a::ProfileScope native("frontend.semantic_program.memory_link.native_payload");
           native.nodes=sources.size();native.edges=values.size();
@@ -395,16 +431,9 @@ bool LinkMemoryDomains(SemanticProgram& result) {
         for(std::size_t i=0;i<values.size();++i) {
           const auto& value=values[i];const auto& source=sources[ordered?i:endpoints.at(value.access.mode)];
           const auto offset=ordered?0:offsets[value.access.mode];offsets[value.access.mode]+=*value.access.bytes;
-          auto address=*source.column->address;address.address=source.access.address;
-          address.offset=advance(source.column->address_offset,source.column->offset_step,source.begin);
+          const auto address=address_of(source);
           auto binding=BindMemoryValue(source.access,value.access,occurrence,offset,&address);
-          SemanticMemoryBindingCodec::Delta delta{};
-          delta[0]=source.column->instruction_step*std::int64_t(source.step);
-          delta[3]=domain.step;delta[7]=value.column->instance_step*value.step;
-          delta[8]=source.column->address_step*std::int64_t(source.step);
-          delta[9]=source.column->offset_step*std::int64_t(source.step);
-          if(domain.count==1)result.memory_bindings.push_back(std::move(binding));
-          else result.memory_bindings.appendAffineColumns({binding},{delta},domain.count);
+          append(std::move(binding),source,value,true);
         }
       }
     }

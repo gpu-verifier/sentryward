@@ -32,11 +32,10 @@ std::vector<EventId> InTraceOrder(const EventIdFamilies& families, const Referen
     std::uint64_t value, EventId event) {
   if (value >
       static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max())) {
-    return Result<std::int64_t, PhaseDatabaseError>::Failure(
+    return Fail(
         Error(PhaseDatabaseErrorCode::kArithmeticOverflow, event));
   }
-  return Result<std::int64_t, PhaseDatabaseError>::Success(
-      static_cast<std::int64_t>(value));
+  return static_cast<std::int64_t>(value);
 }
 
 [[nodiscard]] Result<std::int64_t, PhaseDatabaseError> NegativeWeight(
@@ -44,15 +43,13 @@ std::vector<EventId> InTraceOrder(const EventIdFamilies& families, const Referen
   constexpr std::uint64_t kMinimumMagnitude =
       std::uint64_t{1} << std::numeric_limits<std::int64_t>::digits;
   if (value > kMinimumMagnitude) {
-    return Result<std::int64_t, PhaseDatabaseError>::Failure(
+    return Fail(
         Error(PhaseDatabaseErrorCode::kArithmeticOverflow, event));
   }
   if (value == kMinimumMagnitude) {
-    return Result<std::int64_t, PhaseDatabaseError>::Success(
-        std::numeric_limits<std::int64_t>::min());
+    return std::numeric_limits<std::int64_t>::min();
   }
-  return Result<std::int64_t, PhaseDatabaseError>::Success(
-      -static_cast<std::int64_t>(value));
+  return -static_cast<std::int64_t>(value);
 }
 
 [[nodiscard]] bool IsWaitIssue(const Event& event) {
@@ -102,8 +99,7 @@ GetPhaseEffectWeights(const Event& event) {
   if (const auto* update = std::get_if<MBarrierUpdateEvent>(&event.payload)) {
     auto transaction = PositiveWeight(update->transaction_increment, event.id);
     if (!transaction) {
-      return Result<std::optional<PhaseEffectWeights>,
-                    PhaseDatabaseError>::Failure(transaction.error());
+      return Fail(transaction.error());
     }
     return Result<std::optional<PhaseEffectWeights>,
                   PhaseDatabaseError>::Success(PhaseEffectWeights{
@@ -114,8 +110,7 @@ GetPhaseEffectWeights(const Event& event) {
           std::get_if<MBarrierCompleteTxEvent>(&event.payload)) {
     auto transaction = NegativeWeight(completion->bytes, event.id);
     if (!transaction) {
-      return Result<std::optional<PhaseEffectWeights>,
-                    PhaseDatabaseError>::Failure(transaction.error());
+      return Fail(transaction.error());
     }
     return Result<std::optional<PhaseEffectWeights>,
                   PhaseDatabaseError>::Success(PhaseEffectWeights{
@@ -126,8 +121,7 @@ GetPhaseEffectWeights(const Event& event) {
       execution != nullptr && execution->completion.has_value()) {
     auto transaction = NegativeWeight(execution->completion->bytes, event.id);
     if (!transaction) {
-      return Result<std::optional<PhaseEffectWeights>,
-                    PhaseDatabaseError>::Failure(transaction.error());
+      return Fail(transaction.error());
     }
     return Result<std::optional<PhaseEffectWeights>,
                   PhaseDatabaseError>::Success(PhaseEffectWeights{
@@ -146,8 +140,7 @@ GetPhaseEffectWeights(const Event& event) {
     const auto& completion = std::get<CompleteTxEffect>(*execution->completion);
     auto transaction = NegativeWeight(completion.bytes, event.id);
     if (!transaction) {
-      return Result<std::optional<PhaseEffectWeights>,
-                    PhaseDatabaseError>::Failure(transaction.error());
+      return Fail(transaction.error());
     }
     return Result<std::optional<PhaseEffectWeights>,
                   PhaseDatabaseError>::Success(PhaseEffectWeights{
@@ -158,11 +151,11 @@ GetPhaseEffectWeights(const Event& event) {
       std::nullopt);
 }
 
-Result<PhaseDatabase, PhaseDatabaseError> PhaseDatabase::Build(
+Result<PhaseDatabase, PhaseDatabaseError> PhaseDatabase::build(
     const LoweredProgram& program, const ReferenceTrace& trace) {
   const EventDag& graph = program.graph();
   if (!graph.isAcyclic()) {
-    return Result<PhaseDatabase, PhaseDatabaseError>::Failure(
+    return Fail(
         Error(PhaseDatabaseErrorCode::kInvalidGraph));
   }
 
@@ -189,7 +182,7 @@ Result<PhaseDatabase, PhaseDatabaseError> PhaseDatabase::Build(
     const auto [it, inserted] = database.named_counts_.emplace(
         PhaseKey{named->barrier, *phase}, named->expected_arrivals);
     if (!inserted && it->second != named->expected_arrivals)
-      return Result<PhaseDatabase, PhaseDatabaseError>::Failure(
+      return Fail(
           Error(PhaseDatabaseErrorCode::kEffectBarrierMismatch, event.id));
   }
   std::set<PhaseKey> seen_completions;
@@ -203,23 +196,23 @@ Result<PhaseDatabase, PhaseDatabaseError> PhaseDatabase::Build(
     }
     const PhaseKey key = completion->phase;
     if (!database.expected_arrivals_.contains(key.barrier)) {
-      return Result<PhaseDatabase, PhaseDatabaseError>::Failure(
+      return Fail(
           Error(PhaseDatabaseErrorCode::kUnknownBarrier, std::nullopt, key));
     }
     if (!seen_completions.insert(key).second) {
-      return Result<PhaseDatabase, PhaseDatabaseError>::Failure(
+      return Fail(
           Error(PhaseDatabaseErrorCode::kDuplicatePhaseCompletion, std::nullopt,
                 key));
     }
     std::uint32_t& expected = next_completion[key.barrier];
     if (key.phase != expected) {
-      return Result<PhaseDatabase, PhaseDatabaseError>::Failure(
+      return Fail(
           Error(PhaseDatabaseErrorCode::kNoncontiguousPhaseCompletion,
                 std::nullopt, key));
     }
     if (!trace.completionIndex(key).has_value() ||
         *trace.completionIndex(key) != index) {
-      return Result<PhaseDatabase, PhaseDatabaseError>::Failure(
+      return Fail(
           Error(PhaseDatabaseErrorCode::kDuplicatePhaseCompletion, std::nullopt,
                 key));
     }
@@ -232,7 +225,7 @@ Result<PhaseDatabase, PhaseDatabaseError> PhaseDatabase::Build(
                                          .named = named_barriers.contains(key.barrier)});
     database.completed_in_trace_order_.push_back(key);
     if (expected == std::numeric_limits<std::uint32_t>::max()) {
-      return Result<PhaseDatabase, PhaseDatabaseError>::Failure(Error(
+      return Fail(Error(
           PhaseDatabaseErrorCode::kArithmeticOverflow, std::nullopt, key));
     }
     ++expected;
@@ -260,7 +253,7 @@ Result<PhaseDatabase, PhaseDatabaseError> PhaseDatabase::Build(
     if (valid && run.delta < 0)
       valid = run.count - 1 <= event_id.value() / (std::uint64_t(-(run.delta + 1)) + 1);
     if (!valid) {
-      return Result<PhaseDatabase, PhaseDatabaseError>::Failure(
+      return Fail(
           Error(PhaseDatabaseErrorCode::kUnknownEvent, event_id));
     }
   }
@@ -268,7 +261,7 @@ Result<PhaseDatabase, PhaseDatabaseError> PhaseDatabase::Build(
     const Event& event = graph.event(event_id);
     auto effect_result = GetPhaseEffectWeights(event);
     if (!effect_result) {
-      return Result<PhaseDatabase, PhaseDatabaseError>::Failure(
+      return Fail(
           effect_result.error());
     }
     if (!effect_result.value().has_value()) {
@@ -277,13 +270,13 @@ Result<PhaseDatabase, PhaseDatabaseError> PhaseDatabase::Build(
     const PhaseEffectWeights effect = *effect_result.value();
     const auto assigned_phase = trace.effectPhase(event_id);
     if (!assigned_phase.has_value()) {
-      return Result<PhaseDatabase, PhaseDatabaseError>::Failure(
+      return Fail(
           Error(PhaseDatabaseErrorCode::kMissingEffectAssignment, event_id));
     }
     const PhaseKey key{effect.barrier, *assigned_phase};
     const auto phase_it = database.phase_indices_.find(key);
     if (phase_it == database.phase_indices_.end()) {
-      return Result<PhaseDatabase, PhaseDatabaseError>::Failure(Error(
+      return Fail(Error(
           PhaseDatabaseErrorCode::kEffectOutsideReferencePhase, event_id, key));
     }
     PhaseInfo& phase = database.phases_[phase_it->second];
@@ -301,28 +294,28 @@ Result<PhaseDatabase, PhaseDatabaseError> PhaseDatabase::Build(
     const auto event = graph.event(id);
     auto effect_result = GetPhaseEffectWeights(event);
     if (!effect_result) {
-      return Result<PhaseDatabase, PhaseDatabaseError>::Failure(
+      return Fail(
           effect_result.error());
     }
     if (effect_result.value().has_value() &&
         !assigned_effects.contains(event.id)) {
-      return Result<PhaseDatabase, PhaseDatabaseError>::Failure(
+      return Fail(
           Error(PhaseDatabaseErrorCode::kMissingEffectAssignment, event.id));
     }
   }
   for (const auto& [event_id, phase_number] : trace.effectPhases()) {
     static_cast<void>(phase_number);
     if (!graph.contains(event_id)) {
-      return Result<PhaseDatabase, PhaseDatabaseError>::Failure(
+      return Fail(
           Error(PhaseDatabaseErrorCode::kUnknownEvent, event_id));
     }
     auto effect_result = GetPhaseEffectWeights(graph.event(event_id));
     if (!effect_result) {
-      return Result<PhaseDatabase, PhaseDatabaseError>::Failure(
+      return Fail(
           effect_result.error());
     }
     if (!effect_result.value().has_value()) {
-      return Result<PhaseDatabase, PhaseDatabaseError>::Failure(
+      return Fail(
           Error(PhaseDatabaseErrorCode::kNonEffectAssignment, event_id));
     }
   }
@@ -330,26 +323,26 @@ Result<PhaseDatabase, PhaseDatabaseError> PhaseDatabase::Build(
   std::map<InstId, PhaseKey> issue_target_by_origin;
   for (const auto& [event_id, barrier] : trace.initialWaits()) {
     if (!graph.contains(event_id)) {
-      return Result<PhaseDatabase, PhaseDatabaseError>::Failure(
+      return Fail(
           Error(PhaseDatabaseErrorCode::kUnknownEvent, event_id));
     }
     const Event& event = graph.event(event_id);
     const auto* issue = std::get_if<WaitParityIssueEvent>(&event.payload);
     const auto* done = std::get_if<WaitParityDoneEvent>(&event.payload);
     if ((!issue && !done) || trace.waitTarget(event_id).has_value()) {
-      return Result<PhaseDatabase, PhaseDatabaseError>::Failure(
+      return Fail(
           Error(PhaseDatabaseErrorCode::kNonWaitTarget, event_id));
     }
     if (*WaitBarrier(event) != barrier ||
         (issue ? issue->parity : done->parity) != 1) {
-      return Result<PhaseDatabase, PhaseDatabaseError>::Failure(
+      return Fail(
           Error(PhaseDatabaseErrorCode::kWaitBarrierMismatch, event_id));
     }
     const auto milestones = event.origin
         ? program.origins().milestones(*event.origin) : std::nullopt;
     if (!milestones || trace.initialWaitBarrier(milestones->issue) != barrier ||
         trace.initialWaitBarrier(milestones->done) != barrier) {
-      return Result<PhaseDatabase, PhaseDatabaseError>::Failure(
+      return Fail(
           Error(PhaseDatabaseErrorCode::kInconsistentWaitTarget, event_id));
     }
   }
@@ -360,16 +353,16 @@ Result<PhaseDatabase, PhaseDatabaseError> PhaseDatabase::Build(
     }
     const auto target = trace.waitTarget(event_id);
     if (!target.has_value()) {
-      return Result<PhaseDatabase, PhaseDatabaseError>::Failure(
+      return Fail(
           Error(PhaseDatabaseErrorCode::kMissingWaitTarget, event_id));
     }
     if (*WaitBarrier(event) != target->barrier) {
-      return Result<PhaseDatabase, PhaseDatabaseError>::Failure(Error(
+      return Fail(Error(
           PhaseDatabaseErrorCode::kWaitBarrierMismatch, event_id, *target));
     }
     const auto phase_it = database.phase_indices_.find(*target);
     if (phase_it == database.phase_indices_.end()) {
-      return Result<PhaseDatabase, PhaseDatabaseError>::Failure(
+      return Fail(
           Error(PhaseDatabaseErrorCode::kEffectOutsideReferencePhase, event_id,
                 *target));
     }
@@ -393,25 +386,25 @@ Result<PhaseDatabase, PhaseDatabaseError> PhaseDatabase::Build(
       }
     }
     if (!target.has_value()) {
-      return Result<PhaseDatabase, PhaseDatabaseError>::Failure(
+      return Fail(
           Error(PhaseDatabaseErrorCode::kMissingWaitTarget, event_id));
     }
     if (*WaitBarrier(event) != target->barrier) {
-      return Result<PhaseDatabase, PhaseDatabaseError>::Failure(Error(
+      return Fail(Error(
           PhaseDatabaseErrorCode::kWaitBarrierMismatch, event_id, *target));
     }
     if (event.origin.has_value()) {
       const auto issue_it = issue_target_by_origin.find(*event.origin);
       if (issue_it != issue_target_by_origin.end() &&
           issue_it->second != *target) {
-        return Result<PhaseDatabase, PhaseDatabaseError>::Failure(
+        return Fail(
             Error(PhaseDatabaseErrorCode::kInconsistentWaitTarget, event_id,
                   *target));
       }
     }
     const auto phase_it = database.phase_indices_.find(*target);
     if (phase_it == database.phase_indices_.end()) {
-      return Result<PhaseDatabase, PhaseDatabaseError>::Failure(
+      return Fail(
           Error(PhaseDatabaseErrorCode::kEffectOutsideReferencePhase, event_id,
                 *target));
     }
@@ -421,18 +414,17 @@ Result<PhaseDatabase, PhaseDatabaseError> PhaseDatabase::Build(
   for (const auto& [event_id, target] : trace.waitTargets()) {
     static_cast<void>(target);
     if (!graph.contains(event_id)) {
-      return Result<PhaseDatabase, PhaseDatabaseError>::Failure(
+      return Fail(
           Error(PhaseDatabaseErrorCode::kUnknownEvent, event_id));
     }
     const Event& event = graph.event(event_id);
     if (!IsWaitIssue(event) && !IsWaitDone(event)) {
-      return Result<PhaseDatabase, PhaseDatabaseError>::Failure(
+      return Fail(
           Error(PhaseDatabaseErrorCode::kNonWaitTarget, event_id));
     }
   }
 
-  return Result<PhaseDatabase, PhaseDatabaseError>::Success(
-      std::move(database));
+  return database;
 }
 
 const PhaseInfo* PhaseDatabase::find(PhaseKey phase) const noexcept {

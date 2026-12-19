@@ -52,10 +52,10 @@ struct XorCoordinateNormalizer {
     std::array<Z, 7> coefficients{};
     bool sliced = false;
   };
-  Arena &a;
+  Arena &arena;
   std::unordered_map<Id, std::optional<Digits>> digits_cache;
   std::map<std::tuple<Id, unsigned, unsigned>, Id> address_cache;
-  explicit XorCoordinateNormalizer(Arena &arena) : a(arena) {}
+  explicit XorCoordinateNormalizer(Arena &arena) : arena(arena) {}
   static std::optional<unsigned> shift(const Q &q) {
     if (q.denominator() != 1 || q <= 0 || q > 128) return {};
     Z v = q.numerator();
@@ -73,8 +73,8 @@ struct XorCoordinateNormalizer {
     if (depth > 12 || budget == 0) return {};
     --budget;
     if (auto it = digits_cache.find(id); it != digits_cache.end()) return it->second;
-    ++a.stats["coordinate_digit_node_visits"];
-    const auto &node = a.nodes[id]; // digit parsing does not construct Arena nodes
+    ++arena.stats["coordinate_digit_node_visits"];
+    const auto &node = arena.nodes[id]; // digit parsing does not construct Arena nodes
     auto calculate = [&]() -> std::optional<Digits> {
       if (!node.facts.finite) return {};
       Digits result;
@@ -157,9 +157,9 @@ struct XorCoordinateNormalizer {
     return result;
   }
   bool eligible(Id offset) const {
-    const auto &free = a.nodes[offset].free;
+    const auto &free = arena.nodes[offset].free;
     if (free.size() != 1) return false;
-    const auto &axis = a.nodes[free[0]];
+    const auto &axis = arena.nodes[free[0]];
     if (axis.op != "var" || !axis.facts.finite || axis.data.size() != 2 ||
         axis.data[0] != 0 || !axis.bounds || axis.bounds->first != 0 ||
         axis.bounds->second != axis.data[1]) return false;
@@ -199,15 +199,15 @@ struct XorCoordinateNormalizer {
           if (output_bits[i] < 0) { ++i; continue; }
           unsigned end = i + 1;
           while (end < f->width && output_bits[end] == output_bits[i] + int(end - i)) ++end;
-          Id slice = a.idiv(f->axis, pow2(i));
-          if (end < f->width) slice = a.imod(slice, pow2(end - i));
-          mask_parts.push_back(a.mul({a.constant(Q(pow2(unsigned(output_bits[i])))), slice}));
+          Id slice = arena.idiv(f->axis, pow2(i));
+          if (end < f->width) slice = arena.imod(slice, pow2(end - i));
+          mask_parts.push_back(arena.mul({arena.constant(Q(pow2(unsigned(output_bits[i])))), slice}));
           i = end;
         }
-        Id mask = a.add(std::move(mask_parts));
-        if (auto permuted = index_xor(a, a.constant(Q(seed)), mask, bits)) {
-          result = a.mul({a.constant(bytes), a.add({a.constant(Q(base)), *permuted})});
-          ++a.stats["coordinate_digit_xor_certificates"];
+        Id mask = arena.add(std::move(mask_parts));
+        if (auto permuted = index_xor(arena, arena.constant(Q(seed)), mask, bits)) {
+          result = arena.mul({arena.constant(bytes), arena.add({arena.constant(Q(base)), *permuted})});
+          ++arena.stats["coordinate_digit_xor_certificates"];
         }
       }
     }

@@ -1,10 +1,10 @@
-#include "sentryward/frontend/ptx/public_input.h"
-#include "sentryward/frontend/ptx/module.h"
+#include "public_input.h"
+#include "module.h"
+#include "sentryward/support/sha256.h"
 
 #include <algorithm>
 #include <bit>
 #include <cmath>
-#include <openssl/evp.h>
 #include <regex>
 #include <set>
 
@@ -84,7 +84,10 @@ FrontendConfig NormalizeKernelInput(const KernelInput &supplied, const Module &m
   Integer threads = 1;
   for (const auto &n : block) threads *= JsonInteger(n);
   if (threads > 1024) Fail("invalid_launch", "$.launch.block_dim", "a CTA exceeds 1024 threads");
-  if (threads % 32 != 0) Fail("partial_warp_launch", "$.launch.block_dim", "partial-warp launches are not supported", "ptx_execution_unsupported");
+  // A block whose thread count is not a multiple of 32 has a partial last warp: its lanes past the
+  // block size do not exist (FrontendConfig::ExistingLanes); a warp collective whose membermask names
+  // one of them is reported (Executor::CheckMaskLanesExist).
+  if (threads < 1) Fail("invalid_launch", "$.launch.block_dim", "a CTA has no threads");
   for (const auto &d : function.directives) {
     if (d.name != ".reqntid" && d.name != ".maxntid" && d.name != ".reqnctapercluster") continue;
     auto text = std::string(module.view(d.arguments));
@@ -130,7 +133,7 @@ FrontendConfig NormalizeKernelInput(const KernelInput &supplied, const Module &m
     Fail("unknown_parameter", path + ".parameter", "parameter does not exist");
   };
   struct Field { std::uint64_t begin, end; std::string type, path; };
-  struct Pointer { unsigned width; std::string object, source; };
+  struct Pointer { unsigned width; std::string object, source; Json extent = "unbounded"; };
   std::map<std::size_t, std::vector<Field>> fields;
   std::map<Key, Pointer> pointers;
   std::set<Key> nulls, shape_keys, descriptor_keys;
@@ -171,7 +174,8 @@ FrontendConfig NormalizeKernelInput(const KernelInput &supplied, const Module &m
     const auto offset = d["offset"].get<std::uint64_t>();
     const auto width = type == "tensor_map" ? (function.parameters[i].array ? 128 : sizes[i]) : Width(type);
     field(d["parameter"], offset, width, type, path);
-    if (type == "pointer") pointers[{i,offset}] = {static_cast<unsigned>(width), d.value("object", ""), "declaration"};
+    if (type == "pointer") pointers[{i,offset}] = {static_cast<unsigned>(width), d.value("object", ""), "declaration",
+                                                  d.value("extent_bytes", Json("unbounded"))};
     if (type == "tensor_map") {
       auto object = d.value("object", "tensor_map.arg" + std::to_string(i) + "." + std::to_string(offset));
       add_map(i, offset, object);
@@ -181,6 +185,7 @@ FrontendConfig NormalizeKernelInput(const KernelInput &supplied, const Module &m
   for (std::size_t n = 0; n < input["tma_descriptors"].size(); ++n) {
     const auto &d = input["tma_descriptors"][n];
     const auto path = "$.tma_descriptors[" + std::to_string(n) + "]";
+    if (d.contains("device_template_hex")) continue;  // a device-built map's template (no parameter)
     const auto i = resolve(d["parameter"], path);
     const auto offset = d["offset"].get<std::uint64_t>();
     const auto width = function.parameters[i].array ? 128 : sizes[i];
@@ -218,7 +223,9 @@ FrontendConfig NormalizeKernelInput(const KernelInput &supplied, const Module &m
     pointers.try_emplace(key, Pointer{8, "", "shape_array"});
     Json values = Json::array();
     for (const auto &shape : s["shapes"]) for (const auto &v : shape) values.push_back(v);
-    shape_inputs.push_back({{"resource", Resource(key)}, {"element_bits", Width(s["element_type"]) * 8}, {"values", values}});
+    // The record width (elements per row of the rectangular table), for the bounds of table atoms.
+    shape_inputs.push_back({{"resource", Resource(key)}, {"element_bits", Width(s["element_type"]) * 8}, {"values", values},
+                            {"row_elements", s["shapes"].at(0).size()}});
   }
   std::vector<std::pair<Key, Json>> pointer_arrays;
   for (std::size_t n = 0; n < input["pointer_arrays"].size(); ++n) {
@@ -258,6 +265,7 @@ FrontendConfig NormalizeKernelInput(const KernelInput &supplied, const Module &m
   Json resources = Json::array(), pointer_inputs = Json::array(), objects = Json::array();
   std::map<std::string, std::string> object_resources;
   std::map<std::string, std::vector<std::string>> object_all_resources;  // every resource naming the object
+  Json object_extents = Json::object();  // declared pointer extents, reported in the pointer contract
   auto memory = [&](const std::string &id, const std::string &object) {
     resources.push_back({{"id", id}, {"kind", "memory"}, {"space", "global"},
         {"allocation", {{"resolution", "concrete"}, {"object", object}, {"base_byte_offset", 0}}}});
@@ -267,15 +275,36 @@ FrontendConfig NormalizeKernelInput(const KernelInput &supplied, const Module &m
   for (const auto &[key,p] : pointers) {
     const auto id = Resource(key), object = p.object.empty() ? id : p.object;
     memory(id, object);
+    if (p.extent.is_number()) {
+      auto extent = p.extent.get<std::uint64_t>();
+      if (object_extents.contains(object)) extent = std::min(extent, object_extents[object].get<std::uint64_t>());
+      object_extents[object] = extent;
+    }
     pointer_inputs.push_back({{"source", {{"parameter", *function.parameters[key.first].name}, {"byte_offset", key.second}}},
-        {"resource", id}, {"width_bytes", p.width}, {"extent_bytes", "unbounded"}});
+        {"resource", id}, {"width_bytes", p.width}, {"extent_bytes", p.extent}});
     objects.push_back({{"parameter", *function.parameters[key.first].name}, {"offset", key.second},
         {"bytes", p.width}, {"object", object}, {"source", p.source}});
   }
   static const std::map<std::string, unsigned> element_bytes{
       {"u8",1},{"s8",1},{"e4m3",1},{"e5m2",1},{"u16",2},{"s16",2},{"f16",2},{"bf16",2},
       {"u32",4},{"s32",4},{"f32",4},{"tf32",4},{"u64",8},{"s64",8},{"f64",8}};
+  // Device-built tensor map templates (device_template_hex): the template bytes and the descriptor
+  // fields they encode, in the normalized descriptor form; the executor matches a shared tensor map's
+  // bytes at its first tensormap.replace against them.
+  Json device_templates = Json::array();
   for (auto d : input["tma_descriptors"]) {
+    if (d.contains("device_template_hex")) {
+      const auto type = d["element_type"].get<std::string>();
+      const auto rank = d["box_shape"].size();
+      Json descriptor{{"element_bytes", element_bytes.at(type)}, {"element_name", type}, {"rank", rank},
+          {"box_shape", d["box_shape"]}, {"element_strides", d["element_strides"]}, {"swizzle", d["swizzle"]},
+          {"interleave", d["interleave"]}, {"oob_fill", d["oob_fill"]},
+          {"global_shape", Json(std::vector<Json>(rank, Json()))},
+          {"coordinate_strides_bytes", Json(std::vector<Json>(rank, Json()))}, {"device_template", true}};
+      descriptor["coordinate_strides_bytes"][0] = element_bytes.at(type);
+      device_templates.push_back({{"bytes_hex", d["device_template_hex"]}, {"descriptor", descriptor}});
+      continue;
+    }
     const auto i = resolve(d["parameter"], "$.tma_descriptors");
     const auto offset = d["offset"].get<std::uint64_t>();
     d.erase("parameter"); d.erase("offset");
@@ -292,6 +321,8 @@ FrontendConfig NormalizeKernelInput(const KernelInput &supplied, const Module &m
           d[name][0] = n / 2;
         }
       } else d["element_bytes"] = element_bytes.at(type);
+      // The element type's name, read only by TMA tensor reductions (their element-wise reduction type).
+      d["element_name"] = type;
       d.erase("element_type");
       if (d.contains("global_strides_bytes")) {
         Json strides = Json::array({d["element_bytes"]});
@@ -316,10 +347,10 @@ FrontendConfig NormalizeKernelInput(const KernelInput &supplied, const Module &m
     bool taken;
     if (b["taken"] == "random") {
       const auto text = "spverify.branch.v1:" + b["seed"].dump() + ":" + std::to_string(line);
-      unsigned char digest[EVP_MAX_MD_SIZE]; unsigned size = 0;
-      if (!EVP_Digest(text.data(), text.size(), digest, &size, EVP_sha256(), nullptr))
+      const auto digest = Sha256Of(text.data(), text.size());
+      if (!digest)
         throw std::runtime_error("SHA256 failed");
-      taken = (digest[0] & 1) != 0;
+      taken = ((*digest)[0] & 1) != 0;
       b["resolved_taken"] = taken; b["sampling"] = "fixed_per_branch_sha256_v1";
     } else taken = b["taken"].get<bool>();
     decisions.push_back(b); overrides.push_back({{"line", line}, {"outcomes", taken}});
@@ -367,7 +398,7 @@ FrontendConfig NormalizeKernelInput(const KernelInput &supplied, const Module &m
            "no input object has this name (names come from pointer and tensor_map declarations, "
            "tma_descriptors and pointer_arrays entries; a pointer without a name is input.arg<index>.<offset>)");
     const auto type = t["element_type"].get<std::string>();
-    const unsigned bits = type.ends_with("64") ? 64 : 32;
+    const unsigned bits = type.ends_with("64") ? 64 : type.ends_with("16") ? 16 : 32;
     const bool sign = type.starts_with('s');
     auto [entry, inserted] = tensor_properties.try_emplace(object, Json{{"resource", object_resources.at(object)},
         {"object", object}, {"element_type", type}, {"element_bits", bits}, {"signed", sign}, {"injective", false},
@@ -378,7 +409,31 @@ FrontendConfig NormalizeKernelInput(const KernelInput &supplied, const Module &m
       Fail("inconsistent_tensor_property", path + ".element_type", "an object's properties must use one element type");
     const auto property = t["property"].get<std::string>();
     if (property == "injective") record["injective"] = true;
-    else {
+    else if (property == "injective_within_rows") {
+      // Row injectivity (row_elements, distinct_elements): repeated records of one object must agree.
+      const Json rows{{"row_elements", t["row_elements"]}, {"distinct_elements", t["distinct_elements"]}};
+      if (record.contains("injective_rows") && record["injective_rows"] != rows)
+        Fail("inconsistent_tensor_property", path, "an object's injective_within_rows records must agree");
+      record["injective_rows"] = rows;
+    }
+    else if (property == "field_values") {
+      // Repeated field_values records of one object intersect; their widths must agree.
+      const auto field_bits = t["field_bits"].get<unsigned>();
+      std::set<std::uint64_t> values;
+      for (const auto &value : t["values"]) values.insert(value.get<std::uint64_t>());
+      if (record.contains("field_bits")) {
+        if (record["field_bits"].get<unsigned>() != field_bits)
+          Fail("inconsistent_tensor_property", path + ".field_bits", "an object's field_values records must use one field width");
+        std::set<std::uint64_t> kept;
+        for (const auto &value : record["field_values"])
+          if (values.contains(value.get<std::uint64_t>())) kept.insert(value.get<std::uint64_t>());
+        values = std::move(kept);
+      }
+      if (values.empty())
+        Fail("inconsistent_tensor_property", path + ".values", "the object's field_values records are contradictory");
+      record["field_bits"] = field_bits;
+      record["field_values"] = Json(values);
+    } else {
       const Integer value = JsonInteger(t["value"]), lower = JsonInteger(record["lower_bound"]),
           upper = JsonInteger(record["upper_bound"]);
       if (property == "lower_bound" && value > lower) record["lower_bound"] = json_integer(value);
@@ -386,6 +441,23 @@ FrontendConfig NormalizeKernelInput(const KernelInput &supplied, const Module &m
     }
     if (JsonInteger(record["lower_bound"]) > JsonInteger(record["upper_bound"]))
       Fail("inconsistent_tensor_property", path, "the object's bounds are contradictory");
+  }
+  // Allocation base alignments hold for every resource naming the object (all views of one
+  // allocation share its base); the resources carry them to the value analysis.
+  Json alignment_records = Json::array();
+  for (std::size_t n = 0; n < input["allocation_alignments"].size(); ++n) {
+    const auto &record = input["allocation_alignments"][n];
+    const auto path = "$.allocation_alignments[" + std::to_string(n) + "]";
+    const auto object = record["object"].get<std::string>();
+    if (!object_all_resources.contains(object))
+      Fail("unknown_allocation_alignment_object", path + ".object",
+           "no input object has this name (names come from pointer and tensor_map declarations, "
+           "tma_descriptors and pointer_arrays entries; a pointer without a name is input.arg<index>.<offset>)");
+    for (auto &resource : resources)
+      if (resource["allocation"]["object"] == object)
+        resource["allocation"]["base_alignment_bytes"] = record["base_alignment_bytes"];
+    alignment_records.push_back({{"object", object}, {"base_alignment_bytes", record["base_alignment_bytes"]},
+                                 {"resources", object_all_resources.at(object)}});
   }
   Json raw{{"schema", "spverify.ptx-front-end-config/v1"}, {"entry", function.name},
       {"cta", {{"block_dim", block}, {"cluster_dim", cluster}}}, {"parameter_regions", regions},
@@ -402,6 +474,11 @@ FrontendConfig NormalizeKernelInput(const KernelInput &supplied, const Module &m
           {"kernel_pointer_contract", {{"aliasing", "distinct_objects_noalias"}, {"extent_bytes", "unbounded"}}},
           {"launch_contract", {{"external_grids", "no_overlap"}}}, {"cluster_launch_cancellation", false},
           {"assume_trap_assertions", true}, {"public_input_schema", "spverify.kernel-input/v1"}}}};
+  if (!object_extents.empty()) {
+    auto &contract = raw["fixed_input"]["kernel_pointer_contract"];
+    contract["extent_bytes"] = "declared";
+    contract["object_extent_bytes"] = object_extents;
+  }
   if (!shape_inputs.empty()) {
     raw["fixed_input"]["global_memory_inputs"] = shape_inputs;
     raw["fixed_input"]["shape_array_inputs"] = shape_fields;
@@ -427,6 +504,13 @@ FrontendConfig NormalizeKernelInput(const KernelInput &supplied, const Module &m
         {"text", "Configured pointer-table entries retain their supplied objects and are not written during the analyzed execution."},
         {"regions", pointer_array_regions}};
   }
+  if (!alignment_records.empty())
+    raw["fixed_input"]["allocation_alignment_contract"] = {
+        {"kind", "input_fact"}, {"origin", "allocation_alignments"},
+        {"text", "The base address of each listed object is a multiple of base_alignment_bytes (trusted, not checked); "
+                 "the value analysis uses it only for the low address bits that it fixes."},
+        {"objects", alignment_records}};
+  if (!device_templates.empty()) raw["fixed_input"]["tensor_map_templates"] = device_templates;
   if (!tensor_properties.empty()) {
     Json inputs = Json::array(), regions_out = Json::array();
     // An object's element facts hold for loads through every pointer that names it.
@@ -439,9 +523,12 @@ FrontendConfig NormalizeKernelInput(const KernelInput &supplied, const Module &m
             {"bytes", "whole_object"}});
       }
     raw["fixed_input"]["tensor_property_inputs"] = inputs;
+    const bool fields = std::any_of(tensor_properties.begin(), tensor_properties.end(),
+        [](const auto &entry) { return entry.second.contains("field_bits"); });
     raw["fixed_input"]["tensor_property_contract"] = {
         {"kind", "fixed_read_only"}, {"origin", "tensor_properties"},
-        {"text", "Elements of these objects satisfy the stated bounds and injectivity (trusted, not checked); the objects are not written during the analyzed execution."},
+        {"text", fields ? "Elements of these objects satisfy the stated bounds, injectivity and field values (trusted, not checked); the objects are not written during the analyzed execution."
+                        : "Elements of these objects satisfy the stated bounds and injectivity (trusted, not checked); the objects are not written during the analyzed execution."},
         {"properties", input["tensor_properties"]}, {"regions", regions_out}};
   }
   auto result = ParseConfig(raw);

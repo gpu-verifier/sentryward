@@ -1,4 +1,4 @@
-#include "sentryward/frontend/ptx/group2_lifetime.h"
+#include "group2_lifetime.h"
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -317,6 +317,18 @@ PairGroup2Lifetimes(std::span<const Group2LifetimeSite> sites,
       limit("tmem_group2_allocation_mismatch",
             "peer lifetime operations at " + Describe(even) +
                 " refer to different allocation occurrences");
+      continue;
+    }
+    // A pair operation (MMA, copy) issued in one CTA names its peer's columns by its own
+    // allocation's identity (warp, instruction, occurrence) and offset. For an allocation of
+    // fewer than 512 columns this is the peer's allocation only when both CTAs allocate under
+    // the same identity: the matched pair is one allocation of the same columns in both CTAs.
+    if (even.operation == "alloc" && even.columns && *even.columns != 512 &&
+        even.allocation_key != odd.allocation_key) {
+      limit("tmem_group2_relative_peer_base",
+            "paired allocations at " + Describe(even) +
+                " are made by different warps; peer TMEM offsets of an allocation of fewer "
+                "than 512 columns need one allocation identity in both CTAs");
       continue;
     }
     if (even.operation == "dealloc") {

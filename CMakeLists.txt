@@ -16,40 +16,75 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/cmake/checks.cmake")
-  option(SENTRYWARD_BUILD_TESTS "Build private C++ correctness tests" OFF)
+  option(SENTRYWARD_BUILD_TESTS "Build the C++ correctness tests (requires tests/cmake/checks.cmake)" OFF)
 else()
   if(SENTRYWARD_BUILD_TESTS)
-    message(WARNING "Private tests are absent; ignoring SENTRYWARD_BUILD_TESTS=ON.")
+    message(WARNING "tests/cmake/checks.cmake not found; ignoring SENTRYWARD_BUILD_TESTS=ON.")
   endif()
   unset(SENTRYWARD_BUILD_TESTS CACHE)
   set(SENTRYWARD_BUILD_TESTS OFF)
 endif()
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/support/cpp/tools/CMakeLists.txt")
-  option(SENTRYWARD_BUILD_INTERNAL_TOOLS "Build internal diagnostic executables" OFF)
-else()
-  if(SENTRYWARD_BUILD_INTERNAL_TOOLS)
-    message(WARNING "Private tools are absent; ignoring SENTRYWARD_BUILD_INTERNAL_TOOLS=ON.")
-  endif()
-  unset(SENTRYWARD_BUILD_INTERNAL_TOOLS CACHE)
-  set(SENTRYWARD_BUILD_INTERNAL_TOOLS OFF)
-endif()
 option(SENTRYWARD_WARNINGS_AS_ERRORS "Treat C++ warnings as errors" OFF)
 option(SENTRYWARD_ENABLE_SANITIZERS "Enable address and undefined sanitizers" OFF)
 option(SENTRYWARD_WITH_Z3 "Link Z3 for the symbolic address model's SMT layer" ON)
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/support/cpp/diagnostics/CMakeLists.txt")
-  option(SENTRYWARD_ENABLE_DEVELOPMENT_DIAGNOSTICS "Enable private development tracing" OFF)
-elseif(SENTRYWARD_ENABLE_DEVELOPMENT_DIAGNOSTICS)
-  message(FATAL_ERROR "Development tracing requires private diagnostics sources.")
+# Default allocator: link jemalloc as the process allocator
+# (malloc/free and hence operator new/delete), with the glibc-specific malloc_trim/mallinfo2
+# calls answered by jemalloc (cpp/src/frontend/ptx/jemalloc_glue.cpp). Requires libjemalloc;
+# configure with -DSENTRYWARD_LINK_JEMALLOC=OFF to build with the glibc allocator instead.
+# The glue relies on glibc's malloc.h (mallinfo2), so the default is on for Linux only.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  set(SENTRYWARD_LINK_JEMALLOC_DEFAULT ON)
+else()
+  set(SENTRYWARD_LINK_JEMALLOC_DEFAULT OFF)
 endif()
-if(SENTRYWARD_ENABLE_DEVELOPMENT_DIAGNOSTICS OR SENTRYWARD_ENABLE_COMPRESSION_AUDIT)
-  include_directories("${CMAKE_CURRENT_SOURCE_DIR}/tests/support/cpp/diagnostics/include")
+option(SENTRYWARD_LINK_JEMALLOC "Link jemalloc as the allocator (default on Linux)" ${SENTRYWARD_LINK_JEMALLOC_DEFAULT})
+
+find_package(OpenSSL REQUIRED COMPONENTS Crypto)
+
+# Header-only third-party libraries, as SYSTEM include directories.
+add_library(sentryward_json INTERFACE)
+add_library(sentryward::json ALIAS sentryward_json)
+target_include_directories(sentryward_json SYSTEM INTERFACE
+  ${CMAKE_CURRENT_SOURCE_DIR}/vendor/nlohmann_json/single_include)
+find_path(SENTRYWARD_BOOST_INCLUDE_DIR boost/multiprecision/cpp_int.hpp
+  HINTS ${CMAKE_CURRENT_SOURCE_DIR}/build/native-deps/boost/usr/include REQUIRED)
+add_library(sentryward_boost INTERFACE)
+add_library(sentryward::boost ALIAS sentryward_boost)
+target_include_directories(sentryward_boost SYSTEM INTERFACE ${SENTRYWARD_BOOST_INCLUDE_DIR})
+
+# The project's warning flags, linked PRIVATE by every target except the equivalence comparison
+# (sentryward_reference_guided), which builds without them.
+add_library(sentryward_warnings INTERFACE)
+if(MSVC)
+  target_compile_options(sentryward_warnings INTERFACE /W4 $<$<BOOL:${SENTRYWARD_WARNINGS_AS_ERRORS}>:/WX>)
+else()
+  target_compile_options(sentryward_warnings INTERFACE -Wall -Wextra -Wpedantic
+    $<$<BOOL:${SENTRYWARD_WARNINGS_AS_ERRORS}>:-Werror>)
 endif()
-if(SENTRYWARD_ENABLE_DEVELOPMENT_DIAGNOSTICS)
-  add_compile_definitions(SENTRYWARD_DEVELOPMENT_DIAGNOSTICS)
-endif()
-option(SENTRYWARD_ENABLE_COMPRESSION_AUDIT "Compile opt-in developer compression diagnostics" OFF)
-if(SENTRYWARD_ENABLE_COMPRESSION_AUDIT)
-  add_compile_definitions(SENTRYWARD_ENABLE_COMPRESSION_AUDIT)
+
+# Project-wide utilities (namespace sentryward): every other library links it.
+add_library(sentryward_support STATIC
+  cpp/src/support/heap.cpp
+  cpp/src/support/sha256.cpp
+)
+add_library(sentryward::support ALIAS sentryward_support)
+target_include_directories(sentryward_support PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/cpp/include)
+target_compile_features(sentryward_support PUBLIC cxx_std_20)
+target_link_libraries(sentryward_support PUBLIC Threads::Threads PRIVATE OpenSSL::Crypto sentryward_warnings)
+# The sanitizers reach every target through sentryward_support.
+if(SENTRYWARD_ENABLE_SANITIZERS)
+  if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+    target_compile_options(sentryward_support PUBLIC
+      -fsanitize=address,undefined
+      -fno-omit-frame-pointer
+    )
+    target_link_options(sentryward_support PUBLIC
+      -fsanitize=address,undefined
+      -fno-omit-frame-pointer
+    )
+  else()
+    message(FATAL_ERROR "SENTRYWARD_ENABLE_SANITIZERS requires Clang or GCC")
+  endif()
 endif()
 
 add_library(sentryward_algorithm STATIC
@@ -89,7 +124,7 @@ add_library(sentryward_algorithm STATIC
   cpp/src/analysis/wait_checker.cpp
   cpp/src/analysis/wait_reachability_batch.cpp
   cpp/src/analysis/lifecycle_checker.cpp
-  cpp/src/analysis/unordered_access_pairs.cpp
+  cpp/src/memory/unordered_access_pairs.cpp
   cpp/src/memory/access.cpp
   cpp/src/memory/symbolic_address_model.cpp
   cpp/src/memory/constant_address_model.cpp
@@ -102,7 +137,7 @@ add_library(sentryward_algorithm STATIC
   cpp/src/checker/verifier.cpp
 )
 add_library(sentryward::algorithm ALIAS sentryward_algorithm)
-target_link_libraries(sentryward_algorithm PUBLIC Threads::Threads)
+target_link_libraries(sentryward_algorithm PUBLIC sentryward::support sentryward::json PRIVATE sentryward_warnings)
 
 # Layer 2 of the symbolic address model uses the Z3 C++ API. A matching-
 # architecture z3-solver Python wheel also ships z3/include and z3/lib.
@@ -122,102 +157,58 @@ else()
   target_sources(sentryward_algorithm PRIVATE cpp/src/memory/address_solver_none.cpp)
 endif()
 
-target_include_directories(sentryward_algorithm
-  PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated
-  PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/cpp/include
-)
-target_compile_features(sentryward_algorithm PUBLIC cxx_std_20)
-target_include_directories(sentryward_algorithm SYSTEM PRIVATE
-  ${CMAKE_CURRENT_SOURCE_DIR}/vendor/nlohmann_json/single_include)
+target_include_directories(sentryward_algorithm PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
 
-if(MSVC)
-  target_compile_options(sentryward_algorithm PRIVATE /W4)
-  if(SENTRYWARD_WARNINGS_AS_ERRORS)
-    target_compile_options(sentryward_algorithm PRIVATE /WX)
-  endif()
-else()
-  target_compile_options(sentryward_algorithm PRIVATE
-    -Wall
-    -Wextra
-    -Wpedantic
-  )
-  if(SENTRYWARD_WARNINGS_AS_ERRORS)
-    target_compile_options(sentryward_algorithm PRIVATE -Werror)
-  endif()
-endif()
-
-if(SENTRYWARD_ENABLE_SANITIZERS)
-  if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-    target_compile_options(sentryward_algorithm PUBLIC
-      -fsanitize=address,undefined
-      -fno-omit-frame-pointer
-    )
-    target_link_options(sentryward_algorithm PUBLIC
-      -fsanitize=address,undefined
-      -fno-omit-frame-pointer
-    )
-  else()
-    message(FATAL_ERROR "SENTRYWARD_ENABLE_SANITIZERS requires Clang or GCC")
-  endif()
-endif()
-
-add_library(sentryward_io STATIC cpp/src/io/source_json.cpp
+# Source artifact decoding and report rendering.
+add_library(sentryward_io STATIC
+  cpp/src/io/source_json.cpp
   cpp/src/io/source_storage.cpp
+  cpp/src/io/report.cpp
 )
-target_link_libraries(sentryward_io PUBLIC sentryward::algorithm)
-target_compile_options(sentryward_io PRIVATE $<TARGET_PROPERTY:sentryward_algorithm,COMPILE_OPTIONS>)
-target_include_directories(sentryward_io SYSTEM PRIVATE
-  ${CMAKE_CURRENT_SOURCE_DIR}/vendor/nlohmann_json/single_include)
+target_link_libraries(sentryward_io PUBLIC sentryward::algorithm sentryward::json PRIVATE sentryward_warnings)
+
+# The verification pipeline driver (AnalyzeSourceArtifact).
+add_library(sentryward_pipeline STATIC
+  cpp/src/pipeline/pipeline.cpp
+)
+target_link_libraries(sentryward_pipeline PUBLIC sentryward_io PRIVATE sentryward_warnings)
 
 add_library(sentryward_value_ir STATIC
   cpp/src/value_ir/type.cpp
   cpp/src/value_ir/operations.cpp
   cpp/src/value_ir/native_matrix.cpp
   cpp/src/value_ir/ptx_operation.cpp
+  cpp/src/value_ir/mma_descriptor.cpp
   cpp/src/value_ir/graph.cpp
  )
 
 add_library(sentryward::value_ir ALIAS sentryward_value_ir)
-target_include_directories(sentryward_value_ir PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/cpp/include)
-target_include_directories(sentryward_value_ir SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/vendor/nlohmann_json/single_include)
-target_compile_features(sentryward_value_ir PUBLIC cxx_std_20)
-target_compile_options(sentryward_value_ir PRIVATE $<TARGET_PROPERTY:sentryward_algorithm,COMPILE_OPTIONS>)
-if(SENTRYWARD_ENABLE_SANITIZERS AND CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-  target_compile_options(sentryward_value_ir PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
-  target_link_options(sentryward_value_ir PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
-endif()
+target_link_libraries(sentryward_value_ir PUBLIC sentryward::support sentryward::json PRIVATE sentryward_warnings)
 
-# PTX syntax/semantic decoding is independent of Python and graph verification.
-add_library(sentryward_value_analysis STATIC
+add_library(sentryward_scalar_fold STATIC
   cpp/src/scalar_fold/graph.cpp
   cpp/src/scalar_fold/consolidate_outputs.cpp
   cpp/src/scalar_fold/reduction_builder.cpp
-  cpp/src/scalar_fold/real_expression_builder.cpp
+)
+target_link_libraries(sentryward_scalar_fold PUBLIC sentryward::support PRIVATE sentryward_warnings)
+
+add_library(sentryward_equivalence STATIC
   cpp/src/equivalence/egraph.cpp
   cpp/src/equivalence/constant_values.cpp
   cpp/src/equivalence/conversion_uses.cpp
-  cpp/src/equivalence/output_mapping.cpp
-  cpp/src/equivalence/input_mapping.cpp
-  cpp/src/equivalence/packed_values.cpp
-  cpp/src/equivalence/bit_origins.cpp
-  cpp/src/equivalence/representation_rewriting.cpp
-  cpp/src/equivalence/numerical_abstraction.cpp
   cpp/src/equivalence/numeric_semantics.cpp
-  cpp/src/equivalence/math_intrinsics.cpp
   cpp/src/equivalence/polynomial_certificate.cpp
   cpp/src/equivalence/integer_interval.cpp
   cpp/src/equivalence/bounded_linear_reduction.cpp
-  cpp/src/equivalence/finite_prefix_certificate.cpp
   cpp/src/equivalence/epoch_work_allowance.cpp
-  cpp/src/equivalence/causal_region_certificate.cpp
   cpp/src/equivalence/bounded_index_translation.cpp
   cpp/src/equivalence/moment_certificate.cpp
-  cpp/src/equivalence/comparison_context.cpp
   cpp/src/equivalence/lexical_scope.cpp
-  cpp/src/equivalence/fold_rewriting.cpp
-  cpp/src/equivalence/output_family.cpp
-  cpp/src/equivalence/partitioned_outputs.cpp
+)
+target_link_libraries(sentryward_equivalence PUBLIC sentryward_scalar_fold sentryward::boost PRIVATE sentryward_warnings)
+
+add_library(sentryward_value_analysis STATIC
+  cpp/src/value_analysis/real_expression_builder.cpp
   cpp/src/value_analysis/scalar_fold_lowering.cpp
   cpp/src/value_analysis/passes.cpp
   cpp/src/value_analysis/view_normalization.cpp
@@ -225,15 +216,17 @@ add_library(sentryward_value_analysis STATIC
   cpp/src/value_analysis/memory_elimination.cpp
  )
 add_library(sentryward::value_analysis ALIAS sentryward_value_analysis)
+target_link_libraries(sentryward_value_analysis PUBLIC sentryward_equivalence sentryward::value_ir sentryward::algorithm
+  PRIVATE sentryward_warnings)
+
 add_library(sentryward_reference_guided STATIC
-  cpp/src/reference_guided/comparison.cpp cpp/src/reference_guided/production.cpp)
-target_include_directories(sentryward_reference_guided PUBLIC cpp/src/reference_guided cpp/include)
-target_include_directories(sentryward_reference_guided SYSTEM PUBLIC vendor/nlohmann_json/single_include)
-target_link_libraries(sentryward_reference_guided PUBLIC sentryward::value_analysis)
+  cpp/src/reference_guided/comparison.cpp
+  cpp/src/reference_guided/production.cpp
+  cpp/src/reference_guided/output_alignment.cpp)
+target_include_directories(sentryward_reference_guided PRIVATE cpp/src/reference_guided)
+target_link_libraries(sentryward_reference_guided PUBLIC sentryward::value_analysis sentryward::json)
 
-target_link_libraries(sentryward_value_analysis PUBLIC sentryward::value_ir)
-target_compile_options(sentryward_value_analysis PRIVATE $<TARGET_PROPERTY:sentryward_algorithm,COMPILE_OPTIONS>)
-
+# PTX syntax/semantic decoding is independent of Python and graph verification.
 add_library(sentryward_ptx STATIC
   cpp/src/frontend/ptx/parser.cpp
   cpp/src/frontend/ptx/semantics.cpp
@@ -268,21 +261,17 @@ add_library(sentryward_ptx STATIC
   cpp/src/frontend/ptx/serialization.cpp
   cpp/src/frontend/ptx/selector_patterns.cpp
   cpp/src/frontend/ptx/group2_lifetime.cpp)
-target_include_directories(sentryward_ptx PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/cpp/include)
-target_compile_features(sentryward_ptx PUBLIC cxx_std_20)
-target_compile_options(sentryward_ptx PRIVATE $<TARGET_PROPERTY:sentryward_algorithm,COMPILE_OPTIONS>)
-
-find_package(OpenSSL REQUIRED COMPONENTS Crypto)
-find_path(SENTRYWARD_BOOST_INCLUDE_DIR boost/multiprecision/cpp_int.hpp
-  HINTS ${CMAKE_CURRENT_SOURCE_DIR}/build/native-deps/boost/usr/include REQUIRED)
-target_include_directories(sentryward_ptx SYSTEM PUBLIC
-  ${CMAKE_CURRENT_SOURCE_DIR}/vendor/nlohmann_json/single_include
-  ${SENTRYWARD_BOOST_INCLUDE_DIR})
-target_link_libraries(sentryward_ptx PUBLIC sentryward_io sentryward::value_ir OpenSSL::Crypto)
-target_link_libraries(sentryward_value_analysis PUBLIC sentryward_ptx)
+target_link_libraries(sentryward_ptx PUBLIC sentryward_io sentryward::value_analysis sentryward::json sentryward::boost
+  PRIVATE sentryward_warnings)
 add_executable(sentryward-ptx cpp/src/frontend/ptx/run.cpp)
 target_include_directories(sentryward-ptx PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
-target_link_libraries(sentryward-ptx PRIVATE sentryward_ptx sentryward::value_analysis sentryward_reference_guided)
+target_link_libraries(sentryward-ptx PRIVATE sentryward_ptx sentryward_pipeline sentryward::value_analysis sentryward_reference_guided
+  sentryward_warnings)
+if(SENTRYWARD_LINK_JEMALLOC)
+  find_library(SENTRYWARD_JEMALLOC_LIBRARY NAMES jemalloc libjemalloc.so.2 REQUIRED)
+  target_sources(sentryward-ptx PRIVATE cpp/src/frontend/ptx/jemalloc_glue.cpp)
+  target_link_libraries(sentryward-ptx PRIVATE -Wl,--no-as-needed ${SENTRYWARD_JEMALLOC_LIBRARY} -Wl,--as-needed)
+endif()
 
 # Python wheels (scikit-build-core) carry the verifier and configuration
 # inside the package; sentryward/_paths.py resolves them there.
@@ -293,21 +282,6 @@ if(SKBUILD)
     DESTINATION sentryward/_config)
 endif()
 
-if(SENTRYWARD_BUILD_INTERNAL_TOOLS)
-  include(tests/support/cpp/tools/CMakeLists.txt)
-endif()
-
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/support/cpp/exports/CMakeLists.txt" AND
-   (SENTRYWARD_BUILD_INTERNAL_TOOLS OR SENTRYWARD_BUILD_TESTS OR SENTRYWARD_ENABLE_COMPRESSION_AUDIT))
-  include(tests/support/cpp/exports/CMakeLists.txt)
-elseif(SENTRYWARD_ENABLE_COMPRESSION_AUDIT)
-  message(FATAL_ERROR "Compression audit requires private development exports.")
-endif()
-
 if(SENTRYWARD_BUILD_TESTS)
   include(tests/cmake/checks.cmake)
-endif()
-
-if(SENTRYWARD_ENABLE_DEVELOPMENT_DIAGNOSTICS)
-  include(tests/support/cpp/diagnostics/CMakeLists.txt)
 endif()

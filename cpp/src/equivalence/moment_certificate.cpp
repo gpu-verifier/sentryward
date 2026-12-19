@@ -1,5 +1,5 @@
 #include "sentryward/equivalence/moment_certificate.h"
-#include "sentryward/algorithm/base/analysis_scope.h"
+#include "sentryward/support/analysis_scope.h"
 #include <algorithm>
 #include <bit>
 #include <limits>
@@ -50,7 +50,7 @@ bool equal(const Signature& a,const Signature& b) {
 }
 Builder::Builder(Limits v):limits_(bounded(v)),coefficients_(polynomialLimits(limits_)),
     intervals_(intervalLimits(limits_)),
-    owner_(algorithm::AnalysisScope::Current().Next(algorithm::AnalysisScope::Ids::kMomentCertificate)) {}
+    owner_(AnalysisScope::Current().Next(AnalysisScope::Ids::kMomentCertificate)) {}
 std::size_t Builder::work() const{return local_work_+coefficients_.work()+intervals_.work();}
 bool Builder::exhausted() const{return exhausted_ || coefficients_.exhausted() || intervals_.exhausted();}
 bool Builder::charge(std::size_t n) {

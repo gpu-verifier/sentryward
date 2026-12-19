@@ -52,17 +52,10 @@ class Catalog {
   // an empty domain, not a singleton. Skips/rebinding and Unknown parent fail.
   std::optional<Id> bindBody(Id parent, std::uint32_t binder,
                             std::uint64_t count);
-  // Derive an enclosing prefix ONLY from an actual validated use scope.
-  // No absent/global extent is inferred. Cached prefixes survive exhaustion.
-  std::optional<Id> prefix(Id actual, std::uint32_t rank);
 
   // O(1), allocation-free scalar access. Empty means Unknown/invalid.
   std::optional<std::uint32_t> rank(Id) const noexcept;
   Count count(Id, std::uint32_t level) const noexcept;
-  // Borrowed immutable slots remain valid until destruction/move-assignment;
-  // catalog insertion does not invalidate them. No record reconstruction.
-  std::optional<std::span<const Count>> counts(Id) const noexcept;
-  Statistics statistics() const noexcept;
  private:
   struct Impl;
   std::unique_ptr<Impl> impl_;

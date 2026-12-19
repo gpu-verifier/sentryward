@@ -28,9 +28,17 @@ def extract(reference, config):
         raise ValueError("arguments must match the reference signature in order")
     values = []
     for argument in arguments:
-        allowed = {"name", "value"} if "value" in argument else {"name", "shape", "dtype", "allocation", "offset"}
+        allowed = ({"name", "value"} if "value" in argument else {"name", "symbol", "dtype"} if "symbol" in argument
+                   else {"name", "shape", "dtype", "allocation", "offset"})
         if set(argument) - allowed:
             raise ValueError("unknown argument binding field")
+        if "symbol" in argument:
+            # A symbolic 64-bit parameter (_reference_binding._symbolic_parameter): a 0-d int64
+            # tensor, lowered to the InputParameter node of that name (Lowering placeholder).
+            if not isinstance(argument["symbol"], str) or not argument["symbol"] or argument.get("dtype") != "int64":
+                raise ValueError("a symbolic parameter needs a nonempty symbol and dtype int64")
+            values.append(torch.empty((), dtype=torch.int64, device="meta"))
+            continue
         if "value" in argument:
             if not isinstance(argument["value"], (int, float, bool)):
                 raise ValueError("only scalar specialized parameters are supported")
@@ -69,6 +77,9 @@ def extract(reference, config):
         if not isinstance(value, torch.Tensor):
             continue
         binding = dict(argument)
+        if "symbol" in binding:
+            bindings[node.name] = dict(symbol=binding["symbol"])
+            continue
         if "strides_bytes" in binding:
             raise ValueError("reference tensors use logical contiguous layout; put PTX layouts in equivalence mapping")
         if type(binding.get("offset", 0)) is not int or binding.get("offset", 0) < 0:

@@ -33,8 +33,8 @@ the represented footprint. Keep evidence outside the public input JSON.
 Prefer direct algebra or a small local CPU evaluator of the relevant layout
 formulas. Generating, running and checking that evaluator are part of this skill,
 not extra tasks for the user. Save its source and inputs in the fresh output
-directory. Check it against the source expressions, not historical descriptor
-values or verifier results.
+directory. Check it against the source expressions, not descriptor values
+from other inputs or verifier results.
 
 If faithful evaluation requires the original C++ template machinery, a CPU-only
 helper may instantiate the exact specialization and capture the public arguments

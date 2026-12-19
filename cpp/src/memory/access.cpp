@@ -1,4 +1,5 @@
 #include "sentryward/algorithm/memory/access.h"
+#include "sentryward/algorithm/analysis/happens_before_graph.h"
 #include "sentryward/algorithm/memory/family_access.h"
 #include "sentryward/algorithm/event_ir/event_families.h"
 
@@ -14,18 +15,6 @@ namespace {
 
 using Extraction = Result<MemoryAccessRecords, MemoryAnalysisError>;
 
-template <typename Operation>
-bool matchesAsync(const Operation& op, const AsyncMemoryExecEvent& event) {
-  if (op.async_id != event.async_id || op.source != event.source ||
-      op.destination != event.destination || op.bytes != event.bytes ||
-      op.completion.has_value() != event.completion.has_value()) {
-    return false;
-  }
-  return !op.completion ||
-         (op.completion->barrier == event.completion->barrier &&
-          op.completion->bytes == event.completion->bytes);
-}
-
 bool matchesSource(const SourceOp& op, const ImmediateMemoryExecEvent& event) {
   if (event.direction == MemoryDirection::kLoad) {
     const auto* load = std::get_if<ImmediateLoad>(&op);
@@ -35,18 +24,6 @@ bool matchesSource(const SourceOp& op, const ImmediateMemoryExecEvent& event) {
     const auto* store = std::get_if<ImmediateStore>(&op);
     return store && store->address == event.address &&
            store->bytes == event.bytes;
-  }
-  return false;
-}
-
-bool matchesSource(const SourceOp& op, const AsyncMemoryExecEvent& event) {
-  if (event.direction == MemoryDirection::kLoad) {
-    const auto* load = std::get_if<AsyncLoad>(&op);
-    return load && matchesAsync(*load, event);
-  }
-  if (event.direction == MemoryDirection::kStore) {
-    const auto* store = std::get_if<AsyncStore>(&op);
-    return store && matchesAsync(*store, event);
   }
   return false;
 }
@@ -114,7 +91,6 @@ VisitResult VisitEvents(const EventRecords& events,const SourceProgram& source,c
     }
     const SourceInstruction& instruction=*cached_instruction;
     std::optional<ImmediateMemoryExecEvent> bound_immediate;
-    std::optional<AsyncMemoryExecEvent> bound_async;
     std::optional<GenericAsyncEffectEvent> bound_generic;
     if (order_complete) {
       if (const auto* op = std::get_if<ImmediateLoad>(&instruction.op))
@@ -136,30 +112,12 @@ VisitResult VisitEvents(const EventRecords& events,const SourceProgram& source,c
         bound_generic->detached_accesses = false;
         generic = &*bound_generic;
       } else {
-        const auto bind = [&](const auto& op, MemoryDirection direction) {
-          std::optional<CompleteTxEffect> completion;
-          std::optional<CompletionAction> action;
-          if (op.completion) {
-            completion = CompleteTxEffect{op.completion->barrier, op.completion->bytes};
-            action = *completion;
-          }
-          if (op.async_id != generic->async_id || generic->effect_index != 0 || action != generic->completion ||
-              !generic->detached_transfer || generic->detached_access_count != 2)
-            return false;
-          bound_async = AsyncMemoryExecEvent{direction, op.async_id, op.source, op.destination, op.bytes, completion};
-          return true;
-        };
-        bool matched = false;
-        if (const auto* op = std::get_if<AsyncLoad>(&instruction.op)) matched = bind(*op, MemoryDirection::kLoad);
-        if (const auto* op = std::get_if<AsyncStore>(&instruction.op)) matched = bind(*op, MemoryDirection::kStore);
-        if (!matched) return failure("compute transfer and synchronization endpoint disagree", event.id);
-        async = &*bound_async;
-        generic = nullptr;
+        return failure("compute transfer and synchronization endpoint disagree", event.id);
       }
     }
+    // No source operation lowers to an AsyncMemoryExecEvent: such an event matches none.
     if (instruction.actor != *event.actor ||
-        (immediate && !matchesSource(instruction.op, *immediate)) ||
-        (async && !matchesSource(instruction.op, *async)) ||
+        (immediate && !matchesSource(instruction.op, *immediate)) || async ||
         (generic && !matchesSource(instruction.op, *generic))) {
       return failure("source and memory execution metadata disagree", event.id);
     }
@@ -172,8 +130,7 @@ VisitResult VisitEvents(const EventRecords& events,const SourceProgram& source,c
     }
     seen[bit/64]|=mask;
     ++seen_count;
-    const std::size_t operands =
-        generic ? generic->accesses.size() : (async ? 2 : 1);
+    const std::size_t operands = generic ? generic->accesses.size() : 1;
     const auto max_id = std::numeric_limits<std::uint32_t>::max();
     if (operands > 0 &&
         (access_count > max_id || operands - 1 > max_id - access_count)) {
@@ -196,11 +153,6 @@ VisitResult VisitEvents(const EventRecords& events,const SourceProgram& source,c
                  ? AccessMode::kRead
                  : AccessMode::kWrite,
              immediate->address, immediate->bytes);
-    } else if (async) {
-      append(AccessOperand::kSource, AccessMode::kRead, async->source,
-             async->bytes);
-      append(AccessOperand::kDestination, AccessMode::kWrite,
-             async->destination, async->bytes);
     } else {
       for (std::size_t index = 0; index < generic->accesses.size(); ++index) {
         const MemoryEffect& effect = generic->accesses[index];

@@ -36,16 +36,16 @@ class SharedReachabilityIndex final {
   SharedReachabilityIndex(std::size_t count, NeighborProvider neighbors,
                           RowHasher hasher = nullptr);
 
-  [[nodiscard]] StateId StateFor(EventId event) const;
-  [[nodiscard]] std::size_t StateCount() const noexcept;
+  [[nodiscard]] StateId stateFor(EventId event) const;
+  [[nodiscard]] std::size_t stateCount() const noexcept;
   // Original EventIds, rather than destination states, preserve exact query
   // endpoints even when vertices with different incoming edges share a row.
-  [[nodiscard]] EventNeighbors Neighbors(StateId state) const;
+  [[nodiscard]] EventNeighbors neighbors(StateId state) const;
 
   // Scans only appended event/edge records. A vertex with changed adjacency
   // leaves its immutable base group once and uses the graph's live row from
   // then on. A provenance-only edge record does not create a new state.
-  void SyncGraphChanges();
+  void syncGraphChanges();
 
   [[nodiscard]] bool reverse() const noexcept;
   [[nodiscard]] std::size_t baseStateCount() const noexcept;
@@ -55,7 +55,7 @@ class SharedReachabilityIndex final {
   [[nodiscard]] std::size_t storageBytes() const noexcept;
 
  private:
-  void build(std::size_t count, const NeighborProvider& neighbors,
+  void build(std::size_t count, const NeighborProvider& provider,
              RowHasher hasher);
   [[nodiscard]] EventNeighbors adjacency(EventId event) const;
   [[nodiscard]] StateId appendSingleton(EventId event);

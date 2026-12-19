@@ -1,4 +1,4 @@
-#include "sentryward/frontend/ptx/refinement.h"
+#include "refinement.h"
 #include <algorithm>
 #include <limits>
 #include <set>
@@ -485,8 +485,8 @@ nlohmann::json Refine(const SourceProgram &program,
         if (compact && record_valid)
           prefixes.insert_or_assign(record.group, Prefix{gate, work_count});
         else
-          // A legacy flat commit has no reusable gate, even though its first
-          // arrival also happens to have effect index zero.
+          // A flat (non-compact) commit has no reusable gate, even though its
+          // first arrival also has effect index zero.
           prefixes.erase(record.group);
       } else if (record.operation == "mma" || record.operation == "cp" ||
                  record.operation == "shift") {

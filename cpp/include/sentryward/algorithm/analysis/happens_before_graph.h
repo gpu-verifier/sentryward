@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-#include "sentryward/algorithm/base/result.h"
+#include "sentryward/support/result.h"
 #include "sentryward/algorithm/analysis/adjacency_overlay.h"
 #include "sentryward/algorithm/analysis/trace_order.h"
 #include "sentryward/algorithm/event_ir/dag.h"
@@ -130,6 +130,27 @@ enum class HappensBeforeGraphMutationErrorCode {
   kTraceOrderViolation,
 };
 
+// The name of `code` in the JSON report.
+[[nodiscard]] inline const char* ToString(HappensBeforeGraphMutationErrorCode code) {
+  switch (code) {
+    case HappensBeforeGraphMutationErrorCode::kFrozen:
+      return "frozen";
+    case HappensBeforeGraphMutationErrorCode::kMissingEvent:
+      return "missing_event";
+    case HappensBeforeGraphMutationErrorCode::kInvalidReason:
+      return "invalid_reason";
+    case HappensBeforeGraphMutationErrorCode::kCycle:
+      return "cycle";
+    case HappensBeforeGraphMutationErrorCode::kDuplicatePhaseCompletion:
+      return "duplicate_phase_completion";
+    case HappensBeforeGraphMutationErrorCode::kEventIdOverflow:
+      return "event_id_overflow";
+    case HappensBeforeGraphMutationErrorCode::kTraceOrderViolation:
+      return "trace_order_violation";
+  }
+  return "unknown";
+}
+
 struct HappensBeforeGraphMutationError final {
   HappensBeforeGraphMutationErrorCode code;
   std::optional<EventId> from;
@@ -151,6 +172,13 @@ class HappensBeforeGraph final {
   [[nodiscard]] std::size_t version() const noexcept;
   [[nodiscard]] const TraceOrder* traceOrder() const noexcept {
     return trace_order_ ? &*trace_order_ : nullptr;
+  }
+  // Moves the trace order out (the graph keeps none). For a rebuild on a subset of this graph's
+  // base edges over the same events (HappensBeforeGraphBuilder's validated-order constructor).
+  [[nodiscard]] std::optional<TraceOrder> takeTraceOrder() noexcept {
+    auto order = std::move(trace_order_);
+    trace_order_.reset();
+    return order;
   }
   [[nodiscard]] bool contains(EventId id) const noexcept;
   [[nodiscard]] Event event(EventId id) const;
@@ -204,32 +232,45 @@ class HappensBeforeGraphBuilder final {
  public:
   explicit HappensBeforeGraphBuilder(const LoweredProgram& program,
                                      const ReferenceTrace* trace = nullptr);
+  // The proof graph over one relation of a lowered program with these actors
+  // (LoweredProgram::memoryOrderGraph). The graph's adjacency is shared, its
+  // events and edges are copied.
+  HappensBeforeGraphBuilder(const EventDag& graph, std::vector<ActorInfo> actors,
+                            const ReferenceTrace* trace = nullptr);
+  // The same graph with the order TraceOrder(graph, trace) would build, already validated against
+  // every edge of `graph` (graph's edges are a subset of the edges the order was built and checked
+  // on, over the same events, from the same trace); its appended completions are dropped. Skips
+  // rebuilding and rechecking the order.
+  HappensBeforeGraphBuilder(const EventDag& graph, std::vector<ActorInfo> actors,
+                            TraceOrder validated_order, const ReferenceTrace& trace);
 
   [[nodiscard]] const HappensBeforeGraph& happensBeforeGraph() const noexcept;
-  [[nodiscard]] bool Reaches(EventId from, EventId to) const;
+  [[nodiscard]] bool reaches(EventId from, EventId to) const;
 
-  [[nodiscard]] Result<void, HappensBeforeGraphMutationError> AddCertifiedEdge(
+  [[nodiscard]] Result<void, HappensBeforeGraphMutationError> addCertifiedEdge(
       EventId from, EventId to, HappensBeforeEdgeReason reason,
       CertificateRef certificate);
 
   // A shared proof covers these distinct edges; it adds no ordering between members.
-  [[nodiscard]] Result<void, HappensBeforeGraphMutationError> AddCertifiedEdges(
+  [[nodiscard]] Result<void, HappensBeforeGraphMutationError> addCertifiedEdges(
       std::span<const std::pair<EventId, EventId>> edges,
       HappensBeforeEdgeReason reason, CertificateRef certificate);
 
   [[nodiscard]] Result<EventId, HappensBeforeGraphMutationError>
-  AddPhaseCompletion(PhaseKey phase);
+  addPhaseCompletion(PhaseKey phase);
 
-  [[nodiscard]] const HappensBeforeGraph& Freeze() noexcept;
+  [[nodiscard]] const HappensBeforeGraph& freeze() noexcept;
   // Consume the completed builder without copying the full proof graph.
-  [[nodiscard]] HappensBeforeGraph TakeFrozen() &&;
+  [[nodiscard]] HappensBeforeGraph takeFrozen() &&;
   [[nodiscard]] bool frozen() const noexcept;
 
  private:
+  void Initialize(const EventDag& base, std::vector<ActorInfo> actors, bool traced,
+                  std::size_t effect_phases, std::size_t wait_targets);
   [[nodiscard]] bool hasAdjacency(EventId from, EventId to) const;
   void appendAdjacency(EventId from, EventId to);
 
-  HappensBeforeGraph happensBeforeGraph_;
+  HappensBeforeGraph happens_before_graph_;
   std::set<std::tuple<EventId, EventId, HappensBeforeEdgeReason, PhaseKey>>
       certified_edges_;
   bool frozen_ = false;

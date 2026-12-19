@@ -6,6 +6,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -37,10 +38,91 @@ inline std::string TensorPropertyFunctionSymbol(std::string_view object, std::st
   return "tensor_property_function:" + std::to_string(object.size()) + ":" + std::string(object) + ":" +
          std::string(element_type) + ":" + std::string(function);
 }
+// The object, element type and function text of a TensorPropertyFunctionSymbol, else nullopt
+// (the object is length-prefixed, the element type has no ':'). O(symbol length).
+inline std::optional<std::tuple<std::string, std::string, std::string>> ParseTensorPropertyFunctionSymbol(
+    std::string_view symbol) {
+  constexpr std::string_view prefix = "tensor_property_function:";
+  if (!symbol.starts_with(prefix)) return std::nullopt;
+  symbol.remove_prefix(prefix.size());
+  const auto colon = symbol.find(':');
+  if (colon == std::string_view::npos || colon == 0 || colon > 9) return std::nullopt;
+  std::size_t length = 0;
+  for (const char digit : symbol.substr(0, colon)) {
+    if (digit < '0' || digit > '9') return std::nullopt;
+    length = length * 10 + std::size_t(digit - '0');
+  }
+  symbol.remove_prefix(colon + 1);
+  if (symbol.size() < length + 2 || symbol[length] != ':') return std::nullopt;
+  const auto object = symbol.substr(0, length);
+  symbol.remove_prefix(length + 1);
+  const auto split = symbol.find(':');
+  if (split == std::string_view::npos || split == 0) return std::nullopt;
+  return std::tuple{std::string(object), std::string(symbol.substr(0, split)), std::string(symbol.substr(split + 1))};
+}
+
+// The parts of an element function's canonical text (frontend execution_impl.hpp, WithAbstract):
+// `op(lin(k,a,F),c)` or `op(c,lin(k,a,F))`, the exact value of op on k + a*F and the constant c,
+// where F is the element value `x` or another element-function text of the same element.
+// Numbers are decimal integers. Nothing for any other text. O(text length).
+struct ElementFunctionText final {
+  std::string op, k, a, inner, constant;
+  bool constant_right = true;
+};
+inline std::optional<ElementFunctionText> ParseElementFunction(std::string_view text) {
+  const auto integer = [](std::string_view s) {
+    if (!s.empty() && s.front() == '-') s.remove_prefix(1);
+    return !s.empty() && s.find_first_not_of("0123456789") == std::string_view::npos;
+  };
+  // The top-level comma-separated arguments of `head(...)`, else nothing.
+  const auto split = [](std::string_view s, std::string_view head) -> std::optional<std::vector<std::string_view>> {
+    if (!s.starts_with(head) || s.size() < head.size() + 2 || s[head.size()] != '(' || s.back() != ')') return {};
+    const auto body = s.substr(head.size() + 1, s.size() - head.size() - 2);
+    std::vector<std::string_view> parts;
+    std::size_t depth = 0, begin = 0;
+    for (std::size_t i = 0; i < body.size(); ++i) {
+      if (body[i] == '(') ++depth;
+      else if (body[i] == ')') { if (depth == 0) return {}; --depth; }
+      else if (body[i] == ',' && depth == 0) { parts.push_back(body.substr(begin, i - begin)); begin = i + 1; }
+    }
+    if (depth != 0) return {};
+    parts.push_back(body.substr(begin));
+    return parts;
+  };
+  const auto open = text.find('(');
+  if (open == std::string_view::npos || open == 0) return std::nullopt;
+  const auto op = text.substr(0, open);
+  const auto args = split(text, op);
+  if (!args || args->size() != 2) return std::nullopt;
+  ElementFunctionText result{std::string(op), {}, {}, {}, {}, true};
+  const bool left_lin = (*args)[0].starts_with("lin(");
+  const auto lin = split(left_lin ? (*args)[0] : (*args)[1], "lin");
+  const auto constant = left_lin ? (*args)[1] : (*args)[0];
+  if (!lin || lin->size() != 3 || !integer((*lin)[0]) || !integer((*lin)[1]) || !integer(constant) ||
+      (*lin)[2].empty())
+    return std::nullopt;
+  result.k = (*lin)[0];
+  result.a = (*lin)[1];
+  result.inner = (*lin)[2];
+  result.constant = constant;
+  result.constant_right = left_lin;
+  return result;
+}
 
 struct SymbolicSolverOptions final {
-  // Budget per pair across its environment and overlap checks; must be positive.
-  unsigned timeout_ms = 100;
+  // Budget per pair across its environment and overlap checks, in z3 resource units (the solver
+  // parameter "rlimit"); must be positive. A step count, not a time limit, so the answer does not
+  // depend on machine load. The default is above the 73,049 units of the largest pair the
+  // examples resolved when this budget was calibrated.
+  unsigned rlimit = 100000;
+  // A pair query of the race check (mayOverlap) whose answer is unknown because rlimit ran out is
+  // asked again with the budget doubled, up to the solver's 32-bit maximum, then once with no
+  // budget (only the run's time limit stops it): its unknown would end the memory analysis
+  // inconclusive, so no budget may decide it (work_bounds.h). A z3 answer within a budget is the
+  // answer at any larger budget, so only unknowns pay; an unknown for another reason (z3
+  // incomplete) is not retried. The cross-unit pass's family queries keep rlimit (their unknown
+  // restarts the launch per unit, an exact route), and so does the invariant consistency check (its
+  // unknown is not used as a result).
 
   friend bool operator==(const SymbolicSolverOptions&, const SymbolicSolverOptions&) = default;
 };
@@ -64,6 +146,9 @@ struct SymbolicAddressStats final {
   std::size_t solver_unsat = 0;
   std::size_t solver_sat = 0;
   std::size_t solver_unknown = 0;
+  // Retries of pair queries with a doubled budget (SymbolicSolverOptions::rlimit), and the queries
+  // that needed at least one (counted in solver_queries once; the last answer is the one counted).
+  std::size_t solver_unknown_retries = 0, solver_retried_queries = 0;
 
   friend bool operator==(const SymbolicAddressStats&, const SymbolicAddressStats&) = default;
 };
@@ -86,7 +171,8 @@ class SymbolicAddressModel final : public MemoryModel {
                                 std::string_view address_invariants = "[]",
                                 SymbolicSolverOptions solver = {},
                                 std::size_t cache_capacity = 4096,
-                                std::string_view tensor_properties = "[]");
+                                std::string_view tensor_properties = "[]",
+                                std::string_view table_atoms = "[]");
   ~SymbolicAddressModel() override;
   SymbolicAddressModel(SymbolicAddressModel&&) noexcept;
   SymbolicAddressModel& operator=(SymbolicAddressModel&&) noexcept;
@@ -118,6 +204,14 @@ class SymbolicAddressModel final : public MemoryModel {
   // bindings. Unknown when either footprint has another suffix or is not affine.
   [[nodiscard]] OverlapResult translatedFamilyOverlap(const MemoryAccessFamily& a, const FamilyFootprint& x,
                                                       const MemoryAccessFamily& b, const FamilyFootprint& y) override;
+  // A table lookup's exact value at `arg` (class mode's fixed tables, `table_atoms`).
+  [[nodiscard]] std::optional<address_solver::Int> lookupValue(const GatherTerm& term,
+                                                               address_solver::Int arg) override;
+  // A uniform lookup's range: a plain element's stated bounds, or an element function's exact image
+  // over its element's bounds (its definition fixes it; a stated bound must contain that image).
+  // An injective element needs at least `instances` values. Nullopt otherwise.
+  [[nodiscard]] std::optional<std::pair<address_solver::Int, address_solver::Int>> lookupRange(
+      const GatherTerm& term, std::size_t instances) override;
   [[nodiscard]] SymbolicAddressStats stats() const noexcept;
   // Whether this build links an SMT backend, and its name ("z3" or "unavailable").
   [[nodiscard]] static bool SolverAvailable() noexcept;

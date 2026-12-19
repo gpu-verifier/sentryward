@@ -17,8 +17,8 @@ namespace sentryward::algorithm {
 struct ReachabilityOptions final {
   std::size_t dense_memory_limit_bytes = 64 * 1024 * 1024;
   std::size_t cache_memory_limit_bytes = 16 * 1024 * 1024;
-  // Built lazily per search direction; small/dense graphs keep the existing
-  // representation. The opt-in also provides a reproducible baseline switch.
+  // Built lazily per search direction; small/dense graphs keep the dense
+  // representation.
   bool use_shared_states = false;
   // Trace-order validation and constant-time insertion checks in WellSync.
   bool use_trace_order = true;
@@ -26,7 +26,7 @@ struct ReachabilityOptions final {
   bool use_interval_pruning = true;
   std::size_t shared_state_min_vertices = 100000;
   // WellSync query workers; phases and graph mutations remain ordered.
-  // One preserves the serial path. CLI defaults to eight for the AWS host.
+  // One runs the queries serially.
   std::size_t worker_threads = 1;
 };
 
@@ -36,26 +36,31 @@ class ReachabilityOracle final {
       const HappensBeforeGraph& graph,
       ReachabilityOptions options = ReachabilityOptions{});
 
-  [[nodiscard]] bool Reaches(EventId from, EventId to);
-  [[nodiscard]] std::vector<std::uint8_t> ReachesBatch(std::span<const HbQuery> queries);
-  [[nodiscard]] bool AllReach(std::span<const EventId> from, EventId to);
+  [[nodiscard]] bool reaches(EventId from, EventId to);
+  [[nodiscard]] std::vector<std::uint8_t> reachesBatch(std::span<const HbQuery> queries);
+  [[nodiscard]] bool allReach(std::span<const EventId> from, EventId to);
   // Shared propagation; each answer still refers to an independent target.
-  [[nodiscard]] std::vector<std::uint8_t> AllReachMany(
+  [[nodiscard]] std::vector<std::uint8_t> allReachMany(
       std::span<const EventId> from, std::span<const EventId> targets);
-  [[nodiscard]] bool ReachesAll(EventId from, std::span<const EventId> targets);
-  [[nodiscard]] bool ReachesAny(EventId from,
+  [[nodiscard]] bool reachesAll(EventId from, std::span<const EventId> targets);
+  [[nodiscard]] bool reachesAny(EventId from,
                                 std::span<const EventId> targets);
-  [[nodiscard]] std::optional<EventId> FindDescendant(
+  [[nodiscard]] std::optional<EventId> findDescendant(
       EventId from, std::span<const EventId> candidates);
   // Returns any reflexive ancestor from candidates.
-  [[nodiscard]] std::optional<EventId> FindAncestor(
+  [[nodiscard]] std::optional<EventId> findAncestor(
       std::span<const EventId> candidates, EventId target);
   // One actual reflexive ancestor per target, sharing the candidate traversal.
-  [[nodiscard]] std::vector<std::optional<EventId>> FindAncestors(
+  [[nodiscard]] std::vector<std::optional<EventId>> findAncestors(
       std::span<const EventId> candidates, std::span<const EventId> targets);
 
-  void NotifyGraphMutation() noexcept;
-  [[nodiscard]] bool Freeze();
+  void notifyGraphMutation() noexcept;
+  // The family index that this oracle's queries built for the direction,
+  // refreshed for the events and edges appended since, or null. Never builds
+  // one, so lending it leaves the oracle's later queries as they would be.
+  // The oracle keeps ownership; query the index only until the graph changes.
+  [[nodiscard]] FamilyHbReachability* builtFamilyQueries(bool reverse);
+  [[nodiscard]] bool freeze();
   [[nodiscard]] bool frozen() const noexcept;
   [[nodiscard]] bool usesDenseIndex() const noexcept;
   [[nodiscard]] std::size_t cachedBitsetBytes() const noexcept;

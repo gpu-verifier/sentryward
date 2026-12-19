@@ -60,7 +60,7 @@ bool SameValueWrites::eligible(const MemoryAccessFamily& family) const {
   return true;
 }
 
-bool SameValueWrites::sameBytes(const MemoryAccess& first, const MemoryAccess& second,
+bool SameValueWrites::SameBytes(const MemoryAccess& first, const MemoryAccess& second,
                                 std::uint64_t overlap_bytes) const {
   // The overlap is the intersection of both byte ranges; its size equals each width only when the
   // two ranges coincide.
@@ -71,7 +71,7 @@ bool SameValueWrites::sameBytes(const MemoryAccess& first, const MemoryAccess& s
 bool SameValueWrites::pair(const MemoryAccess& first, const MemoryAccess& second,
                            const OverlapEvidence& overlap) const {
   const auto& region = overlap.constant_region;
-  return first.event != second.event && region && sameBytes(first, second, region->bytes);
+  return first.event != second.event && region && SameBytes(first, second, region->bytes);
 }
 
 bool SameValueWrites::count(const SourceLocation& first, ActorId first_actor, const SourceLocation& second,
@@ -106,7 +106,7 @@ void SameValueWrites::sample(const MemoryAccess& first, const MemoryAccess& seco
     result.same_value_write_samples.push_back({first, second, overlap});
 }
 
-bool SameValueWrites::sampleRelation(const MemoryAccessFamily& first, const MemoryAccessFamily& second,
+bool SameValueWrites::SampleRelation(const MemoryAccessFamily& first, const MemoryAccessFamily& second,
                                      const MemberRelation& relation,
                                      const std::function<OverlapEvidence(std::size_t, std::size_t)>& evidence,
                                      MemoryRaceResult& result) {

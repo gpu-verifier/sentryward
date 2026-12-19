@@ -128,27 +128,16 @@ print(summarize(result), end="")
 | `--reference` | `reference` | Optional. A Python file that defines a `reference(...)` function. |
 | `--reference-binding` | `reference_binding` | Optional. Maps the reference to the kernel's inputs and outputs. Defaults to `reference_binding.json` next to the reference, then in its parent directory. |
 | `--timeout` | `timeout_seconds` | Total budget for the whole call, including reference capture. Default: 600 seconds. |
-| `--memory-limit-mib` | `memory_limit_mib` | Memory budget as a positive integer in MiB, e.g. 81920 for 80 GiB. Default: 90% of the memory the process may use (physical memory, bounded by its cgroup limit on Linux) for verification, none for reference capture. |
+| `--memory-limit-mib` | `memory_limit_mib` | Memory budget in MiB, e.g. 81920 for 80 GiB. Default: 90% of the memory the process may use. |
 | `--output` | | Optional. Write the JSON result object to this path. stdout still prints `--format`. |
 | `--format` | `summarize(result)` | Optional. `json` (default) writes the result object to stdout. `summary` writes a compact text listing of `result`, `checks`, diagnostics, and warning counts. |
-| `--fail-on` | | Optional, repeatable. Exit 1 when `result` matches a public category. `findings` selects `not_wellsynced`, `potential_race`, `invalid_lifecycle`, and `equivalence_not_proven`. `any` selects every category other than `verified` and `race_free`. Default exit codes are unchanged. |
-| `--assume` / `--no-assume` | `assumptions` | Optional. Enable or disable a named analysis assumption for this invocation. Overrides the same key in the kernel input. Repeatable; each key may appear only once. |
+| `--fail-on` | | Optional, repeatable. Exit 1 when `result` matches a public category. `findings` selects `not_wellsynced`, `potential_race`, `invalid_lifecycle`, `undefined_behavior`, `equivalence_not_proven`, and `not_equivalent`. `any` selects every category other than `verified` and `race_free`. Default exit codes are unchanged. |
+| `--assume` / `--no-assume` | `assumptions` | Optional. Enable or disable a named [analysis assumption](docs/assumptions.md#invocation-overrides) for this invocation, overriding the kernel input. |
 | `--list-assumptions` | | Print accepted assumption keys and repository defaults as JSON. Does not verify a kernel. |
 
-The reference takes no separate input file. Its arguments are derived from the
-kernel's input configuration and the binding; anything that cannot be derived
-goes in the binding's `reference` section. The binding's optional `provenance` object
-supplies source metadata and recorded input scope; see the
-[binding format](docs/reference-binding-json.md#reference-provenance).
-
-Python paths accept strings or `pathlib.Path`. A reference binding requires a
-reference function. Timeout values must be positive and finite; explicit memory
-limits must be positive integers and apply to both capture and verification.
-The reference function executes as Python code during capture.
-The public Python package exports `verify` and `summarize`; the CLI accepts the
-PTX path directly, without a subcommand, except `--list-assumptions`, which
-prints the assumption pool and does not take a PTX path. Assumption flags are
-documented in [assumptions.md](docs/assumptions.md#invocation-overrides).
+The reference's arguments are derived from the kernel's input configuration and
+the [binding](docs/reference-binding-json.md). The reference function executes as
+Python code during capture.
 
 ### Read the result
 
@@ -158,21 +147,18 @@ as a dictionary:
 - `result` is the overall verdict. `race_free` means the synchronization check
   passed and no reference was given; `verified` means equivalence to the
   reference was proved as well. Other values name a finding, such as
-  `potential_race`, or the reason the analysis stopped, such as `unsupported`
-  or `timeout`.
+  `potential_race`, `undefined_behavior` or `not_equivalent`, or the reason the
+  analysis stopped, such as `unsupported` or `timeout`.
 - `checks` gives the status of the two checks: `synchronization`
   (synchronization, memory races and resource lifecycles) and `equivalence`.
-- `diagnostics` and `warnings` hold the details; `evidence` holds race and
-  synchronization witnesses.
-- `internal` holds analysis details such as equivalence receipts; it is not a
-  stable interface.
+- `diagnostics` and `warnings` hold the details; `evidence` holds witnesses.
+- `internal` holds analysis details; it is not a stable interface.
 
-CLI exit code 0 can also accompany findings or inconclusive checks; inspect
-`result` and `checks` instead of using the exit code as a correctness verdict.
+The exit code is not a verdict: inspect `result` and `checks`.
 `--fail-on findings` or `--fail-on any` makes those categories a nonzero exit
 without changing the JSON object. `--output` writes that object to a file;
-`--format summary` prints the compact listing on stdout.
-See [output.json](docs/output-json.md) for the complete result format.
+`--format summary` prints the compact listing on stdout. See
+[output.json](docs/output-json.md) for the complete result format.
 
 ## Build from source
 
@@ -191,22 +177,17 @@ build/venv/bin/python -m pip install ".[reference,dev]"
 make rerun-examples
 ```
 
-The default build contains the verifier only. Example reruns preserve previous
-outputs; `make rerun-examples-performance` includes historical timeout cases.
-
-To select one example and set its total time budget:
+The native verifier, `build/cmake/sentryward-ptx`, lists its options with `--help`.
+To rerun one example with a total time budget:
 
 ```sh
 make rerun-examples EXAMPLE_RUN_ARGS="--name pytorch__aten_MultiMarginLoss__sm_100a --timeout 500"
 ```
 
-The runner reuses inputs unchanged and checks reference equivalence after
-verification prerequisites pass. Current results are saved in
-`examples/<kernel>/output.json`; previous outputs and run summaries are retained
-under `build/artifacts/`. Narrative reports are not included; use the
-[generate-kernel-report skill](skills/generate-kernel-report/SKILL.md) to generate
-a report from the current output when needed.
-
+Results are saved in `examples/<kernel>/output.json`, with most of the `internal`
+details left out; run logs are kept under `build/artifacts/`. Use the
+[generate-kernel-report skill](skills/generate-kernel-report/SKILL.md) to write a
+report from an output.
 
 ## How it works
 
@@ -225,7 +206,7 @@ a report from the current output when needed.
   Other data-dependent control needs the representative-control assumptions;
   see [Representative branches](docs/assumptions.md#representative-branches),
   off by default.
-- Atomics (`atom`, `red`) are analyzed only under
+- Most atomics (`atom`, `red`) and TMA tensor reductions need
   [Order-independent atomics](docs/assumptions.md#order-independent-atomics),
   off by default.
 - Fences and the full PTX memory model are not modeled. The hardware model
@@ -240,6 +221,7 @@ a report from the current output when needed.
 - [input.json](docs/input-json.md): launch configuration, ABI arguments, tensor maps, pointer tables, tensor properties and assumptions.
 - [reference_binding.json](docs/reference-binding-json.md): reference arguments, input/output correspondence and the equivalence contract.
 - [output.json](docs/output-json.md): result categories, checks, diagnostics and warnings.
+- [Additional options](docs/developer-options.md): native verifier options not listed by `--help`.
 
 ## Repository layout
 

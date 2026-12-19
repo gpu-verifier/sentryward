@@ -30,9 +30,6 @@ void ForEachBarrierUse(const SourceOp& operation, Consumer&& consume) {
           return;
         } else if constexpr (requires { op.barrier; }) {
           consume(op.barrier);
-        } else if constexpr (std::is_same_v<T, AsyncLoad> ||
-                             std::is_same_v<T, AsyncStore>) {
-          if (op.completion) consume(op.completion->barrier);
         } else if constexpr (std::is_same_v<T, AsyncOp>) {
           for (const auto& effect : op.effects) {
             if (effect.completion) {
@@ -48,9 +45,10 @@ void ForEachBarrierUse(const SourceOp& operation, Consumer&& consume) {
 }  // namespace
 
 InitializationRecovery RecoverDuplicateInitializers(SourceProgram& program) {
-  InitializationRecovery result{{}, SourceValidator{}.Validate(program)};
-  if (result.diagnostics.empty() ||
-      std::any_of(result.diagnostics.begin(), result.diagnostics.end(),
+  auto validation = SourceValidator{}.validate(program);
+  if (validation) return {{}, {}, std::move(validation).value()};
+  InitializationRecovery result{{}, std::move(validation).error(), std::nullopt};
+  if (std::any_of(result.diagnostics.begin(), result.diagnostics.end(),
                   [](const Diagnostic& diagnostic) {
                     return diagnostic.code !=
                            DiagnosticCode::kDuplicateBarrierInitialization;
@@ -72,20 +70,6 @@ InitializationRecovery RecoverDuplicateInitializers(SourceProgram& program) {
                 [](const auto& entry) { return entry.second.size() < 2; });
 
   std::map<BarrierLifetimeId, DiagnosticMessage> reasons;
-  for (const auto& instruction : program.instructions) {
-    const MBarrierCompletion* completion = nullptr;
-    if (const auto* load = std::get_if<AsyncLoad>(&instruction.op);
-        load && load->completion) {
-      completion = &*load->completion;
-    } else if (const auto* store = std::get_if<AsyncStore>(&instruction.op);
-               store && store->completion) {
-      completion = &*store->completion;
-    }
-    if (completion && initializers.contains(completion->barrier)) {
-      reasons.try_emplace(completion->barrier,
-          "legacy async completion lacks initialization-before-issue checking");
-    }
-  }
   std::set<ActorId> selected_actors;
   for (const auto& [barrier, indices] : initializers) {
     const ActorId actor = program.instructions[indices.front()].actor;

@@ -1080,7 +1080,7 @@
   "provenance": {
     "ptx": "corpus/vllm__nvfp4_blockwise_moe_kernel__sm_100f.ptx",
     "optimized_input": "examples/vllm__nvfp4_blockwise_moe_kernel__sm_100f/input.json",
-    "optimized_input_sha256": "8367eceefce21c91cbacc302dc6519a7e87816a69fbfc401ff1adca970a6547a",
+    "optimized_input_sha256": "92e3e980934a5bedc7f9b457f5e723efd984c11780714c493224947c28d2213a",
     "ptx_sha256": "bff76d50c8ffb093049ca24f96a3986e60ad5704230b15c041bd3e78258e0ae4",
     "evidence": "nv_float4_t<e2m1> A and B (ue4m3 scales, 16-element K blocks), RowMajor A, ColumnMajor B, RowMajor D, 1SM 128x128x128; fusion::LinearCombination: beta +2304 = 0, alpha +2344 = 1, scalar pointers null.",
     "semantics": "Per-group D_g = alpha * (SFA_g * A_g) @ (SFB_g * B_g)^T with e2m1 and ue4m3 decoding, ideal real, rounded to bf16; all four group outputs.",

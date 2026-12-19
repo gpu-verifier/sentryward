@@ -4,7 +4,7 @@
   "assumptions": [
     {
       "category": "analysis assumption",
-      "enabled": true,
+      "enabled": false,
       "key": "duplicate_tma_store_benign",
       "label": "Duplicate TMA stores",
       "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
@@ -65,13 +65,13 @@
   },
   "diagnostics": [
     {
-      "code": "same_value_writes_unchecked",
+      "code": "same_value_writes_unproven",
       "details": {
         "count": 1,
         "internal_stage": "memory_check",
         "witnesses_path": "races"
       },
-      "message": "Unordered writes cover the same bytes and are not races only if they store equal values; the value analysis stopped before proving this (atomic_add_value_semantics_unsupported).",
+      "message": "Unordered writes cover the same bytes, and the value analysis could not prove that they store equal values.",
       "stage": "synchronization"
     }
   ],
@@ -82,44 +82,44 @@
       {
         "first": {
           "access_index": 0,
-          "actor": 0,
-          "bytes": 4,
+          "actor": 64,
+          "bytes": 8,
           "effect_index": 0,
           "endpoint": {
-            "address": 5,
+            "address": 76,
             "kind": "memory"
           },
-          "event": 2115,
-          "instruction": 753,
+          "event": 111941,
+          "instruction": 40178,
           "location": {
             "column": 2,
             "file": "corpus/pytorch__aten_Sorting_kthvalue_v2.8.0__sm_100a.ptx",
-            "line": 352
+            "line": 354
           },
           "mode": "write"
         },
         "overlap": "constant byte ranges intersect",
         "region": {
           "address_space": "global",
-          "allocation": "kthValue",
-          "bytes": 4,
-          "offset": 0
+          "allocation": "indices",
+          "bytes": 8,
+          "offset": 8
         },
         "second": {
           "access_index": 0,
-          "actor": 1,
-          "bytes": 4,
+          "actor": 98,
+          "bytes": 8,
           "effect_index": 0,
           "endpoint": {
-            "address": 5,
+            "address": 76,
             "kind": "memory"
           },
-          "event": 3849,
-          "instruction": 1380,
+          "event": 168203,
+          "instruction": 60389,
           "location": {
             "column": 2,
             "file": "corpus/pytorch__aten_Sorting_kthvalue_v2.8.0__sm_100a.ptx",
-            "line": 352
+            "line": 354
           },
           "mode": "write"
         }
@@ -163,14 +163,14 @@
         2
       ],
       "solver": "z3",
-      "solver_timeout_ms": 100
+      "solver_rlimit": 100000
     },
     "counts": {
-      "edges": 165312,
-      "events": 110016,
-      "instructions": 39424,
-      "memory_accesses": 23936,
-      "threads": 64
+      "edges": 330624,
+      "events": 220032,
+      "instructions": 78848,
+      "memory_accesses": 47872,
+      "threads": 128
     },
     "equivalence": {
       "diagnostics": [
@@ -182,17 +182,6 @@
               "memory": "failed",
               "synchronization": "passed"
             },
-            "prerequisite_diagnostics": [
-              {
-                "code": "same_value_writes_unchecked",
-                "details": {
-                  "count": 1,
-                  "witnesses_path": "races"
-                },
-                "message": "Unordered writes cover the same bytes and are not races only if they store equal values; the value analysis stopped before proving this (atomic_add_value_semantics_unsupported).",
-                "stage": "memory_check"
-              }
-            ],
             "prerequisite_result": "potential_race"
           },
           "stage": "equivalence_check"
@@ -200,212 +189,29 @@
       ]
     },
     "frontend": {
-      "address_value_bridge": {
-        "diagnostics": [
-          {
-            "code": "atomic_add_value_semantics_unsupported",
-            "details": {
-              "cta": 0,
-              "instruction": "atom.shared.add.u32 \t%r110, [_ZZN2at6native43_GLOBAL__N__171fd427_10_Sorting_cu_8150cb8f14gatherKthValueIfiLi2EEEvNS_4cuda6detail10TensorInfoIKT_T0_EES8_S8_S8_S8_NS5_IS6_S8_EENS5_IlS8_EEE4smem], %r169;",
-              "instruction_index": 119,
-              "location": {
-                "file": "corpus/pytorch__aten_Sorting_kthvalue_v2.8.0__sm_100a.ptx",
-                "line": 175
-              },
-              "occurrence": 0,
-              "thread": 32
-            },
-            "message": "Atomic add numerical semantics are unsupported",
-            "stage": "value_lowering"
-          }
-        ],
-        "first_unavailable_reason": "",
-        "queries": 0,
-        "resolved": 0,
-        "source": "value_lowering",
-        "unavailable": 0,
-        "value_view_complete": false
-      },
       "cluster_completion_joins": 0,
       "cta_count": 2,
-      "dependency_compression": {},
       "diagnostic_sample_count": 0,
-      "executed_records": 196416,
-      "frontend_assumptions": {
-        "assertion_failure_forms": [
-          "trap",
-          "__assertfail"
-        ],
-        "assertion_uses": 0,
-        "atomic_uses": 256,
-        "bounded_loop_uses": 0,
-        "clc_failure": true,
-        "clc_uses": 0,
-        "data_branch_decisions": [],
-        "election_policy": {
-          "fallback": "lowest_member",
-          "preferred_lane": 0,
-          "strategy": "preferred_member"
-        },
-        "election_uses": 0,
-        "fixed_election": true,
-        "isolated_launch": true,
-        "noalias_unbounded": false,
-        "opaque_compute_regions": [],
-        "pointer_contract": {
-          "aliasing": "distinct_objects_noalias",
-          "extent_bytes": "unbounded"
-        },
-        "representative_branch_uses": 0,
-        "trap_only_equality_assertions_hold": true
-      },
+      "executed_records": 202560,
       "implementation": "cpp",
-      "input_objects": [
-        {
-          "bytes": 8,
-          "object": "input",
-          "offset": 0,
-          "parameter": "_ZN2at6native43_GLOBAL__N__171fd427_10_Sorting_cu_8150cb8f14gatherKthValueIfiLi2EEEvNS_4cuda6detail10TensorInfoIKT_T0_EES8_S8_S8_S8_NS5_IS6_S8_EENS5_IlS8_EE_param_0",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "kthValue",
-          "offset": 0,
-          "parameter": "_ZN2at6native43_GLOBAL__N__171fd427_10_Sorting_cu_8150cb8f14gatherKthValueIfiLi2EEEvNS_4cuda6detail10TensorInfoIKT_T0_EES8_S8_S8_S8_NS5_IS6_S8_EENS5_IlS8_EE_param_5",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "indices",
-          "offset": 0,
-          "parameter": "_ZN2at6native43_GLOBAL__N__171fd427_10_Sorting_cu_8150cb8f14gatherKthValueIfiLi2EEEvNS_4cuda6detail10TensorInfoIKT_T0_EES8_S8_S8_S8_NS5_IS6_S8_EENS5_IlS8_EE_param_6",
-          "source": "declaration"
-        }
-      ],
-      "lowered_instruction_count": 39424,
-      "reached_opcodes": {
-        "abs.f32": 128,
-        "add.s32": 12416,
-        "add.s64": 2560,
-        "and.b32": 2048,
-        "and.pred": 12288,
-        "atom.shared.add.u32": 256,
-        "bar.sync": 6144,
-        "bfe.u32": 2048,
-        "bfi.b32": 4096,
-        "bra": 12096,
-        "bra.uni": 2048,
-        "cvt.s64.s32": 128,
-        "cvta.to.global.u64": 256,
-        "div.s32": 384,
-        "ld.global.nc.f32": 2176,
-        "ld.param.u32": 1664,
-        "ld.param.u64": 384,
-        "ld.shared.u32": 8192,
-        "mad.lo.s32": 640,
-        "mov.b32": 27136,
-        "mov.b64": 384,
-        "mov.s32": 2048,
-        "mov.u32": 11392,
-        "mov.u64": 384,
-        "mul.lo.s32": 2944,
-        "mul.wide.s32": 2560,
-        "or.pred": 2048,
-        "popc.b32": 8192,
-        "ret": 128,
-        "selp.b32": 4224,
-        "setp.eq.f32": 128,
-        "setp.eq.s32": 18432,
-        "setp.ge.s32": 2304,
-        "setp.gt.s32": 4224,
-        "setp.gt.u32": 2048,
-        "setp.le.s32": 4096,
-        "setp.lt.s32": 2048,
-        "setp.lt.u32": 2048,
-        "setp.ne.s32": 8192,
-        "setp.num.f32": 2048,
-        "shl.b32": 128,
-        "st.global.f32": 128,
-        "st.global.u64": 128,
-        "st.shared.u32": 128,
-        "sub.s32": 4480,
-        "vote.sync.ballot.b32": 12288,
-        "xor.b32": 2176
-      },
-      "shared_constant_propagation": {
-        "read_from_dependencies": 0,
-        "representation": "sparse_known_bytes",
-        "validation": "pending_backend"
-      },
-      "source_binding_storage": {
-        "binding_templates": 4,
-        "generated_address_rows": 0,
-        "generated_body_rows": 0,
-        "generated_memory_instances": 0,
-        "logical_instructions": 39424,
-        "stored_bindings": 431
-      },
-      "source_edge_storage": {
-        "binding_templates": 64,
-        "logical_edges": 39360,
-        "stored_bindings": 64
-      },
-      "thread_count": 128,
-      "unsupported_occurrence_counts": {},
-      "user_branch_decisions": [
-        {
-          "line": 190,
-          "note": "radixSelect: digit 0 is not the unique k-th value (count != 1); analysis scope: every element of the slice is the same float with bit pattern 0x2AAAAAAA, so radix digit 2 is selected at every digit position and every thread finds the k-th value.",
-          "taken": true
-        },
-        {
-          "line": 280,
-          "note": "radixSelect: kToFind > count of digit 0 (count 0); continue to digit 1; analysis scope: every element of the slice is the same float with bit pattern 0x2AAAAAAA, so radix digit 2 is selected at every digit position and every thread finds the k-th value.",
-          "taken": true
-        },
-        {
-          "line": 297,
-          "note": "radixSelect: digit 1 is not the unique k-th value; analysis scope: every element of the slice is the same float with bit pattern 0x2AAAAAAA, so radix digit 2 is selected at every digit position and every thread finds the k-th value.",
-          "taken": false
-        },
-        {
-          "line": 300,
-          "note": "radixSelect: kToFind > count of digit 1 (count 0); continue to digit 2; analysis scope: every element of the slice is the same float with bit pattern 0x2AAAAAAA, so radix digit 2 is selected at every digit position and every thread finds the k-th value.",
-          "taken": false
-        },
-        {
-          "line": 306,
-          "note": "radixSelect: digit 2 is not the unique k-th value (count 64); analysis scope: every element of the slice is the same float with bit pattern 0x2AAAAAAA, so radix digit 2 is selected at every digit position and every thread finds the k-th value.",
-          "taken": false
-        },
-        {
-          "line": 309,
-          "note": "radixSelect: kToFind <= count of digit 2 (64); select digit 2 and proceed to the next digit position; analysis scope: every element of the slice is the same float with bit pattern 0x2AAAAAAA, so radix digit 2 is selected at every digit position and every thread finds the k-th value.",
-          "taken": true
-        },
-        {
-          "line": 341,
-          "note": "index search: the loaded value equals the k-th value, so this thread records its index; analysis scope: every element of the slice is the same float with bit pattern 0x2AAAAAAA, so radix digit 2 is selected at every digit position and every thread finds the k-th value.",
-          "taken": true
-        }
-      ]
+      "lowered_instruction_count": 78848,
+      "thread_count": 128
     },
     "hb_queries": {
       "memory": {
-        "algorithm": "persistent-chain",
+        "algorithm": "not-built",
         "batches": 0,
         "cache_hits": 0,
         "dfs_queries": 0,
-        "edge_visits": 336640,
+        "edge_visits": 0,
         "filtered_queries": 0,
-        "queries": 431456,
-        "shared_peak_index_bytes": 41270784
+        "queries": 0,
+        "shared_peak_index_bytes": 0
       }
     },
     "implementation": "cpp",
     "memory_analysis": {
-      "address_candidates": 431456,
+      "address_candidates": 58032,
       "address_model": {
         "cache_hits": 0,
         "congruence_disjoint": 0,
@@ -421,68 +227,65 @@
       },
       "candidate_generation_fallback": false,
       "exhaustive": false,
-      "hb_algorithm": "persistent-chain",
-      "hb_batches": 0,
+      "family_analysis": {
+        "access_families": 4030,
+        "affine_member_rows": 0,
+        "candidate_relations": 4026,
+        "hb_frontier_pieces": 32,
+        "hb_member_enumerations": 0,
+        "logical_accesses": 47872
+      },
+      "hb_algorithm": "member-relations",
+      "hb_batches": 10,
       "hb_cache_hits": 0,
       "hb_dfs_queries": 0,
-      "hb_edge_visits": 0,
+      "hb_edge_visits": 55833,
       "hb_filtered_queries": 0,
-      "hb_peak_index_bytes": 41270784,
-      "hb_queries": 431456,
-      "hb_query_seconds": 0.010214226,
-      "overlap_queries": 4096,
-      "strategy": "conflict-first",
-      "unordered_candidates_examined": 4096
+      "hb_peak_index_bytes": 0,
+      "hb_queries": 58032,
+      "hb_query_seconds": 0.012604042,
+      "overlap_queries": 416,
+      "strategy": "conflict-family",
+      "unordered_candidates_examined": 416
     },
     "memory_analysis_complete": true,
     "mma_operand_ordering": {},
     "mode": "verify",
-    "peak_footprint_mib": 121.421875,
+    "peak_footprint_mib": 342.37890625,
     "required_order_domains": 0,
     "required_orders": 0,
     "same_value_writes": {
-      "groups": 2,
+      "groups": 4,
       "site_pairs": 4,
-      "status": "undecided",
+      "status": "unproven",
       "warnings": 0,
-      "writes": 128
+      "writes": 256
     },
     "search_complete": true,
     "semantic_assumptions": {
       "bounded_computation_loops": false,
       "clc_always_fails": true,
-      "duplicate_tma_store_benign": true,
+      "duplicate_tma_store_benign": false,
       "floating_values_in_range": true,
       "order_independent_atomics": true,
       "representative_branches": false,
       "representative_election": true
     },
     "semantic_program": {
-      "binding_diagnostic_count": 1,
-      "binding_diagnostics": [
-        {
-          "code": "incomplete_value_semantics",
-          "message": "atomic_add_value_semantics_unsupported: Atomic add numerical semantics are unsupported"
-        }
-      ],
-      "execution_cohorts": 7,
-      "mapping_complete": false,
-      "memory_binding_stored_rows": 0,
-      "memory_binding_templates": 0,
-      "memory_bindings": 0,
-      "memory_linking_templates_used": false,
-      "synchronization_groups": 2667,
+      "binding_diagnostic_count": 0,
+      "binding_diagnostics": [],
+      "execution_cohorts": 14,
+      "mapping_complete": true,
+      "memory_binding_stored_rows": 1250,
+      "memory_binding_templates": 763,
+      "memory_bindings": 11008,
+      "memory_linking_templates_used": true,
+      "synchronization_groups": 5334,
       "synchronization_groups_materialized": true,
       "synthetic_synchronization_nodes": 0,
-      "thread_prefix_groups": 5814,
-      "value_diagnostic_count": 1,
-      "value_diagnostics": [
-        {
-          "code": "atomic_add_value_semantics_unsupported",
-          "line": 175,
-          "message": "Atomic add numerical semantics are unsupported"
-        }
-      ]
+      "thread_prefix_groups": 178932,
+      "value_diagnostic_count": 0,
+      "value_diagnostics": []
     },
     "source_violations": [],
     "stage": "memory_check",
@@ -495,9 +298,9 @@
       "completed_ctas": 2,
       "coordinate_bindings": 0,
       "logical_thread_steps": 207232,
-      "path_entries": 12512,
-      "record_bindings": 11956,
-      "record_nodes": 11934,
+      "path_entries": 12896,
+      "record_bindings": 11964,
+      "record_nodes": 12318,
       "splits": 6,
       "template_steps": 12710,
       "thread_memberships": 128,
@@ -508,7 +311,7 @@
       "enabled": true,
       "estimated_pool_bytes_sum": 0,
       "intern_calls": 0,
-      "logical_records": 196416,
+      "logical_records": 202560,
       "record_handle_bytes": 32,
       "templates": 0,
       "unique_bindings": 0
@@ -517,51 +320,36 @@
     "value_analysis": {
       "diagnostics": [
         {
-          "code": "atomic_add_value_semantics_unsupported",
-          "message": "Atomic add numerical semantics are unsupported",
-          "stage": "value_lowering"
+          "code": "same_value_write_unproven",
+          "message": "Unordered writes of the same bytes could not be proven to store equal values.",
+          "stage": "pipeline"
         }
       ],
+      "duplicate_write_value_checks": 31,
       "equivalence_check": "blocked",
-      "line": 175,
-      "scalar_fold": {
-        "diagnostics": [
-          {
-            "code": "memory_elimination_not_completed",
-            "stage": "pipeline"
-          }
-        ]
-      },
-      "serialization": {
-        "action_patterns": 0,
-        "binding_patterns": 0,
-        "domain_refinements": 0,
-        "elapsed_seconds": 5.1051e-05,
-        "event_families": 0,
-        "expanded_event_records": 0,
-        "largest_batch_members": 0,
-        "logical_actions": 0,
-        "logical_events": 0,
-        "peak_rss_mib_at_completion": 126.2265625,
-        "reachability_queries": 0,
-        "relations": 0,
-        "rss_mib_at_completion": 127.5703125,
-        "scheduled_batches": 0,
-        "singleton_batches": 0,
-        "value_families": 0
-      },
-      "stage": "value_lowering"
+      "initial_memory_regions": 128,
+      "initial_read_families": 86,
+      "instruction": "st.global.u64 \t[%rd3], %rd30;",
+      "line": 354,
+      "output_region_families": 0,
+      "output_regions": 0,
+      "processed_memory_actions": 5699,
+      "processed_memory_families": 0,
+      "read_substitutions": 1119,
+      "shared_read_families": 0,
+      "shared_read_instances": 0,
+      "stored_read_substitutions": 1119
     },
-    "value_ir_instance_count": 85714,
-    "value_ir_node_count": 5378,
-    "value_view_complete": false,
-    "verification_elapsed_seconds": 0.389219954,
+    "value_ir_instance_count": 2573216,
+    "value_ir_node_count": 161240,
+    "value_view_complete": true,
+    "verification_elapsed_seconds": 1.295092999,
     "verification_result": "potential_race"
   },
-  "peak_rss_mib": 126.2265625,
-  "pipeline_elapsed_seconds": 0.394230512,
+  "peak_rss_mib": 347.984375,
+  "pipeline_elapsed_seconds": 1.908645539,
   "result": "potential_race",
-  "rss_limit_mib": null,
+  "rss_limit_mib": 85274,
   "schema": "spverify.native-result/v1",
   "scope": {
     "operation": "kernel_verification"
@@ -570,6 +358,6 @@
   "warning_count": 0,
   "warning_samples_truncated": false,
   "warnings": [],
-  "wellsync_timeout_seconds": 500.0,
-  "whole_pipeline_timeout_seconds": 500.0
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.55
 }

@@ -15,11 +15,11 @@
   ],
   "assumptions": [
     {
-      "enabled": true,
+      "enabled": false,
       "key": "duplicate_tma_store_benign",
       "label": "Duplicate TMA stores",
       "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
-      "triggered": null
+      "triggered": false
     },
     {
       "enabled": true,
@@ -98,68 +98,13 @@
               "memory": "not_run",
               "synchronization": "not_run"
             },
-            "prerequisite_diagnostics": [
-              {
-                "code": "control_predicate_not_static",
-                "details": {
-                  "location": {
-                    "column": 0,
-                    "file": "corpus/cutlass__sparse-gemm-f16-stream-k-1sm__sm_100a.ptx",
-                    "line": 9857
-                  },
-                  "required_parameters": []
-                },
-                "message": "control predicate is not statically determined",
-                "stage": "ptx_execution"
-              }
-            ],
             "prerequisite_result": "unsupported"
           },
           "stage": "equivalence_check"
         }
       ]
     },
-    "frontend": {
-      "frontend_assumptions": {
-        "assertion_failure_forms": [
-          "trap",
-          "__assertfail"
-        ],
-        "assertion_uses": 4096,
-        "atomic_uses": 16,
-        "bounded_loop_uses": 0,
-        "clc_failure": true,
-        "clc_uses": 3105,
-        "data_branch_decisions": [],
-        "election_policy": {
-          "fallback": "lowest_member",
-          "preferred_lane": 0,
-          "strategy": "preferred_member"
-        },
-        "election_uses": 36384,
-        "fixed_election": true,
-        "isolated_launch": true,
-        "noalias_unbounded": false,
-        "opaque_compute_regions": [],
-        "pointer_contract": {
-          "aliasing": "distinct_objects_noalias",
-          "extent_bytes": "unbounded"
-        },
-        "representative_branch_uses": 0,
-        "trap_only_equality_assertions_hold": true
-      },
-      "input_objects": [
-        {
-          "bytes": 8,
-          "object": "reduction_workspace",
-          "offset": 2640,
-          "parameter": "_ZN7cutlass13device_kernelI98cutlass3x_sm100_sptensorop_spgemm_f16_f16_f32_void_f16_128x128x64_4x4x1_0_tnt_align16_stream_k_1smEEvNT_6ParamsE_param_0",
-          "source": "declaration"
-        }
-      ],
-      "required_parameters": [],
-      "user_branch_decisions": []
-    },
+    "frontend": {},
     "implementation": "cpp",
     "location": {
       "column": 0,
@@ -167,11 +112,11 @@
       "line": 9857
     },
     "memory_analysis_complete": false,
-    "peak_footprint_mib": 530.25390625,
+    "peak_footprint_mib": 1164.6484375,
     "semantic_assumptions": {
       "bounded_computation_loops": false,
       "clc_always_fails": true,
-      "duplicate_tma_store_benign": true,
+      "duplicate_tma_store_benign": false,
       "floating_values_in_range": true,
       "order_independent_atomics": true,
       "representative_branches": false,
@@ -187,7 +132,7 @@
       "synchronization_groups": 0,
       "synchronization_groups_materialized": false,
       "synthetic_synchronization_nodes": 0,
-      "thread_prefix_groups": 29814
+      "thread_prefix_groups": 631260
     },
     "stage": "ptx_execution",
     "template_execution": {
@@ -222,21 +167,6 @@
               "memory": "not_run",
               "synchronization": "not_run"
             },
-            "prerequisite_diagnostics": [
-              {
-                "code": "control_predicate_not_static",
-                "details": {
-                  "location": {
-                    "column": 0,
-                    "file": "corpus/cutlass__sparse-gemm-f16-stream-k-1sm__sm_100a.ptx",
-                    "line": 9857
-                  },
-                  "required_parameters": []
-                },
-                "message": "control predicate is not statically determined",
-                "stage": "ptx_execution"
-              }
-            ],
             "prerequisite_result": "unsupported",
             "prerequisite_status": "ptx_execution_unsupported"
           },
@@ -244,28 +174,20 @@
         }
       ],
       "equivalence_check": "blocked",
-      "prerequisite_status": "ptx_execution_unsupported",
-      "scalar_fold": {
-        "diagnostics": [
-          {
-            "code": "memory_elimination_not_completed",
-            "stage": "pipeline"
-          }
-        ]
-      }
+      "prerequisite_status": "ptx_execution_unsupported"
     },
-    "value_ir_instance_count": 193142,
-    "value_ir_node_count": 23089,
+    "value_ir_instance_count": 3294104,
+    "value_ir_node_count": 509477,
     "value_view_complete": false
   },
-  "peak_rss_mib": 530.25390625,
-  "pipeline_elapsed_seconds": 3.587964365,
+  "peak_rss_mib": 1168.28125,
+  "pipeline_elapsed_seconds": 6.984488868,
   "result": "unsupported",
-  "rss_limit_mib": null,
+  "rss_limit_mib": 85274,
   "scope": {
     "operation": "kernel_verification"
   },
   "warnings": [],
-  "wellsync_timeout_seconds": 500.0,
-  "whole_pipeline_timeout_seconds": 498.457
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.46
 }

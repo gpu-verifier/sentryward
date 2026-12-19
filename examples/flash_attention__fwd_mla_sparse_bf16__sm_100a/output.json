@@ -1,11 +1,11 @@
 {
   "assumptions": [
     {
-      "enabled": true,
+      "enabled": false,
       "key": "duplicate_tma_store_benign",
       "label": "Duplicate TMA stores",
       "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
-      "triggered": null
+      "triggered": false
     },
     {
       "enabled": true,
@@ -36,11 +36,11 @@
       "triggered": false
     },
     {
-      "enabled": false,
+      "enabled": true,
       "key": "order_independent_atomics",
       "label": "Order-independent atomics",
       "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
-      "triggered": false
+      "triggered": null
     },
     {
       "enabled": true,
@@ -99,38 +99,6 @@
               "memory": "not_run",
               "synchronization": "incomplete"
             },
-            "prerequisite_diagnostics": [
-              {
-                "code": "cluster_barrier_arrive_repeated_without_wait",
-                "details": {
-                  "actor_ranges": [
-                    [
-                      0,
-                      1023
-                    ]
-                  ],
-                  "occurrence_count": 1024,
-                  "ptx_line": 360
-                },
-                "message": "thread arrived twice before wait",
-                "stage": "event_view_construction"
-              },
-              {
-                "code": "cluster_wait_without_arrive",
-                "details": {
-                  "actor_ranges": [
-                    [
-                      0,
-                      1023
-                    ]
-                  ],
-                  "occurrence_count": 1024,
-                  "ptx_line": 362
-                },
-                "message": "cluster wait without arrival",
-                "stage": "event_view_construction"
-              }
-            ],
             "prerequisite_result": "invalid_lifecycle"
           },
           "stage": "equivalence_check"
@@ -138,349 +106,41 @@
       ]
     },
     "frontend": {
-      "address_value_bridge": {
-        "diagnostics": [
-          {
-            "code": "unsupported_async_copy",
-            "details": {
-              "cta": 0,
-              "instruction": "cp.async.cg.shared.global [%r33], [%rd87], 16, %r337;",
-              "instruction_index": 521,
-              "location": {
-                "file": "corpus/flash_attention__fwd_mla_sparse_bf16__sm_100a.ptx",
-                "line": 736
-              },
-              "occurrence": 0,
-              "thread": 385
-            },
-            "message": "cp.async source size or ignore-source is data-dependent; its zero-filled destination is not modeled in the value analysis",
-            "stage": "value_lowering"
-          }
-        ],
-        "first_unavailable_reason": "memory occurrence has no value node",
-        "queries": 17408,
-        "resolved": 0,
-        "source": "value_lowering",
-        "unavailable": 17408,
-        "value_view_complete": false
-      },
       "cluster_completion_joins": 1,
       "cta_count": 2,
-      "dependency_compression": {
-        "bulk_read_wait": {
-          "consumers": 128,
-          "emitted_references": 512,
-          "original_references": 512,
-          "prefix_effects": 0
-        },
-        "cp_async_mbarrier": {
-          "consumers": 1280,
-          "emitted_references": 19712,
-          "original_references": 46080,
-          "prefix_effects": 1280
-        },
-        "tcgen_commit": {
-          "consumers": 12,
-          "emitted_references": 87,
-          "original_references": 992,
-          "prefix_effects": 12
-        },
-        "tcgen_load_wait": {
-          "consumers": 512,
-          "emitted_references": 2560,
-          "original_references": 2560,
-          "prefix_effects": 0
-        }
-      },
       "diagnostic_sample_count": 2,
-      "discharged_codes": [
-        "mma_memory_effect_refinement",
-        "tcgen_pipeline_effect_refinement",
-        "tcgen_commit_notification_order_refinement"
-      ],
       "executed_records": 659228,
-      "frontend_assumptions": {
-        "assertion_failure_forms": [
-          "trap",
-          "__assertfail"
-        ],
-        "assertion_uses": 0,
-        "atomic_uses": 0,
-        "bounded_loop_uses": 0,
-        "clc_failure": true,
-        "clc_uses": 2433,
-        "data_branch_decisions": [],
-        "election_policy": {
-          "fallback": "lowest_member",
-          "preferred_lane": 0,
-          "strategy": "preferred_member"
-        },
-        "election_uses": 3360,
-        "fixed_election": true,
-        "isolated_launch": true,
-        "noalias_unbounded": false,
-        "opaque_compute_regions": [],
-        "pointer_contract": {
-          "aliasing": "distinct_objects_noalias",
-          "extent_bytes": "unbounded"
-        },
-        "representative_branch_uses": 0,
-        "tensor_properties": {
-          "kind": "fixed_read_only",
-          "origin": "tensor_properties",
-          "properties": [
-            {
-              "element_type": "s32",
-              "object": "topk_indices",
-              "property": "lower_bound",
-              "value": -1
-            },
-            {
-              "element_type": "s32",
-              "object": "topk_indices",
-              "property": "upper_bound",
-              "value": 255
-            }
-          ],
-          "regions": [
-            {
-              "allocation": "topk_indices",
-              "byte_offset": 0,
-              "bytes": "whole_object",
-              "resource": "input.arg6.0"
-            }
-          ],
-          "text": "Elements of these objects satisfy the stated bounds and injectivity (trusted, not checked); the objects are not written during the analyzed execution."
-        },
-        "tensor_property_decisions": [
-          {
-            "lines": [
-              721,
-              884,
-              953
-            ],
-            "object": "topk_indices"
-          }
-        ],
-        "trap_only_equality_assertions_hold": true
-      },
-      "group2_progress": {
-        "blocked": [],
-        "checked_pairs": 3,
-        "premises": [
-          "Baseline synchronization and asynchronous work must independently make progress.",
-          "Resident peer CTAs must be scheduled fairly and have admitted TMEM capacity.",
-          "Allocation placement and retirement RequiredOrders are separate obligations.",
-          "Source references, actor ordering, and collective participation must be validated."
-        ]
-      },
       "implementation": "cpp",
-      "input_objects": [
-        {
-          "bytes": 8,
-          "object": "K",
-          "offset": 0,
-          "parameter": "kernel_cutlass_kernel_flash_attncuteflash_fwd_mla_sm100FlashAttentionMLAForwardSm100_object_at__tensor0000_o_1281111210013_tensor0000o1281111210013_tensorptrbf16_gmem_align16_o_i64_div81i_0_param_2",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "V",
-          "offset": 0,
-          "parameter": "kernel_cutlass_kernel_flash_attncuteflash_fwd_mla_sm100FlashAttentionMLAForwardSm100_object_at__tensor0000_o_1281111210013_tensor0000o1281111210013_tensorptrbf16_gmem_align16_o_i64_div81i_0_param_3",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "V",
-          "offset": 0,
-          "parameter": "kernel_cutlass_kernel_flash_attncuteflash_fwd_mla_sm100FlashAttentionMLAForwardSm100_object_at__tensor0000_o_1281111210013_tensor0000o1281111210013_tensorptrbf16_gmem_align16_o_i64_div81i_0_param_4",
-          "source": "declaration"
-        },
-        {
-          "bytes": 8,
-          "object": "topk_indices",
-          "offset": 0,
-          "parameter": "kernel_cutlass_kernel_flash_attncuteflash_fwd_mla_sm100FlashAttentionMLAForwardSm100_object_at__tensor0000_o_1281111210013_tensor0000o1281111210013_tensorptrbf16_gmem_align16_o_i64_div81i_0_param_6",
-          "source": "declaration"
-        }
-      ],
-      "lowered_instruction_count": 291421,
-      "mma_refinement": {
-        "blocked": [],
-        "discharged": 52
-      },
-      "reached_opcodes": {
-        "add.f32": 512,
-        "add.rn.f32x2": 7936,
-        "add.s32": 52744,
-        "add.s64": 9728,
-        "add.u32": 3008,
-        "and.b32": 35048,
-        "and.pred": 2304,
-        "bar.arrive": 1024,
-        "bar.sync": 2432,
-        "barrier.cluster.arrive.relaxed": 2048,
-        "barrier.cluster.wait": 2048,
-        "bra": 27602,
-        "bra.uni": 64,
-        "clusterlaunchcontrol.query_cancel.get_first_ctaid::x.b32.b128": 576,
-        "clusterlaunchcontrol.query_cancel.get_first_ctaid::y.b32.b128": 256,
-        "clusterlaunchcontrol.query_cancel.get_first_ctaid::z.b32.b128": 576,
-        "clusterlaunchcontrol.query_cancel.is_canceled.pred.b128": 1024,
-        "clusterlaunchcontrol.try_cancel.async.shared::cta.mbarrier::complete_tx::bytes.multicast::cluster::all.b128": 1,
-        "cp.async.bulk.commit_group": 128,
-        "cp.async.bulk.tensor.4d.global.shared::cta.tile.bulk_group.L2::cache_hint": 512,
-        "cp.async.bulk.tensor.4d.shared::cluster.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint.cta_group::2": 18,
-        "cp.async.bulk.wait_group.read": 128,
-        "cp.async.cg.shared.global": 17408,
-        "cp.async.commit_group": 1280,
-        "cp.async.mbarrier.arrive.noinc.shared.b64": 1280,
-        "cvt.rn.bf16x2.f32": 40960,
-        "cvt.s64.s32": 1280,
-        "cvt.u16.u32": 1024,
-        "cvt.u32.u64": 64,
-        "cvt.u64.u32": 64,
-        "cvta.param.u64": 338,
-        "cvta.shared.u64": 64,
-        "cvta.to.shared::cluster.u64": 64,
-        "elect.sync": 3360,
-        "ex2.approx.ftz.f32": 16384,
-        "fence.mbarrier_init.release.cluster": 3072,
-        "fence.proxy.async.shared::cta": 1792,
-        "fma.rn.f32x2": 8192,
-        "ld.global.b32": 768,
-        "ld.param.b32": 320,
-        "ld.param.b64": 15360,
-        "ld.param.v2.b32": 1024,
-        "ld.shared.b32": 2112,
-        "ld.shared.v2.b64": 1024,
-        "mad.lo.s32": 2048,
-        "mad.lo.s64": 1536,
-        "mapa.shared::cluster.u32": 2464,
-        "max.f32": 8704,
-        "mbarrier.arrive.expect_tx.shared.b64": 3,
-        "mbarrier.arrive.expect_tx.shared::cluster.b64": 2,
-        "mbarrier.arrive.shared.b64": 1026,
-        "mbarrier.arrive.shared::cluster.b64": 2122,
-        "mbarrier.init.shared.b64": 158,
-        "mbarrier.try_wait.parity.shared.b64": 7520,
-        "mov.b128": 2432,
-        "mov.b16": 27,
-        "mov.b32": 12665,
-        "mov.b64": 122514,
-        "mov.u32": 9984,
-        "mul.f32": 256,
-        "mul.f32x2": 32768,
-        "mul.lo.s64": 1280,
-        "mul.wide.s32": 256,
-        "mul.wide.u32": 1024,
-        "neg.s32": 64,
-        "not.pred": 3296,
-        "or.b32": 3528,
-        "prefetch.tensormap": 192,
-        "rcp.approx.ftz.f32": 256,
-        "ret": 1024,
-        "selp.b32": 13888,
-        "selp.f32": 17408,
-        "setmaxnreg.dec.sync.aligned.u32": 512,
-        "setmaxnreg.inc.sync.aligned.u32": 256,
-        "setp.eq.b32": 25600,
-        "setp.gt.s32": 1920,
-        "setp.gt.u32": 1312,
-        "setp.le.f32": 256,
-        "setp.lt.s32": 1952,
-        "setp.nan.f32": 256,
-        "setp.ne.b32": 28064,
-        "setp.ne.f32": 256,
-        "setp.neu.f32": 256,
-        "shfl.sync.bfly.b32": 1280,
-        "shfl.sync.idx.b32": 26048,
-        "shl.b32": 11024,
-        "shl.b64": 1536,
-        "shr.s32": 1280,
-        "shr.u32": 12288,
-        "st.shared.b32": 648,
-        "st.shared.v4.b32": 10240,
-        "sub.f32": 256,
-        "sub.s32": 2368,
-        "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32": 64,
-        "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64": 12,
-        "tcgen05.dealloc.cta_group::2.sync.aligned.b32": 64,
-        "tcgen05.ld.sync.aligned.32x32b.x32.b32": 2560,
-        "tcgen05.mma.cta_group::2.kind::f16": 52,
-        "tcgen05.relinquish_alloc_permit.cta_group::2.sync.aligned": 64,
-        "tcgen05.wait::ld.sync.aligned": 512,
-        "xor.b32": 12896
-      },
-      "shared_constant_propagation": {
-        "read_from_dependencies": 0,
-        "representation": "sparse_known_bytes",
-        "validation": "pending_backend"
-      },
-      "source_binding_storage": {
-        "binding_templates": 36,
-        "generated_address_rows": 0,
-        "generated_body_rows": 0,
-        "generated_memory_instances": 0,
-        "logical_instructions": 291421,
-        "stored_bindings": 24676
-      },
-      "source_edge_storage": {
-        "binding_templates": 1189,
-        "logical_edges": 290397,
-        "stored_bindings": 1190
-      },
-      "tcgen_history_refinement": {
-        "blocked": [],
-        "notifications": 12,
-        "operations": 52
-      },
-      "thread_count": 1024,
-      "unsupported_occurrence_counts": {
-        "cluster_arrive_without_wait": 1024,
-        "cluster_wait_without_arrive": 1024
-      },
-      "user_branch_decisions": []
+      "lowered_instruction_count": 292447,
+      "thread_count": 1024
     },
     "implementation": "cpp",
     "memory_analysis_complete": false,
-    "peak_footprint_mib": 320.125,
+    "peak_footprint_mib": 410.796875,
     "semantic_assumptions": {
       "bounded_computation_loops": false,
       "clc_always_fails": true,
-      "duplicate_tma_store_benign": true,
+      "duplicate_tma_store_benign": false,
       "floating_values_in_range": true,
-      "order_independent_atomics": false,
+      "order_independent_atomics": true,
       "representative_branches": false,
       "representative_election": true
     },
     "semantic_program": {
-      "binding_diagnostic_count": 1,
-      "binding_diagnostics": [
-        {
-          "code": "incomplete_value_semantics",
-          "message": "unsupported_async_copy: cp.async source size or ignore-source is data-dependent; its zero-filled destination is not modeled in the value analysis"
-        }
-      ],
+      "binding_diagnostic_count": 0,
+      "binding_diagnostics": [],
       "execution_cohorts": 66,
-      "mapping_complete": false,
+      "mapping_complete": true,
       "memory_binding_stored_rows": 0,
       "memory_binding_templates": 0,
       "memory_bindings": 0,
       "memory_linking_templates_used": false,
-      "synchronization_groups": 4583,
+      "synchronization_groups": 4617,
       "synchronization_groups_materialized": true,
-      "synthetic_synchronization_nodes": 83,
-      "thread_prefix_groups": 13829,
-      "value_diagnostic_count": 1,
-      "value_diagnostics": [
-        {
-          "code": "unsupported_async_copy",
-          "line": 736,
-          "message": "cp.async source size or ignore-source is data-dependent; its zero-filled destination is not modeled in the value analysis"
-        }
-      ]
+      "synthetic_synchronization_nodes": 85,
+      "thread_prefix_groups": 133303,
+      "value_diagnostic_count": 0,
+      "value_diagnostics": []
     },
     "stage": "cluster_barrier_check",
     "template_execution": {
@@ -515,38 +175,6 @@
               "memory": "not_run",
               "synchronization": "incomplete"
             },
-            "prerequisite_diagnostics": [
-              {
-                "code": "cluster_barrier_arrive_repeated_without_wait",
-                "details": {
-                  "actor_ranges": [
-                    [
-                      0,
-                      1023
-                    ]
-                  ],
-                  "occurrence_count": 1024,
-                  "ptx_line": 360
-                },
-                "message": "thread arrived twice before wait",
-                "stage": "event_view_construction"
-              },
-              {
-                "code": "cluster_wait_without_arrive",
-                "details": {
-                  "actor_ranges": [
-                    [
-                      0,
-                      1023
-                    ]
-                  ],
-                  "occurrence_count": 1024,
-                  "ptx_line": 362
-                },
-                "message": "cluster wait without arrival",
-                "stage": "event_view_construction"
-              }
-            ],
             "prerequisite_result": "invalid_lifecycle",
             "prerequisite_status": "program_constraint_violation"
           },
@@ -554,28 +182,20 @@
         }
       ],
       "equivalence_check": "blocked",
-      "prerequisite_status": "program_constraint_violation",
-      "scalar_fold": {
-        "diagnostics": [
-          {
-            "code": "memory_elimination_not_completed",
-            "stage": "pipeline"
-          }
-        ]
-      }
+      "prerequisite_status": "program_constraint_violation"
     },
-    "value_ir_instance_count": 118415,
-    "value_ir_node_count": 10140,
-    "value_view_complete": false,
+    "value_ir_instance_count": 2563017,
+    "value_ir_node_count": 114382,
+    "value_view_complete": true,
     "verification_performed": false
   },
-  "peak_rss_mib": 347.14453125,
-  "pipeline_elapsed_seconds": 1.459107963,
+  "peak_rss_mib": 457.48046875,
+  "pipeline_elapsed_seconds": 1.854727727,
   "result": "invalid_lifecycle",
-  "rss_limit_mib": null,
+  "rss_limit_mib": 85274,
   "scope": {
     "operation": "kernel_verification"
   },
-  "wellsync_timeout_seconds": 500.0,
-  "whole_pipeline_timeout_seconds": 498.478
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.47
 }

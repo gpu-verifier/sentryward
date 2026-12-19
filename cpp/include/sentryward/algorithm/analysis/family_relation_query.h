@@ -1,7 +1,7 @@
 #pragma once
 #include "sentryward/algorithm/analysis/happens_before_graph.h"
 #include "sentryward/algorithm/analysis/hb_reachability.h"
-#include "sentryward/algorithm/analysis/member_relation.h"
+#include "sentryward/algorithm/base/member_relation.h"
 #include "sentryward/algorithm/event_ir/event_relations.h"
 #include "sentryward/algorithm/analysis/chain_frontier.h"
 #include "sentryward/algorithm/analysis/alternate_topological_order.h"
@@ -15,7 +15,7 @@ struct FamilyRelationRequest {
   std::size_t target;
   std::vector<MemberRelation> requested;
   std::shared_ptr<CumulativeRelationCoverage> coverage;
-  std::uint64_t source_label=1;
+  RelationLabels source_label=1;
   bool complete=false,search_disabled=false,strict_self=false;
   std::size_t additions=0,next_check=1;
   bool pending() const {return !complete && !search_disabled;}
@@ -72,7 +72,7 @@ struct FamilyRelationRequest {
     const auto m=requested.empty()?0:requested.front().right.extent();
     return !coverage || bool(coverage->uncovered(MemberRelation::Rectangle(MemberRange(n,i,i+1),MemberRange(m,j,j+1)),nullptr,nullptr,source_label));
   }
-  // Write-obligation adapter only (A002 duplicate stores, same-value writes):
+  // Write-obligation adapter only (duplicate TMA stores, same-value writes):
   // the complete unordered part of a requested relation. Ordinary race and
   // lifecycle consumers must use witness/target coverage instead.
   std::vector<MemberRelation> obligationResidual(std::size_t domain,std::size_t& expanded) const {
@@ -93,8 +93,8 @@ struct FamilyRelationBatch {
   std::vector<FamilyRelationRequest> requests;
 };
 // Most batches (sources) of one FamilyRelationQuery::checkOrderBatch call: each source takes one
-// bit of a 64-bit source label.
-inline constexpr std::size_t kMaxRelationBatchSources=std::numeric_limits<std::uint64_t>::digits;
+// bit of a kRelationLabelBits-bit source label (relation_labels.h).
+inline constexpr std::size_t kMaxRelationBatchSources=kRelationLabelBits;
 struct FamilyRelationQueryStats {
   std::size_t traversals=0,relation_visits=0,member_enumerations=0,frontier_pieces=0;
   std::size_t exact_hits=0,history_candidates=0,subtractions=0,subtraction_pieces=0,pending_hits=0;
@@ -126,6 +126,11 @@ class FamilyRelationQuery {
   void resetScratch();
   ChainScratch& scratch(std::size_t chain);
   void propagate(std::vector<FamilyRelationBatch>& batch,bool reverse,std::size_t source_extent);
+  // Whether the chain's families have nondecreasing trace-rank and alternate-rank lower bounds
+  // along its positions (upper bounds nonincreasing along reverse positions); computed once per
+  // chain and direction.
+  bool monotoneChain(std::size_t chain,bool reverse);
+  std::array<std::vector<std::int8_t>,2> monotone_;
   const HappensBeforeGraph& graph_;
   std::shared_ptr<const EventRelations> topology_owner_;
   const EventRelations& topology_;
@@ -134,10 +139,5 @@ class FamilyRelationQuery {
   std::unique_ptr<AlternateTopologicalOrder> alternate_;
   std::unordered_map<std::size_t,bool> opposite_members_;
   FamilyRelationQueryStats stats_;
-  // Diagnostic only: relation IDs, not logical events or member pairs. Separate
-  // directions so a reverse traversal is not counted as duplicate forward work.
-  bool visit_census_=false;
-  std::uint32_t batch_serial_=0;
-  std::array<std::vector<std::uint32_t>,2> last_visit_batch_;
 };
 } // namespace sentryward::algorithm

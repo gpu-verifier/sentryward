@@ -124,7 +124,7 @@
   "provenance": {
     "ptx": "corpus/vllm__dsv3_fused_a_gemm__sm_100f.ptx",
     "optimized_input": "examples/vllm__dsv3_fused_a_gemm__sm_100f/input.json",
-    "optimized_input_sha256": "5578f2052107b6fed0df4c98520eb217b546b06b96942aec6508bd5ee10a378a",
+    "optimized_input_sha256": "24db423281728f87c91ae19fab34b2ff333bc3067613184747c88d03c8d59113",
     "ptx_sha256": "1bd809cf8067bd9ce0fb1cae5dbf30a4900c2766783c78cf13c38d670ae23641",
     "evidence": "fused_a_gemm_kernel<1, 1536, 7168, 16, 8, 256, 16>(output p0, mat_a = weight p1, mat_b = activation p2, gemm_n = num_tokens p3 = 4 (/arguments/0)); grid (96, 1, 1) = (1536/16, ceil(4/8)).",
     "semantics": "Fixed num_tokens = 4, hd_in = 7168, hd_out = 1536; bf16 GEMM in ideal real arithmetic, rounded to bf16; all written outputs (rows t < num_tokens).",

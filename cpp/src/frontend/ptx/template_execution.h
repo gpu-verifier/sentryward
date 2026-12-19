@@ -1,6 +1,7 @@
 #pragma once
-#include "sentryward/frontend/ptx/execution.h"
+#include "execution.h"
 #include "sentryward/algorithm/base/shared_array.h"
+#include "sentryward/algorithm/base/template_records.h"
 #include <unordered_map>
 #include <algorithm>
 #include <map>
@@ -72,7 +73,7 @@ struct TemplateArena {
   struct ComputationHash {
     std::size_t operator()(const ComputationKey& key) const {
       std::size_t hash=key.instruction;
-      const auto add=[&](std::size_t value){hash^=value+0x9e3779b9+(hash<<6)+(hash>>2);};
+      const auto add=[&](std::size_t value){HashCombine(hash,value);};
       add(key.destination);for(auto operand:key.operands)add(operand);
       return hash;
     }
@@ -159,6 +160,7 @@ struct TemplateArena {
           const auto integer=[](const Scalar& value)->std::optional<Integer> {
             if(auto n=std::get_if<Integer>(&value))return *n;
             if(auto b=std::get_if<bool>(&value))return Integer(*b);
+            if(TableAtom(value))return ScalarInteger(value); // a table atom or data predicate: its exact value
             return {};
           };
           auto raw_mask=integer(inputs.at(1));
@@ -211,7 +213,8 @@ struct TemplateArena {
               node.vote->mode=="any"?bits!=0:bits==0 || bits==mask;
           }
         } else if(node.exchange) {
-          const auto* selected=std::get_if<Integer>(&inputs.at(0));
+          const auto plain_selection=PlainValue(inputs.at(0));
+          const auto* selected=std::get_if<Integer>(&plain_selection);
           if(!selected)cache[current]=Scalar{};
           else {
             if(*selected<0 || *selected>=caches.size())throw std::out_of_range("template exchange member");
@@ -327,15 +330,15 @@ struct TemplateArena {
     const auto selected=[&](std::uint32_t reg) {
       return !registers || std::find(registers->begin(),registers->end(),reg)!=registers->end();
     };
-    if (!node.bindings.empty()) record.mutableKnownRegisters().clear();
-    else if(registers)std::erase_if(record.mutableKnownRegisters(),[&](const auto& binding) {
+    if (!node.bindings.empty()) record.MutableKnownRegisters().clear();
+    else if(registers)std::erase_if(record.MutableKnownRegisters(),[&](const auto& binding) {
       return !selected(binding.first);
     });
     for (auto [reg, value] : node.bindings) {
       if(!selected(reg))continue;
       const auto &concrete = Value(value, thread);
       if (!std::holds_alternative<std::monostate>(concrete))
-        record.mutableKnownRegisters().emplace_back(reg, concrete);
+        record.MutableKnownRegisters().emplace_back(reg, concrete);
     }
     return record;
   }
@@ -348,10 +351,10 @@ struct TemplateArena {
         if ((result.size()&1023)==0 && owner->poll) owner->poll();
         const auto &node=owner->records[id];
         auto record=node.record;
-        if (!node.bindings.empty()) record.mutableKnownRegisters().clear();
+        if (!node.bindings.empty()) record.MutableKnownRegisters().clear();
         for (auto [reg,value]:node.bindings) {
           const auto &concrete=owner->Value(value,thread);
-          if (!std::holds_alternative<std::monostate>(concrete)) record.mutableKnownRegisters().emplace_back(reg,concrete);
+          if (!std::holds_alternative<std::monostate>(concrete)) record.MutableKnownRegisters().emplace_back(reg,concrete);
         }
         result.push_back(std::move(record));
       }

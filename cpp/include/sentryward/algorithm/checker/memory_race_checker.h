@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "sentryward/algorithm/checker/certificate.h"
+#include "sentryward/algorithm/checker/cross_unit_races.h"
 #include "sentryward/algorithm/analysis/hb_reachability.h"
 #include "sentryward/algorithm/memory/model.h"
 #include "sentryward/algorithm/memory/family_access.h"
@@ -42,7 +43,7 @@ struct MemoryRaceOptions final {
   // Maximum retained findings; also the stopping threshold unless exhaustive
   // or continue_after_race is enabled.
   std::size_t max_races = 1;
-  // Compatibility field; the first unsupported pair is always retained.
+  // Not read: the first unsupported pair is always retained.
   std::size_t max_unresolved_samples = 16;
   std::size_t max_warning_samples = 16;
   bool warn_duplicate_tma_stores = false;
@@ -65,8 +66,10 @@ struct MemoryRaceOptions final {
   // a work cap, or a write pair that the same-value rule could accept there throws
   // UnitClassRestart.
   const UnitQuotient* units = nullptr;
+  // The cross-unit pass's work caps (class mode only).
+  CrossUnitLimits cross_unit_limits = {};
   // The launch's units when the per-unit path analyses a multi-unit launch (null otherwise; class
-  // mode reads them from `units`): repeated entries are reported per unit (source_json.cpp).
+  // mode reads them from `units`): repeated entries are reported per unit (pipeline.cpp).
   const LaunchUnits* launch_units = nullptr;
 };
 
@@ -82,6 +85,8 @@ struct MemoryRaceResult final {
   MemoryRaceStatus status = MemoryRaceStatus::kRaceFree;
   std::vector<RaceFinding> races;
   std::vector<RaceFinding> duplicate_tma_store_warnings;
+  // Duplicate TMA store pairs reported as warnings (weighted by class size in class mode); counts
+  // no other warning. duplicate_tma_store_warnings holds its samples.
   std::size_t warning_count = 0;
   // Complete equivalence obligations for accepted write/write pairs, not samples.
   std::vector<std::vector<AccessId>> duplicate_write_groups;

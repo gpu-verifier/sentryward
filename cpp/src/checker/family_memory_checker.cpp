@@ -92,7 +92,7 @@ struct ObligationGroups {
   struct ConnectedDomain {MemberSet members;AccessId anchor;};
   std::unordered_map<std::size_t,std::vector<ConnectedDomain>> connected;
   // `members` of `family` join the group of `anchor`, each paired with `partner`.
-  void connect(const std::vector<MemoryAccessFamily>& families,std::size_t family,const MemberSet& members,
+  void connect(const FamilyTable& families,std::size_t family,const MemberSet& members,
       AccessId anchor,AccessId partner) {
     auto& domains=connected[family];MemberSet covered(members.extent());
     for(auto& domain:domains) {
@@ -108,7 +108,7 @@ struct ObligationGroups {
   }
   // Every pair of `relation` between families i and j; `anchor` is one of its accesses. Each
   // member of a rectangle is paired with the other side's first member.
-  void add(const std::vector<MemoryAccessFamily>& families,std::size_t i,std::size_t j,
+  void add(const FamilyTable& families,std::size_t i,std::size_t j,
       const MemberRelation& relation,AccessId anchor) {
     if(relation.diagonal)relation.left.forEach([&](auto x) {
       accesses.pair(families[i].at(x).id,families[j].at(std::size_t(std::int64_t(x)+relation.shift)).id);
@@ -176,7 +176,7 @@ std::optional<Result<MemoryRaceResult,MemoryAnalysisError>> TryFamilyMemoryCheck
   if(!options.reachability.max_batch_sources || options.reachability.index_budget_bytes<1024*1024)return {};
   ProfileScope profile("memory.family.total");
   const auto start=std::chrono::steady_clock::now();
-  const auto& graph=certificate.happensBeforeGraph;
+  const auto& graph=certificate.happens_before_graph;
   DuplicateTmaStores duplicate(source);
   // Class mode: a duplicate pair lies in one CTA and stands for that pair in every unit of the
   // CTA's class.
@@ -190,48 +190,54 @@ std::optional<Result<MemoryRaceResult,MemoryAnalysisError>> TryFamilyMemoryCheck
     extracted_families=std::move(extracted).value();
   }
   const auto source_families=supplied_families.value_or(std::span<const MemoryAccessFamily>(extracted_families));
-  std::vector<MemoryAccessFamily> families;
+  // The checked families: the supplied ones, referenced, and the parts that split them.
+  FamilyTable families(source_families);
   std::vector<FamilyFootprint> footprints;
   std::vector<std::optional<std::size_t>> copy_classes;
-  // Families whose storage FamilyConflictOrder leaves unreduced: duplicate-store exemptions, and
-  // below the families of a same-value pair.
+  // Families whose storage FamilyConflictOrder leaves unreduced: duplicate-store exemptions.
   std::vector<std::uint8_t> blocked_families;
   bool declined=false;std::size_t logical_accesses=0;
   ProfileCall("memory.family.accesses",[&] {
-    const auto append=[&](MemoryAccessFamily family,FamilyFootprint footprint) {
+    // `supplied`: the index of `family` among the supplied families when it is one of them, unsplit.
+    const auto append=[&](const MemoryAccessFamily& family,FamilyFootprint footprint,std::optional<std::size_t> supplied) {
       const auto safe=[](I value){return value>-(I(1)<<90) && value<(I(1)<<90);};
       if(!safe(footprint.offset) || !safe(footprint.step)) {declined=true;return;}
-      const auto emit=[&](MemoryAccessFamily part,std::optional<std::size_t> copy) {
-        families.push_back(std::move(part));footprints.push_back(footprint);
+      // A part, or (null) the supplied family itself, referenced rather than copied.
+      const auto emit=[&](MemoryAccessFamily* part,std::optional<std::size_t> copy) {
+        if(part)families.pushPart(std::move(*part));else families.pushSupplied(*supplied);
+        footprints.push_back(footprint);
         copy_classes.push_back(copy);blocked_families.push_back(copy.has_value());
       };
       if(!options.warn_duplicate_tma_stores || family.first.mode!=AccessMode::kWrite ||
-          family.first.operand!=AccessOperand::kEffect) {emit(std::move(family),{});return;}
+          family.first.operand!=AccessOperand::kEffect) {
+        if(supplied) {emit(nullptr,{});return;}
+        auto part=family;emit(&part,{});return;
+      }
       // Validate provenance once per eligible member, not once per pair.
       // Split only at actual copy-class/address boundaries, retaining coordinates.
       auto first=family.first_member;
       auto access=family.first;
-      auto copy=duplicate.copyClass(access);
-      if(!copy && duplicate.mayContain(access)) {declined=true;return;}
+      auto copy=duplicate.CopyClass(access);
+      if(!copy && duplicate.MayContain(access)) {declined=true;return;}
       for(auto member=first+1;member<family.first_member+family.count;++member) {
-        const auto next=family.at(member);const auto next_copy=duplicate.copyClass(next);
-        if(!next_copy && duplicate.mayContain(next)) {declined=true;return;}
+        const auto next=family.at(member);const auto next_copy=duplicate.CopyClass(next);
+        if(!next_copy && duplicate.MayContain(next)) {declined=true;return;}
         if(next_copy==copy && (!copy || next.address==access.address))continue;
         auto part=family;part.first=access;part.first_member=first;part.count=member-first;
-        emit(std::move(part),copy);first=member;access=next;copy=next_copy;
+        emit(&part,copy);first=member;access=next;copy=next_copy;
       }
+      // Unsplit: the family itself.
+      if(supplied && first==family.first_member) {emit(nullptr,copy);return;}
       auto part=family;part.first=access;part.first_member=first;
-      part.count=family.first_member+family.count-first;emit(std::move(part),copy);
+      part.count=family.first_member+family.count-first;emit(&part,copy);
     };
     // Reads with a member that has no footprint: dropped below when no write can reach their storage.
     std::vector<const MemoryAccessFamily*> unplaced_reads;
-    for(const auto& family:source_families) {
+    for(std::size_t index=0;index<source_families.size();++index) {
+        const auto& family=source_families[index];
         logical_accesses+=family.count;
-        if(family.first.atomic_scope) {
-          declined=true;return;
-        }
         auto footprint=memory.familyFootprint(family);
-        if(footprint) {append(family,std::move(*footprint));if(declined)return;continue;}
+        if(footprint) {append(family,std::move(*footprint),index);if(declined)return;continue;}
         // Partition a flat address table once; no guessed affine interpolation.
         const auto mark=families.size();
         std::optional<MemoryAccessFamily> run;FamilyFootprint previous;
@@ -239,7 +245,7 @@ std::optional<Result<MemoryRaceResult,MemoryAnalysisError>> TryFamilyMemoryCheck
           auto single=family;single.first=family.at(member);single.first_member=member;single.count=1;
           auto current=memory.familyFootprint(single);
           if(!current && family.first.mode==AccessMode::kRead) {
-            families.resize(mark);footprints.resize(mark);copy_classes.resize(mark);blocked_families.resize(mark);
+            families.truncate(mark);footprints.resize(mark);copy_classes.resize(mark);blocked_families.resize(mark);
             unplaced_reads.push_back(&family);run.reset();break;
           }
           if(!current) {declined=true;return;}
@@ -254,11 +260,11 @@ std::optional<Result<MemoryRaceResult,MemoryAnalysisError>> TryFamilyMemoryCheck
             previous.offset-=previous.step*I(run->first_member);
           }
           if(compatible && current->offset==previous.offset+previous.step*I(member)) {++run->count;continue;}
-          if(run)append(*run,previous);
+          if(run)append(*run,previous,std::nullopt);
           if(declined)return;
           run=single;previous=*current;
         }
-        if(run)append(*run,previous);
+        if(run)append(*run,previous,std::nullopt);
         if(declined)return;
     }
     // A race needs a write. Every write family has footprints (else declined above); a read is
@@ -309,10 +315,7 @@ std::optional<Result<MemoryRaceResult,MemoryAnalysisError>> TryFamilyMemoryCheck
   const auto initial_hb_stats=hb.stats();
   // Same-value write obligations (same_value_writes.h). Whether every member of a family is an
   // eligible write is decided once per family, only for families of a candidate write pair.
-  const auto same_value_writes=[&]{
-    return SameValueWrites(source,&ctas,weights?&*weights:nullptr,options.max_warning_samples);
-  };
-  auto same_value=same_value_writes();
+  SameValueWrites same_value(source,&ctas,weights?&*weights:nullptr,options.max_warning_samples);
   std::vector<std::uint8_t> plain_writes(families.size()); // 0 unknown, 1 eligible, 2 not
   const auto same_value_candidate=[&](std::size_t i,std::size_t j) {
     const auto& x=footprints[i];const auto& y=footprints[j];
@@ -339,13 +342,6 @@ std::optional<Result<MemoryRaceResult,MemoryAnalysisError>> TryFamilyMemoryCheck
     for(const auto& [p,q]:corners)if(start(i,p)!=start(j,q))return std::pair{p,q};
     return std::nullopt;
   };
-  // A same-value pair of a reduced family (FamilyConflictOrder) blocks its storage, since the
-  // order constraints through their unordered pair no longer certify the pairs around it; every
-  // pair of that storage is then checked directly. A pass collects all such pairs (its races and
-  // unknowns stand), then the relation search runs again; each repetition blocks at least one more
-  // storage, so there are at most as many repetitions as storages.
-  bool rescan=false;
-  for(;;) {
   auto order=ProfileCall("memory.family.conflict_order",[&] {
     auto result=FamilyConflictOrder(families,footprints,graph.traceOrder(),blocked_families);
     ProfileScope counts("memory.family.conflict_order_counts");
@@ -433,9 +429,6 @@ std::optional<Result<MemoryRaceResult,MemoryAnalysisError>> TryFamilyMemoryCheck
         residual_parts=requests[q].obligationResidual(domain,obligation_rows);
         expansion.pruned=obligation_rows;parts=residual_parts;
       } else if(same_candidate && requests[q].witness(domain)) {
-        if(order.candidates(i) || order.candidates(j)) {
-          blocked_families[i]=blocked_families[j]=1;rescan=true;continue;
-        }
         residual_parts=requests[q].obligationResidual(domain,obligation_rows);
         expansion.pruned=obligation_rows;parts=residual_parts;residual=true;
       }
@@ -452,10 +445,24 @@ std::optional<Result<MemoryRaceResult,MemoryAnalysisError>> TryFamilyMemoryCheck
         result.unresolved.push_back({a,b,overlap.reason,overlap.code});return finish();
       }
       if(overlap.status==OverlapStatus::kDisjoint) {
-        // Family Unknowns require further partitioning; retain the exact existing path.
+        // Family Unknowns require further partitioning; decline to the exact per-access path.
         profile.pruned=2;declined=true;return {};
       }
       if(!overlap.evidence)throw std::logic_error("family overlap has no evidence");
+      // Two atomic write families (atom/red elements, TMA reduction segments) whose every unordered
+      // pair covers the same bytes, at equal widths: atomic read-modify-writes of the same elements
+      // are no race (as the access scanner's rule). A .cta scope needs both families in one CTA.
+      // Any other pair, with an atomic, a partial overlap or an ordinary access included, takes the
+      // checks below. O(1) per relation (its corner pairs).
+      if(first.first.atomic_scope && second.first.atomic_scope && first.first.bytes==second.first.bytes &&
+         !partial_pair(i,j,relation)) {
+        const auto one_cta=[&](const MemoryAccessFamily& f) {
+          return ctas.contiguous() && ctas(f.first.actor)==ctas(f.actor(f.first_member+f.count-1));
+        };
+        const bool cta_scope=*first.first.atomic_scope==AtomicScope::kCta || *second.first.atomic_scope==AtomicScope::kCta;
+        if(!cta_scope || (one_cta(first) && one_cta(second) && ctas(first.first.actor)==ctas(second.first.actor)))
+          continue;
+      }
       if(copy_classes[i] && copy_classes[i]==copy_classes[j] &&
           (first.count==1 || !first.delta[4]) && (second.count==1 || !second.delta[4]) &&
           duplicate.contains(a,b)) {
@@ -511,6 +518,9 @@ std::optional<Result<MemoryRaceResult,MemoryAnalysisError>> TryFamilyMemoryCheck
         } else if(same_value.pair(a,b,evidence)) {
           if(same_actor(relation,first,second)) {declined=true;return {};}
           same_values.add(families,i,j,relation,a.id);
+          // An unordered pair of reduced families: their constraints no longer certify the pairs
+          // around it, so the order requires further pairs (FamilyConflictOrder::extension).
+          if((order.candidates(i) || order.candidates(j)) && !order.addObligation(i,j)) {declined=true;return {};}
           // Every pair of the relation covers the same bytes, at the first family's member offset:
           // a further sample's overlap is the witness's, its region moved with that member.
           const auto moved=[&](std::size_t x,std::size_t) {
@@ -523,7 +533,7 @@ std::optional<Result<MemoryRaceResult,MemoryAnalysisError>> TryFamilyMemoryCheck
             return shifted;
           };
           // Unknown CTA ranges (ActorCtas::contiguous): the access path counts pair by pair.
-          if(!same_value.sampleRelation(first,second,relation,moved,result)) {declined=true;return {};}
+          if(!same_value.SampleRelation(first,second,relation,moved,result)) {declined=true;return {};}
           continue;
         }
       }
@@ -540,78 +550,94 @@ std::optional<Result<MemoryRaceResult,MemoryAnalysisError>> TryFamilyMemoryCheck
   // Query ordering is independent of program scheduling. Group source
   // domains by physical mask width before forming batches; alternating small
   // and large domains must not repeatedly flush nearly-empty traversals.
-  std::map<std::pair<std::size_t,std::size_t>,std::vector<std::size_t>> write_sources;
-  for(std::size_t i=0;i<families.size();++i)
-    if(families[i].first.mode==AccessMode::kWrite && !footprints[i].empty) {
-      const auto source=families[i].event_family;
-      const auto width=MemberSet::storageWords(hb.families().families()[source].count);
-      write_sources[{width,source}].push_back(i);
-    }
-  for(const auto& [domain_source,source_accesses]:write_sources) {
-    const auto source_family=domain_source.second;
-    std::vector<FamilyRelationRequest> requests;
-    std::vector<std::pair<std::size_t,std::size_t>> targets;
-    ProfileScope candidates("memory.family.generate_relations");
-    for(auto i:source_accesses) {
-    const auto& first=families[i];
-    if(first.first.mode!=AccessMode::kWrite || footprints[i].empty)continue;
-    const auto [lo,hi]=bounds(i);
-    const auto* reduced=order.candidates(i);
-    const auto candidate=[&](std::size_t j) {
-      ++candidates.edges;
-      const auto& second=families[j];
-      if(second.first.mode==AccessMode::kWrite && j<i)return;
-      auto overlap=ClassifyFamilyOverlap(first,footprints[i],second,footprints[j]);
-      row_enumerations+=overlap.member_rows;
-      expansion.nodes=row_enumerations;
-      for(auto& r:overlap.unknown)overlap.overlap.push_back(std::move(r));
-      // Boolean race queries need no triangular member-row expansion.
-      // Reflexive pairs are discharged by the HB identity proof. Retain the
-      // legacy unique-pair contract only for A002 warning counts/groups.
-      if(i==j && copy_classes[i]) {
-        std::vector<MemberRelation> rows;
-        for(const auto& relation:overlap.overlap) {
-          auto parts=unique(relation,first);
-          rows.insert(rows.end(),std::make_move_iterator(parts.begin()),std::make_move_iterator(parts.end()));
-        }
-        overlap.overlap=std::move(rows);
+  using Sources=std::map<std::pair<std::size_t,std::size_t>,std::vector<std::size_t>>;
+  const auto add_source=[&](Sources& sources,std::size_t i) {
+    const auto source=families[i].event_family;
+    const auto width=MemberSet::storageWords(hb.families().families()[source].count);
+    sources[{width,source}].push_back(i);
+  };
+  // One relation search: each write family i of `sources` against every family that
+  // `candidates_of(i, visit)` visits; a write/write pair once, from its lesser family.
+  const auto search=[&](const Sources& sources,const auto& candidates_of) -> std::optional<Output> {
+    for(const auto& [domain_source,source_accesses]:sources) {
+      const auto source_family=domain_source.second;
+      std::vector<FamilyRelationRequest> requests;
+      std::vector<std::pair<std::size_t,std::size_t>> targets;
+      ProfileScope candidates("memory.family.generate_relations");
+      for(auto i:source_accesses) {
+        const auto& first=families[i];
+        if(first.first.mode!=AccessMode::kWrite || footprints[i].empty)continue;
+        const auto candidate=[&](std::size_t j) {
+          ++candidates.edges;
+          const auto& second=families[j];
+          if(second.first.mode==AccessMode::kWrite && j<i)return;
+          auto overlap=ClassifyFamilyOverlap(first,footprints[i],second,footprints[j]);
+          row_enumerations+=overlap.member_rows;
+          expansion.nodes=row_enumerations;
+          for(auto& r:overlap.unknown)overlap.overlap.push_back(std::move(r));
+          // Boolean race queries need no triangular member-row expansion.
+          // Reflexive pairs are discharged by the HB identity proof. Retain the
+          // unique-pair contract only for the duplicate-TMA-store warning's counts/groups.
+          if(i==j && copy_classes[i]) {
+            std::vector<MemberRelation> rows;
+            for(const auto& relation:overlap.overlap) {
+              auto parts=unique(relation,first);
+              rows.insert(rows.end(),std::make_move_iterator(parts.begin()),std::make_move_iterator(parts.end()));
+            }
+            overlap.overlap=std::move(rows);
+          }
+          if(overlap.overlap.empty())return;
+          for(const auto& relation:overlap.overlap)result.address_candidates+=cardinality(relation);
+          relation_count+=overlap.overlap.size();
+          profile.edges=relation_count;
+          requests.push_back({second.event_family,std::move(overlap.overlap)});targets.push_back({i,j});
+        };
+        candidates_of(i,candidate);
       }
-      if(overlap.overlap.empty())return;
-      for(const auto& relation:overlap.overlap)result.address_candidates+=cardinality(relation);
-      relation_count+=overlap.overlap.size();
-      profile.edges=relation_count;
-      requests.push_back({second.event_family,std::move(overlap.overlap)});targets.push_back({i,j});
-    };
-    if(reduced)for(auto j:*reduced)candidate(j);
-    else candidates_index.query(footprints[i],lo,hi,candidate);
+      candidates.nodes=requests.size();candidates.Stop();
+      if(requests.empty())continue;
+      const auto extent=hb.families().families()[source_family].count;
+      // Inline masks of 1..256 members have the same physical cost. Mix their
+      // labels; for larger masks retain equal storage widths, so padding cannot
+      // turn singleton queries into large dense-array work.
+      if(!batch.empty() && (batch.size()==std::min(kMaxRelationBatchSources,options.reachability.max_batch_sources) ||
+          MemberSet::storageWords(extent)!=MemberSet::storageWords(hb.families().families()[batch.front().source].count))) {
+        if(auto answer=process())return answer;
+        if(declined)return {};
+      }
+      batch.push_back({source_family,std::move(requests)});metadata.push_back(std::move(targets));
+      ProfileSnapshot();
     }
-    candidates.nodes=requests.size();candidates.Stop();
-    if(requests.empty())continue;
-    const auto extent=hb.families().families()[source_family].count;
-    // Inline masks of 1..256 members have the same physical cost. Mix their
-    // labels; for larger masks retain equal storage widths, so padding cannot
-    // turn singleton queries into large dense-array work.
-    if(!batch.empty() && (batch.size()==std::min(kMaxRelationBatchSources,options.reachability.max_batch_sources) ||
-        MemberSet::storageWords(extent)!=MemberSet::storageWords(hb.families().families()[batch.front().source].count))) {
-      if(auto answer=process())return answer;
-      if(declined)return {};
-    }
-    batch.push_back({source_family,std::move(requests)});metadata.push_back(std::move(targets));
-    ProfileSnapshot();
-  }
-  profile.nodes=families.size();profile.edges=relation_count;profile.pruned=row_enumerations+hb.stats().member_enumerations;
-  if(!batch.empty()) {
-    if(auto answer=process())return answer;
+    profile.nodes=families.size();profile.edges=relation_count;profile.pruned=row_enumerations+hb.stats().member_enumerations;
+    if(!batch.empty())return process();
+    return {};
+  };
+  Sources write_sources;
+  for(std::size_t i=0;i<families.size();++i)
+    if(families[i].first.mode==AccessMode::kWrite && !footprints[i].empty)add_source(write_sources,i);
+  if(auto answer=search(write_sources,[&](std::size_t i,const auto& visit) {
+        if(const auto* reduced=order.candidates(i))for(const auto j:*reduced)visit(j);
+        else {const auto [lo,hi]=bounds(i);candidates_index.query(footprints[i],lo,hi,visit);}
+      }))return answer;
+  if(declined)return {};
+  // The pairs that the obligations of reduced families require beyond their constraints; a pass
+  // over them may record further obligations, so repeat until none is new.
+  for(;;) {
+    const auto extension=order.extension([&](std::size_t family,const std::function<void(std::size_t)>& visit) {
+      const auto [lo,hi]=bounds(family);candidates_index.query(footprints[family],lo,hi,visit);
+    });
+    if(extension.empty())break;
+    Sources sources;
+    for(const auto& entry:extension)
+      if(families[entry.first].first.mode==AccessMode::kWrite)add_source(sources,entry.first);
+    if(auto answer=search(sources,[&](std::size_t i,const auto& visit) {
+          const auto found=std::lower_bound(extension.begin(),extension.end(),i,
+              [](const auto& entry,std::size_t family){return entry.first<family;});
+          for(const auto j:found->second)visit(j);
+        }))return answer;
     if(declined)return {};
-  }
-  if(rescan) {
-    rescan=false;same_value=same_value_writes();
-    result=MemoryRaceResult{};
-    result.search_strategy="conflict-family";result.reachability_algorithm="member-relations";
-    continue;
   }
   result.search_complete=true;
   return finish();
-  }
 }
 } // namespace sentryward::algorithm

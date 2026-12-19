@@ -199,7 +199,7 @@
   "provenance": {
     "ptx": "corpus/tensorrt_llm__cutlass_moe_moe_gemm_kernels_fp8_fp8__sm_100f.ptx",
     "optimized_input": "examples/tensorrt_llm__cutlass_moe_moe_gemm_kernels_fp8_fp8__sm_100f/input.json",
-    "optimized_input_sha256": "feabd594719ee6dcbe2e7b5812023d362979c55311fecb2009c46cc8b43ae748",
+    "optimized_input_sha256": "fbb896eff98aad1be7dfe38f9c9f53451e5efbc685887ddad1642811369aa514",
     "ptx_sha256": "dab3ea94564b19f5d9f82f4681c0c328a0b4c2259bc4f538e6ed7258724a76e1",
     "evidence": "MoeFCGemm<MmaPipelined 16x256x128, e4m3 RowMajor A, e4m3 ColumnMajor B, Sm89, LinearCombinationRelu<half,8,float,float,Default>>; Params: last_row_for_problem +0, gemm_n +8, gemm_k +16, problem_count +24, output_op {alpha +64, beta +68, threshold +72, alpha_ptr +80, beta_ptr +88}, ptr_A +96, ptr_B +104, ptr_C +128, ptr_D +136.",
     "semantics": "Fixed configuration (4 experts of 128 rows, N = 256, K = 128); D = max(alpha * A_e @ W_e^T, threshold) per expert row range; ideal real; all written outputs.",

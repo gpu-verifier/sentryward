@@ -4,11 +4,11 @@
   "assumptions": [
     {
       "category": "analysis assumption",
-      "enabled": true,
+      "enabled": false,
       "key": "duplicate_tma_store_benign",
       "label": "Duplicate TMA stores",
       "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
-      "triggered": null
+      "triggered": false
     },
     {
       "category": "analysis assumption",
@@ -44,7 +44,7 @@
     },
     {
       "category": "analysis assumption",
-      "enabled": false,
+      "enabled": true,
       "key": "order_independent_atomics",
       "label": "Order-independent atomics",
       "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
@@ -94,9 +94,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 46254,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -121,9 +145,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 46615,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -148,9 +196,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 46976,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -175,9 +247,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 47337,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -202,9 +298,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 47698,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -229,9 +349,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 48059,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -256,9 +400,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 48420,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -283,9 +451,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 48781,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -310,9 +502,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 49142,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -337,9 +553,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 49503,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -364,9 +604,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 49864,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -391,9 +655,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 50225,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -418,9 +706,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 50586,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -445,9 +757,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 50947,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -472,9 +808,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 51308,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -499,9 +859,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 51669,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -526,9 +910,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 52030,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -553,9 +961,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 52391,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -580,9 +1012,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 52752,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -607,9 +1063,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 53113,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -634,9 +1114,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 53474,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -661,9 +1165,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 53835,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -688,9 +1216,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 54196,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -715,9 +1267,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 54557,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -742,9 +1318,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 54918,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -769,9 +1369,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 55279,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -796,9 +1420,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 55640,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -823,9 +1471,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 56001,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -850,9 +1522,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 56362,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -877,9 +1573,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 56723,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -904,9 +1624,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 57084,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           },
           {
             "failed_target_count": 32,
@@ -931,9 +1675,33 @@
             "from_effects_count": 16,
             "from_effects_truncated": false,
             "from_instruction": 57445,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 4217
+              },
+              "ptx": {
+                "instruction_index": 3598,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
             "kind": "access_completion_before_dealloc",
             "message": "tcgen05.load must complete before the allocation is deallocated",
-            "to_instruction": 92408
+            "to_instruction": 92408,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+                "line": 1175
+              },
+              "ptx": {
+                "instruction_index": 834,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
           }
         ],
         "witnesses_truncated": true
@@ -967,9 +1735,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 46254,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -994,9 +1786,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 46615,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1021,9 +1837,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 46976,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1048,9 +1888,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 47337,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1075,9 +1939,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 47698,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1102,9 +1990,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 48059,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1129,9 +2041,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 48420,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1156,9 +2092,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 48781,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1183,9 +2143,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 49142,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1210,9 +2194,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 49503,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1237,9 +2245,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 49864,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1264,9 +2296,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 50225,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1291,9 +2347,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 50586,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1318,9 +2398,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 50947,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1345,9 +2449,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 51308,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1372,9 +2500,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 51669,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1399,9 +2551,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 52030,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1426,9 +2602,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 52391,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1453,9 +2653,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 52752,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1480,9 +2704,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 53113,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1507,9 +2755,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 53474,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1534,9 +2806,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 53835,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1561,9 +2857,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 54196,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1588,9 +2908,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 54557,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1615,9 +2959,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 54918,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1642,9 +3010,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 55279,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1669,9 +3061,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 55640,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1696,9 +3112,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 56001,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1723,9 +3163,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 56362,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1750,9 +3214,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 56723,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1777,9 +3265,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 57084,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       },
       {
         "failed_target_count": 32,
@@ -1804,9 +3316,33 @@
         "from_effects_count": 16,
         "from_effects_truncated": false,
         "from_instruction": 57445,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 4217
+          },
+          "ptx": {
+            "instruction_index": 3598,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
         "kind": "access_completion_before_dealloc",
         "message": "tcgen05.load must complete before the allocation is deallocated",
-        "to_instruction": 92408
+        "to_instruction": 92408,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flash_attention__fwd_fp8_h128__sm_100a.ptx",
+            "line": 1175
+          },
+          "ptx": {
+            "instruction_index": 834,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
       }
     ],
     "failed_required_orders_count": 524288,
@@ -1850,7 +3386,7 @@
         2
       ],
       "solver": "z3",
-      "solver_timeout_ms": 100
+      "solver_rlimit": 100000
     },
     "counts": {
       "edges": 1522761,
@@ -1868,884 +3404,6 @@
               "memory": "not_run",
               "synchronization": "incomplete"
             },
-            "prerequisite_diagnostics": [
-              {
-                "code": "access_completion_before_deallocation_not_proven",
-                "details": {
-                  "constraint": "access_completion_before_dealloc",
-                  "count": 524288,
-                  "witnesses": [
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 46254,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 46615,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 46976,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 47337,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 47698,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 48059,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 48420,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 48781,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 49142,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 49503,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 49864,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 50225,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 50586,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 50947,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 51308,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 51669,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 52030,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 52391,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 52752,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 53113,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 53474,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 53835,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 54196,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 54557,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 54918,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 55279,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 55640,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 56001,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 56362,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 56723,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 57084,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 57445,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    }
-                  ],
-                  "witnesses_truncated": true
-                },
-                "message": "tcgen05.load must complete before the allocation is deallocated",
-                "stage": "lifecycle_check"
-              }
-            ],
             "prerequisite_result": "invalid_lifecycle"
           },
           "stage": "equivalence_check"
@@ -2757,201 +3415,19 @@
       "message": "tcgen05.load must complete before the allocation is deallocated"
     },
     "frontend": {
-      "address_value_bridge": {
-        "diagnostics": [],
-        "first_unavailable_reason": "",
-        "queries": 0,
-        "resolved": 0,
-        "source": "value_lowering",
-        "unavailable": 0,
-        "value_view_complete": true
-      },
       "cluster_completion_joins": 0,
       "cta_count": 16,
-      "dependency_compression": {
-        "bulk_read_wait": {
-          "consumers": 32,
-          "emitted_references": 64,
-          "original_references": 64,
-          "prefix_effects": 0
-        },
-        "tcgen_commit": {
-          "consumers": 8,
-          "emitted_references": 31,
-          "original_references": 84,
-          "prefix_effects": 8
-        },
-        "tcgen_store_wait": {
-          "consumers": 640,
-          "emitted_references": 2048,
-          "original_references": 3840,
-          "prefix_effects": 0
-        }
-      },
       "diagnostic_sample_count": 0,
-      "discharged_codes": [
-        "mma_memory_effect_refinement",
-        "tcgen_pipeline_effect_refinement",
-        "tcgen_commit_notification_order_refinement"
-      ],
-      "executed_records": 7062928,
-      "frontend_assumptions": {
-        "assertion_failure_forms": [
-          "trap",
-          "__assertfail"
-        ],
-        "assertion_uses": 0,
-        "atomic_uses": 0,
-        "bounded_loop_uses": 0,
-        "clc_failure": true,
-        "clc_uses": 0,
-        "data_branch_decisions": [],
-        "election_policy": {
-          "fallback": "lowest_member",
-          "preferred_lane": 0,
-          "strategy": "preferred_member"
-        },
-        "election_uses": 23040,
-        "fixed_election": true,
-        "isolated_launch": true,
-        "noalias_unbounded": false,
-        "opaque_compute_regions": [],
-        "pointer_contract": {
-          "aliasing": "distinct_objects_noalias",
-          "extent_bytes": "unbounded"
-        },
-        "representative_branch_uses": 0,
-        "trap_only_equality_assertions_hold": true
-      },
+      "executed_records": 7064976,
       "implementation": "cpp",
-      "input_objects": [],
       "lowered_instruction_count": 99694,
-      "mma_refinement": {
-        "blocked": [],
-        "discharged": 16
-      },
-      "reached_opcodes": {
-        "add.f32": 4096,
-        "add.rm.f32x2": 32768,
-        "add.rn.f32x2": 260096,
-        "add.s32": 273984,
-        "add.u32": 3072,
-        "and.b32": 302592,
-        "and.pred": 5120,
-        "bar.arrive": 10240,
-        "bar.sync": 19456,
-        "bar.warp.sync": 4096,
-        "bra": 111472,
-        "bra.uni": 7184,
-        "cp.async.bulk.commit_group": 512,
-        "cp.async.bulk.tensor.4d.global.shared::cta.tile.bulk_group.L2::cache_hint": 1024,
-        "cp.async.bulk.tensor.4d.shared::cta.global.tile.mbarrier::complete_tx::bytes.L2::cache_hint": 80,
-        "cp.async.bulk.wait_group.read": 512,
-        "cvt.rn.bf16x2.f32": 131072,
-        "cvt.rn.satfinite.e4m3x2.f32": 262144,
-        "cvt.u32.u16": 266240,
-        "cvta.param.u64": 2640,
-        "elect.sync": 23040,
-        "ex2.approx.ftz.f32": 460800,
-        "fence.mbarrier_init.release.cluster": 8192,
-        "fence.proxy.async.shared::cta": 2048,
-        "fma.rn.f32x2": 360448,
-        "ld.param.b32": 57344,
-        "ld.param.v2.b8": 16384,
-        "ld.shared.b32": 4608,
-        "mad.lo.s32": 16384,
-        "max.f32": 335872,
-        "max.s32": 10240,
-        "mbarrier.arrive.expect_tx.shared.b64": 96,
-        "mbarrier.arrive.shared.b64": 19072,
-        "mbarrier.init.shared.b64": 544,
-        "mbarrier.try_wait.parity.shared.b64": 31232,
-        "mbarrier.try_wait.parity.shared::cta.b64": 1024,
-        "mov.b32": 289296,
-        "mov.b64": 1890896,
-        "mov.u32": 54784,
-        "mul.f32": 8192,
-        "mul.hi.u32": 4096,
-        "mul.lo.s32": 4096,
-        "mul.rn.f32x2": 262144,
-        "neg.s32": 2048,
-        "not.pred": 20992,
-        "or.b32": 159232,
-        "prefetch.tensormap": 2048,
-        "rcp.approx.ftz.f32": 2048,
-        "ret": 8192,
-        "selp.b32": 29696,
-        "selp.f32": 268288,
-        "setmaxnreg.dec.sync.aligned.u32": 6144,
-        "setmaxnreg.inc.sync.aligned.u32": 2048,
-        "setp.eq.b32": 274944,
-        "setp.ge.s32": 5632,
-        "setp.gt.s32": 37888,
-        "setp.lt.f32": 2048,
-        "setp.lt.s32": 10752,
-        "setp.ne.b32": 104960,
-        "setp.ne.f32": 2048,
-        "setp.neu.f32": 4096,
-        "shfl.sync.idx.b32": 29696,
-        "shl.b32": 228432,
-        "shr.s32": 12288,
-        "shr.u32": 38400,
-        "st.shared.b32": 4096,
-        "st.shared.v4.b32": 32768,
-        "sub.f32": 6144,
-        "sub.rn.f32x2": 65536,
-        "sub.s32": 20992,
-        "tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32": 512,
-        "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64": 128,
-        "tcgen05.dealloc.cta_group::1.sync.aligned.b32": 512,
-        "tcgen05.ld.sync.aligned.32x32b.x16.b32": 32768,
-        "tcgen05.ld.sync.aligned.32x32b.x32.b32": 16384,
-        "tcgen05.mma.cta_group::1.kind::f8f6f4": 256,
-        "tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned": 512,
-        "tcgen05.st.sync.aligned.32x32b.x16.b32": 16384,
-        "tcgen05.st.sync.aligned.32x32b.x8.b32": 16384,
-        "tcgen05.wait::st.sync.aligned": 10240,
-        "vote.sync.ballot.b32": 2048,
-        "xor.b32": 26112
-      },
-      "shared_constant_propagation": {
-        "read_from_dependencies": 0,
-        "representation": "sparse_known_bytes",
-        "validation": "pending_backend"
-      },
-      "source_binding_storage": {
-        "binding_templates": 16,
-        "generated_address_rows": 0,
-        "generated_body_rows": 0,
-        "generated_memory_instances": 0,
-        "logical_instructions": 99694,
-        "stored_bindings": 3350
-      },
-      "source_edge_storage": {
-        "binding_templates": 826,
-        "logical_edges": 99182,
-        "stored_bindings": 826
-      },
-      "tcgen_history_refinement": {
-        "blocked": [],
-        "notifications": 8,
-        "operations": 16
-      },
-      "thread_count": 8192,
-      "unsupported_occurrence_counts": {},
-      "user_branch_decisions": [
-        {
-          "line": 3970,
-          "note": "Always execute softmax correction; do not jump over the TMEM rescale update. Analysis scope: pattern-based scenario; conclusions are conditional on this branch choice.",
-          "taken": false
-        }
-      ]
+      "thread_count": 8192
     },
     "hb_queries": {
       "required_orders": {
         "algorithm": "member-relations",
-        "batches": 31,
-        "edge_visits": 664575,
+        "batches": 8,
+        "edge_visits": 522631,
         "member_enumerations": 0,
         "request_construction": {
           "concrete_pair_materializations": 0,
@@ -2967,15 +3443,15 @@
     "memory_analysis_complete": false,
     "mma_operand_ordering": {},
     "mode": "verify",
-    "peak_footprint_mib": 536.49609375,
+    "peak_footprint_mib": 541.515625,
     "required_order_domains": 5296,
     "required_orders": 169472,
     "semantic_assumptions": {
       "bounded_computation_loops": false,
       "clc_always_fails": true,
-      "duplicate_tma_store_benign": true,
+      "duplicate_tma_store_benign": false,
       "floating_values_in_range": true,
-      "order_independent_atomics": false,
+      "order_independent_atomics": true,
       "representative_branches": false,
       "representative_election": true
     },
@@ -2991,7 +3467,7 @@
       "synchronization_groups": 1906,
       "synchronization_groups_materialized": true,
       "synthetic_synchronization_nodes": 161,
-      "thread_prefix_groups": 60459,
+      "thread_prefix_groups": 60462,
       "value_diagnostic_count": 0,
       "value_diagnostics": []
     },
@@ -3006,20 +3482,20 @@
       "completed_ctas": 16,
       "coordinate_bindings": 0,
       "logical_thread_steps": 7124768,
-      "path_entries": 200992,
-      "record_bindings": 240592,
-      "record_nodes": 164912,
+      "path_entries": 201008,
+      "record_bindings": 240608,
+      "record_nodes": 164928,
       "splits": 224,
       "template_steps": 166944,
       "thread_memberships": 8192,
-      "value_nodes": 158562
+      "value_nodes": 159330
     },
     "thread_record_compression": {
       "completed_ctas": 16,
       "enabled": true,
       "estimated_pool_bytes_sum": 0,
       "intern_calls": 0,
-      "logical_records": 7062928,
+      "logical_records": 7064976,
       "record_handle_bytes": 32,
       "templates": 0,
       "unique_bindings": 0
@@ -3034,884 +3510,6 @@
               "memory": "not_run",
               "synchronization": "incomplete"
             },
-            "prerequisite_diagnostics": [
-              {
-                "code": "access_completion_before_deallocation_not_proven",
-                "details": {
-                  "constraint": "access_completion_before_dealloc",
-                  "count": 524288,
-                  "witnesses": [
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 46254,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 46615,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 46976,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 47337,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 47698,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 48059,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 48420,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 48781,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 49142,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 49503,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 49864,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 50225,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 50586,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 50947,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 51308,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 51669,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 52030,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 52391,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 52752,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 53113,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 53474,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 53835,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 54196,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 54557,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 54918,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 55279,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 55640,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 56001,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 56362,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 56723,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 57084,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    },
-                    {
-                      "failed_target_count": 32,
-                      "from_effects": [
-                        0,
-                        2,
-                        4,
-                        6,
-                        8,
-                        10,
-                        12,
-                        14,
-                        16,
-                        18,
-                        20,
-                        22,
-                        24,
-                        26,
-                        28,
-                        30
-                      ],
-                      "from_effects_count": 16,
-                      "from_effects_truncated": false,
-                      "from_instruction": 57445,
-                      "kind": "access_completion_before_dealloc",
-                      "message": "tcgen05.load must complete before the allocation is deallocated",
-                      "to_instruction": 92408
-                    }
-                  ],
-                  "witnesses_truncated": true
-                },
-                "message": "tcgen05.load must complete before the allocation is deallocated",
-                "stage": "lifecycle_check"
-              }
-            ],
             "prerequisite_result": "invalid_lifecycle",
             "prerequisite_status": "unsafe_lifecycle"
           },
@@ -3919,30 +3517,22 @@
         }
       ],
       "equivalence_check": "blocked",
-      "prerequisite_status": "unsafe_lifecycle",
-      "scalar_fold": {
-        "diagnostics": [
-          {
-            "code": "memory_elimination_not_completed",
-            "stage": "pipeline"
-          }
-        ]
-      }
+      "prerequisite_status": "unsafe_lifecycle"
     },
-    "value_ir_instance_count": 1348244,
-    "value_ir_node_count": 47897,
+    "value_ir_instance_count": 1348500,
+    "value_ir_node_count": 47899,
     "value_view_complete": true
   },
-  "peak_rss_mib": 536.49609375,
-  "pipeline_elapsed_seconds": 2.663752881,
+  "peak_rss_mib": 541.515625,
+  "pipeline_elapsed_seconds": 1.684620568,
   "result": "invalid_lifecycle",
-  "rss_limit_mib": null,
+  "rss_limit_mib": 85274,
   "schema": "spverify.native-result/v1",
   "scope": {
     "operation": "kernel_verification"
   },
   "verification_limitations": [],
   "warnings": [],
-  "wellsync_timeout_seconds": 500.0,
-  "whole_pipeline_timeout_seconds": 498.521
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.51
 }

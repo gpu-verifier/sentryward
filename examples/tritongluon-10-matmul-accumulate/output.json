@@ -4,7 +4,7 @@
   "assumptions": [
     {
       "category": "analysis assumption",
-      "enabled": true,
+      "enabled": false,
       "key": "duplicate_tma_store_benign",
       "label": "Duplicate TMA stores",
       "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
@@ -44,7 +44,7 @@
     },
     {
       "category": "analysis assumption",
-      "enabled": false,
+      "enabled": true,
       "key": "order_independent_atomics",
       "label": "Order-independent atomics",
       "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
@@ -163,7 +163,7 @@
         2
       ],
       "solver": "z3",
-      "solver_timeout_ms": 100
+      "solver_rlimit": 100000
     },
     "counts": {
       "edges": 927200,
@@ -182,17 +182,6 @@
               "memory": "failed",
               "synchronization": "passed"
             },
-            "prerequisite_diagnostics": [
-              {
-                "code": "conflicting_accesses_unordered",
-                "details": {
-                  "count": 1,
-                  "witnesses_path": "races"
-                },
-                "message": "Conflicting accesses have no proven required ordering",
-                "stage": "memory_check"
-              }
-            ],
             "prerequisite_result": "potential_race"
           },
           "stage": "equivalence_check"
@@ -200,178 +189,13 @@
       ]
     },
     "frontend": {
-      "address_value_bridge": {
-        "diagnostics": [],
-        "first_unavailable_reason": "",
-        "queries": 0,
-        "resolved": 0,
-        "source": "value_lowering",
-        "unavailable": 0,
-        "value_view_complete": true
-      },
       "cluster_completion_joins": 0,
       "cta_count": 64,
-      "dependency_compression": {
-        "tcgen_commit": {
-          "consumers": 34,
-          "emitted_references": 211,
-          "original_references": 2784,
-          "prefix_effects": 34
-        },
-        "tcgen_load_wait": {
-          "consumers": 128,
-          "emitted_references": 128,
-          "original_references": 128,
-          "prefix_effects": 0
-        }
-      },
       "diagnostic_sample_count": 0,
-      "discharged_codes": [
-        "tcgen_cp_memory_effect_refinement",
-        "mma_memory_effect_refinement",
-        "tcgen_pipeline_effect_refinement",
-        "tcgen_commit_notification_order_refinement"
-      ],
       "executed_records": 11077888,
-      "frontend_assumptions": {
-        "assertion_failure_forms": [
-          "trap",
-          "__assertfail"
-        ],
-        "assertion_uses": 0,
-        "atomic_uses": 0,
-        "bounded_loop_uses": 0,
-        "clc_failure": true,
-        "clc_uses": 0,
-        "data_branch_decisions": [],
-        "election_policy": {
-          "fallback": "lowest_member",
-          "preferred_lane": 0,
-          "strategy": "preferred_member"
-        },
-        "election_uses": 368640,
-        "fixed_election": true,
-        "isolated_launch": true,
-        "noalias_unbounded": false,
-        "opaque_compute_regions": [],
-        "pointer_contract": {
-          "aliasing": "distinct_objects_noalias",
-          "extent_bytes": "unbounded"
-        },
-        "representative_branch_uses": 0,
-        "trap_only_equality_assertions_hold": true
-      },
       "implementation": "cpp",
-      "input_objects": [
-        {
-          "bytes": 8,
-          "object": "D",
-          "offset": 0,
-          "parameter": "matmul_accumulate_kernel_param_15",
-          "source": "declaration"
-        }
-      ],
       "lowered_instruction_count": 63273,
-      "mma_refinement": {
-        "blocked": [],
-        "discharged": 128
-      },
-      "reached_opcodes": {
-        "add.s32": 2080768,
-        "add.s64": 1464320,
-        "and.b32": 43008,
-        "and.pred": 98304,
-        "bar.sync": 65536,
-        "bar.warp.sync": 270336,
-        "barrier.sync": 65536,
-        "bfe.u32": 133120,
-        "bra": 77824,
-        "bra.uni": 94208,
-        "brx.idx": 16384,
-        "cp.async.bulk.tensor.2d.shared::cta.global.mbarrier::complete_tx::bytes": 6400,
-        "cvt.u64.u32": 133120,
-        "cvta.param.u64": 49152,
-        "div.s32": 32768,
-        "elect.sync": 368640,
-        "ld.param.b32": 57344,
-        "ld.param.b64": 8192,
-        "ld.shared.b32": 16384,
-        "ld.shared.b8": 16384,
-        "ldmatrix.sync.aligned.m8n8.x4.shared.b16": 262144,
-        "mad.lo.s32": 997376,
-        "mad.wide.s32": 1048576,
-        "mbarrier.arrive.expect_tx.shared::cta.b64": 2112,
-        "mbarrier.arrive.shared::cta.b64": 64,
-        "mbarrier.init.shared::cta.b64": 768,
-        "mbarrier.try_wait.parity.shared::cta.b64": 145408,
-        "min.s32": 10240,
-        "mov.b32": 122880,
-        "mov.b64": 49152,
-        "mov.pred": 65536,
-        "mov.u32": 40960,
-        "mul.lo.s32": 26624,
-        "mul.wide.s32": 8192,
-        "not.b32": 12288,
-        "or.b32": 38912,
-        "or.b64": 133120,
-        "rem.s32": 10240,
-        "ret": 16384,
-        "selp.b32": 282624,
-        "setmaxnreg.dec.sync.aligned.u32": 8192,
-        "setmaxnreg.inc.sync.aligned.u32": 49152,
-        "setp.eq.b32": 161792,
-        "setp.gt.u32": 16384,
-        "setp.lt.s32": 151552,
-        "setp.lt.u32": 32768,
-        "setp.ne.b32": 75776,
-        "shfl.sync.idx.b32": 90112,
-        "shl.b32": 430080,
-        "shr.s32": 49152,
-        "shr.u32": 40960,
-        "st.global.b32": 1048576,
-        "st.shared.b32": 16384,
-        "st.shared::cta.v4.b32": 262144,
-        "sub.s32": 20480,
-        "tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32": 2048,
-        "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64": 2176,
-        "tcgen05.cp.cta_group::1.128x256b": 1024,
-        "tcgen05.dealloc.cta_group::1.sync.aligned.b32": 2048,
-        "tcgen05.ld.sync.aligned.32x32b.x128.b32": 8192,
-        "tcgen05.mma.cta_group::1.kind::f16": 8192,
-        "tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned": 2048,
-        "tcgen05.wait::ld.sync.aligned": 8192,
-        "xor.b32": 219136
-      },
-      "shared_constant_propagation": {
-        "read_from_dependencies": 256,
-        "representation": "sparse_known_bytes",
-        "validation": "pending_backend"
-      },
-      "source_binding_storage": {
-        "binding_templates": 9,
-        "generated_address_rows": 0,
-        "generated_body_rows": 0,
-        "generated_memory_instances": 0,
-        "logical_instructions": 63273,
-        "stored_bindings": 8353
-      },
-      "source_edge_storage": {
-        "binding_templates": 401,
-        "logical_edges": 63017,
-        "stored_bindings": 401
-      },
-      "tcgen_copy_refinement": {
-        "blocked": [],
-        "discharged": 16
-      },
-      "tcgen_history_refinement": {
-        "blocked": [],
-        "notifications": 34,
-        "operations": 144
-      },
-      "thread_count": 16384,
-      "unsupported_occurrence_counts": {},
-      "user_branch_decisions": []
+      "thread_count": 16384
     },
     "frontend_value_validation": {
       "required_orders": 256,
@@ -390,8 +214,8 @@
       },
       "required_orders": {
         "algorithm": "member-relations",
-        "batches": 3,
-        "edge_visits": 2162280,
+        "batches": 1,
+        "edge_visits": 1520078,
         "member_enumerations": 0,
         "request_construction": {
           "concrete_pair_materializations": 0,
@@ -405,7 +229,7 @@
     },
     "implementation": "cpp",
     "memory_analysis": {
-      "address_candidates": 181776,
+      "address_candidates": 181968,
       "address_model": {
         "cache_hits": 0,
         "congruence_disjoint": 0,
@@ -424,21 +248,21 @@
       "family_analysis": {
         "access_families": 169244,
         "affine_member_rows": 8274227,
-        "candidate_relations": 14133,
-        "hb_frontier_pieces": 1769,
+        "candidate_relations": 14325,
+        "hb_frontier_pieces": 1777,
         "hb_member_enumerations": 0,
         "logical_accesses": 251297
       },
-      "first_race_seconds": 0.388451333,
+      "first_race_seconds": 0.378904841,
       "hb_algorithm": "member-relations",
-      "hb_batches": 12,
+      "hb_batches": 9,
       "hb_cache_hits": 0,
       "hb_dfs_queries": 0,
-      "hb_edge_visits": 54700,
+      "hb_edge_visits": 54881,
       "hb_filtered_queries": 0,
       "hb_peak_index_bytes": 0,
-      "hb_queries": 181776,
-      "hb_query_seconds": 0.010350119000000001,
+      "hb_queries": 181968,
+      "hb_query_seconds": 0.020081861999999995,
       "overlap_queries": 261,
       "strategy": "conflict-family",
       "unordered_candidates_examined": 261
@@ -446,16 +270,16 @@
     "memory_analysis_complete": true,
     "mma_operand_ordering": {},
     "mode": "verify",
-    "peak_footprint_mib": 1115.9921875,
+    "peak_footprint_mib": 882.1171875,
     "required_order_domains": 650,
     "required_orders": 8400,
     "search_complete": false,
     "semantic_assumptions": {
       "bounded_computation_loops": false,
       "clc_always_fails": true,
-      "duplicate_tma_store_benign": true,
+      "duplicate_tma_store_benign": false,
       "floating_values_in_range": true,
-      "order_independent_atomics": false,
+      "order_independent_atomics": true,
       "representative_branches": false,
       "representative_election": true
     },
@@ -464,14 +288,14 @@
       "binding_diagnostics": [],
       "execution_cohorts": 14,
       "mapping_complete": true,
-      "memory_binding_stored_rows": 236132,
-      "memory_binding_templates": 44288,
+      "memory_binding_stored_rows": 236130,
+      "memory_binding_templates": 44286,
       "memory_bindings": 487553,
       "memory_linking_templates_used": true,
       "synchronization_groups": 2704,
       "synchronization_groups_materialized": true,
       "synthetic_synchronization_nodes": 133,
-      "thread_prefix_groups": 219910,
+      "thread_prefix_groups": 214252,
       "value_diagnostic_count": 0,
       "value_diagnostics": []
     },
@@ -515,17 +339,6 @@
               "memory": "failed",
               "synchronization": "passed"
             },
-            "prerequisite_diagnostics": [
-              {
-                "code": "conflicting_accesses_unordered",
-                "details": {
-                  "count": 1,
-                  "witnesses_path": "races"
-                },
-                "message": "Conflicting accesses have no proven required ordering",
-                "stage": "memory_check"
-              }
-            ],
             "prerequisite_result": "potential_race",
             "prerequisite_status": "potential_race"
           },
@@ -533,24 +346,16 @@
         }
       ],
       "equivalence_check": "blocked",
-      "prerequisite_status": "potential_race",
-      "scalar_fold": {
-        "diagnostics": [
-          {
-            "code": "memory_elimination_not_completed",
-            "stage": "pipeline"
-          }
-        ]
-      }
+      "prerequisite_status": "potential_race"
     },
-    "value_ir_instance_count": 591964,
-    "value_ir_node_count": 210665,
+    "value_ir_instance_count": 592220,
+    "value_ir_node_count": 206164,
     "value_view_complete": true
   },
-  "peak_rss_mib": 1127.5546875,
-  "pipeline_elapsed_seconds": 8.091376526,
+  "peak_rss_mib": 882.22265625,
+  "pipeline_elapsed_seconds": 5.896390842,
   "result": "potential_race",
-  "rss_limit_mib": null,
+  "rss_limit_mib": 85274,
   "schema": "spverify.native-result/v1",
   "scope": {
     "operation": "kernel_verification"
@@ -559,6 +364,6 @@
   "warning_count": 0,
   "warning_samples_truncated": false,
   "warnings": [],
-  "wellsync_timeout_seconds": 500.0,
-  "whole_pipeline_timeout_seconds": 498.559
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.56
 }

@@ -531,7 +531,7 @@
       "https://github.com/flashinfer-ai/flashinfer/blob/b250399302acb2c4925b03416188c6678b762fbd/include/flashinfer/mamba/common.cuh",
       "https://github.com/flashinfer-ai/flashinfer/blob/b250399302acb2c4925b03416188c6678b762fbd/csrc/selective_state_update.cu"
     ],
-    "optimized_input_sha256": "a3db0a1e17dc29c2cfa0d0ae1e8666fd39c54e63b655019bb5874c09445a72d6",
+    "optimized_input_sha256": "01de8877c0a889f95fb6468c5c8e68138ff569a9201732f5886aebd9d7c3c48e",
     "ptx_sha256": "66e8de66f82097ccc97c5e70044b5ae5b999b1d0587a88a68116d9dd50e351a6",
     "scope": "selective_state_update_kernel_simple<bf16,bf16,float,bf16,int64,void,64,128,4,4,0>; batch=nheads=ngroups=1; state_cache_size=384; dim=64; dstate=128; dt_softplus=1; update_state=1; pad_slot_id=-1; z, D, dt_bias and state_batch_indices present; dst_state_batch_indices null; no state_scale (void) and no stochastic rounding. Outputs: output [1,1,64] and the full state cache [384,1,64,128] (new state only in slot state_batch_indices[0], the kernel's destination when dst_state_batch_indices is null, when state_batch_indices[0] != pad_slot_id). Slot indices (2026-10-29) as upstream's test builds them (tests/mamba/utils.py:98, 196-198: randperm(max(384, batch*10))[:batch]): state_batch_indices in [0, 383], injective, no -1 padding; no dst table is passed (test_selective_state_update_stp.py:87-105).",
     "scope_branch_choices": [],

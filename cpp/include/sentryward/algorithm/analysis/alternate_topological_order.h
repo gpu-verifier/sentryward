@@ -5,7 +5,7 @@
 #include <optional>
 #include <vector>
 
-#include "sentryward/algorithm/semantics/template_schedule.h"
+#include "sentryward/algorithm/event_ir/template_schedule.h"
 
 namespace sentryward::algorithm {
 

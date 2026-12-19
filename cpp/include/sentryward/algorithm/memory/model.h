@@ -3,6 +3,7 @@
 #include <optional>
 #include <memory>
 #include <span>
+#include <utility>
 
 #include "sentryward/algorithm/memory/access.h"
 #include "sentryward/algorithm/memory/family_access.h"
@@ -23,7 +24,7 @@ class MemoryModel {
  public:
   virtual ~MemoryModel() = default;
 
-  // Null declines family classification; callers retain the exact legacy path.
+  // Null declines family classification; callers use the exact per-access path.
   [[nodiscard]] virtual std::optional<FamilyFootprint> familyFootprint(
       const MemoryAccessFamily&) { return std::nullopt; }
 
@@ -47,6 +48,21 @@ class MemoryModel {
       const MemoryAccessFamily&, const FamilyFootprint&, const MemoryAccessFamily&, const FamilyFootprint&) {
     return OverlapResult::Unknown("translated family footprints need a symbolic address model",
                                   "translated_family_unsupported");
+  }
+
+  // Class mode's cross-unit pass: the exact value of lookup `term` at byte offset `arg` when its
+  // object is a fixed table (a table atom), else nullopt.
+  [[nodiscard]] virtual std::optional<address_solver::Int> lookupValue(const GatherTerm&, address_solver::Int) {
+    return std::nullopt;
+  }
+
+  // Class mode's cross-unit pass: an inclusive range [lower, upper] of every value lookup `term`
+  // takes in the environment of any overlap query whose atoms hold at most `instances` lookups of
+  // the term's element object, when that environment is satisfiable for every such query; else
+  // nullopt. A query whose lookup terms' sum cannot reach the overlap interval is then Disjoint.
+  [[nodiscard]] virtual std::optional<std::pair<address_solver::Int, address_solver::Int>> lookupRange(
+      const GatherTerm&, std::size_t /*instances*/) {
+    return std::nullopt;
   }
 
   [[nodiscard]] virtual std::optional<MemoryAnalysisError> validate() const {

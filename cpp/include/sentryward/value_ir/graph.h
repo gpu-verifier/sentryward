@@ -334,6 +334,10 @@ class Graph final {
   friend class GraphCheckpoint;
   struct Storage;
   static Value resolveStorage(Storage&, Value value);
+  // Exchanges the active template state of `storage` with `state`.
+  static void swapThreadTemplate(Storage&, ThreadTemplate& state);
+  // `source` (resolved) read through the type edge `spec`: no indices and no thread selection.
+  static Value withTypeEdge(Value source, TypeConversionSpec spec);
   static Value rebindThread(Storage&, Value value, std::uint64_t cta, std::uint64_t from, std::uint64_t to);
   static std::function<std::vector<Value>(std::size_t)> memberOperands(
       Storage&, std::shared_ptr<const Instance> base, const Node&);

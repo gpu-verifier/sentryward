@@ -1,5 +1,6 @@
 #pragma once
 #include "sentryward/algorithm/base/template_records.h"
+#include "sentryward/algorithm/base/record_delta.h"
 #include "sentryward/algorithm/event_ir/event.h"
 #include <array>
 #include <algorithm>
@@ -46,66 +47,30 @@ struct EventRecordCodec {
                                      base.actor.value(),base.address.value(),
                                      base.async_id.value(),base.destination.value(),base.token};
     for(std::size_t i=0;i<fields.size();++i) {
-      if(delta[i]>=0) {
-        auto step=static_cast<std::uint64_t>(delta[i]);
-        if(step && index>(UINT32_MAX-fields[i])/step)return {};
-        fields[i]+=static_cast<std::uint32_t>(step*index);
-      } else {
-        auto step=static_cast<std::uint64_t>(-(delta[i]+1))+1;
-        if(index>fields[i]/step)return {};
-        fields[i]-=static_cast<std::uint32_t>(step*index);
-      }
+      const auto value=TranslateField(fields[i],delta[i],index);
+      if(!value)return {};
+      fields[i]=*value;
     }
-    auto extra = base.extra_endpoints;
-    if (!delta.extra_endpoints.empty()) {
-      if (delta.extra_endpoints.size() != extra.size()) return {};
-      for (std::size_t i = 0; i < extra.size(); ++i) {
-        const auto step = delta.extra_endpoints[i];
-        if (!step || !index) continue;
-        const auto magnitude = step > 0 ? std::uint64_t(step) : std::uint64_t(-(step + 1)) + 1;
-        if (index > (step > 0 ? UINT32_MAX - extra[i] : extra[i]) / magnitude) return {};
-      }
-      if (index && std::any_of(delta.extra_endpoints.begin(), delta.extra_endpoints.end(),
-                              [](auto step) { return step != 0; }))
-        extra = extra.transformed([&](std::size_t i, std::uint32_t value) {
-          return static_cast<std::uint32_t>(value + delta.extra_endpoints[i] * std::int64_t(index));
-        });
-    }
+    auto extra = TranslateArray(base.extra_endpoints, delta.extra_endpoints, index);
+    if (!extra) return {};
     return Binding{EventId(fields[0]),InstId(fields[1]),ActorId(fields[2]),AddressId(fields[3]),
-        AsyncOpId(fields[4]),AddressId(fields[5]), std::move(extra), fields[6]};
+        AsyncOpId(fields[4]),AddressId(fields[5]), std::move(*extra), fields[6]};
   }
   // base + i*a + j*b, field by field, with the extra endpoints rewritten once; nullopt when a final
   // field is out of range. It agrees with translate(translate(base, a, i), b, j) whenever that
   // succeeds, and also accepts an out-of-range intermediate translate(base, a, i).
   static std::optional<Binding> translate(const Binding& base,const Delta& a,std::size_t i,const Delta& b,std::size_t j) {
-    __extension__ typedef __int128 Wide;
-    const auto shifted=[&](std::uint32_t value,std::int64_t x,std::int64_t y)->std::optional<std::uint32_t> {
-      const auto result=Wide(value)+Wide(x)*Wide(i)+Wide(y)*Wide(j);
-      if(result<0 || result>UINT32_MAX)return {};
-      return static_cast<std::uint32_t>(result);
-    };
     std::array<std::uint32_t,7> fields{base.id.value(),base.origin.value(),base.actor.value(),base.address.value(),
                                      base.async_id.value(),base.destination.value(),base.token};
     for(std::size_t k=0;k<fields.size();++k) {
-      const auto value=shifted(fields[k],a[k],b[k]);
+      const auto value=TranslateField(fields[k],a[k],i,b[k],j);
       if(!value)return {};
       fields[k]=*value;
     }
-    auto extra=base.extra_endpoints;
-    const auto moves=[&](const Delta& delta,std::size_t index) {
-      return index && std::any_of(delta.extra_endpoints.begin(),delta.extra_endpoints.end(),[](auto step){return step!=0;});
-    };
-    const bool by_a=moves(a,i),by_b=moves(b,j);
-    if((by_a && a.extra_endpoints.size()!=extra.size()) || (by_b && b.extra_endpoints.size()!=extra.size()))return {};
-    if(by_a || by_b) {
-      for(std::size_t k=0;k<extra.size();++k)
-        if(!shifted(extra[k],by_a?a.extra_endpoints[k]:0,by_b?b.extra_endpoints[k]:0))return {};
-      extra=extra.transformed([&](std::size_t k,std::uint32_t value) {
-        return *shifted(value,by_a?a.extra_endpoints[k]:0,by_b?b.extra_endpoints[k]:0);
-      });
-    }
+    auto extra=TranslateArray(base.extra_endpoints,a.extra_endpoints,i,b.extra_endpoints,j);
+    if(!extra)return {};
     return Binding{EventId(fields[0]),InstId(fields[1]),ActorId(fields[2]),AddressId(fields[3]),
-        AsyncOpId(fields[4]),AddressId(fields[5]),std::move(extra),fields[6]};
+        AsyncOpId(fields[4]),AddressId(fields[5]),std::move(*extra),fields[6]};
   }
   static bool split(Event& event,Binding& binding){
     auto* issue=std::get_if<ImmediateMemoryIssueEvent>(&event.payload);
@@ -234,4 +199,18 @@ struct EventRecordCodec {
   }
 };
 using EventRecords=TemplateRecords<Event,EventRecordCodec>;
+// Whether fewer than half of the events are unrolled bindings, so the template-aware algorithms
+// (TemplateTopologicalOrder, family reachability) are preferred over per-event ones.
+inline bool MostlyTemplateCompressed(const EventRecords& events) {
+  return events.unrolledBindingCount()*2<events.size();
+}
+// Whether event `index` is urgent-derived (Event::isUrgentDerived), read from its stored record's
+// scheduling class, which EventRecordCodec::bind never changes: no record is rebuilt.
+// O(log segments).
+inline bool IsUrgentDerived(const EventRecords& events,std::size_t index) {
+  return events.header(index,[](const Event& prototype,const EventRecordCodec::Binding*,
+      const EventRecordCodec::Delta*,std::size_t,const EventRecordCodec::Delta*,std::size_t) {
+    return prototype.scheduling_class;
+  })==EventSchedulingClass::kUrgentDerived;
+}
 } // namespace sentryward::algorithm

@@ -23,7 +23,7 @@ check-python: prepare
 check-cmake: prepare
 	command -v "$(CMAKE)" >/dev/null 2>&1 || { echo "CMake 3.27+ is required; set CMAKE=/path/to/cmake." >&2; exit 1; }
 configure: check-cmake
-	"$(CMAKE)" -S . -B "$(CMAKE_BUILD_DIR)" -DSENTRYWARD_BUILD_INTERNAL_TOOLS=OFF $(CMAKE_ARGS)
+	"$(CMAKE)" -S . -B "$(CMAKE_BUILD_DIR)" $(CMAKE_ARGS)
 build-cpp: configure
 	"$(CMAKE)" --build "$(CMAKE_BUILD_DIR)" --parallel "$(BUILD_JOBS)"
 rerun-examples: check-python build-cpp

@@ -1,7 +1,4 @@
 #pragma once
-#ifdef SENTRYWARD_DEVELOPMENT_DIAGNOSTICS
-#include "sentryward/development/performance_profile.h"
-#else
 #include <cstddef>
 #include <cstdint>
 #include <utility>
@@ -21,4 +18,3 @@ template<class Function> decltype(auto) ProfileCall(const char*,Function&& funct
  return std::forward<Function>(function)();
 }
 }
-#endif

@@ -1,13 +1,16 @@
 #pragma once
 
+#include <bitset>
 #include <compare>
 #include <cstddef>
 #include <cstdint>
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
+#include <string_view>
 #include <variant>
 #include <vector>
 
@@ -25,11 +28,48 @@ struct AllocationInfo final {
 // A trusted tensor_properties record of a read-only input object (docs/input-json.md):
 // every element, read as `element_type`, lies in [lower, upper]; an absent bound is one
 // outside the signed 64-bit range (never used). Injective: distinct elements differ.
+// field_values: every field_bits-wide bit field of every element (fields start at the
+// element's least significant bit, so every byte of the object holds 8/field_bits whole
+// fields) holds a value whose bit is set in `field_values`; field_bits is 0 without it.
 struct TensorPropertyFact final {
   std::string object, element_type;
   std::optional<std::int64_t> lower, upper;
   bool injective = false;
+  unsigned field_bits = 0;
+  std::bitset<256> field_values;
+  // injective_within_rows (input tensor_properties): the object is a sequence of rows
+  // of row_elements elements; within a row its first distinct_elements elements hold pairwise different
+  // values. 0: not declared.
+  std::uint64_t row_elements = 0, distinct_elements = 0;
 };
+// Whether two element atoms (no element function) of one object/type are different elements of one row
+// within its distinct prefix (TensorPropertyFact::row_elements): then their values differ. element_offset
+// is in bytes; the element width comes from the type name's bit count. O(1).
+[[nodiscard]] inline bool rowDistinctElements(const TensorPropertyFact& fact, const SymbolicAddressTerm& x,
+    const SymbolicAddressTerm& y) noexcept {
+  if (!fact.row_elements || !fact.distinct_elements || x.object != y.object || x.element_type != y.element_type ||
+      !x.function.empty() || !y.function.empty() || x.element_offset == y.element_offset ||
+      x.element_offset < 0 || y.element_offset < 0 || fact.element_type.size() < 2) return false;
+  unsigned bits = 0;
+  for (std::size_t i = 1; i < fact.element_type.size(); ++i) {
+    const char c = fact.element_type[i];
+    if (c < '0' || c > '9') return false;
+    bits = bits * 10 + unsigned(c - '0');
+  }
+  if (!bits || bits % 8) return false;
+  const auto bytes = std::int64_t(bits / 8);
+  if (x.element_offset % bytes || y.element_offset % bytes) return false;
+  const auto ex = std::uint64_t(x.element_offset / bytes), ey = std::uint64_t(y.element_offset / bytes);
+  return ex / fact.row_elements == ey / fact.row_elements && ex % fact.row_elements < fact.distinct_elements &&
+         ey % fact.row_elements < fact.distinct_elements;
+}
+// The record of an input object (by its name) that declares field values, or null. O(records).
+[[nodiscard]] inline const TensorPropertyFact* findFieldValues(std::span<const TensorPropertyFact> facts,
+    std::string_view object) noexcept {
+  for (const auto& fact : facts)
+    if (fact.object == object && fact.field_bits) return &fact;
+  return nullptr;
+}
 // The record that describes a symbolic term's atoms: the first one listed for its object
 // read as its element type, or null. The one lookup of every consumer. O(records).
 [[nodiscard]] inline const TensorPropertyFact* findTensorProperty(std::span<const TensorPropertyFact> facts,
@@ -37,6 +77,24 @@ struct TensorPropertyFact final {
   for (const auto& fact : facts)
     if (fact.object == term.object && fact.element_type == term.element_type) return &fact;
   return nullptr;
+}
+// The bounds [lower, upper] of a symbolic term's atom: an element function's own (stated with the
+// term), else its element's record (findTensorProperty); nullopt without both. O(records).
+[[nodiscard]] inline std::optional<std::pair<std::int64_t, std::int64_t>> termBounds(
+    std::span<const TensorPropertyFact> facts, const SymbolicAddressTerm& term) noexcept {
+  if (!term.function.empty()) return std::pair{term.lower, term.upper};
+  const auto* fact = findTensorProperty(facts, term);
+  if (!fact || !fact->lower || !fact->upper) return std::nullopt;
+  return std::pair{*fact->lower, *fact->upper};
+}
+
+// A shared window read (frontend value_ir_memory.hpp): a Load of a whole statically declared
+// `.shared` object (T[S / w]) standing for one data-dependent w-byte read in the CTA's window. Its
+// native modifiers are exactly {kSharedWindowRead}; its address operand is the object's literal
+// window address. The one test of every consumer (memory link, serialization, elimination).
+inline constexpr std::string_view kSharedWindowRead = "shared_window_read";
+[[nodiscard]] inline bool sharedWindowReadModifiers(std::span<const std::string> modifiers) noexcept {
+  return modifiers.size() == 1 && modifiers.front() == kSharedWindowRead;
 }
 
 enum class MemoryOrderBasis { Verified, TrustedReference };
@@ -118,6 +176,19 @@ struct IndexedValueBinding final {
   // Scalar literal map only: coefficients denote the exact bit index, and
   // the value is 1 << index. Never applies to an address or producer offset.
   bool power_of_two = false;
+  // A family of TMA region fragment Loads (PureSourceTemplates): `leaf` is one fragment Load
+  // (MemoryAttributes::region_offset) of an allocation no action writes (a symbolic initial
+  // read) whose address is its region's origin plus its place (frontend ResolvedTma). The
+  // coordinate is the place: member i is the fragment at place base + stride*i of the leaf's
+  // region, its bytes are the allocation's cells at the origin plus that place, and a guarded
+  // fragment is zero where the region's guard is false. Every member shares the leaf's origin,
+  // guard, allocation and width (the template signature). Never a coordinate value: a
+  // consumer that reads a binding as its coordinate refuses it.
+  bool region_fragment = false;
+  // A grid family's induction value (PureSourceTemplates Offset form): the use has one child,
+  // the chain's base, and the value is that base plus the mapped coordinate, in the leaf's
+  // integer type (wrapping). Never a coordinate value on its own.
+  bool addend = false;
 };
 // Evaluate the coordinate map (bit index, not decoded value, for power_of_two).
 std::optional<std::int64_t> indexedBindingValue(const IndexedValueBinding&,std::uint64_t);
@@ -127,7 +198,7 @@ std::optional<std::int64_t> indexedBindingValue(const IndexedValueBinding&,std::
 struct IndexedSourceUse final {
   enum class Kind { Exact, Binding, Operands, Conversion, Selected, Forward,
                     NonzeroSelect, OneHotLiteral, BitTestSelect, MemberTemplate, CoordinateMap,
-                    Component };
+                    Component, SiblingMember };
   // Component children are [matrix use, index use for each axis]. All use
   // maps share the reader coordinate, but each has its own producer/member
   // mapping. In particular the matrix may be fixed while its indices vary.
@@ -142,6 +213,9 @@ struct IndexedSourceUse final {
   // refinement may bind the bit index. It has the same value as prototype.
   // NonzeroSelect children are [integer test value, nonzero arm, zero arm].
   // It canonicalizes eq/ne-to-zero with exchanged arms without choosing one.
+  // SiblingMember has no children: its binding (leaf, base) names one interned column of
+  // concrete Values, member t of the context index's one binder being the column's t-th
+  // Value (scalar fold only; lane siblings, scalar_lowering_siblings.hpp).
   value_ir::Value prototype;
   Kind kind = Kind::Exact;
   // Binding nodes use this payload; BitTestSelect reuses its coordinate map
@@ -211,8 +285,36 @@ struct ReducedContents final {
   value_ir::ElementType element;
   std::optional<std::pair<value_ir::Value, std::uint64_t>> base;
   std::vector<std::pair<value_ir::Value, std::uint64_t>> contributions;
+  // The reduction store of each contribution (same positions as `contributions`): class mode
+  // attributes each contribution to the unit that executed it (ScalarFoldLowering::reducedOutput).
+  std::vector<MemoryInstance> writers = {};
 };
 
+// A load of whole reduced elements (one or more adjacent reduced cells, nothing else): result
+// byte `begin` of element k holds the contents of cell k at the time of the read. The records
+// are snapshots: a later combination into a cell copies the cell's record first (Cell::reduced).
+// No ReadReplacement: consumers of raw or normalized reads see no substitution for the Load.
+struct ReducedReadElement final {
+  ConstantRegion region;
+  std::uint64_t begin = 0;
+  std::shared_ptr<const ReducedContents> contents;
+};
+struct ReducedRead final {
+  value_ir::ValueType type;
+  std::vector<ReducedReadElement> elements;
+};
+
+// A store at a symbolic position over constant-region cells (memory_elimination.cpp
+// "scatter over constant cells"): it writes the cell exactly when its atom equals atom_value
+// (coefficient x atom_value + the store's constant part = the cell's offset). The cell's value is the
+// stored payload `value` at `value_byte_offset` then; otherwise the cell keeps its earlier contents.
+struct ScatterWrite final {
+  value_ir::Value value;
+  std::uint64_t value_byte_offset = 0;
+  SymbolicAddressTerm term;
+  std::int64_t atom_value = 0;
+  MemoryInstance writer;
+};
 struct OutputWrite final {
   // With a nonempty `base`, region.offset is the constant part of a symbolic position
   // (SymbolicPosition): the bytes lie at region.offset + sum(coefficient x element).
@@ -226,6 +328,9 @@ struct OutputWrite final {
   std::vector<SymbolicAddressTerm> base = {};
   // Set for a reduced cell; `value` is then its last contribution (provenance only).
   std::shared_ptr<const ReducedContents> reduced = {};
+  // Set for a cell that symbolic stores may overwrite (ScatterWrite, in store order; their atoms make at
+  // most one of them take the cell): `value` at `value_byte_offset` is the cell's contents before them.
+  std::shared_ptr<const std::vector<ScatterWrite>> scatter = {};
 };
 
 // A numerical output domain planned from existing finite read-substitution
@@ -261,6 +366,19 @@ struct SharedReadFamily final {
   MemoryInstance prototype;
 };
 
+// The run-length family holding `key` in `families` (keyed by each family's first instance,
+// whose `first` and `count` members give the run of instances of one node), or null.
+// O(log families).
+template<class Families>
+[[nodiscard]] const typename Families::mapped_type* findRun(const Families& families,MemoryInstance key) {
+  const auto it=families.upper_bound(key);
+  if(it==families.begin())return nullptr;
+  const auto& family=std::prev(it)->second;
+  if(key.node!=family.first.node || key.instance<family.first.instance ||
+     key.instance-family.first.instance>=family.count)return nullptr;
+  return &family;
+}
+
 // A read-from certificate, produced while ordered reads are resolved. Every
 // member has been checked against the current memory state, not inferred from
 // endpoints. One producer node (temporal occurrence) supplies a spatial domain:
@@ -279,7 +397,7 @@ struct ReadSlicePattern final {
   [[nodiscard]] bool sameSourceTemplate(const value_ir::Value& other) const {
     if(source==other)return true;
     const auto plain=[](const value_ir::Value& v) {
-      return v.indices().empty() && !v.conversion() && !v.threadSelector() && !v.pointer();
+      return v.isBare() && !v.pointer();
     };
     return plain(source) && plain(other) && source.graphIdentity()==other.graphIdentity() &&
         source.nodeId()==other.nodeId() && source.resultIndex()==other.resultIndex();
@@ -329,6 +447,9 @@ struct MemoryEliminationResult final {
   std::map<MemoryInstance, SymbolicPosition> symbolic_read_positions;
   bool complete = false;
   std::map<MemoryInstance, ReadReplacement> reads;
+  // Loads of reduced elements (ReducedRead), each by its own instance (never shared or
+  // aliased); disjoint from `reads` and from the symbolic initial reads.
+  std::map<MemoryInstance, ReducedRead> reduced_reads;
   std::map<MemoryInstance, SharedReadFamily> shared_read_families;
   // Result-fragment domains, then spatial domains. Native fragments are
   // certified at resolution too, not reconstructed from AssembledRead later.
@@ -337,13 +458,20 @@ struct MemoryEliminationResult final {
   std::size_t shared_read_instances = 0;
   std::vector<OutputWrite> outputs;
   std::vector<OutputWriteFamily> output_families;
-  // The contract's premises, for outputs at symbolic positions (OutputWrite::base).
+  // The contract's premises: for outputs at symbolic positions (OutputWrite::base) and
+  // the field values of input objects (sparse MMA metadata validity, scalar fold).
   std::vector<TensorPropertyFact> tensor_properties;
   std::vector<InitialMemorySymbol> initial_memory;
+  // Intermediate allocations (no initial contents) with bytes loaded before any covering store.
+  // Those bytes are opaque initial symbols here; the scalar fold refuses any output that still
+  // depends on them (lowerScalarFold), so they may only be read and then discarded.
+  std::set<std::string> unwritten_read_allocations;
   std::map<MemoryInstance,InitialReadFamily> initial_read_families;
   std::size_t processed_families = 0;
   std::optional<MemoryEliminationDiagnostic> diagnostic;
   std::size_t processed_actions = 0;
+  // Stores folded into constant cells as ScatterWrite records.
+  std::size_t scattered_stores = 0;
   std::size_t duplicate_write_value_checks = 0;
   // Same-value write obligations: their store actions not yet processed when elimination
   // stopped (SIZE_MAX before the action census, 0 once complete). A failed comparison names
@@ -471,12 +599,7 @@ struct MemoryEliminationResult final {
     }
   }
   [[nodiscard]] MemoryInstance canonicalRead(MemoryInstance key) const {
-    auto it=shared_read_families.upper_bound(key);
-    if(it!=shared_read_families.begin()) {
-      const auto& family=std::prev(it)->second;
-      if(key.node==family.first.node && key.instance>=family.first.instance &&
-         key.instance-family.first.instance<family.count)return family.prototype;
-    }
+    if(const auto* family=findRun(shared_read_families,key))return family->prototype;
     return key;
   }
   [[nodiscard]] const ReadReplacement* readReplacement(MemoryInstance key) const {
@@ -522,11 +645,9 @@ struct MemoryEliminationResult final {
       for(std::size_t i=0;i<family.count;++i)visitor(family.at(graph,i));
   }
   [[nodiscard]] std::optional<InitialMemorySymbol> initialRead(MemoryInstance key) const {
-    auto it=initial_read_families.upper_bound(key);
-    if(it==initial_read_families.begin())return {};
-    const auto& family=std::prev(it)->second;
-    if(key.node!=family.first.node || key.instance<family.first.instance ||
-       key.instance-family.first.instance>=family.count)return {};
+    const auto* run=findRun(initial_read_families,key);
+    if(!run)return {};
+    const auto& family=*run;
     const auto index=key.instance-family.first.instance;
     auto value=family.initial;
     const auto offset=static_cast<__int128>(value.region.offset)+static_cast<__int128>(family.byte_stride)*index;
@@ -551,8 +672,11 @@ struct MemoryEliminationResult final {
   }
 };
 
+struct UnitLifting;
+// `lifting`: class mode's tables (unit_lifting.h), whose members the same-value write proof
+// checks its coordinate-dependent decisions for; null outside class mode.
 [[nodiscard]] MemoryEliminationResult eliminateMemory(
     const value_ir::Graph& graph, MemoryActionRange actions,
-    const CheckedOrderContract& contract);
+    const CheckedOrderContract& contract, const UnitLifting* lifting = nullptr);
 
 }  // namespace sentryward::value_analysis

@@ -19,7 +19,7 @@ inline AffineRange scale(AffineRange value, const Q &factor) {
 }
 
 class AffineRangeReader {
-  Arena &a;
+  Arena &arena;
   Id axis;
   std::unordered_map<Id, std::optional<AffineRange>> memo;
   size_t work = 0, edges = 0;
@@ -44,26 +44,26 @@ class AffineRangeReader {
   }
 
 public:
-  AffineRangeReader(Arena &arena, Id variable) : a(arena), axis(variable) {}
+  AffineRangeReader(Arena &arena, Id variable) : arena(arena), axis(variable) {}
 
   std::optional<AffineRange> read(Id root) {
-    if (exhausted || root >= a.nodes.size()) return {};
+    if (exhausted || root >= arena.nodes.size()) return {};
     if (auto it = memo.find(root); it != memo.end()) return it->second;
     std::vector<std::pair<Id, bool>> todo{{root, false}};
     while (!todo.empty()) {
-      a.check();
+      arena.check();
       if (++work > maximum_work || memo.size() >= maximum_nodes) {
         exhausted = true; return {};
       }
       auto [id, ready] = todo.back(); todo.pop_back();
       if (memo.contains(id)) continue;
-      if (id >= a.nodes.size()) { exhausted = true; return {}; }
-      if (!ready) ++a.stats["masked_sum_predicate_nodes"];
-      const auto &node = a.nodes[id];
+      if (id >= arena.nodes.size()) { exhausted = true; return {}; }
+      if (!ready) ++arena.stats["masked_sum_predicate_nodes"];
+      const auto &node = arena.nodes[id];
       if (!node.facts.finite) { memo.emplace(id, std::nullopt); continue; }
       if (id == axis) { memo.emplace(id, AffineRange{1, 0, 0}); continue; }
       // depends() reads the immutable cached free-variable set, not ancestors.
-      if (!a.depends(id, axis)) {
+      if (!arena.depends(id, axis)) {
         if (node.bounds && node.bounds->first <= node.bounds->second)
           memo.emplace(id, AffineRange{0, node.bounds->first, node.bounds->second});
         else memo.emplace(id, std::nullopt);
@@ -80,7 +80,7 @@ public:
           exhausted = true; return {};
         }
         edges += node.args.size();
-        a.stats["masked_sum_predicate_edges"] += node.args.size();
+        arena.stats["masked_sum_predicate_edges"] += node.args.size();
         todo.emplace_back(id, true);
         for (Id child : node.args)
           if (!memo.contains(child)) todo.emplace_back(child, false);
@@ -148,6 +148,27 @@ inline Z possible_prefix(AffineRange difference, std::string predicate,
   if (predicate == "ne" && c == 0 && lo == 0 && hi == 0) return Z(0);
   return count;
 }
+// The reduction binder must declare the whole domain [0, count) as its
+// integer interval: the possible-prefix bound reads that interval.
+inline bool domain_binder(const Arena &a, Id axis, const Z &count) {
+  const auto &variable = a.nodes[axis];
+  return variable.op == "var" && variable.data.size() == 2 && variable.bounds &&
+         variable.data[0].denominator() == 1 && variable.data[1].denominator() == 1 &&
+         variable.bounds->first.denominator() == 1 && variable.bounds->second.denominator() == 1 &&
+         variable.data[0] <= 0 && variable.data[1] >= Q(count - 1) &&
+         variable.bounds->first <= 0 && variable.bounds->second >= Q(count - 1);
+}
+// The possible prefix of a mask's active comparison: count when the
+// comparison is outside the affine fragment.
+inline Z mask_prefix(AffineRangeReader &reader, const Node &predicate, const std::string &active,
+                     const Z &count) {
+  if (active != "lt" && active != "le" && active != "gt" && active != "ge" &&
+      active != "eq" && active != "ne") return count;
+  const auto left = reader.read(predicate.args[0]), right = reader.read(predicate.args[1]);
+  if (!left || !right) return count;
+  AffineRange difference{left->slope - right->slope, left->low - right->high, left->high - right->low};
+  return std::min(count, possible_prefix(std::move(difference), active, count));
+}
 } // namespace rg::masked_sum_detail
 
 namespace rg {
@@ -157,24 +178,24 @@ namespace rg {
 // cache keyed by (body, axis, count). No Arena nodes or assumptions are added.
 inline Z masked_sum_prefix(Arena &a, Id body, Id axis, const Z &count) {
   ++a.stats["masked_sum_prefix_queries"];
-  if (count <= 0 || body >= a.nodes.size() || axis >= a.nodes.size()) return count;
-  const auto &variable = a.nodes[axis];
-  if (variable.op != "var" || variable.data.size() != 2 || !variable.bounds ||
-      variable.data[0].denominator() != 1 || variable.data[1].denominator() != 1 ||
-      variable.bounds->first.denominator() != 1 || variable.bounds->second.denominator() != 1 ||
-      variable.data[0] > 0 || variable.data[1] < Q(count - 1) ||
-      variable.bounds->first > 0 || variable.bounds->second < Q(count - 1)) return count;
+  if (count <= 0 || body >= a.nodes.size() || axis >= a.nodes.size() ||
+      !masked_sum_detail::domain_binder(a, axis, count)) return count;
   if (body == a.zero) return Z(0);
   const auto &node = a.nodes[body];
   if (!node.facts.finite) return count;
+  // Rule (comparison factors are masks): a comparison is the 0/1 value of its predicate, so a factor
+  // compare(p) is select(p, 1, 0): at an index where p is false the product is 0. The prefix bound
+  // below treats it as a select whose false arm is zero (the dense-matrix spelling of a triangular
+  // mask, e.g. dc @ (s <= t).float()).
   std::vector<Id> candidates;
-  if (node.op == "select") candidates.push_back(body);
+  if (node.op == "select" || node.op == "compare") candidates.push_back(body);
   else if (node.op == "mul" && node.data.size() == 1 && node.args.size() <= 8) {
     if (std::any_of(node.args.begin(), node.args.end(),
                     [&](Id child) { return !a.nodes[child].facts.finite; })) return count;
     if (node.data[0] == 0 || std::find(node.args.begin(), node.args.end(), a.zero) != node.args.end())
       return Z(0);
-    for (Id child : node.args) if (a.nodes[child].op == "select") candidates.push_back(child);
+    for (Id child : node.args)
+      if (a.nodes[child].op == "select" || a.nodes[child].op == "compare") candidates.push_back(child);
   } else return count;
 
   masked_sum_detail::AffineRangeReader reader(a, axis);
@@ -182,6 +203,12 @@ inline Z masked_sum_prefix(Arena &a, Id body, Id axis, const Z &count) {
   for (Id candidate : candidates) {
     a.check();
     const auto &mask = a.nodes[candidate];
+    if (mask.op == "compare") {
+      if (mask.args.size() != 2 || !mask.data.empty()) continue;
+      result = std::min(result, masked_sum_detail::mask_prefix(reader, mask, mask.tag, count));
+      if (result == 0) break;
+      continue;
+    }
     if (mask.args.size() != 3) continue;
     const bool zero_true = mask.args[1] == a.zero, zero_false = mask.args[2] == a.zero;
     if (zero_true && zero_false) return Z(0);
@@ -189,16 +216,28 @@ inline Z masked_sum_prefix(Arena &a, Id body, Id axis, const Z &count) {
     const auto &predicate = a.nodes[mask.args[0]];
     if (predicate.op != "compare" || predicate.args.size() != 2 || !predicate.data.empty()) continue;
     const std::string active = zero_true ? masked_sum_detail::inverse(predicate.tag) : predicate.tag;
-    if (active != "lt" && active != "le" && active != "gt" && active != "ge" &&
-        active != "eq" && active != "ne") continue;
-    const auto left = reader.read(predicate.args[0]), right = reader.read(predicate.args[1]);
-    if (!left || !right) continue;
-    masked_sum_detail::AffineRange difference{left->slope - right->slope,
-                                            left->low - right->high,
-                                            left->high - right->low};
-    result = std::min(result, masked_sum_detail::possible_prefix(std::move(difference), active, count));
+    result = std::min(result, masked_sum_detail::mask_prefix(reader, predicate, active, count));
     if (result == 0) break;
   }
   return result;
+}
+// The Max analogue of masked_sum_prefix for a body select(p, x, -infinity)
+// (or with the arms swapped): -infinity is the identity of Max, so indices
+// outside the possible prefix of the active condition contribute nothing.
+// Same affine predicate fragment and bounds; no Arena nodes are added.
+inline Z masked_max_prefix(Arena &a, Id body, Id axis, const Z &count) {
+  ++a.stats["masked_max_prefix_queries"];
+  if (count <= 0 || body >= a.nodes.size() || axis >= a.nodes.size() ||
+      !masked_sum_detail::domain_binder(a, axis, count)) return count;
+  const auto &mask = a.nodes[body];
+  if (mask.op != "select" || mask.args.size() != 3) return count;
+  const bool identity_true = a.neginf(mask.args[1]), identity_false = a.neginf(mask.args[2]);
+  if (identity_true && identity_false) return Z(0);
+  if (!identity_true && !identity_false) return count;
+  const auto &predicate = a.nodes[mask.args[0]];
+  if (predicate.op != "compare" || predicate.args.size() != 2 || !predicate.data.empty()) return count;
+  const std::string active = identity_true ? masked_sum_detail::inverse(predicate.tag) : predicate.tag;
+  masked_sum_detail::AffineRangeReader reader(a, axis);
+  return masked_sum_detail::mask_prefix(reader, predicate, active, count);
 }
 } // namespace rg

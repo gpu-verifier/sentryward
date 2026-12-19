@@ -131,7 +131,7 @@
     "evidence": "PTX entry matmul_kernel(A, B, C), cp.async loads (TMA lowering disabled). A address = by<<20 | row*8192 | col: row pitch 8192 elements; B address = bx<<20 | row*8192 | col: B is [N,K] with pitch 8192; 64 K tiles of 128 (2 prologue + loop counter to 62, +256 B per tile). tcgen05 idesc 136316048: A/B bf16, C f32, both K-major, M=N=128. C stores (cvt.rn.bf16x2.f32 then st.global.v4) use row pitch 8192 elements and column offset bx*128. Input layouts cover only the rows this CTA reads; M is not fixed by the PTX or input.",
     "semantics": "ideal_real",
     "ptx_sha256": "7fe7fbb2e01887577320c2028919750847411d01ab0cf1dcbf13d4bbe79982a2",
-    "optimized_input_sha256": "fa8f231747634d1862994a2fe1b24ea2e4d04f976fad4a2d641653939b649786",
+    "optimized_input_sha256": "e2d4f738c82acf97b864f835192a71129fdbcc18c3fc23bd3b51f12d300a8358",
     "scope_branch_choices": [],
     "scope_shape_arrays": [],
     "coverage": "Only the launch's 128x128 C tile; other C elements are not written by the analyzed grid [1,1,1].",

@@ -22,11 +22,11 @@
   "arguments": [
     {
       "field": "mb",
-      "value": 1
+      "value": 2
     },
     {
       "field": "nb",
-      "value": 8
+      "value": 12
     },
     {
       "field": "selected_blocks",
@@ -34,7 +34,7 @@
     },
     {
       "field": "total_tiles",
-      "value": 1
+      "value": 2
     },
     {
       "field": "num_q_heads",
@@ -167,7 +167,7 @@
       "element_type": "bf16",
       "global_shape": [
         64,
-        128,
+        256,
         1,
         2
       ],
@@ -200,7 +200,7 @@
       "element_type": "bf16",
       "global_shape": [
         64,
-        1024,
+        1536,
         2,
         1
       ],
@@ -233,7 +233,7 @@
       "element_type": "bf16",
       "global_shape": [
         64,
-        1024,
+        1536,
         2,
         1
       ],
@@ -269,8 +269,26 @@
     }
   ],
   "assumptions": {
-    "duplicate_tma_store_benign": true,
     "representative_election": true,
     "clc_always_fails": true
-  }
+  },
+  "tensor_properties": [
+    {
+      "object": "bsr_indices",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "bsr_indices",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 11
+    },
+    {
+      "object": "bsr_indices",
+      "element_type": "s32",
+      "property": "injective"
+    }
+  ]
 }

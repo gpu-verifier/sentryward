@@ -35,6 +35,9 @@ class Value final {
   [[nodiscard]] const Value* threadSelector() const noexcept { return thread_selector_.get(); }
   [[nodiscard]] const std::shared_ptr<const PointerProperties>& pointer() const noexcept { return pointer_; }
   [[nodiscard]] const std::shared_ptr<const TypeConversion>& conversion() const noexcept { return conversion_; }
+  // The node result itself: no type conversion, component indices or thread selection. A
+  // pointer view is not checked.
+  [[nodiscard]] bool isBare() const noexcept { return !conversion_ && indices_.empty() && !thread_selector_; }
   [[nodiscard]] Value withoutSelection() const {
     auto result = *this;
     result.indices_.clear(); result.thread_selector_.reset();

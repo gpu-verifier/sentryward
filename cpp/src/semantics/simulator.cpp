@@ -1,4 +1,5 @@
 #include "sentryward/algorithm/semantics/simulator.h"
+#include "sentryward/support/overloaded.h"
 
 #include <algorithm>
 #include <climits>
@@ -19,7 +20,7 @@
 #include "sentryward/algorithm/diagnostics/performance_profile.h"
 #include "sentryward/algorithm/semantics/barrier_state.h"
 #include "sentryward/algorithm/semantics/collective_state.h"
-#include "sentryward/algorithm/semantics/template_schedule.h"
+#include "sentryward/algorithm/event_ir/template_schedule.h"
 
 namespace sentryward::algorithm {
 
@@ -90,14 +91,6 @@ class ReferenceTraceRecorder final {
 };
 
 namespace {
-
-template <typename... Visitors>
-struct Overloaded : Visitors... {
-  using Visitors::operator()...;
-};
-
-template <typename... Visitors>
-Overloaded(Visitors...) -> Overloaded<Visitors...>;
 
 SimulationError semanticError(
     SimulationErrorCode code, std::string message,
@@ -194,6 +187,9 @@ struct SimulatorState final {
   std::map<InstId, EventId> unindexed_wait_issues;
   std::set<EventId> normal_ready;
   std::set<EventId> urgent_ready;
+  // Whether markExecuted keeps normal_ready (ReplayPrefix orders by the requested positions and
+  // never reads it after seeding, so it stops keeping it).
+  bool track_normal_ready = true;
   std::map<PhaseKey, std::vector<EventId>> parked_phase_waits;
   std::map<SyncId, std::vector<EventId>> parked_collective_waits;
   std::map<PhaseKey, std::vector<TemplateSchedule::Batch>> parked_family_waits;
@@ -214,14 +210,20 @@ struct SimulatorState final {
         options.statistics->event_families = schedule->familyCount();
         options.statistics->dependency_relations = schedule->relationCount();
       }
-    } else for (const Event& event : input.graph().events()) {
-      remaining_predecessors[event.id.value()] =
-          input.graph().predecessors(event.id).size();
-      if (remaining_predecessors[event.id.value()] == 0) {
-        if (event.scheduling_class == EventSchedulingClass::kNormal) {
-          normal_ready.insert(event.id);
-        } else if (event.isUrgentDerived()) {
-          urgent_ready.insert(event.id);
+    } else {
+      // By id (the graph's event ids are its indexes), each scheduling class read from the record's
+      // prototype (EventRecords::header): no record is materialized.
+      const auto& events = input.graph().events();
+      for (std::size_t index = 0; index < events.size(); ++index) {
+        const EventId id(static_cast<std::uint32_t>(index));
+        remaining_predecessors[index] = input.graph().predecessors(id).size();
+        if (remaining_predecessors[index] != 0) continue;
+        const auto scheduling_class =
+            events.header(index, [](const Event& prototype, auto&&...) { return prototype.scheduling_class; });
+        if (scheduling_class == EventSchedulingClass::kNormal) {
+          normal_ready.insert(id);
+        } else if (scheduling_class == EventSchedulingClass::kUrgentDerived) {
+          urgent_ready.insert(id);
         }
       }
     }
@@ -715,6 +717,20 @@ std::optional<SimulationError> executeNormal(SimulatorState& state,
       event.payload);
 }
 
+// A wait-done event is ready once the phase its issue targets has completed (an event without an
+// issue origin, target, or barrier runtime is not held back).
+bool waitDoneReady(const SimulatorState& state, const Event& event, BarrierLifetimeId barrier_id) {
+  if (!event.origin.has_value()) {
+    return true;
+  }
+  const auto target = issuedTarget(state, event);
+  if (!target) {
+    return true;
+  }
+  const BarrierRuntime* barrier = findBarrier(state, barrier_id);
+  return barrier == nullptr || barrier->isPhaseCompleted(target->phase);
+}
+
 bool normalSemanticallyReady(const SimulatorState& state, const Event& event) {
   return std::visit(
       Overloaded{[&](const NamedBarrierReturnEvent& payload) {
@@ -723,30 +739,10 @@ bool normalSemanticallyReady(const SimulatorState& state, const Event& event) {
                    return !target || !barrier || barrier->isPhaseCompleted(target->phase);
                  },
                  [&](const WaitStateDoneEvent& payload) {
-                   if (!event.origin.has_value()) {
-                     return true;
-                   }
-                   const auto target = issuedTarget(state, event);
-                   if (!target) {
-                     return true;
-                   }
-                   const BarrierRuntime* barrier =
-                       findBarrier(state, payload.barrier);
-                   return barrier == nullptr ||
-                          barrier->isPhaseCompleted(target->phase);
+                   return waitDoneReady(state, event, payload.barrier);
                  },
                  [&](const WaitParityDoneEvent& payload) {
-                   if (!event.origin.has_value()) {
-                     return true;
-                   }
-                   const auto target = issuedTarget(state, event);
-                   if (!target) {
-                     return true;
-                   }
-                   const BarrierRuntime* barrier =
-                       findBarrier(state, payload.barrier);
-                   return barrier == nullptr ||
-                          barrier->isPhaseCompleted(target->phase);
+                   return waitDoneReady(state, event, payload.barrier);
                  },
                  [&](const CollectiveDoneEvent& payload) {
                    const auto found = state.collectives.find(payload.sync_id);
@@ -774,14 +770,18 @@ void markExecuted(SimulatorState& state, EventId event) {
   }
   state.executed[event.value()] = true;
   ++state.executed_count;
-  state.normal_ready.erase(event);
+  if (state.track_normal_ready) state.normal_ready.erase(event);
   state.urgent_ready.erase(event);
+  // A successor's scheduling class is a field of its record's prototype: read it without
+  // materializing the record (EventRecords::header). O(successors).
+  const auto& events = state.program.graph().events();
   for (EventId successor : state.program.graph().successors(event)) {
     if (--state.remaining_predecessors[successor.value()] == 0) {
-      const Event& next = state.program.graph().event(successor);
-      if (next.scheduling_class == EventSchedulingClass::kNormal) {
-        state.normal_ready.insert(successor);
-      } else if (next.isUrgentDerived()) {
+      const auto scheduling_class = events.header(successor.value(),
+          [](const Event& prototype, auto&&...) { return prototype.scheduling_class; });
+      if (scheduling_class == EventSchedulingClass::kNormal) {
+        if (state.track_normal_ready) state.normal_ready.insert(successor);
+      } else if (scheduling_class == EventSchedulingClass::kUrgentDerived) {
         state.urgent_ready.insert(successor);
       }
     }
@@ -1025,6 +1025,36 @@ std::optional<EventId> smallestReady(SimulatorState& state,
   return std::nullopt;
 }
 
+// Profile labels of an urgent-event failure.
+struct UrgentErrorLabels {
+  const char* error;
+  const char* before_trace_copy;
+  const char* after_trace_copy;
+};
+
+// Executes ready urgent events, smallest id first, calling mark(id) after each, until none is
+// ready. A failure is returned with the trace executed so far as its prefix.
+template <class Mark>
+std::optional<SimulationError> drainUrgent(SimulatorState& state, const UrgentErrorLabels& labels,
+                                           Mark&& mark) {
+  while (true) {
+    const std::optional<EventId> urgent =
+        smallestReady(state, EventSchedulingClass::kUrgentDerived);
+    if (!urgent.has_value()) {
+      return std::nullopt;
+    }
+    const Event& event = state.program.graph().event(*urgent);
+    if (auto error = executeUrgent(state, event); error.has_value()) {
+      ReportSimulationError(*error, labels.error);
+      ReportSimulatorMemory(state, labels.before_trace_copy);
+      error->prefix = state.trace;
+      ReportTraceMemory(error->prefix, labels.after_trace_copy);
+      return error;
+    }
+    mark(*urgent);
+  }
+}
+
 SimulationError deadlockError(const SimulatorState& state) {
   ReportSimulatorMemory(state, "sync.simulator.deadlock.before_witness");
   ReferenceDeadlock witness;
@@ -1048,7 +1078,7 @@ SimulationError deadlockError(const SimulatorState& state) {
 Result<ReferenceTrace, SimulationError> ReferenceSimulator::Run(
     const LoweredProgram& program, const SimulationOptions& options) const {
   if (!program.graph().isAcyclic()) {
-    return Result<ReferenceTrace, SimulationError>::Failure(
+    return Fail(
         semanticError(SimulationErrorCode::kMalformedProgram,
                       "lowered event graph is cyclic"));
   }
@@ -1058,22 +1088,11 @@ Result<ReferenceTrace, SimulationError> ReferenceSimulator::Run(
   SimulatorState state(program, options, compact);
   ReportSimulatorMemory(state, "sync.simulator.state_initialized");
   while (state.executed_count < program.graph().eventCount()) {
-    while (true) {
-      const std::optional<EventId> urgent =
-          smallestReady(state, EventSchedulingClass::kUrgentDerived);
-      if (!urgent.has_value()) {
-        break;
-      }
-      const Event& event = program.graph().event(*urgent);
-      if (auto error = executeUrgent(state, event); error.has_value()) {
-        ReportSimulationError(*error, "sync.simulator.urgent_error");
-        ReportSimulatorMemory(state, "sync.simulator.urgent_error.before_trace_copy");
-        error->prefix = state.trace;
-        ReportTraceMemory(error->prefix, "sync.simulator.urgent_error.after_trace_copy");
-        return Result<ReferenceTrace, SimulationError>::Failure(
-            std::move(*error));
-      }
-      markExecuted(state, *urgent);
+    if (auto error = drainUrgent(state,
+                                 {"sync.simulator.urgent_error", "sync.simulator.urgent_error.before_trace_copy",
+                                  "sync.simulator.urgent_error.after_trace_copy"},
+                                 [&](EventId urgent) { markExecuted(state, urgent); })) {
+      return Fail(std::move(*error));
     }
 
     if (state.executed_count == program.graph().eventCount()) {
@@ -1083,7 +1102,7 @@ Result<ReferenceTrace, SimulationError> ReferenceSimulator::Run(
     const std::optional<EventId> normal =
         smallestReady(state, EventSchedulingClass::kNormal);
     if (!normal.has_value()) {
-      return Result<ReferenceTrace, SimulationError>::Failure(
+      return Fail(
           deadlockError(state));
     }
     const Event& event = program.graph().event(*normal);
@@ -1128,7 +1147,7 @@ Result<ReferenceTrace, SimulationError> ReferenceSimulator::Run(
       ReportSimulatorMemory(state, "sync.simulator.normal_error.before_trace_copy");
       error->prefix = state.trace;
       ReportTraceMemory(error->prefix, "sync.simulator.normal_error.after_trace_copy");
-      return Result<ReferenceTrace, SimulationError>::Failure(
+      return Fail(
           std::move(*error));
     }
     if (batch && batch->count > 1) {
@@ -1146,15 +1165,14 @@ Result<ReferenceTrace, SimulationError> ReferenceSimulator::Run(
   }
 
   ReportSimulatorMemory(state, "sync.simulator.success.before_return");
-  return Result<ReferenceTrace, SimulationError>::Success(
-      std::move(state.trace));
+  return std::move(state.trace);
 }
 
 Result<ReplayResult, SimulationError> ReferenceSimulator::ReplayPrefix(
     const LoweredProgram& program, std::span<const EventId> requested_order,
     const SimulationOptions& options) const {
   if (!program.graph().isAcyclic()) {
-    return Result<ReplayResult, SimulationError>::Failure(
+    return Fail(
         semanticError(SimulationErrorCode::kMalformedProgram,
                       "lowered event graph is cyclic"));
   }
@@ -1164,8 +1182,8 @@ Result<ReplayResult, SimulationError> ReferenceSimulator::ReplayPrefix(
   for (std::size_t position = 0; position < requested_order.size(); ++position) {
     const EventId event = requested_order[position];
     if (!program.graph().contains(event) || positions[event.value()] != absent ||
-        program.graph().event(event).isUrgentDerived()) {
-      return Result<ReplayResult, SimulationError>::Failure(semanticError(
+        IsUrgentDerived(program.graph().events(), event.value())) {
+      return Fail(semanticError(
           SimulationErrorCode::kMalformedProgram,
           "candidate replay requires unique normal events", event));
     }
@@ -1174,40 +1192,40 @@ Result<ReplayResult, SimulationError> ReferenceSimulator::ReplayPrefix(
 
   SimulatorState state(program, options);
   ReportSimulatorMemory(state, "sync.replay.state_initialized");
-  std::set<std::size_t> requested_ready;
+  // The requested events whose predecessors have executed, by requested position, each with its
+  // event record, read once when it becomes ready (the scan below re-reads ready events at every
+  // step, and the records do not change during a replay).
+  std::map<std::size_t, Event> requested_ready;
+  const auto make_ready = [&](std::size_t position) {
+    if (!requested_ready.contains(position))
+      requested_ready.emplace(position, program.graph().event(requested_order[position]));
+  };
   for (EventId event : state.normal_ready) {
     if (positions[event.value()] != absent) {
-      requested_ready.insert(positions[event.value()]);
+      make_ready(positions[event.value()]);
     }
   }
+  // From here the replay orders normal events by requested position only (requested_ready); nothing
+  // below reads normal_ready (no waiter is parked in a replay), so its tracking stops.
+  state.track_normal_ready = false;
+  state.normal_ready.clear();
   auto mark_replayed = [&](EventId event) {
     markExecuted(state, event);
     requested_ready.erase(positions[event.value()]);
     for (EventId successor : program.graph().successors(event)) {
       if (state.remaining_predecessors[successor.value()] == 0 &&
           positions[successor.value()] != absent) {
-        requested_ready.insert(positions[successor.value()]);
+        make_ready(positions[successor.value()]);
       }
     }
   };
   std::size_t remaining = requested_order.size();
   while (true) {
-    while (true) {
-      const std::optional<EventId> urgent =
-          smallestReady(state, EventSchedulingClass::kUrgentDerived);
-      if (!urgent.has_value()) {
-        break;
-      }
-      const Event& event = program.graph().event(*urgent);
-      if (auto error = executeUrgent(state, event); error.has_value()) {
-        ReportSimulationError(*error, "sync.replay.urgent_error");
-        ReportSimulatorMemory(state, "sync.replay.urgent_error.before_trace_copy");
-        error->prefix = state.trace;
-        ReportTraceMemory(error->prefix, "sync.replay.urgent_error.after_trace_copy");
-        return Result<ReplayResult, SimulationError>::Failure(
-            std::move(*error));
-      }
-      mark_replayed(*urgent);
+    if (auto error = drainUrgent(state,
+                                 {"sync.replay.urgent_error", "sync.replay.urgent_error.before_trace_copy",
+                                  "sync.replay.urgent_error.after_trace_copy"},
+                                 mark_replayed)) {
+      return Fail(std::move(*error));
     }
 
     if (remaining == 0) {
@@ -1215,27 +1233,28 @@ Result<ReplayResult, SimulationError> ReferenceSimulator::ReplayPrefix(
     }
 
     std::optional<EventId> next;
-    for (std::size_t position : requested_ready) {
-      const EventId candidate = requested_order[position];
-      const Event& event = program.graph().event(candidate);
-      if (!normalSemanticallyReady(state, event)) {
+    const Event* ready_event = nullptr;
+    for (const auto& [position, candidate] : requested_ready) {
+      if (!normalSemanticallyReady(state, candidate)) {
         continue;
       }
-      next = candidate;
+      next = requested_order[position];
+      ready_event = &candidate;
       break;
     }
     if (!next.has_value()) {
       break;
     }
 
-    const Event& event = program.graph().event(*next);
+    // mark_replayed erases the ready entry: execute from a copy.
+    const Event event = *ready_event;
     if (auto error = executeNormal(state, event); error.has_value()) {
       ReferenceTraceRecorder::DiscardLastNormal(state.trace, *next);
       ReportSimulationError(*error, "sync.replay.normal_error");
       ReportSimulatorMemory(state, "sync.replay.normal_error.before_trace_copy");
       error->prefix = state.trace;
       ReportTraceMemory(error->prefix, "sync.replay.normal_error.after_trace_copy");
-      return Result<ReplayResult, SimulationError>::Failure(std::move(*error));
+      return Fail(std::move(*error));
     }
     mark_replayed(*next);
     --remaining;
@@ -1269,7 +1288,7 @@ Result<ReplayResult, SimulationError> ReferenceSimulator::ReplayPrefix(
     has_previous = true;
   }
 
-  return Result<ReplayResult, SimulationError>::Success(std::move(replay));
+  return replay;
 }
 
 }  // namespace sentryward::algorithm

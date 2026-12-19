@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 
-from sentryward.results import ResultArgumentParser, normalize, failure, publish, is_public, diagnostic_code, run_cli, REPORT_FIELDS
+from sentryward.results import ResultArgumentParser, normalize, failure, publish, is_public, diagnostic_code, run_cli, verdict, verdict_suffix, REPORT_FIELDS
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -42,8 +42,9 @@ NESTED_SUMMARY_FIELDS = {
     "rejection": {"code"},
     "error": {"code"},
 }
-# run_case reports only these fields of the equivalence section.
-EQUIVALENCE_SUMMARY_FIELDS = ("definedness", "numerical_result")
+# run_case reports only these fields of the equivalence section. uncompared_outputs lists the kernel
+# allocations the input declares uncompared ("compare": false), which the comparison left out.
+EQUIVALENCE_SUMMARY_FIELDS = ("definedness", "numerical_result", "uncompared_outputs")
 # Sections of a public report. Their fields read as root fields; on a name
 # collision the root field wins, then evidence, then internal. The report skill
 # applies the same rule (skills/generate-kernel-report/scripts/report_layout.py,
@@ -245,7 +246,6 @@ def _native_command(case: Path, ptx: Path, destination: Path, *, timeout: int,
                 analyze_values: bool = False, scalar_fold: bool = False,
                 reference: bytes | None = None, mapping: Path | None = None,
                 reference_provenance: Path | None = None,
-                export_expressions: bool = False,
                 equivalence_timeout: int = 100, require_equivalence: bool = False,
                 reference_failure: dict | None = None) -> list[str]:
     """Keep native bytes on disk; publish a small wrapper only on transport failure."""
@@ -264,8 +264,6 @@ def _native_command(case: Path, ptx: Path, destination: Path, *, timeout: int,
         command.append("--analyze-values")
     if scalar_fold:
         command += ["--analyze-scalar-fold"]
-        if export_expressions:
-            command += ["--dump-scalar-fold", str(destination / "expression.json")]
     if require_equivalence:
         command += ["--require-equivalence"]
     if reference_failure is not None:
@@ -345,6 +343,49 @@ def _execute_native(command, case, destination, reference, wellsync_timeout):
     return result, process, raw
 
 
+# The saved examples/<kernel>/output.json omits the bulk of three internal sections: the comparison's
+# per-family records, the value analysis and the frontend records. Each keeps its scalar fields and the
+# summary fields below; its diagnostics drop details.prerequisite_diagnostics, a copy of the failed
+# prerequisite's diagnostics that the report already lists at the top level. The complete native
+# report stays in the run's artifact directory (native-output.json).
+TRIMMED_INTERNAL_SECTIONS = ("equivalence", "value_analysis", "frontend")
+TRIMMED_SECTION_SUMMARY_FIELDS = frozenset((
+    "result", "status", "checks", "reason", "message", "stage", "entry", "diagnostics",
+    "prerequisite_status", "prerequisite_result", "prerequisites", "numerical_status", "numerical_result",
+    "scope", "semantics", "equivalence_contract", "definedness", "uncompared_outputs", "counterexample"))
+
+
+def _trimmed_diagnostic(diagnostic):
+    details = diagnostic.get("details") if isinstance(diagnostic, dict) else None
+    if not isinstance(details, dict) or "prerequisite_diagnostics" not in details:
+        return diagnostic
+    return {**diagnostic, "details": {key: value for key, value in details.items() if key != "prerequisite_diagnostics"}}
+
+
+def trim_saved_report(report: dict) -> dict:
+    """The saved example output: `report` without the bulk of TRIMMED_INTERNAL_SECTIONS."""
+    internal = report.get("internal")
+    if not isinstance(internal, dict):
+        return report
+    internal = dict(internal)
+    for name in TRIMMED_INTERNAL_SECTIONS:
+        section = internal.get(name)
+        if not isinstance(section, dict):
+            continue
+        section = {key: value for key, value in section.items()
+                   if not isinstance(value, (dict, list)) or key in TRIMMED_SECTION_SUMMARY_FIELDS}
+        if isinstance(section.get("diagnostics"), list):
+            section["diagnostics"] = [_trimmed_diagnostic(d) for d in section["diagnostics"]]
+        internal[name] = section
+    return {**report, "internal": internal}
+
+
+def save_trimmed_report(path: Path) -> None:
+    """Rewrite the published report at `path` as trim_saved_report gives it."""
+    report = json.loads(path.read_text())
+    path.write_text(json.dumps(trim_saved_report(report), indent=2) + "\n")
+
+
 def publish_report(source: Path, destination: Path, root: Path) -> None:
     """Copy a report with repository-relative paths and bounded buffering."""
     prefix = json.dumps(str(root.resolve()) + "/")[1:-1].encode()
@@ -363,11 +404,20 @@ def publish_report(source: Path, destination: Path, root: Path) -> None:
         outgoing.write(tail)
 
 
+def missing_reference_files(source: Path, config: Path, mapping: Path) -> list[Path] | None:
+    """The files an example's equivalence check lacks, or None when it has no reference at all
+    (neither the reference function nor its binding). Without a reference the check is skipped,
+    and memory elimination still runs for the synchronization check; a partial reference is
+    missing input."""
+    if not source.is_file() and not mapping.is_file():
+        return None
+    return [path for path in (source, config, mapping) if not path.is_file()]
+
+
 def run_case(case: Path, corpus: Path, archive: Path, *, include_timeouts=False,
              timeout=300, wellsync_timeout=120, rss_limit=None, default_budget_jobs=None,
              analyze_values: bool = False, check_equivalence: bool = True,
-             equivalence_timeout: int = 1200,
-             export_expressions: bool = False) -> dict:
+             equivalence_timeout: int = 1200) -> dict:
     """`rss_limit` bounds the reference capture and the verifier; without it, `default_budget_jobs`
     (the verifiers of a parallel run) shares the verifier's native default budget among them."""
     previous = read_result(case)
@@ -384,13 +434,18 @@ def run_case(case: Path, corpus: Path, archive: Path, *, include_timeouts=False,
     ptx = corpus / (case.name + ".ptx")
     ptx_sha256 = _file_sha256(ptx)
     reference, mapping, reference_failure, reference_provenance = None, None, None, None
+    # Whether the run checks equivalence: with a reference, or with a reference failure to report.
+    with_reference = check_equivalence
     capture_started = time.monotonic()
     if check_equivalence:
         from tools._example_files import reference_files
         source, config, mapping = reference_files(ROOT, case.name)
-        missing = [str(p.relative_to(ROOT)) for p in (source, config, mapping) if not p.is_file()]
-        if missing:
-            reference_failure = dict(result="missing_input", reason="missing_reference_config_or_mapping", missing=missing)
+        missing = missing_reference_files(source, config, mapping)
+        if missing is None:
+            mapping, with_reference = None, False
+        elif missing:
+            reference_failure = dict(result="missing_input", reason="missing_reference_config_or_mapping",
+                                     missing=[str(p.relative_to(ROOT)) for p in missing])
         else:
             shutil.copyfile(mapping, destination / "reference_binding.json")
             mapping = destination / "reference_binding.json"
@@ -408,8 +463,6 @@ def run_case(case: Path, corpus: Path, archive: Path, *, include_timeouts=False,
                                 details={"exit_code": captured.returncode})
                     else:
                         reference = captured.stdout
-                        if export_expressions:
-                            (destination / "reference-expression.json").write_bytes(reference)
                 except subprocess.TimeoutExpired:
                     reference_failure = dict(result="timeout", reason="reference_capture_timeout")
     capture_seconds = time.monotonic() - capture_started
@@ -418,12 +471,11 @@ def run_case(case: Path, corpus: Path, archive: Path, *, include_timeouts=False,
                                         wellsync_timeout=wellsync_timeout, rss_limit=rss_limit,
                                         default_budget_jobs=None if rss_limit is not None else default_budget_jobs,
                                         analyze_values=analyze_values or check_equivalence,
-                                        scalar_fold=check_equivalence,
+                                        scalar_fold=with_reference,
                                         reference=reference, mapping=mapping,
                                         reference_provenance=reference_provenance,
-                                        export_expressions=export_expressions,
                                         equivalence_timeout=equivalence_timeout,
-                                        require_equivalence=check_equivalence, reference_failure=reference_failure)
+                                        require_equivalence=with_reference, reference_failure=reference_failure)
     assert (case / "input.json").read_bytes() == original_input, "Input changed during run"
     supplied_choices = json.loads(original_input).get("branch_decisions", [])
     if report is None:
@@ -446,6 +498,7 @@ def run_case(case: Path, corpus: Path, archive: Path, *, include_timeouts=False,
         result = _flat_view(published)
     temporary = case / "output.json.tmp"
     publish_report(report, temporary, ROOT)
+    save_trimmed_report(temporary)
     temporary.replace(case / "output.json")
     if (case / "output.json.gz").exists():
         (case / "output.json.gz").unlink()  # Archived above.
@@ -497,12 +550,19 @@ def run_case(case: Path, corpus: Path, archive: Path, *, include_timeouts=False,
         for field in EQUIVALENCE_SUMMARY_FIELDS:
             if field in receipts:
                 record["equivalence"][field] = receipts[field]
+        # A certified counterexample (result not_equivalent): its summary, the full witness stays in the
+        # native output (evidence.equivalence_counterexample).
+        witness = (result.get("evidence") or {}).get("equivalence_counterexample") or receipts.get("counterexample")
+        if isinstance(witness, dict):
+            record["equivalence"]["counterexample"] = {key: witness.get(key) for key in (
+                "status", "confirmed", "differs_in_floating", "ideal_real_only", "mode", "family", "output_element",
+                "reference", "kernel", "probe_phase", "range_premise_checked", "scope") if key in witness}
         if supplied_choices:
             record["equivalence"]["analysis_scope"] = record["analysis_scope"]
     else:
         record["equivalence"] = {"result": "unsupported", "reason": "verification_only"}
     if (case / "equivalence.json").exists():
-        (case / "equivalence.json").unlink()  # Legacy result archived above.
+        (case / "equivalence.json").unlink()  # A separate equivalence result, archived above.
     record["raw_report"] = str(destination / "native-output.json")
     (destination / "run.json").write_text(json.dumps(record, indent=2) + "\n")
     return record
@@ -531,7 +591,7 @@ def write_index(examples: Path, records: list[dict]) -> None:
         name = record["name"]
         row = previous.get(name, {})
         row.update({"Example": name, "PTX": f"[PTX](../corpus/{name}.ptx)",
-                    "Verify Result": f"`{record['result']}`"})
+                    "Verify Result": f"`{record['result']}`" + verdict_suffix(record["result"], record.get("checks"))})
         row.setdefault("Report", f"[Report — previous run]({name}/report.md)"
                        if (examples / name / "report.md").exists() else "—")
         row.setdefault("Correctness Check", "not run")
@@ -539,7 +599,9 @@ def write_index(examples: Path, records: list[dict]) -> None:
             row["Report"] = (f"[Report — previous run]({name}/report.md)"
                              if (examples / name / "report.md").exists() else "—")
         check = record.get("equivalence")
-        if check:
+        if check and check.get("check") == "not_requested":
+            row["Correctness Check"] = "skipped (no reference)"
+        elif check:
             # Saved tokens appear as code, as in the Verify Result column.
             row["Correctness Check"] = f"`{check['result']}`"
             if check.get("analysis_scope", {}).get("kind") == "configured_branch_scenario":
@@ -551,6 +613,12 @@ def write_index(examples: Path, records: list[dict]) -> None:
                 row["Correctness Check"] += " (total definedness: `" + str(defined.get("status", "not_proven")) + "`)"
                 if defined.get("partial_equivalence_families", 0):
                     row["Correctness Check"] += " [same-domain partial-function equivalence]"
+                if defined.get("nonfinite_identity_families", 0):
+                    row["Correctness Check"] += (" [" + str(defined["nonfinite_identity_families"]) +
+                                                 " families equal with identical non-finite values]")
+                if defined.get("zero_denominator_case_split_families", 0):
+                    row["Correctness Check"] += (" [" + str(defined["zero_denominator_case_split_families"]) +
+                                                 " families: the same non-finite value where the reference denominator is zero]")
         output.append("| " + " | ".join(row.get(c, "—") for c in header) + " |")
     index.write_text("\n".join(output) + "\n")
 
@@ -612,16 +680,17 @@ def main(argv=None) -> int:
                         timeout=args.timeout, wellsync_timeout=args.wellsync_timeout, rss_limit=args.rss_limit,
                         default_budget_jobs=default_budget_jobs,
                         analyze_values=args.analyze_values, check_equivalence=not args.verification_only,
-                        equivalence_timeout=args.equivalence_timeout,
-                        export_expressions=False)
+                        equivalence_timeout=args.equivalence_timeout)
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         for record in pool.map(run, cases):
             records.append(record)
             (archive / "summary.json").write_text(json.dumps(records, indent=2) + "\n")
-            print(record["name"], record["result"], "" if record["rerun"] else "(skipped)", flush=True)
+            print(record["name"], verdict(record["result"], record.get("checks")), "" if record["rerun"] else "(skipped)", flush=True)
     by_name = {r["name"]: r for r in records}
-    write_index(examples, [by_name.get(p.name) or {"name": p.name,
-        "result": verification_status(read_result(p) or {"result": "unsupported"}), "rerun": False} for p in all_cases])
+    def saved(case):
+        report = read_result(case) or {"result": "unsupported"}
+        return {"name": case.name, "result": verification_status(report), "checks": report.get("checks"), "rerun": False}
+    write_index(examples, [by_name.get(p.name) or saved(p) for p in all_cases])
     print(f"Summary: {archive / 'summary.json'}")
     return int(any(r["result"] == "tool_failure" for r in records))
 
