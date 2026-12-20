@@ -83,7 +83,10 @@ C++20 compiler, OpenSSL, Boost headers and, optionally, Z3.
 
 ```bash
 # Run the synchronization check, including race freedom
-sentryward kernel.ptx --input input.json > output.json
+sentryward kernel.ptx --input input.json --output output.json
+
+# Compact listing on stdout; JSON still goes to --output
+sentryward kernel.ptx --input input.json --output output.json --format summary --fail-on findings
 
 # Override one analysis assumption for this invocation
 sentryward kernel.ptx --input input.json --assume order_independent_atomics
@@ -100,10 +103,11 @@ sentryward kernel.ptx \
   --memory-limit-mib 81920 > output.json
 ```
 
-The same check from Python:
+The same check from Python. `summarize` returns compact text for a result
+dictionary; it does not change the JSON object.
 
 ```python
-from sentryward import verify
+from sentryward import summarize, verify
 
 result = verify(
     "kernel.ptx",
@@ -115,6 +119,7 @@ result = verify(
     assumptions={"order_independent_atomics": True},  # optional
 )
 print(result["result"], result["checks"])
+print(summarize(result), end="")
 ```
 
 | CLI | Python | Description |
@@ -124,6 +129,9 @@ print(result["result"], result["checks"])
 | `--reference-binding` | `reference_binding` | Optional. Maps the reference to the kernel's inputs and outputs. Defaults to `reference_binding.json` next to the reference, then in its parent directory. |
 | `--timeout` | `timeout_seconds` | Total budget for the whole call, including reference capture. Default: 600 seconds. |
 | `--memory-limit-mib` | `memory_limit_mib` | Memory budget in MiB, e.g. 81920 for 80 GiB. Default: 90% of the memory the process may use. |
+| `--output` | | Optional. Write the JSON result object to this path. stdout still prints `--format`. |
+| `--format` | `summarize(result)` | Optional. `json` (default) writes the result object to stdout. `summary` writes a compact text listing of `result`, `checks`, diagnostics, and warning counts. |
+| `--fail-on` | | Optional, repeatable. Exit 1 when `result` matches a public category. `findings` selects `not_wellsynced`, `potential_race`, `invalid_lifecycle`, `undefined_behavior`, `equivalence_not_proven`, and `not_equivalent`. `any` selects every category other than `verified` and `race_free`. Default exit codes are unchanged. |
 | `--assume` / `--no-assume` | `assumptions` | Optional. Enable or disable a named [analysis assumption](docs/assumptions.md#invocation-overrides) for this invocation, overriding the kernel input. |
 | `--list-assumptions` | | Print accepted assumption keys and repository defaults as JSON. Does not verify a kernel. |
 
@@ -146,7 +154,10 @@ as a dictionary:
 - `diagnostics` and `warnings` hold the details; `evidence` holds witnesses.
 - `internal` holds analysis details; it is not a stable interface.
 
-The exit code is not a verdict: inspect `result` and `checks`. See
+The exit code is not a verdict: inspect `result` and `checks`.
+`--fail-on findings` or `--fail-on any` makes those categories a nonzero exit
+without changing the JSON object. `--output` writes that object to a file;
+`--format summary` prints the compact listing on stdout. See
 [output.json](docs/output-json.md) for the complete result format.
 
 ## Build from source

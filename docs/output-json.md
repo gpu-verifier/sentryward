@@ -6,6 +6,12 @@ categories; `checks` and `diagnostics` explain the conclusion.
 
 ## JSON structure
 
+The CLI writes one JSON object to stdout by default; Python `verify` returns the
+same structure. `--output PATH` writes that object to a file. `--format summary`
+prints a compact text listing of `result`, `checks`, diagnostics, and warning
+counts on stdout; the JSON object is unchanged, and `--output` still stores it.
+`summarize(result)` returns the same listing from Python.
+
 An abbreviated successful result:
 
 ```json
@@ -343,7 +349,9 @@ field. Totals such as `warning_count` count every occurrence.
 
 The CLI accepts `--timeout` and `--memory-limit-mib`; Python accepts
 `timeout_seconds` and `memory_limit_mib`. Explicit memory limits are positive
-integer MiB values; operating-system limits still apply. See
+integer MiB values; operating-system limits still apply. `--fail-on` does not
+change the result object; it only selects when a finding or other requested
+category becomes exit status 1. See
 [invocation options](../README.md#verify-a-kernel).
 
 Without a memory limit, a default budget of 90% of the memory the process may
