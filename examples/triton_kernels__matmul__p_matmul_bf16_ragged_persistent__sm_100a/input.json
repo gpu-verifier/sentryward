@@ -1,0 +1,962 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_p_matmul_NNN_bf16xbf16xbf16_128x256x64x1",
+  "launch": {
+    "grid_dim": [
+      51,
+      1,
+      1
+    ],
+    "block_dim": [
+      384,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 230500
+  },
+  "arguments": [
+    {
+      "parameter": 1,
+      "type": "b32",
+      "value": 2147418112
+    },
+    {
+      "parameter": 2,
+      "type": "b32",
+      "value": 2147418112
+    },
+    {
+      "parameter": 3,
+      "type": "b32",
+      "value": 1
+    },
+    {
+      "parameter": 4,
+      "type": "b32",
+      "value": 1073741824
+    },
+    {
+      "parameter": 5,
+      "type": "b32",
+      "value": 704
+    },
+    {
+      "parameter": 6,
+      "type": "b64",
+      "value": 17179868480
+    },
+    {
+      "parameter": 7,
+      "type": "b64",
+      "value": 704
+    },
+    {
+      "parameter": 8,
+      "type": "b64",
+      "value": 704000
+    },
+    {
+      "parameter": 9,
+      "type": "b64",
+      "value": 704
+    },
+    {
+      "parameter": 10,
+      "type": "b64",
+      "value": 1
+    },
+    {
+      "parameter": 12,
+      "type": "b32",
+      "value": 704000
+    },
+    {
+      "parameter": 13,
+      "type": "b32",
+      "value": 704000
+    },
+    {
+      "parameter": 14,
+      "type": "b32",
+      "value": 704
+    },
+    {
+      "parameter": 16,
+      "type": "b32",
+      "value": 2147418112
+    },
+    {
+      "parameter": 17,
+      "type": "b32",
+      "value": 2147418112
+    },
+    {
+      "parameter": 18,
+      "type": "b32",
+      "value": 1
+    },
+    {
+      "parameter": 19,
+      "type": "b32",
+      "value": 1073741824
+    },
+    {
+      "parameter": 20,
+      "type": "b32",
+      "value": 832
+    },
+    {
+      "parameter": 21,
+      "type": "b64",
+      "value": 17179868352
+    },
+    {
+      "parameter": 22,
+      "type": "b64",
+      "value": 832
+    },
+    {
+      "parameter": 23,
+      "type": "b64",
+      "value": 0
+    },
+    {
+      "parameter": 24,
+      "type": "b64",
+      "value": 832
+    },
+    {
+      "parameter": 25,
+      "type": "b64",
+      "value": 1
+    },
+    {
+      "parameter": 27,
+      "type": "b32",
+      "value": 0
+    },
+    {
+      "parameter": 28,
+      "type": "b32",
+      "value": 832
+    },
+    {
+      "parameter": 30,
+      "type": "b32",
+      "value": 10
+    },
+    {
+      "parameter": 31,
+      "type": "b32",
+      "value": 832
+    },
+    {
+      "parameter": 32,
+      "type": "b32",
+      "value": 704
+    },
+    {
+      "parameter": 33,
+      "type": "b64",
+      "value": 585728
+    },
+    {
+      "parameter": 34,
+      "type": "b64",
+      "value": 704
+    },
+    {
+      "parameter": 35,
+      "type": "b64",
+      "value": 1
+    },
+    {
+      "parameter": 37,
+      "type": "b32",
+      "value": 585728
+    },
+    {
+      "parameter": 38,
+      "type": "b32",
+      "value": 704
+    },
+    {
+      "parameter": 40,
+      "type": "b32",
+      "value": 704
+    },
+    {
+      "parameter": 41,
+      "type": "b32",
+      "value": 704
+    },
+    {
+      "parameter": 42,
+      "type": "b32",
+      "value": 832
+    },
+    {
+      "parameter": 43,
+      "type": "b32",
+      "value": 832
+    },
+    {
+      "parameter": 48,
+      "type": "b32",
+      "value": 17
+    },
+    {
+      "parameter": 49,
+      "type": "b32",
+      "value": 3
+    },
+    {
+      "parameter": 50,
+      "type": "b32",
+      "value": 0
+    },
+    {
+      "parameter": 52,
+      "type": "pointer",
+      "value": null
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 1,
+      "type": "b32",
+      "name": "Y.shape[0]"
+    },
+    {
+      "parameter": 2,
+      "type": "b32",
+      "name": "Y.shape[1]"
+    },
+    {
+      "parameter": 3,
+      "type": "b32",
+      "name": "Y.shape[2]"
+    },
+    {
+      "parameter": 4,
+      "type": "b32",
+      "name": "Y.shape[3]"
+    },
+    {
+      "parameter": 5,
+      "type": "b32",
+      "name": "Y.shape[4]"
+    },
+    {
+      "parameter": 6,
+      "type": "b64",
+      "name": "Y.strides[0]"
+    },
+    {
+      "parameter": 7,
+      "type": "b64",
+      "name": "Y.strides[1]"
+    },
+    {
+      "parameter": 8,
+      "type": "b64",
+      "name": "Y.strides[2]"
+    },
+    {
+      "parameter": 9,
+      "type": "b64",
+      "name": "Y.strides[3]"
+    },
+    {
+      "parameter": 10,
+      "type": "b64",
+      "name": "Y.strides[4]"
+    },
+    {
+      "parameter": 11,
+      "type": "pointer",
+      "space": "global",
+      "object": "Y",
+      "name": "YPtr"
+    },
+    {
+      "parameter": 12,
+      "type": "b32",
+      "name": "stride_y_k"
+    },
+    {
+      "parameter": 13,
+      "type": "b32",
+      "name": "stride_y_z"
+    },
+    {
+      "parameter": 14,
+      "type": "b32",
+      "name": "stride_y_m"
+    },
+    {
+      "parameter": 15,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 16,
+      "type": "b32",
+      "name": "X.shape[0]"
+    },
+    {
+      "parameter": 17,
+      "type": "b32",
+      "name": "X.shape[1]"
+    },
+    {
+      "parameter": 18,
+      "type": "b32",
+      "name": "X.shape[2]"
+    },
+    {
+      "parameter": 19,
+      "type": "b32",
+      "name": "X.shape[3]"
+    },
+    {
+      "parameter": 20,
+      "type": "b32",
+      "name": "X.shape[4]"
+    },
+    {
+      "parameter": 21,
+      "type": "b64",
+      "name": "X.strides[0]"
+    },
+    {
+      "parameter": 22,
+      "type": "b64",
+      "name": "X.strides[1]"
+    },
+    {
+      "parameter": 23,
+      "type": "b64",
+      "name": "X.strides[2]"
+    },
+    {
+      "parameter": 24,
+      "type": "b64",
+      "name": "X.strides[3]"
+    },
+    {
+      "parameter": 25,
+      "type": "b64",
+      "name": "X.strides[4]"
+    },
+    {
+      "parameter": 26,
+      "type": "pointer",
+      "space": "global",
+      "object": "X",
+      "name": "XPtr"
+    },
+    {
+      "parameter": 27,
+      "type": "b32",
+      "name": "stride_x_z"
+    },
+    {
+      "parameter": 28,
+      "type": "b32",
+      "name": "stride_x_m"
+    },
+    {
+      "parameter": 29,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 30,
+      "type": "b32",
+      "name": "W.shape[0]"
+    },
+    {
+      "parameter": 31,
+      "type": "b32",
+      "name": "W.shape[1]"
+    },
+    {
+      "parameter": 32,
+      "type": "b32",
+      "name": "W.shape[2]"
+    },
+    {
+      "parameter": 33,
+      "type": "b64",
+      "name": "W.strides[0]"
+    },
+    {
+      "parameter": 34,
+      "type": "b64",
+      "name": "W.strides[1]"
+    },
+    {
+      "parameter": 35,
+      "type": "b64",
+      "name": "W.strides[2]"
+    },
+    {
+      "parameter": 36,
+      "type": "pointer",
+      "space": "global",
+      "object": "W",
+      "name": "WPtr"
+    },
+    {
+      "parameter": 37,
+      "type": "b32",
+      "name": "stride_w_e"
+    },
+    {
+      "parameter": 38,
+      "type": "b32",
+      "name": "stride_w_k"
+    },
+    {
+      "parameter": 39,
+      "type": "pointer",
+      "space": "global",
+      "object": "B",
+      "name": "B"
+    },
+    {
+      "parameter": 40,
+      "type": "b32",
+      "name": "stride_b_e"
+    },
+    {
+      "parameter": 41,
+      "type": "b32",
+      "name": "N"
+    },
+    {
+      "parameter": 42,
+      "type": "b32",
+      "name": "K"
+    },
+    {
+      "parameter": 43,
+      "type": "b32",
+      "name": "K_W"
+    },
+    {
+      "parameter": 44,
+      "type": "pointer",
+      "space": "global",
+      "object": "XSliceSizes",
+      "name": "XSliceSizes"
+    },
+    {
+      "parameter": 45,
+      "type": "pointer",
+      "space": "global",
+      "object": "XSliceOffs",
+      "name": "XSliceOffs"
+    },
+    {
+      "parameter": 46,
+      "type": "pointer",
+      "space": "global",
+      "object": "XBlockOffs",
+      "name": "XBlockOffs"
+    },
+    {
+      "parameter": 47,
+      "type": "pointer",
+      "space": "global",
+      "object": "XBlockSchedule",
+      "name": "XBlockSchedule"
+    },
+    {
+      "parameter": 48,
+      "type": "b32",
+      "name": "grid_m"
+    },
+    {
+      "parameter": 49,
+      "type": "b32",
+      "name": "grid_n"
+    },
+    {
+      "parameter": 50,
+      "type": "b32",
+      "name": "reduce_rank"
+    },
+    {
+      "parameter": 51,
+      "type": "pointer",
+      "space": "global",
+      "object": "global_scratch",
+      "name": "global_scratch"
+    },
+    {
+      "parameter": 52,
+      "type": "pointer",
+      "name": "profile_scratch"
+    }
+  ],
+  "shape_arrays": [
+    {
+      "parameter": 44,
+      "element_type": "s32",
+      "shapes": [
+        [
+          88
+        ],
+        [
+          0
+        ],
+        [
+          221
+        ],
+        [
+          92
+        ],
+        [
+          99
+        ],
+        [
+          103
+        ],
+        [
+          103
+        ],
+        [
+          111
+        ],
+        [
+          73
+        ],
+        [
+          110
+        ]
+      ]
+    },
+    {
+      "parameter": 45,
+      "element_type": "s32",
+      "shapes": [
+        [
+          0
+        ],
+        [
+          88
+        ],
+        [
+          88
+        ],
+        [
+          309
+        ],
+        [
+          401
+        ],
+        [
+          500
+        ],
+        [
+          603
+        ],
+        [
+          706
+        ],
+        [
+          817
+        ],
+        [
+          890
+        ],
+        [
+          1000
+        ]
+      ]
+    },
+    {
+      "parameter": 46,
+      "element_type": "s32",
+      "shapes": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ],
+        [
+          6
+        ],
+        [
+          7
+        ],
+        [
+          8
+        ],
+        [
+          9
+        ],
+        [
+          10
+        ]
+      ]
+    },
+    {
+      "parameter": 47,
+      "element_type": "u32",
+      "shapes": [
+        [
+          0
+        ],
+        [
+          2
+        ],
+        [
+          65538
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ],
+        [
+          6
+        ],
+        [
+          7
+        ],
+        [
+          8
+        ],
+        [
+          9
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ]
+      ]
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "global_scratch",
+      "base_alignment_bytes": 256,
+      "note": "Triton launcher scratch from triton_kernels' torch allocator (PyTorch caching allocator, 256-byte bases)"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 0,
+      "object": "Y",
+      "element_type": "bf16",
+      "global_shape": [
+        704,
+        1073741824,
+        1,
+        2147418112,
+        2147418112
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        1408,
+        1408000,
+        1408,
+        34359736960
+      ],
+      "box_shape": [
+        64,
+        128,
+        1,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 15,
+      "object": "X",
+      "element_type": "bf16",
+      "global_shape": [
+        832,
+        1073741824,
+        1,
+        2147418112,
+        2147418112
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        1664,
+        0,
+        1664,
+        34359736704
+      ],
+      "box_shape": [
+        64,
+        128,
+        1,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 29,
+      "object": "W",
+      "element_type": "bf16",
+      "global_shape": [
+        704,
+        832,
+        10
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        1408,
+        1171456
+      ],
+      "box_shape": [
+        64,
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

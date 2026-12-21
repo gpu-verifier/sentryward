@@ -1,0 +1,125 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "main_kernel",
+  "launch": {
+    "grid_dim": [
+      16,
+      9,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 5,
+      "type": "u32",
+      "value": 16
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "pool_ends",
+      "name": "pool_ends"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "pool_starts",
+      "name": "pool_starts"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "selected_pools",
+      "name": "selected_pools"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "seq_lens",
+      "name": "seq_lens"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "token_indices",
+      "name": "token_indices"
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "name": "rows"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "pool_starts",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "pool_starts",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 1024
+    },
+    {
+      "object": "pool_ends",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "pool_ends",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 1024
+    },
+    {
+      "object": "selected_pools",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "selected_pools",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 1023
+    },
+    {
+      "object": "seq_lens",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "seq_lens",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 4096
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

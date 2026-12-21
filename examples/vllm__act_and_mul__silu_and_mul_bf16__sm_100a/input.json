@@ -1,0 +1,84 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN4vllm18act_and_mul_kernelIN3c108BFloat16E14__nv_bfloat162XadL_ZNS_11silu_kernelIS2_EET_RKS5_fEEXadL_ZNS_18packed_silu_kernelIS3_EES5_S7_fEELb1ELb1ELb0ELb1EEEvPS5_PS6_ifff",
+  "launch": {
+    "grid_dim": [
+      256,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 2,
+      "type": "u32",
+      "value": 4096
+    },
+    {
+      "parameter": 3,
+      "type": "f32",
+      "value": 0.0
+    },
+    {
+      "parameter": 4,
+      "type": "f32",
+      "value": 1.0
+    },
+    {
+      "parameter": 5,
+      "type": "f32",
+      "value": 0.0
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "out",
+      "name": "out"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "input",
+      "name": "input"
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "name": "d"
+    },
+    {
+      "parameter": 3,
+      "type": "f32",
+      "name": "limit"
+    },
+    {
+      "parameter": 4,
+      "type": "f32",
+      "name": "alpha"
+    },
+    {
+      "parameter": 5,
+      "type": "f32",
+      "name": "beta"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

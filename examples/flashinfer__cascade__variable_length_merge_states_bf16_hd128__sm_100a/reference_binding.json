@@ -1,0 +1,228 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:V": "V",
+      "6:global1:S": "S"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          64,
+          4,
+          128
+        ],
+        "source_strides_bytes": [
+          1024,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          256,
+          2
+        ]
+      },
+      "6:global1:S": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          64,
+          4
+        ],
+        "source_strides_bytes": [
+          16,
+          4
+        ],
+        "target_strides_bytes": [
+          16,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:V": "V",
+      "6:global1:S": "S"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          64,
+          4,
+          128
+        ],
+        "source_strides_bytes": [
+          1024,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          256,
+          2
+        ]
+      },
+      "6:global1:S": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          64,
+          4
+        ],
+        "source_strides_bytes": [
+          16,
+          4
+        ],
+        "target_strides_bytes": [
+          16,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN10flashinfer41PersistentVariableLengthMergeStatesKernelILj8ELj16ELj8ELj4E13__nv_bfloat16S1_iEEvPT3_PfPT5_PT4_S4_jPjj_param_5+0": {
+        "type": "u32",
+        "literal": "32"
+      },
+      "_ZN10flashinfer41PersistentVariableLengthMergeStatesKernelILj8ELj16ELj8ELj4E13__nv_bfloat16S1_iEEvPT3_PfPT5_PT4_S4_jPjj_param_7+0": {
+        "type": "u32",
+        "literal": "4"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global8:v_merged",
+        "right_allocation": "6:global8:v_merged",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          32,
+          4,
+          128
+        ],
+        "left_strides_bytes": [
+          1024,
+          256,
+          2
+        ],
+        "right_strides_bytes": [
+          1024,
+          256,
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global8:s_merged",
+        "right_allocation": "6:global8:s_merged",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          32,
+          4
+        ],
+        "left_strides_bytes": [
+          16,
+          4
+        ],
+        "right_strides_bytes": [
+          16,
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "V",
+        "allocation": "6:global1:V",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "S",
+        "allocation": "6:global1:S",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/flashinfer__cascade__variable_length_merge_states_bf16_hd128__sm_100a.ptx",
+    "optimized_input": "examples/flashinfer__cascade__variable_length_merge_states_bf16_hd128__sm_100a/input.json",
+    "optimized_input_sha256": "b9601ec4fcb97f95b87e49b1d92098a35ef8e320f83ba04d56fdbb74d3dbc407",
+    "ptx_sha256": "98af37c3918344fc16ed76bd79f4323ff77b6ecae1933449ecc4db7316a77237",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [
+      {
+        "parameter": 2,
+        "offset": 0,
+        "element_type": "s32",
+        "shapes": [
+          [
+            0,
+            2,
+            4,
+            6,
+            8,
+            10,
+            12,
+            14,
+            16,
+            18,
+            20,
+            22,
+            24,
+            26,
+            28,
+            30,
+            32,
+            34,
+            36,
+            38,
+            40,
+            42,
+            44,
+            46,
+            48,
+            50,
+            52,
+            54,
+            56,
+            58,
+            60,
+            62,
+            64
+          ]
+        ]
+      }
+    ],
+    "source": "PersistentVariableLengthMergeStatesKernel<8, 16, 8, 4, bf16, bf16, int32> (cascade.cuh L378-L475), launcher VariableLengthMergeStates L697-L745",
+    "upstream": [
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/include/flashinfer/attention/cascade.cuh",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/include/flashinfer/attention/state.cuh",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/include/flashinfer/attention/decode.cuh#L845",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/csrc/cascade.cu"
+    ],
+    "scope": "32 positions x 4 heads, 2 states per position (indptr = 0, 2, ..., 64, a fixed read-only planner array), head_dim 128, seq_len_ptr = nullptr (batch-decode split-KV caller), enable_pdl false; grid 148 (B200 SMs, 128 work items), block (16, 8), smem 8704.",
+    "notes": "v_merged[p] = sum_{i in [indptr[p], indptr[p+1])} 2^(s_i - m) v_i / sum 2^(s_i - m), s_merged = m + log2(sum), base-2 LSE."
+  }
+}

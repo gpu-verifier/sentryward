@@ -1,0 +1,208 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN2at6native52_GLOBAL__N__2d5e9688_19_DilatedMaxPool2d_cu_6258b57421max_pool_forward_nchwIN3c108BFloat16EiEEvT0_PKT_llliiiiiiiiiiPS6_Pl",
+  "launch": {
+    "grid_dim": [
+      128,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 32768
+    },
+    {
+      "parameter": 2,
+      "type": "u64",
+      "value": 32
+    },
+    {
+      "parameter": 3,
+      "type": "u64",
+      "value": 32
+    },
+    {
+      "parameter": 4,
+      "type": "u64",
+      "value": 32
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "value": 16
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "value": 16
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "value": 3
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "value": 3
+    },
+    {
+      "parameter": 9,
+      "type": "u32",
+      "value": 2
+    },
+    {
+      "parameter": 10,
+      "type": "u32",
+      "value": 2
+    },
+    {
+      "parameter": 11,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 12,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 13,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 14,
+      "type": "u32",
+      "value": 1
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "nthreads"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "x",
+      "name": "x"
+    },
+    {
+      "parameter": 2,
+      "type": "u64",
+      "name": "channels"
+    },
+    {
+      "parameter": 3,
+      "type": "u64",
+      "name": "height"
+    },
+    {
+      "parameter": 4,
+      "type": "u64",
+      "name": "width"
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "name": "pooled_height"
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "name": "pooled_width"
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "name": "kernel_h"
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "name": "kernel_w"
+    },
+    {
+      "parameter": 9,
+      "type": "u32",
+      "name": "stride_h"
+    },
+    {
+      "parameter": 10,
+      "type": "u32",
+      "name": "stride_w"
+    },
+    {
+      "parameter": 11,
+      "type": "u32",
+      "name": "pad_h"
+    },
+    {
+      "parameter": 12,
+      "type": "u32",
+      "name": "pad_w"
+    },
+    {
+      "parameter": 13,
+      "type": "u32",
+      "name": "dilation_h"
+    },
+    {
+      "parameter": 14,
+      "type": "u32",
+      "name": "dilation_w"
+    },
+    {
+      "parameter": 15,
+      "type": "pointer",
+      "space": "global",
+      "object": "out",
+      "name": "out"
+    },
+    {
+      "parameter": 16,
+      "type": "pointer",
+      "space": "global",
+      "object": "indices",
+      "name": "indices"
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "x",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "out",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "indices",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

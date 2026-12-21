@@ -1,0 +1,137 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "sm100_tf32_hc_prenorm_gemm_kernel",
+  "launch": {
+    "grid_dim": [
+      128,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 205196
+  },
+  "arguments": [
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 128
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 1,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 2,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "sqr_sum",
+      "name": "sqr_sum"
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "shape_m"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 0,
+      "object": "A",
+      "element_type": "bf16",
+      "global_shape": [
+        16384,
+        128
+      ],
+      "global_strides_bytes": [
+        32768
+      ],
+      "box_shape": [
+        64,
+        64
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 1,
+      "object": "B",
+      "element_type": "tf32",
+      "global_shape": [
+        16384,
+        24
+      ],
+      "global_strides_bytes": [
+        65536
+      ],
+      "box_shape": [
+        32,
+        32
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 2,
+      "object": "D",
+      "element_type": "f32",
+      "global_shape": [
+        24,
+        128,
+        64
+      ],
+      "global_strides_bytes": [
+        96,
+        12288
+      ],
+      "box_shape": [
+        32,
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

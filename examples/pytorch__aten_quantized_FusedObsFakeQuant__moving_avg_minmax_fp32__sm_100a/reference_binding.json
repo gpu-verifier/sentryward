@@ -1,0 +1,229 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global5:x_min": "x_min",
+      "6:global5:x_max": "x_max",
+      "6:global11:running_min": "running_min",
+      "6:global11:running_max": "running_max"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:x_min": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global5:x_max": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global11:running_min": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global11:running_max": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global5:x_min": "x_min",
+      "6:global5:x_max": "x_max",
+      "6:global11:running_min": "running_min",
+      "6:global11:running_max": "running_max"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:x_min": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global5:x_max": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global11:running_min": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global11:running_max": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN2at6native53_GLOBAL__N__51cd7eb9_20_FusedObsFakeQuant_cu_5a03639019MovingAverageMinMaxIfEEvPKlPKT_S7_PS5_S8_fi_param_5+0": {
+        "type": "f32",
+        "literal": "0.01"
+      },
+      "_ZN2at6native53_GLOBAL__N__51cd7eb9_20_FusedObsFakeQuant_cu_5a03639019MovingAverageMinMaxIfEEvPKlPKT_S7_PS5_S8_fi_param_6+0": {
+        "type": "u32",
+        "literal": "1"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global11:running_min",
+        "right_allocation": "6:global11:running_min",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1
+        ],
+        "left_strides_bytes": [
+          4
+        ],
+        "right_strides_bytes": [
+          4
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global11:running_max",
+        "right_allocation": "6:global11:running_max",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1
+        ],
+        "left_strides_bytes": [
+          4
+        ],
+        "right_strides_bytes": [
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "x_min",
+        "allocation": "6:global5:x_min",
+        "dtype": "float32"
+      },
+      {
+        "name": "x_max",
+        "allocation": "6:global5:x_max",
+        "dtype": "float32"
+      },
+      {
+        "name": "running_min",
+        "allocation": "6:global11:running_min",
+        "dtype": "float32"
+      },
+      {
+        "name": "running_max",
+        "allocation": "6:global11:running_max",
+        "dtype": "float32"
+      },
+      {
+        "name": "averaging_const",
+        "parameter": 5
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/pytorch__aten_quantized_FusedObsFakeQuant__moving_avg_minmax_fp32__sm_100a.ptx",
+    "optimized_input": "examples/pytorch__aten_quantized_FusedObsFakeQuant__moving_avg_minmax_fp32__sm_100a/input.json",
+    "optimized_input_sha256": "b6862ea1970560d8924a0ba3e1bcd3db0bf372d8f222d74d3c3f46cc94a20ee8",
+    "ptx_sha256": "5408aae4b4e88d0aebcfe6febf9cbbe210d1b59307fbc8903adcee49e98ecbc3",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "MovingAverageMinMax<float> (FusedObsFakeQuant.cu L115-L145), per-tensor launch L186-L206",
+    "upstream": [
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/quantized/cuda/FusedObsFakeQuant.cu#L115-L208",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/quantized/FusedObsFakeQuant.cpp"
+    ],
+    "scope": "per-tensor observer update of fused_moving_avg_obs_fake_quant (x fp32 [64, 1024] -> 0-d aminmax), observer_on = 1, averaging_const 0.01; outputs running_min, running_max (in place, 1 element); grid 1, block 1."
+  }
+}

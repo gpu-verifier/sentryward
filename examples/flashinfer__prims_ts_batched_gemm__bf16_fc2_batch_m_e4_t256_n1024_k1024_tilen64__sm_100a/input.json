@@ -1,0 +1,249 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "kernel_cutlass_batched_gemm_kernel_bf16_TensorMapswizzleTensorMapSwizzles128b_3_dtypeclass_cutlassbase_dsltypingBFloat16_tma_formatTensorMapDataFormatDEFAULT_1_box_dims64_128_1_1_TensorMa_0",
+  "launch": {
+    "grid_dim": [
+      4,
+      16,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 196776
+  },
+  "arguments": [
+    {
+      "parameter": 3,
+      "type": "s32",
+      "value": 512,
+      "offset": 8
+    },
+    {
+      "parameter": 3,
+      "type": "s32",
+      "value": 1024,
+      "offset": 12
+    },
+    {
+      "parameter": 3,
+      "type": "s64",
+      "value": 1024,
+      "offset": 16
+    },
+    {
+      "parameter": 13,
+      "type": "s32",
+      "value": 4,
+      "offset": 8
+    },
+    {
+      "parameter": 15,
+      "type": "s32",
+      "value": 4,
+      "offset": 8
+    },
+    {
+      "parameter": 25,
+      "type": "u32",
+      "value": 512
+    },
+    {
+      "parameter": 26,
+      "type": "u32",
+      "value": 1024
+    },
+    {
+      "parameter": 27,
+      "type": "u32",
+      "value": 0
+    },
+    {
+      "parameter": 28,
+      "type": "u32",
+      "value": 1024
+    },
+    {
+      "parameter": 29,
+      "type": "u32",
+      "value": 1024
+    },
+    {
+      "parameter": 30,
+      "type": "u32",
+      "value": 256
+    },
+    {
+      "parameter": 31,
+      "type": "u32",
+      "value": 4
+    },
+    {
+      "parameter": 40,
+      "type": "u32",
+      "value": 0
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 3,
+      "offset": 0,
+      "type": "pointer",
+      "object": "C",
+      "name": "c_tensor.ptr"
+    },
+    {
+      "parameter": 13,
+      "offset": 0,
+      "type": "pointer",
+      "object": "tile_idx",
+      "name": "tile_idx.ptr"
+    },
+    {
+      "parameter": 15,
+      "offset": 0,
+      "type": "pointer",
+      "object": "mn_limit",
+      "name": "mn_limit.ptr"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 0,
+      "object": "A",
+      "global_shape": [
+        1024,
+        128,
+        2147483648,
+        2147483648
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        2048,
+        68719474688,
+        2048
+      ],
+      "box_shape": [
+        64,
+        128,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "interleave": "none",
+      "oob_fill": "zero",
+      "swizzle": "128B",
+      "element_type": "bf16"
+    },
+    {
+      "parameter": 1,
+      "object": "B",
+      "global_shape": [
+        1024,
+        1024,
+        4
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        2048,
+        2097152
+      ],
+      "box_shape": [
+        64,
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "interleave": "none",
+      "oob_fill": "zero",
+      "swizzle": "128B",
+      "element_type": "bf16"
+    },
+    {
+      "parameter": 2,
+      "object": "A",
+      "global_shape": [
+        1024,
+        128,
+        2147483648,
+        2147483648
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        2048,
+        68719474688,
+        2048
+      ],
+      "box_shape": [
+        64,
+        128,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "interleave": "none",
+      "oob_fill": "zero",
+      "swizzle": "128B",
+      "element_type": "bf16"
+    }
+  ],
+  "shape_arrays": [
+    {
+      "parameter": 15,
+      "element_type": "s32",
+      "shapes": [
+        [
+          64
+        ],
+        [
+          192
+        ],
+        [
+          320
+        ],
+        [
+          448
+        ]
+      ]
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "tile_idx",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "tile_idx",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 3
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

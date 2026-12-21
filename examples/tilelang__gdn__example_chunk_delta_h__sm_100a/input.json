@@ -1,0 +1,239 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "kernel_kernel",
+  "launch": {
+    "grid_dim": [
+      4,
+      32,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 57344
+  },
+  "arguments": [],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "G",
+      "name": "G"
+    },
+    {
+      "parameter": 1,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "K"
+    },
+    {
+      "parameter": 2,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "U"
+    },
+    {
+      "parameter": 3,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "V_new"
+    },
+    {
+      "parameter": 4,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "W"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "final_state",
+      "name": "final_state"
+    },
+    {
+      "parameter": 6,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "h"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 1,
+      "object": "K",
+      "element_type": "bf16",
+      "global_shape": [
+        128,
+        512,
+        32,
+        1
+      ],
+      "box_shape": [
+        64,
+        64,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero",
+      "coordinate_strides_bytes": [
+        2,
+        8192,
+        256,
+        4194304
+      ]
+    },
+    {
+      "parameter": 2,
+      "object": "U",
+      "element_type": "bf16",
+      "global_shape": [
+        128,
+        512,
+        32,
+        1
+      ],
+      "box_shape": [
+        32,
+        64,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "64B",
+      "interleave": "none",
+      "oob_fill": "zero",
+      "coordinate_strides_bytes": [
+        2,
+        8192,
+        256,
+        4194304
+      ]
+    },
+    {
+      "parameter": 3,
+      "object": "V_new",
+      "element_type": "bf16",
+      "global_shape": [
+        128,
+        512,
+        32,
+        1
+      ],
+      "box_shape": [
+        32,
+        64,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "64B",
+      "interleave": "none",
+      "oob_fill": "zero",
+      "coordinate_strides_bytes": [
+        2,
+        8192,
+        256,
+        4194304
+      ]
+    },
+    {
+      "parameter": 4,
+      "object": "W",
+      "element_type": "bf16",
+      "global_shape": [
+        128,
+        512,
+        32,
+        1
+      ],
+      "box_shape": [
+        64,
+        64,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero",
+      "coordinate_strides_bytes": [
+        2,
+        8192,
+        256,
+        4194304
+      ]
+    },
+    {
+      "parameter": 6,
+      "object": "h",
+      "element_type": "bf16",
+      "global_shape": [
+        128,
+        128,
+        32,
+        8,
+        1
+      ],
+      "box_shape": [
+        32,
+        128,
+        1,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "64B",
+      "interleave": "none",
+      "oob_fill": "zero",
+      "coordinate_strides_bytes": [
+        2,
+        256,
+        32768,
+        1048576,
+        8388608
+      ]
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

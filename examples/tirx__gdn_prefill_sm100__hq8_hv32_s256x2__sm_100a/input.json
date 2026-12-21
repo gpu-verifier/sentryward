@@ -1,0 +1,286 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "gdn_prefill_kernel",
+  "launch": {
+    "grid_dim": [
+      64,
+      1,
+      1
+    ],
+    "block_dim": [
+      384,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 226048
+  },
+  "arguments": [
+    {
+      "parameter": 14,
+      "type": "u32",
+      "value": 2
+    },
+    {
+      "parameter": 15,
+      "type": "u32",
+      "value": 148
+    },
+    {
+      "parameter": 16,
+      "type": "f32",
+      "value": 0.08838834764831843
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "beta",
+      "name": "beta"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "cu_seqlens",
+      "name": "cu_seqlens"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "desc_ws",
+      "name": "desc_ws"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "final_state",
+      "name": "final_state"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "gate",
+      "name": "gate"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "initial_state",
+      "name": "initial_state"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "k",
+      "name": "k"
+    },
+    {
+      "parameter": 7,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 8,
+      "type": "pointer",
+      "space": "global",
+      "object": "o",
+      "name": "o"
+    },
+    {
+      "parameter": 9,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 10,
+      "type": "pointer",
+      "space": "global",
+      "object": "q",
+      "name": "q"
+    },
+    {
+      "parameter": 11,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 12,
+      "type": "pointer",
+      "space": "global",
+      "object": "v",
+      "name": "v"
+    },
+    {
+      "parameter": 13,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 14,
+      "type": "u32",
+      "name": "num_sequences"
+    },
+    {
+      "parameter": 15,
+      "type": "u32",
+      "name": "num_sms"
+    },
+    {
+      "parameter": 16,
+      "type": "f32",
+      "name": "scale"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 11,
+      "object": "q",
+      "global_shape": [
+        128,
+        512,
+        8
+      ],
+      "global_strides_bytes": [
+        2048,
+        256
+      ],
+      "box_shape": [
+        64,
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "element_type": "f16",
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 7,
+      "object": "k",
+      "global_shape": [
+        128,
+        512,
+        8
+      ],
+      "global_strides_bytes": [
+        2048,
+        256
+      ],
+      "box_shape": [
+        64,
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "element_type": "f16",
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 13,
+      "object": "v",
+      "global_shape": [
+        128,
+        512,
+        4,
+        8
+      ],
+      "global_strides_bytes": [
+        8192,
+        256,
+        1024
+      ],
+      "box_shape": [
+        64,
+        64,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "element_type": "f16",
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 9,
+      "object": "o",
+      "global_shape": [
+        128,
+        512,
+        4,
+        8
+      ],
+      "global_strides_bytes": [
+        8192,
+        256,
+        1024
+      ],
+      "box_shape": [
+        64,
+        64,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "element_type": "f16",
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "shape_arrays": [
+    {
+      "parameter": 1,
+      "offset": 0,
+      "element_type": "s32",
+      "shapes": [
+        [
+          0
+        ],
+        [
+          256
+        ],
+        [
+          512
+        ]
+      ]
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

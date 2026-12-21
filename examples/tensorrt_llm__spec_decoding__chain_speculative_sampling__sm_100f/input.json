@@ -1,0 +1,130 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN12tensorrt_llm3_v17kernels20speculative_decoding67_GLOBAL__N__030c021a_34_chainSpeculativeSamplingKernels_cu_3fac69be30chainSpeculativeSamplingKernelILi1024ELi4EEEvNS2_30ChainSpeculativeSamplingParamsE",
+  "launch": {
+    "grid_dim": [
+      4,
+      1,
+      1
+    ],
+    "block_dim": [
+      1024,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 4,
+      "offset": 56
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 4,
+      "offset": 60
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 32000,
+      "offset": 64
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "draftProbs",
+      "name": "draftProbs@0"
+    },
+    {
+      "parameter": 0,
+      "offset": 8,
+      "type": "pointer",
+      "space": "global",
+      "object": "draftTokenIds",
+      "name": "draftTokenIds@8"
+    },
+    {
+      "parameter": 0,
+      "offset": 16,
+      "type": "pointer",
+      "space": "global",
+      "object": "targetProbs",
+      "name": "targetProbs@16"
+    },
+    {
+      "parameter": 0,
+      "offset": 24,
+      "type": "pointer",
+      "space": "global",
+      "object": "seed",
+      "name": "seed@24"
+    },
+    {
+      "parameter": 0,
+      "offset": 32,
+      "type": "pointer",
+      "space": "global",
+      "object": "offset",
+      "name": "offset@32"
+    },
+    {
+      "parameter": 0,
+      "offset": 40,
+      "type": "pointer",
+      "space": "global",
+      "object": "outputTokenIds",
+      "name": "outputTokenIds@40"
+    },
+    {
+      "parameter": 0,
+      "offset": 48,
+      "type": "pointer",
+      "space": "global",
+      "object": "outputNumTokens",
+      "name": "outputNumTokens@48"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "draftTokenIds",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "draftTokenIds",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 31999
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "draftProbs",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch f32 tensors (caching allocator); the dispatcher picks the float4 path for 16-byte aligned rows"
+    },
+    {
+      "object": "targetProbs",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch f32 tensors (caching allocator)"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

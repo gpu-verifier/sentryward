@@ -1,0 +1,196 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:q": "q",
+      "6:global1:c": "c"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          128,
+          576
+        ],
+        "source_strides_bytes": [
+          147456,
+          1152,
+          2
+        ],
+        "target_strides_bytes": [
+          147456,
+          1152,
+          2
+        ]
+      },
+      "6:global1:c": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          512,
+          576
+        ],
+        "source_strides_bytes": [
+          589824,
+          1152,
+          2
+        ],
+        "target_strides_bytes": [
+          589824,
+          1152,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:q": "q",
+      "6:global1:c": "c"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          128,
+          576
+        ],
+        "source_strides_bytes": [
+          147456,
+          1152,
+          2
+        ],
+        "target_strides_bytes": [
+          147456,
+          1152,
+          2
+        ]
+      },
+      "6:global1:c": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          512,
+          576
+        ],
+        "source_strides_bytes": [
+          589824,
+          1152,
+          2
+        ],
+        "target_strides_bytes": [
+          589824,
+          1152,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global5:o_acc",
+        "right_allocation": "6:global5:o_acc",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          2,
+          128,
+          4,
+          512
+        ],
+        "left_strides_bytes": [
+          1048576,
+          8192,
+          2048,
+          4
+        ],
+        "right_strides_bytes": [
+          1048576,
+          8192,
+          2048,
+          4
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global7:lse_acc",
+        "right_allocation": "6:global7:lse_acc",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          2,
+          4,
+          128
+        ],
+        "left_strides_bytes": [
+          2048,
+          512,
+          4
+        ],
+        "right_strides_bytes": [
+          2048,
+          512,
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "q",
+        "allocation": "6:global1:q",
+        "dtype": "float16"
+      },
+      {
+        "name": "c",
+        "allocation": "6:global1:c",
+        "dtype": "float16"
+      },
+      {
+        "name": "softmax_scale",
+        "parameter": 0,
+        "parameter_offset": 8
+      },
+      {
+        "name": "split_kv",
+        "value": 4
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/cutlass__77-blackwell-mla-2sm__fp16__sm_100a.ptx",
+    "optimized_input": "examples/cutlass__77-blackwell-mla-2sm__fp16__sm_100a/input.json",
+    "optimized_input_sha256": "678a4d83d0d6ad60866bbfea631163f57f04fb08f68d567783b2efe5ee7cd8b4",
+    "ptx_sha256": "d4009215aef4c78facd3f516bf5d917b27f6b7ab6f210d1c44f661a83117dbf6",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "examples/77_blackwell_fmha/77_blackwell_mla.cu (77_blackwell_mla_2sm_fp16), Sm100FmhaMlaKernelTmaWarpspecialized",
+    "upstream": [
+      "https://github.com/NVIDIA/cutlass/blob/af951046cd9cac9301d8e3e90863fd8d7edc9fa9/examples/77_blackwell_fmha/77_blackwell_mla.cu",
+      "https://github.com/NVIDIA/cutlass/blob/af951046cd9cac9301d8e3e90863fd8d7edc9fa9/examples/77_blackwell_fmha/kernel/sm100_fmha_mla_tma_warpspecialized.hpp",
+      "https://github.com/NVIDIA/cutlass/blob/af951046cd9cac9301d8e3e90863fd8d7edc9fa9/examples/77_blackwell_fmha/reference/fmha_mla_reference.hpp"
+    ],
+    "scope": "b=2 seqlen_kv=512 (ptr_seq null: every batch uses the problem K) h=128 d_latent=512 d_rope=64 f16, page_size -1 (no paging), split_kv=4 (one 128-key tile per split), softmax_scale 1/sqrt(192) as the example, output_scale 1, LSE requested; grid 16x1x1 cluster 2x1x1 block 256 smem 210944. Outputs are this launch's workspace partials.",
+    "notes": "For split s (keys [128s, 128s+128)): O_acc[b,h,s] = output_scale * softmax(scale * q.c^T) c_latent restricted to the split, LSE_acc[b,s,h] = log(sum exp(scale * q.c^T)) over the split."
+  }
+}

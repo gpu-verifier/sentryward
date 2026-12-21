@@ -1,0 +1,94 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global3:src": "src"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global3:src": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1024
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global3:src": "src"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global3:src": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1024
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "kernel_cutlass_kernel_tensorptrf32gmemoi64div1281_tensorptrf32gmemoi64div1281__64_128_2_0_param_2+0": {
+        "type": "u32",
+        "literal": "8"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global3:dst",
+    "right_allocation": "6:global3:dst",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      1024
+    ],
+    "left_strides_bytes": [
+      4
+    ],
+    "right_strides_bytes": [
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "src",
+        "allocation": "6:global3:src",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/cutlass__cutedsl-prim-async-pipeline__f32__sm_100a.ptx",
+    "optimized_input": "examples/cutlass__cutedsl-prim-async-pipeline__f32__sm_100a/input.json",
+    "optimized_input_sha256": "2d5f8cd514c81164fa5864544f8444d37c7fef70aac9a7a13a68d4c094bd01f8",
+    "ptx_sha256": "d8d1fd5ba03bd6f6fa40f691ae99a12041377f48e81cb8ce9950541d0a95d561",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "CuTeDSL experimental primitives async_pipeline.py (nvidia-cutlass-dsl 4.9.0.dev1, PTX ISA 9.4), upstream defaults",
+    "upstream": [
+      "https://github.com/NVIDIA/cutlass/blob/af951046cd9cac9301d8e3e90863fd8d7edc9fa9/examples/python/CuTeDSL/experimental/primitives/async_pipeline.py"
+    ],
+    "scope": "BLOCK 64 (producer warp 0, consumer warp 1), TILE 128, STAGES 2, num_tiles 8 (verify() first call), f32 src/dst of 1024 elements; grid (1,1,1), block 64, smem 1056.",
+    "notes": "dst = src (upstream verify(): torch.testing.assert_close(dst, src))."
+  }
+}

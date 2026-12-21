@@ -1,0 +1,145 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global3:xBC": "xBC"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global3:xBC": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256,
+          10240
+        ],
+        "source_strides_bytes": [
+          20480,
+          2
+        ],
+        "target_strides_bytes": [
+          20480,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global3:xBC": "xBC"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global3:xBC": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256,
+          10240
+        ],
+        "source_strides_bytes": [
+          20480,
+          2
+        ],
+        "target_strides_bytes": [
+          20480,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN12tensorrt_llm3_v17kernels16bmm_chunk_kernelILi256ELi64ELi64ELi64ELi2ELi2ELi2ELi2ELi1E13__nv_bfloat16EENSt9enable_ifIXooL_ZSt9is_same_vEL_ZSt9is_same_vEEvE4typeEiiiiiiPvPKvbPKi_param_0+0": {
+        "type": "u32",
+        "literal": "1"
+      },
+      "_ZN12tensorrt_llm3_v17kernels16bmm_chunk_kernelILi256ELi64ELi64ELi64ELi2ELi2ELi2ELi2ELi1E13__nv_bfloat16EENSt9enable_ifIXooL_ZSt9is_same_vEL_ZSt9is_same_vEEvE4typeEiiiiiiPvPKvbPKi_param_1+0": {
+        "type": "u32",
+        "literal": "256"
+      },
+      "_ZN12tensorrt_llm3_v17kernels16bmm_chunk_kernelILi256ELi64ELi64ELi64ELi2ELi2ELi2ELi2ELi1E13__nv_bfloat16EENSt9enable_ifIXooL_ZSt9is_same_vEL_ZSt9is_same_vEEvE4typeEiiiiiiPvPKvbPKi_param_2+0": {
+        "type": "u32",
+        "literal": "128"
+      },
+      "_ZN12tensorrt_llm3_v17kernels16bmm_chunk_kernelILi256ELi64ELi64ELi64ELi2ELi2ELi2ELi2ELi1E13__nv_bfloat16EENSt9enable_ifIXooL_ZSt9is_same_vEL_ZSt9is_same_vEEvE4typeEiiiiiiPvPKvbPKi_param_3+0": {
+        "type": "u32",
+        "literal": "64"
+      },
+      "_ZN12tensorrt_llm3_v17kernels16bmm_chunk_kernelILi256ELi64ELi64ELi64ELi2ELi2ELi2ELi2ELi1E13__nv_bfloat16EENSt9enable_ifIXooL_ZSt9is_same_vEL_ZSt9is_same_vEEvE4typeEiiiiiiPvPKvbPKi_param_4+0": {
+        "type": "u32",
+        "literal": "8"
+      },
+      "_ZN12tensorrt_llm3_v17kernels16bmm_chunk_kernelILi256ELi64ELi64ELi64ELi2ELi2ELi2ELi2ELi1E13__nv_bfloat16EENSt9enable_ifIXooL_ZSt9is_same_vEL_ZSt9is_same_vEEvE4typeEiiiiiiPvPKvbPKi_param_5+0": {
+        "type": "u32",
+        "literal": "128"
+      },
+      "_ZN12tensorrt_llm3_v17kernels16bmm_chunk_kernelILi256ELi64ELi64ELi64ELi2ELi2ELi2ELi2ELi1E13__nv_bfloat16EENSt9enable_ifIXooL_ZSt9is_same_vEL_ZSt9is_same_vEEvE4typeEiiiiiiPvPKvbPKi_param_8+0": {
+        "type": "u8",
+        "literal": "1"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global2:CB",
+    "right_allocation": "6:global2:CB",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      1,
+      8,
+      256,
+      256
+    ],
+    "left_strides_bytes": [
+      1048576,
+      131072,
+      512,
+      2
+    ],
+    "right_strides_bytes": [
+      1048576,
+      131072,
+      512,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "xBC",
+        "allocation": "6:global3:xBC",
+        "dtype": "bfloat16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tensorrt_llm__selective_scan__bmm_chunk_bf16__sm_100f.ptx",
+    "optimized_input": "examples/tensorrt_llm__selective_scan__bmm_chunk_bf16__sm_100f/input.json",
+    "optimized_input_sha256": "4e201b83d14433f4c20fb22a97e1a60645b1dff762a666dc2eca8025675e23ea",
+    "ptx_sha256": "ccd1c74192ec938282634011d2416e95094e22e698f7d4de211b4f01229ad075",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [
+      {
+        "parameter": 9,
+        "element_type": "s32",
+        "shapes": [
+          [
+            256
+          ]
+        ]
+      }
+    ],
+    "source": "bmm_chunk_kernel<Q 256, tile 64x64x64, warps 2x2, pipe 2/2, group 1, bf16> (cpp/tensorrt_llm/kernels/selectiveScan/bmmchunk.h L55-L370), getBmmChunkKernel L660-L760, invokeChunkScan (selectiveScan.cu L340-L440)",
+    "upstream": [
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/selectiveScan/bmmchunk.h",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/selectiveScan/selectiveScan.cu",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/thop/selectiveScanOp.cpp"
+    ],
+    "scope": "Mamba-Codestral-7B (128 heads x 64, ngroups 8, dstate 128, chunk 256), one 256-token prefill with remove_padding: xBC bf16 [256, 10240] (x | B | C), CB workspace bf16 [chunk, 8, 256, 256]; last_token_ids = [256] (fixed table, as the corpus TRT-LLM chunk-scan input); grid 128, block (32, 2, 2), dynamic smem 32768.",
+    "notes": "CB[g, i, j] = bf16(sum_n C[i, g, n] * B[j, g, n]) over the full chunk (fp32 accumulation)."
+  }
+}

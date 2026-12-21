@@ -1,0 +1,316 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "kernel_cutlass_gvr_topk_kernel_flashinfertopk_varlenkernelsgvr_topk_decodeGvrTopKKernel_object_at__tensorptrf32gmemalign16oi641_tensorptri32gmemalign16o204820481_tensorptri32gmemo1_None_t_0",
+  "launch": {
+    "grid_dim": [
+      64,
+      1,
+      1
+    ],
+    "block_dim": [
+      512,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 59824
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 64,
+      "offset": 8
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 32768,
+      "offset": 12
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "value": 32768,
+      "offset": 16
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "value": 64,
+      "offset": 8
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "value": 64,
+      "offset": 8
+    },
+    {
+      "parameter": 3,
+      "type": "s32",
+      "value": 64,
+      "offset": 8
+    },
+    {
+      "parameter": 4,
+      "type": "s32",
+      "value": 64,
+      "offset": 8
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "logits",
+      "name": "logits.data"
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "logits.shape0",
+      "offset": 8
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "logits.shape1",
+      "offset": 12
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "name": "logits.stride0",
+      "offset": 16
+    },
+    {
+      "parameter": 1,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "pre_idx",
+      "name": "pre_idx.data"
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "name": "pre_idx.shape0",
+      "offset": 8
+    },
+    {
+      "parameter": 2,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "seq_lens",
+      "name": "seq_lens.data"
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "name": "seq_lens.shape0",
+      "offset": 8
+    },
+    {
+      "parameter": 3,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "out_indices",
+      "name": "out_indices.data"
+    },
+    {
+      "parameter": 3,
+      "type": "s32",
+      "name": "out_indices.shape0",
+      "offset": 8
+    },
+    {
+      "parameter": 4,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "order_row",
+      "name": "order_row.data"
+    },
+    {
+      "parameter": 4,
+      "type": "s32",
+      "name": "order_row.shape0",
+      "offset": 8
+    }
+  ],
+  "shape_arrays": [
+    {
+      "parameter": 2,
+      "offset": 0,
+      "element_type": "s32",
+      "shapes": [
+        [
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768,
+          32768
+        ]
+      ]
+    },
+    {
+      "parameter": 4,
+      "offset": 0,
+      "element_type": "s32",
+      "shapes": [
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63
+        ]
+      ]
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "pre_idx",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "pre_idx",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 32767
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

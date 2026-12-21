@@ -1,0 +1,125 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:X": "X"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:X": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256,
+          128
+        ],
+        "source_strides_bytes": [
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          256,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:X": "X"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:X": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256,
+          128
+        ],
+        "source_strides_bytes": [
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          256,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_topk_forward_param_1+0": {
+        "type": "b32",
+        "literal": "128"
+      },
+      "_topk_forward_param_4+0": {
+        "type": "b32",
+        "literal": "4"
+      },
+      "_topk_forward_param_6+0": {
+        "type": "b32",
+        "literal": "256"
+      },
+      "_topk_forward_param_7+0": {
+        "type": "b32",
+        "literal": "256"
+      },
+      "_topk_forward_param_8+0": {
+        "type": "b32",
+        "literal": "128"
+      },
+      "_topk_forward_param_9+0": {
+        "type": "b32",
+        "literal": "0"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global2:Yv",
+    "right_allocation": "6:global2:Yv",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      256,
+      4
+    ],
+    "left_strides_bytes": [
+      8,
+      2
+    ],
+    "right_strides_bytes": [
+      8,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "X",
+        "allocation": "6:global1:X",
+        "dtype": "bfloat16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/triton_kernels__topk__topk_forward_bf16__sm_100a.ptx",
+    "optimized_input": "examples/triton_kernels__topk__topk_forward_bf16__sm_100a/input.json",
+    "optimized_input_sha256": "0c7e5437eecce4523a142202822ef4c3bc036110409afb320aff4b985744d37f",
+    "ptx_sha256": "a98a5d96b35b22291a7b4e6b18ea6aae98bf10a82364e09b93b54712643734d1",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "triton_kernels _topk_forward (topk_details/_topk_forward.py), APPLY_SOFTMAX=True, N_EXPTS_ACT=4, N_EXPTS_PAD=128, BLOCK_M=32, BLOCK_N=32, USE_PROVIDED_INDX=False, one peer",
+    "upstream": [
+      "https://github.com/triton-lang/triton/blob/59231e1093a6a66fed065821231d488cc881b123/python/triton_kernels/triton_kernels/topk_details/_topk_forward.py",
+      "https://github.com/triton-lang/triton/blob/59231e1093a6a66fed065821231d488cc881b123/python/triton_kernels/triton_kernels/topk.py",
+      "https://github.com/triton-lang/triton/blob/59231e1093a6a66fed065821231d488cc881b123/python/triton_kernels/tests/test_topk.py"
+    ],
+    "scope": "bf16 X [256, 128] (256 rows, 128 experts, k = 4), outputs Yv bf16 [256, 4], Yi int16 [256, 4], bitmatrix u32 [4, 256] (stride_rn 256); grid cdiv(256, 32) = 8, block 128, smem 256 (compile metadata); scratch pointers null.",
+    "notes": "Yv = bf16(softmax(topk(x, 4).values)) per row, sorted descending (upstream topk_torch). Only Yv is compared: the indices and the bitmatrix depend on the tie-break among equal logits (kernel: smaller index first)."
+  }
+}

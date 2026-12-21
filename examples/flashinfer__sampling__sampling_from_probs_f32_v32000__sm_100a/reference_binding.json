@@ -1,0 +1,149 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global5:probs": "probs"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:probs": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4,
+          32000
+        ],
+        "source_strides_bytes": [
+          128000,
+          4
+        ],
+        "target_strides_bytes": [
+          128000,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global5:probs": "probs"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:probs": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4,
+          32000
+        ],
+        "source_strides_bytes": [
+          128000,
+          4
+        ],
+        "target_strides_bytes": [
+          128000,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN10flashinfer8sampling22SamplingFromProbKernelILj1024ELN3cub17_V_300600_SM_100018BlockScanAlgorithmE2ELNS3_20BlockReduceAlgorithmE2ELj4ELb1EfiEEvPT4_PT5_PbS9_jPmmSB_mjj_param_4+0": {
+        "type": "u32",
+        "literal": "32000"
+      },
+      "_ZN10flashinfer8sampling22SamplingFromProbKernelILj1024ELN3cub17_V_300600_SM_100018BlockScanAlgorithmE2ELNS3_20BlockReduceAlgorithmE2ELj4ELb1EfiEEvPT4_PT5_PbS9_jPmmSB_mjj_param_6+0": {
+        "type": "u64",
+        "literal": "42"
+      },
+      "_ZN10flashinfer8sampling22SamplingFromProbKernelILj1024ELN3cub17_V_300600_SM_100018BlockScanAlgorithmE2ELNS3_20BlockReduceAlgorithmE2ELj4ELb1EfiEEvPT4_PT5_PbS9_jPmmSB_mjj_param_8+0": {
+        "type": "u64",
+        "literal": "0"
+      },
+      "_ZN10flashinfer8sampling22SamplingFromProbKernelILj1024ELN3cub17_V_300600_SM_100018BlockScanAlgorithmE2ELNS3_20BlockReduceAlgorithmE2ELj4ELb1EfiEEvPT4_PT5_PbS9_jPmmSB_mjj_param_9+0": {
+        "type": "u32",
+        "literal": "0"
+      },
+      "_ZN10flashinfer8sampling22SamplingFromProbKernelILj1024ELN3cub17_V_300600_SM_100018BlockScanAlgorithmE2ELNS3_20BlockReduceAlgorithmE2ELj4ELb1EfiEEvPT4_PT5_PbS9_jPmmSB_mjj_param_10+0": {
+        "type": "u32",
+        "literal": "0"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global7:samples",
+        "right_allocation": "6:global7:samples",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4
+        ],
+        "left_strides_bytes": [
+          4
+        ],
+        "right_strides_bytes": [
+          4
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global5:valid",
+        "right_allocation": "6:global5:valid",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 1,
+        "shape": [
+          4
+        ],
+        "left_strides_bytes": [
+          1
+        ],
+        "right_strides_bytes": [
+          1
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "probs",
+        "allocation": "6:global5:probs",
+        "dtype": "float32"
+      },
+      {
+        "name": "seed",
+        "parameter": 6
+      },
+      {
+        "name": "offset",
+        "parameter": 8
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/flashinfer__sampling__sampling_from_probs_f32_v32000__sm_100a.ptx",
+    "optimized_input": "examples/flashinfer__sampling__sampling_from_probs_f32_v32000__sm_100a/input.json",
+    "optimized_input_sha256": "ee8bd8ebfa4406e247f2b348ad068988337bd0cb7197a0bc86628ba2e787a086",
+    "ptx_sha256": "5eb0ca59670fa1e5ebad118b2f350b6fba85e2a4014d7d4adc6f29870b72c5d4",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "SamplingFromProbKernel<1024, WARP_SCANS, WARP_REDUCTIONS, 4, deterministic, float, int32> (include/flashinfer/sampling.cuh), flashinfer.sampling.sampling_from_probs",
+    "upstream": [
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/include/flashinfer/sampling.cuh#L794-L859",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/include/flashinfer/sampling.cuh#L585-L657",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/include/flashinfer/sampling.cuh#L1920-L1945",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/flashinfer/sampling.py#L320-L355"
+    ],
+    "scope": "probs f32 [4, 32000], scalar seed_val 42 / offset_val 0 (parameters 6 and 8), no indices, no per-row seed/offset arrays.",
+    "notes": "Outputs samples (int32 [4]) and valid (bool [4]). Reference = inverse-CDF sample of u = curand_uniform(Philox4x32-10(seed, subsequence = row, offset)) over the positive probabilities, with the kernel contract's fallback (last positive index; 0 and valid false for a row without positive mass)."
+  }
+}

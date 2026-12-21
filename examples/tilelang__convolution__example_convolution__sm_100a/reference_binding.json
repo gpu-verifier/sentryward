@@ -1,0 +1,169 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global4:data": "data",
+      "6:global6:kernel": "kernel"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global4:data": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          32,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          262144,
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          262144,
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global6:kernel": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          3,
+          3,
+          128,
+          128
+        ],
+        "source_strides_bytes": [
+          98304,
+          32768,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          98304,
+          32768,
+          256,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global4:data": "data",
+      "6:global6:kernel": "kernel"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global4:data": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          32,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          262144,
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          262144,
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global6:kernel": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          3,
+          3,
+          128,
+          128
+        ],
+        "source_strides_bytes": [
+          98304,
+          32768,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          98304,
+          32768,
+          256,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global3:out",
+    "right_allocation": "6:global3:out",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      2,
+      32,
+      32,
+      128
+    ],
+    "left_strides_bytes": [
+      262144,
+      8192,
+      256,
+      2
+    ],
+    "right_strides_bytes": [
+      262144,
+      8192,
+      256,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "data",
+        "allocation": "6:global4:data",
+        "dtype": "float16"
+      },
+      {
+        "name": "kernel",
+        "allocation": "6:global6:kernel",
+        "dtype": "float16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tilelang__convolution__example_convolution__sm_100a.ptx",
+    "optimized_input": "examples/tilelang__convolution__example_convolution__sm_100a/input.json",
+    "optimized_input_sha256": "9b1981e5cbe73ae3b96000f5ca97eb88638b23f907ccac0c900534e60d5a4ad8",
+    "ptx_sha256": "33a95cf10985e86df56fd64c2bad140b38dc7c263838199451f67e2131a620ff",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "examples/convolution/example_convolution.py entry convolution_kernel (TileLang 0.1.15+git439e5cec, sm_100a)",
+    "upstream": [
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/convolution/example_convolution.py"
+    ],
+    "scope": "Recompiled n=2, c=128, h=w=32, f=128, k=3, s=1, d=1, p=1 (block_m 64, block_n 128, block_k 32, 3 stages). Launch facts (grid, block, cluster, dynamic smem, PTX parameter order, tensor maps) from the TileLang lowering.",
+    "notes": "kernel_flat and out_flat are views of the kernel/out allocations."
+  }
+}

@@ -1,0 +1,174 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN12tensorrt_llm3_v17kernels56_GLOBAL__N__b6a4798c_23_deepseekV4BlockTable_cu_a47f31d940computeSlidingBlockTablesRowsTiledKernelEPKiS4_PKlPKbS4_S4_Piiiiii",
+  "launch": {
+    "grid_dim": [
+      1,
+      28,
+      1
+    ],
+    "block_dim": [
+      64,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 7,
+      "type": "u32",
+      "value": 4
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "value": 8
+    },
+    {
+      "parameter": 9,
+      "type": "u32",
+      "value": 28
+    },
+    {
+      "parameter": 10,
+      "type": "u32",
+      "value": 8
+    },
+    {
+      "parameter": 11,
+      "type": "u32",
+      "value": 64
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "block_offsets",
+      "name": "block_offsets"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "copy_idx",
+      "name": "copy_idx"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "pool_ids",
+      "name": "pool_ids"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "valid_pool",
+      "name": "valid_pool"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "scales",
+      "name": "scales"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "layer_offsets",
+      "name": "layer_offsets"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "sliding_block_tables",
+      "name": "sliding_block_tables"
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "name": "numPools"
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "name": "copyIdxCapacity"
+    },
+    {
+      "parameter": 9,
+      "type": "u32",
+      "name": "numLayerAttn"
+    },
+    {
+      "parameter": 10,
+      "type": "u32",
+      "name": "numTables"
+    },
+    {
+      "parameter": 11,
+      "type": "u32",
+      "name": "maxBlocksPerSeq"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "copy_idx",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "copy_idx",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 7
+    },
+    {
+      "object": "pool_ids",
+      "element_type": "s64",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "pool_ids",
+      "element_type": "s64",
+      "property": "upper_bound",
+      "value": 3
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "block_offsets",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA tensors from the cache manager (caching allocator, 256-byte bases)"
+    },
+    {
+      "object": "sliding_block_tables",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA tensors from the cache manager (caching allocator, 256-byte bases)"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  },
+  "branch_decisions": [
+    {
+      "line": 74,
+      "taken": true,
+      "note": "Always take the valid-pool path (validPool set and pool id in range): the rows are computed from the block offsets instead of the early bad-row fill and return. Analysis scope: pattern-based scenario; conclusions are conditional on this branch choice."
+    }
+  ]
+}

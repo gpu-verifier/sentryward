@@ -1,0 +1,121 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global10:fc1_result": "fc1_result"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global10:fc1_result": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          32,
+          7168
+        ],
+        "source_strides_bytes": [
+          14336,
+          2
+        ],
+        "target_strides_bytes": [
+          14336,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global10:fc1_result": "fc1_result"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global10:fc1_result": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          32,
+          7168
+        ],
+        "source_strides_bytes": [
+          14336,
+          2
+        ],
+        "target_strides_bytes": [
+          14336,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN12tensorrt_llm3_v17kernels15cutlass_kernels23doGatedActivationKernelI13__nv_bfloat16S4_NS2_10GLUAdaptorIN7cutlass8epilogue6thread4SiLuEEEEEvPT_PKT0_PKlllNS2_16ActivationParamsESF_b_param_3+0": {
+        "type": "u64",
+        "literal": "3584"
+      },
+      "_ZN12tensorrt_llm3_v17kernels15cutlass_kernels23doGatedActivationKernelI13__nv_bfloat16S4_NS2_10GLUAdaptorIN7cutlass8epilogue6thread4SiLuEEEEEvPT_PKT0_PKlllNS2_16ActivationParamsESF_b_param_4+0": {
+        "type": "u64",
+        "literal": "8"
+      },
+      "_ZN12tensorrt_llm3_v17kernels15cutlass_kernels23doGatedActivationKernelI13__nv_bfloat16S4_NS2_10GLUAdaptorIN7cutlass8epilogue6thread4SiLuEEEEEvPT_PKT0_PKlllNS2_16ActivationParamsESF_b_param_5+0": {
+        "type": "u32",
+        "literal": "5"
+      },
+      "_ZN12tensorrt_llm3_v17kernels15cutlass_kernels23doGatedActivationKernelI13__nv_bfloat16S4_NS2_10GLUAdaptorIN7cutlass8epilogue6thread4SiLuEEEEEvPT_PKT0_PKlllNS2_16ActivationParamsESF_b_param_5+32": {
+        "type": "u8",
+        "literal": "0"
+      },
+      "_ZN12tensorrt_llm3_v17kernels15cutlass_kernels23doGatedActivationKernelI13__nv_bfloat16S4_NS2_10GLUAdaptorIN7cutlass8epilogue6thread4SiLuEEEEEvPT_PKT0_PKlllNS2_16ActivationParamsESF_b_param_7+0": {
+        "type": "u8",
+        "literal": "0"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global3:out",
+    "right_allocation": "6:global3:out",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      32,
+      3584
+    ],
+    "left_strides_bytes": [
+      7168,
+      2
+    ],
+    "right_strides_bytes": [
+      7168,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "fc1_result",
+        "allocation": "6:global10:fc1_result",
+        "dtype": "bfloat16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tensorrt_llm__moe_kernels__do_gated_activation_bf16_swiglu__sm_100f.ptx",
+    "optimized_input": "examples/tensorrt_llm__moe_kernels__do_gated_activation_bf16_swiglu__sm_100f/input.json",
+    "optimized_input_sha256": "cf6ffc228f9ebcd4b81e3aaeaf710ee43d9f93099d3ea0975d00dffdfa5181a8",
+    "ptx_sha256": "4630ceefc4a6ad05e0d24e89f57466a2c95822450f03c2163cb1cb3008a059ac",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "doGatedActivationKernel<bf16, bf16, GLUAdaptor<SiLu>> (moe_kernels.cu L2213-L2309), GLUAdaptor moe_kernels.cuh L46-L59",
+    "upstream": [
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/moe/cutlass/moe_kernels.cu#L2210-L2309",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/moe/cutlass/moe_kernels.cuh#L46-L59",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/moe/cutlass/moe_kernels.cu#L3906-L3948"
+    ],
+    "scope": "Mixtral-8x7B int4 weight-only MoE, TP4: 32 expanded rows, inter_size 3584, 8 experts; grid 32 x 256. ActivationParams Swiglu with null alpha/beta/limit, no prequant scale. expert_first_token_offset is the producer's prefix sum, entries in [0, 32] (last entry = 32 valid rows).",
+    "notes": "out[r] = bf16(silu(gate) * linear) with linear = fc1[r, :I], gate = fc1[r, I:] in fp32 (GLUAdaptor: fn(gate) * linear)."
+  }
+}

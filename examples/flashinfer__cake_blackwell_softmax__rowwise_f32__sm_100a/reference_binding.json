@@ -1,0 +1,121 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global6:logits": "logits"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:logits": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          256,
+          50257
+        ],
+        "source_strides_bytes": [
+          201028,
+          4
+        ],
+        "target_strides_bytes": [
+          201028,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global6:logits": "logits"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:logits": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          256,
+          50257
+        ],
+        "source_strides_bytes": [
+          201028,
+          4
+        ],
+        "target_strides_bytes": [
+          201028,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "kernel_flashinfer_blackwell_softmax_followup_rowwise_param_3+0": {
+        "type": "u32",
+        "literal": "256"
+      },
+      "kernel_flashinfer_blackwell_softmax_followup_rowwise_param_4+0": {
+        "type": "u32",
+        "literal": "50257"
+      },
+      "kernel_flashinfer_blackwell_softmax_followup_rowwise_param_5+0": {
+        "type": "u32",
+        "literal": "0"
+      },
+      "kernel_flashinfer_blackwell_softmax_followup_rowwise_param_6+0": {
+        "type": "f32",
+        "literal": "1.0"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global5:probs",
+    "right_allocation": "6:global5:probs",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      256,
+      50257
+    ],
+    "left_strides_bytes": [
+      201028,
+      4
+    ],
+    "right_strides_bytes": [
+      201028,
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "logits",
+        "allocation": "6:global6:logits",
+        "dtype": "float32"
+      },
+      {
+        "name": "temperature",
+        "parameter": 6
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/flashinfer__cake_blackwell_softmax__rowwise_f32__sm_100a.ptx",
+    "optimized_input": "examples/flashinfer__cake_blackwell_softmax__rowwise_f32__sm_100a/input.json",
+    "optimized_input_sha256": "62649e443066105d371691cbdac6cd1940babc4ded093994bee6622277d6c1f7",
+    "ptx_sha256": "b11c5378b08cd5a822e2a7b9f8641e2323e7b7c9eb620983995b32fca8617f06",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "kernel_flashinfer_blackwell_softmax_followup_rowwise (Cake program, csrc/cake_blackwell_softmax_rowwise.cu), route from select_softmax_route in csrc/cake_blackwell_softmax.cu; flashinfer.sampling.softmax",
+    "upstream": [
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/csrc/cake_blackwell_softmax_rowwise.cu",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/csrc/cake_blackwell_softmax.cu#L1044-L1081",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/csrc/cake_blackwell_softmax.cu#L1165-L1235"
+    ],
+    "scope": "f32 logits [256, 50257] (GPT-2 vocabulary: the rowwise route for a vocabulary that is not a multiple of 8), no temperature (parameter_kind 0, scalar_temperature 1.0 = the binding default), grid 256, block 512, dynamic smem 128, no PDL.",
+    "notes": "probs[r] = softmax(logits[r] / T); the kernel uses an online max/sum with exp2 shifts that cancel in the normalization."
+  }
+}

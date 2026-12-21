@@ -1,0 +1,126 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "flashinfer_fused_dit_layernorm_kernel",
+  "launch": {
+    "grid_dim": [
+      64,
+      1,
+      1
+    ],
+    "block_dim": [
+      384,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 8,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 9,
+      "type": "f32",
+      "value": 1e-06
+    },
+    {
+      "parameter": 10,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 11,
+      "type": "u32",
+      "value": 64
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "input_buffer",
+      "name": "input_buffer"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "norm_output_buffer",
+      "name": "norm_output_buffer"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "residual_buffer",
+      "name": "residual_buffer"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "residual_output_buffer",
+      "name": "residual_output_buffer"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "scale_bias_buffer",
+      "name": "scale_bias_buffer"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "scale_buffer",
+      "name": "scale_buffer"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "shift_bias_buffer",
+      "name": "shift_bias_buffer"
+    },
+    {
+      "parameter": 7,
+      "type": "pointer",
+      "space": "global",
+      "object": "shift_buffer",
+      "name": "shift_buffer"
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "name": "runtime_batch_size"
+    },
+    {
+      "parameter": 9,
+      "type": "f32",
+      "name": "runtime_epsilon"
+    },
+    {
+      "parameter": 10,
+      "type": "u32",
+      "name": "runtime_has_residual"
+    },
+    {
+      "parameter": 11,
+      "type": "u32",
+      "name": "runtime_num_rows"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

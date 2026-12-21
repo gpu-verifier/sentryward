@@ -1,0 +1,134 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global7:repeats": "repeats",
+      "6:global6:cumsum": "cumsum"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global7:repeats": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          256
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global6:cumsum": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          256
+        ],
+        "source_strides_bytes": [
+          8
+        ],
+        "target_strides_bytes": [
+          8
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global7:repeats": "repeats",
+      "6:global6:cumsum": "cumsum"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global7:repeats": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          256
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global6:cumsum": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          256
+        ],
+        "source_strides_bytes": [
+          8
+        ],
+        "target_strides_bytes": [
+          8
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_Z19compute_cuda_kernelIiEvPKT_PKlPS0_ll_param_3+0": {
+        "type": "u64",
+        "literal": "256"
+      },
+      "_Z19compute_cuda_kernelIiEvPKT_PKlPS0_ll_param_4+0": {
+        "type": "u64",
+        "literal": "640"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global6:result",
+    "right_allocation": "6:global6:result",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      640
+    ],
+    "left_strides_bytes": [
+      4
+    ],
+    "right_strides_bytes": [
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "repeats",
+        "allocation": "6:global7:repeats",
+        "dtype": "int32"
+      },
+      {
+        "name": "cumsum",
+        "allocation": "6:global6:cumsum",
+        "dtype": "int64"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/pytorch__aten_Repeat__repeat_interleave_int32__sm_100a.ptx",
+    "optimized_input": "examples/pytorch__aten_Repeat__repeat_interleave_int32__sm_100a/input.json",
+    "optimized_input_sha256": "64d80a7546cd3cd597de60cbb2a443106bb6d8e7c740c0f127e3c3a5f6870f20",
+    "ptx_sha256": "af503bdb025cc86761e703fd1e8daea53af676ee37993cc0d524c0508f55a059",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "compute_cuda_kernel<int> (Repeat.cu L13-L41), compute_cuda L44-L58, repeat_interleave_common (Repeat.h L18-L50)",
+    "upstream": [
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/Repeat.cu#L13-L58",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/Repeat.h#L18-L50"
+    ],
+    "scope": "torch.repeat_interleave(repeats), repeats int32 [256] with values 1..4 (producer contract: tensor_properties bounds), cumsum = repeats.cumsum(0) (int64, values in [1, 640]), result_size = 640 = cumsum[-1] for this scenario; grid 16, block 512.",
+    "notes": "The write range of each warp comes from cumsum/repeats values (data-dependent loop bounds)."
+  }
+}

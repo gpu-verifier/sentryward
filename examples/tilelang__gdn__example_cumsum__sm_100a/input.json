@@ -1,0 +1,43 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "kernel_kernel",
+  "launch": {
+    "grid_dim": [
+      8,
+      8,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "G",
+      "name": "G"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "G_new",
+      "name": "G_new"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

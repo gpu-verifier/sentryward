@@ -1,0 +1,50 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "tl_matmul_kernel",
+  "launch": {
+    "grid_dim": [
+      8,
+      8,
+      1
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 32768
+  },
+  "arguments": [],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "A",
+      "name": "A"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "B",
+      "name": "B"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "C",
+      "name": "C"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

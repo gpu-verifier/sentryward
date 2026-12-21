@@ -1,0 +1,4562 @@
+{
+  "assumption_dependent": true,
+  "assumption_reporting": "triggered=null means applicability was not measured or analysis was not reached",
+  "assumptions": [
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": true
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "failed"
+  },
+  "diagnostics": [
+    {
+      "code": "access_completion_before_deallocation_not_proven",
+      "details": {
+        "constraint": "access_completion_before_dealloc",
+        "count": 454656,
+        "internal_stage": "lifecycle_check",
+        "witnesses": [
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 4919,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 5354,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 5499,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 5644,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 5789,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 5934,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 6079,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 6224,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 6369,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 6514,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 6659,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 6804,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 6949,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 7094,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 7239,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 7384,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 7529,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 7674,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 7819,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 7964,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 8109,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 8254,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 8399,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 8544,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 8689,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 8834,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 8979,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 9124,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 9269,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 9414,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 9559,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 64,
+            "from_effects_truncated": true,
+            "from_instruction": 9704,
+            "from_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+                "line": 117
+              },
+              "ptx": {
+                "instruction_index": 300,
+                "occurrence": 1,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 170,
+            "to_site": {
+              "location": {
+                "column": 24,
+                "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+                "line": 51
+              },
+              "ptx": {
+                "instruction_index": 1116,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          }
+        ],
+        "witnesses_truncated": true
+      },
+      "message": "tcgen05.load must complete before the allocation is deallocated",
+      "stage": "synchronization"
+    }
+  ],
+  "evidence": {
+    "failed_required_orders": [
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 4919,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 5354,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 5499,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 5644,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 5789,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 5934,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 6079,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 6224,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 6369,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 6514,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 6659,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 6804,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 6949,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 7094,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 7239,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 7384,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 7529,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 7674,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 7819,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 7964,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 8109,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 8254,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 8399,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 8544,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 8689,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 8834,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 8979,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 9124,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 9269,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 9414,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 9559,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 64,
+        "from_effects_truncated": true,
+        "from_instruction": 9704,
+        "from_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05_ld.h",
+            "line": 117
+          },
+          "ptx": {
+            "instruction_index": 300,
+            "occurrence": 1,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x64.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 170,
+        "to_site": {
+          "location": {
+            "column": 24,
+            "file": "/home/ubuntu/allk-tilelangtirx-20261122/venv-tilelang/lib/python3.12/site-packages/tilelang/3rdparty/../src/tl_templates/cuda/tcgen_05.h",
+            "line": 51
+          },
+          "ptx": {
+            "instruction_index": 1116,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      }
+    ],
+    "failed_required_orders_count": 454656,
+    "failed_required_orders_sample_limit": 32,
+    "failed_required_orders_truncated": true
+  },
+  "frontend_assumptions": {
+    "assertion_failure_forms": [
+      "trap",
+      "__assertfail"
+    ],
+    "assertion_uses": 0,
+    "atomic_uses": 0,
+    "bounded_loop_uses": 0,
+    "clc_failure": true,
+    "clc_uses": 0,
+    "data_branch_decisions": [],
+    "election_policy": {
+      "fallback": "lowest_member",
+      "preferred_lane": 0,
+      "strategy": "preferred_member"
+    },
+    "election_uses": 1165312,
+    "fixed_election": true,
+    "isolated_launch": true,
+    "noalias_unbounded": false,
+    "opaque_compute_regions": [],
+    "pointer_contract": {
+      "aliasing": "distinct_objects_noalias",
+      "extent_bytes": "unbounded"
+    },
+    "representative_branch_uses": 0,
+    "trap_only_equality_assertions_hold": true
+  },
+  "internal": {
+    "address_model": {
+      "address_invariants": [],
+      "kind": "symbolic",
+      "layers": [
+        0,
+        2
+      ],
+      "solver": "z3",
+      "solver_rlimit": 100000
+    },
+    "counts": {
+      "edges": 2202287,
+      "events": 802916,
+      "instructions": 114309,
+      "threads": 512
+    },
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "incomplete"
+            },
+            "prerequisite_result": "invalid_lifecycle"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "error": {
+      "code": "access_completion_before_deallocation_not_proven",
+      "message": "tcgen05.load must complete before the allocation is deallocated"
+    },
+    "frontend": {
+      "cluster_completion_joins": 0,
+      "cta_count": 148,
+      "diagnostic_sample_count": 0,
+      "executed_records": 24366012,
+      "implementation": "cpp",
+      "lowered_instruction_count": 114309,
+      "thread_count": 37888
+    },
+    "hb_queries": {
+      "required_orders": {
+        "algorithm": "member-relations",
+        "batches": 3,
+        "edge_visits": 5194350,
+        "member_enumerations": 0,
+        "request_construction": {
+          "concrete_pair_materializations": 0,
+          "endpoint_reads": 30024,
+          "family_requests": 2224,
+          "logical_orders": 51648,
+          "owner_bindings": 27984,
+          "stored_orders": 1800
+        }
+      }
+    },
+    "implementation": "cpp",
+    "memory_analysis_complete": false,
+    "mma_operand_ordering": {},
+    "mode": "verify",
+    "peak_footprint_mib": 1458.06640625,
+    "required_order_domains": 1800,
+    "required_orders": 51648,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "binding_diagnostic_count": 0,
+      "binding_diagnostics": [],
+      "execution_cohorts": 46,
+      "mapping_complete": true,
+      "memory_binding_stored_rows": 521958,
+      "memory_binding_templates": 472,
+      "memory_bindings": 529218,
+      "memory_linking_templates_used": true,
+      "synchronization_groups": 6445,
+      "synchronization_groups_materialized": true,
+      "synthetic_synchronization_nodes": 50,
+      "thread_prefix_groups": 487005,
+      "value_diagnostic_count": 0,
+      "value_diagnostics": []
+    },
+    "source_violations": [],
+    "stage": "lifecycle_check",
+    "synchronization_input": {
+      "compute_access_binding": "after_happens_before",
+      "kind": "ordering_endpoints",
+      "memory_address_payloads": false
+    },
+    "template_execution": {
+      "completed_ctas": 148,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 25646884,
+      "path_entries": 1549020,
+      "record_bindings": 2264888,
+      "record_nodes": 1499440,
+      "splits": 1628,
+      "template_steps": 1573864,
+      "thread_memberships": 37888,
+      "value_nodes": 385430
+    },
+    "thread_record_compression": {
+      "completed_ctas": 148,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 24366012,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "incomplete"
+            },
+            "prerequisite_result": "invalid_lifecycle",
+            "prerequisite_status": "unsafe_lifecycle"
+          },
+          "stage": "pipeline"
+        }
+      ],
+      "equivalence_check": "blocked",
+      "prerequisite_status": "unsafe_lifecycle"
+    },
+    "value_ir_instance_count": 1317005,
+    "value_ir_node_count": 468613,
+    "value_view_complete": true
+  },
+  "peak_rss_mib": 1487.1328125,
+  "pipeline_elapsed_seconds": 8.666490321,
+  "result": "invalid_lifecycle",
+  "rss_limit_mib": 85274,
+  "schema": "spverify.native-result/v1",
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "verification_limitations": [],
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.56
+}

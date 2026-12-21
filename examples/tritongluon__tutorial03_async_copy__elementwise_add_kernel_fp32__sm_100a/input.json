@@ -1,0 +1,121 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "elementwise_add_kernel",
+  "launch": {
+    "grid_dim": [
+      8,
+      1,
+      1
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 3,
+      "type": "b32",
+      "value": 1000
+    },
+    {
+      "parameter": 4,
+      "type": "b32",
+      "value": 2000
+    },
+    {
+      "parameter": 5,
+      "type": "b32",
+      "value": 2000
+    },
+    {
+      "parameter": 6,
+      "type": "b32",
+      "value": 2000
+    },
+    {
+      "parameter": 7,
+      "type": "b32",
+      "value": 2000
+    },
+    {
+      "parameter": 8,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 9,
+      "type": "pointer",
+      "value": null
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "a_ptr",
+      "name": "a_ptr"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "b_ptr",
+      "name": "b_ptr"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "c_ptr",
+      "name": "c_ptr"
+    },
+    {
+      "parameter": 3,
+      "type": "b32",
+      "name": "xnumel"
+    },
+    {
+      "parameter": 4,
+      "type": "b32",
+      "name": "ynumel"
+    },
+    {
+      "parameter": 5,
+      "type": "b32",
+      "name": "xstride_a"
+    },
+    {
+      "parameter": 6,
+      "type": "b32",
+      "name": "xstride_b"
+    },
+    {
+      "parameter": 7,
+      "type": "b32",
+      "name": "xstride_c"
+    },
+    {
+      "parameter": 8,
+      "type": "pointer",
+      "name": "global_scratch"
+    },
+    {
+      "parameter": 9,
+      "type": "pointer",
+      "name": "profile_scratch"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

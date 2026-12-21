@@ -1,0 +1,104 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:x": "x"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          32,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:x": "x"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          32,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN8hadacore25hadamard_transform_kernelILl2ELl2ELl10ELl16ELb0ELN3c1010ScalarTypeE15EEEvPtS3_i_param_2+0": {
+        "type": "u32",
+        "literal": "128"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global3:out",
+    "right_allocation": "6:global3:out",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      32,
+      1024
+    ],
+    "left_strides_bytes": [
+      2048,
+      2
+    ],
+    "right_strides_bytes": [
+      2048,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "x",
+        "allocation": "6:global1:x",
+        "dtype": "bfloat16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/vllm__hadacore__hadamard_transform_bf16_1024__sm_100a.ptx",
+    "optimized_input": "examples/vllm__hadacore__hadamard_transform_bf16_1024__sm_100a/input.json",
+    "optimized_input_sha256": "be9bc78fffb0feb567741b903e30b8004e1071d1bc8e32ebf43be35a71a5bf9b",
+    "ptx_sha256": "1471c4139f4cbfe09867516b46a4d093e4cdf65e8afdc23f57e2f89f155e2204",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "hadacore::hadamard_transform_kernel<2, 2, 10, 16, false, bf16> (csrc/quantization/hadamard/hadacore/hadamard_transform_cuda.cu)",
+    "upstream": [
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/csrc/quantization/hadamard/hadacore/hadamard_transform_cuda.cu",
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/tests/kernels/quantization/test_hadacore.py"
+    ],
+    "scope": "32 rows x 1024 bf16 contiguous (numel % 256 == 0, no padding), out-of-place (inplace False: empty_like out); grid 32, block 64, dynamic smem 2048. total_num_chunks 128 (unused by this instantiation).",
+    "notes": "y = x H^T / 32 with the Sylvester Hadamard matrix; kernel: bf16 mma.sync with on-the-fly Hadamard fragments."
+  }
+}

@@ -1,0 +1,435 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN2at6native47_GLOBAL__N__b6bf9d30_14_GridSampler_cu_23dc5aa522grid_sampler_2d_kernelIN3c104HalfEiEEvT0_NS_4cuda6detail10TensorInfoIKT_S5_EESB_NS8_IS9_S5_EENS0_6detail24GridSamplerInterpolationENSD_18GridSamplerPaddingEb",
+  "launch": {
+    "grid_dim": [
+      8,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 2048
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "value": 2,
+      "offset": 8
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "value": 16384,
+      "offset": 108
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "value": 16,
+      "offset": 12
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "value": 1024,
+      "offset": 112
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "value": 32,
+      "offset": 16
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "value": 32,
+      "offset": 116
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "value": 32,
+      "offset": 20
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "value": 1,
+      "offset": 120
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "value": 4,
+      "offset": 208
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "value": 2,
+      "offset": 8
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "value": 2048,
+      "offset": 108
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "value": 32,
+      "offset": 12
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "value": 64,
+      "offset": 112
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "value": 32,
+      "offset": 16
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "value": 2,
+      "offset": 116
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "value": 2,
+      "offset": 20
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "value": 1,
+      "offset": 120
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "value": 4,
+      "offset": 208
+    },
+    {
+      "parameter": 3,
+      "type": "s32",
+      "value": 2,
+      "offset": 8
+    },
+    {
+      "parameter": 3,
+      "type": "s32",
+      "value": 16384,
+      "offset": 108
+    },
+    {
+      "parameter": 3,
+      "type": "s32",
+      "value": 16,
+      "offset": 12
+    },
+    {
+      "parameter": 3,
+      "type": "s32",
+      "value": 1024,
+      "offset": 112
+    },
+    {
+      "parameter": 3,
+      "type": "s32",
+      "value": 32,
+      "offset": 16
+    },
+    {
+      "parameter": 3,
+      "type": "s32",
+      "value": 32,
+      "offset": 116
+    },
+    {
+      "parameter": 3,
+      "type": "s32",
+      "value": 32,
+      "offset": 20
+    },
+    {
+      "parameter": 3,
+      "type": "s32",
+      "value": 1,
+      "offset": 120
+    },
+    {
+      "parameter": 3,
+      "type": "s32",
+      "value": 4,
+      "offset": 208
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 0
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "value": 0
+    },
+    {
+      "parameter": 6,
+      "type": "u8",
+      "value": 0
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "nthreads"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "x",
+      "name": "input.data",
+      "offset": 0
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "name": "input.sizes[0]",
+      "offset": 8
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "name": "input.strides[0]",
+      "offset": 108
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "name": "input.sizes[1]",
+      "offset": 12
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "name": "input.strides[1]",
+      "offset": 112
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "name": "input.sizes[2]",
+      "offset": 16
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "name": "input.strides[2]",
+      "offset": 116
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "name": "input.sizes[3]",
+      "offset": 20
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "name": "input.strides[3]",
+      "offset": 120
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "name": "input.dims",
+      "offset": 208
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "grid",
+      "name": "grid.data",
+      "offset": 0
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "name": "grid.sizes[0]",
+      "offset": 8
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "name": "grid.strides[0]",
+      "offset": 108
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "name": "grid.sizes[1]",
+      "offset": 12
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "name": "grid.strides[1]",
+      "offset": 112
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "name": "grid.sizes[2]",
+      "offset": 16
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "name": "grid.strides[2]",
+      "offset": 116
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "name": "grid.sizes[3]",
+      "offset": 20
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "name": "grid.strides[3]",
+      "offset": 120
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "name": "grid.dims",
+      "offset": 208
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "out",
+      "name": "output.data",
+      "offset": 0
+    },
+    {
+      "parameter": 3,
+      "type": "s32",
+      "name": "output.sizes[0]",
+      "offset": 8
+    },
+    {
+      "parameter": 3,
+      "type": "s32",
+      "name": "output.strides[0]",
+      "offset": 108
+    },
+    {
+      "parameter": 3,
+      "type": "s32",
+      "name": "output.sizes[1]",
+      "offset": 12
+    },
+    {
+      "parameter": 3,
+      "type": "s32",
+      "name": "output.strides[1]",
+      "offset": 112
+    },
+    {
+      "parameter": 3,
+      "type": "s32",
+      "name": "output.sizes[2]",
+      "offset": 16
+    },
+    {
+      "parameter": 3,
+      "type": "s32",
+      "name": "output.strides[2]",
+      "offset": 116
+    },
+    {
+      "parameter": 3,
+      "type": "s32",
+      "name": "output.sizes[3]",
+      "offset": 20
+    },
+    {
+      "parameter": 3,
+      "type": "s32",
+      "name": "output.strides[3]",
+      "offset": 120
+    },
+    {
+      "parameter": 3,
+      "type": "s32",
+      "name": "output.dims",
+      "offset": 208
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "interpolation_mode"
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "name": "padding_mode"
+    },
+    {
+      "parameter": 6,
+      "type": "u8",
+      "name": "align_corners"
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "x",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "grid",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "out",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

@@ -1,0 +1,201 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:V": "V",
+      "6:global1:S": "S"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          4,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          32768,
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          32768,
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global1:S": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128,
+          4,
+          32
+        ],
+        "source_strides_bytes": [
+          512,
+          128,
+          4
+        ],
+        "target_strides_bytes": [
+          512,
+          128,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:V": "V",
+      "6:global1:S": "S"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          4,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          32768,
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          32768,
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global1:S": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128,
+          4,
+          32
+        ],
+        "source_strides_bytes": [
+          512,
+          128,
+          4
+        ],
+        "target_strides_bytes": [
+          512,
+          128,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN10flashinfer17MergeStatesKernelILj8E13__nv_bfloat16S1_EEvPT0_PfPT1_S4_jjj_param_4+0": {
+        "type": "u32",
+        "literal": "4"
+      },
+      "_ZN10flashinfer17MergeStatesKernelILj8E13__nv_bfloat16S1_EEvPT0_PfPT1_S4_jjj_param_5+0": {
+        "type": "u32",
+        "literal": "32"
+      },
+      "_ZN10flashinfer17MergeStatesKernelILj8E13__nv_bfloat16S1_EEvPT0_PfPT1_S4_jjj_param_6+0": {
+        "type": "u32",
+        "literal": "128"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global8:v_merged",
+        "right_allocation": "6:global8:v_merged",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          32,
+          128
+        ],
+        "left_strides_bytes": [
+          8192,
+          256,
+          2
+        ],
+        "right_strides_bytes": [
+          8192,
+          256,
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global8:s_merged",
+        "right_allocation": "6:global8:s_merged",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128,
+          32
+        ],
+        "left_strides_bytes": [
+          128,
+          4
+        ],
+        "right_strides_bytes": [
+          128,
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "V",
+        "allocation": "6:global1:V",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "S",
+        "allocation": "6:global1:S",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/flashinfer__cascade__merge_states_bf16_hd128__sm_100a.ptx",
+    "optimized_input": "examples/flashinfer__cascade__merge_states_bf16_hd128__sm_100a/input.json",
+    "optimized_input_sha256": "593cb02e220c8f08b94c28e3f212990c9266755b3faf641777b0dd05d1e967f4",
+    "ptx_sha256": "57d927f45ca23214df449ac466324e1afad39d2e749a57167f5e15761e3d1ec8",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "MergeStatesKernel<8, bf16, bf16> (include/flashinfer/attention/cascade.cuh L224-L268), launcher MergeStates L650-L678",
+    "upstream": [
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/include/flashinfer/attention/cascade.cuh",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/include/flashinfer/attention/state.cuh",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/csrc/cascade.cu",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/tests/attention/test_shared_prefix_kernels.py"
+    ],
+    "scope": "seq_len 128, 4 index sets, 32 heads, head_dim 128, contiguous V [n, sets, h, d] and S [n, sets, h], s_merged non-null; grid (128), block (16, 32), no smem.",
+    "notes": "v_merged = sum_i 2^(s_i - m) v_i / sum_i 2^(s_i - m), s_merged = m + log2(sum_i 2^(s_i - m)), m = max_i s_i (base-2 LSE)."
+  }
+}

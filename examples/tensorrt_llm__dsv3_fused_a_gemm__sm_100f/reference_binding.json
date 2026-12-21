@@ -1,0 +1,145 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global3:act": "act",
+      "6:global6:weight": "weight"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global3:act": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          7168
+        ],
+        "source_strides_bytes": [
+          14336,
+          2
+        ],
+        "target_strides_bytes": [
+          14336,
+          2
+        ]
+      },
+      "6:global6:weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2112,
+          7168
+        ],
+        "source_strides_bytes": [
+          14336,
+          2
+        ],
+        "target_strides_bytes": [
+          14336,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global3:act": "act",
+      "6:global6:weight": "weight"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global3:act": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          7168
+        ],
+        "source_strides_bytes": [
+          14336,
+          2
+        ],
+        "target_strides_bytes": [
+          14336,
+          2
+        ]
+      },
+      "6:global6:weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2112,
+          7168
+        ],
+        "source_strides_bytes": [
+          14336,
+          2
+        ],
+        "target_strides_bytes": [
+          14336,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN12tensorrt_llm3_v17kernels21dsv3MinLatencyKernels19fused_a_gemm_kernelILi1ELi2112ELi7168ELi16ELi8ELi256ELi16EEEvP13__nv_bfloat16PKS4_S7_i_param_3+0": {
+        "type": "u32",
+        "literal": "4"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global6:output",
+    "right_allocation": "6:global6:output",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      4,
+      2112
+    ],
+    "left_strides_bytes": [
+      4224,
+      2
+    ],
+    "right_strides_bytes": [
+      4224,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "act",
+        "allocation": "6:global3:act",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "weight",
+        "allocation": "6:global6:weight",
+        "dtype": "bfloat16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tensorrt_llm__dsv3_fused_a_gemm__sm_100f.ptx",
+    "optimized_input": "examples/tensorrt_llm__dsv3_fused_a_gemm__sm_100f/input.json",
+    "optimized_input_sha256": "bb74a2c7ffcc6daf337be280e959456c2e37a515674dcda3f8be88e3f72383f9",
+    "ptx_sha256": "e2de61112e23f5bb078a8aac9a3f9b15ff4332b15b3a6b38b0ce1bdfdfdfe2ea",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "fused_a_gemm_kernel<1, 2112, 7168, tile_m 16, tile_n 8, tile_k 256, 16 stages> (cpp/tensorrt_llm/kernels/dsv3MinLatencyKernels/dsv3FusedAGemm.cu L576-L645), launcher invokeFusedAGemm L647-L695",
+    "upstream": [
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/dsv3MinLatencyKernels/dsv3FusedAGemm.cu",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/thop/dsv3FusedAGemmOp.cpp"
+    ],
+    "scope": "DeepSeek-V3 fused q_a + kv_a down-projection at decode batch 4: act bf16 [4, 7168] row-major, weight bf16 column-major [7168, 2112] (= row-major [2112, 7168]), bf16 out [4, 2112]; grid (132, 1), block 256, dynamic smem 197632 (launcher formula).",
+    "notes": "out = bf16(act @ weight^T) with fp32 accumulation; the launcher swaps A/B so kernel mat_a is the weight."
+  }
+}

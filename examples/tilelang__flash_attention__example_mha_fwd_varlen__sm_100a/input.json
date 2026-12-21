@@ -1,0 +1,165 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "main_kernel",
+  "launch": {
+    "grid_dim": [
+      8,
+      4,
+      2
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 49152
+  },
+  "arguments": [
+    {
+      "parameter": 6,
+      "type": "u32",
+      "value": 508
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "K_unpad"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "Output_unpad",
+      "name": "Output_unpad"
+    },
+    {
+      "parameter": 2,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "Q_unpad"
+    },
+    {
+      "parameter": 3,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "V_unpad"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "cu_seqlens_k",
+      "name": "cu_seqlens_k"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "cu_seqlens_q",
+      "name": "cu_seqlens_q"
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "name": "max_seqlen_q"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 0,
+      "object": "K_unpad",
+      "element_type": "f16",
+      "global_shape": [
+        128,
+        1004,
+        4
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        1024,
+        256
+      ],
+      "box_shape": [
+        64,
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 2,
+      "object": "Q_unpad",
+      "element_type": "f16",
+      "global_shape": [
+        128,
+        1002,
+        4
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        1024,
+        256
+      ],
+      "box_shape": [
+        64,
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 3,
+      "object": "V_unpad",
+      "element_type": "f16",
+      "global_shape": [
+        128,
+        1004,
+        4
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        1024,
+        256
+      ],
+      "box_shape": [
+        64,
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

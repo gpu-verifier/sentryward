@@ -1,0 +1,243 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "kernel_kernel",
+  "launch": {
+    "grid_dim": [
+      3,
+      2,
+      1
+    ],
+    "block_dim": [
+      512,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 232448
+  },
+  "arguments": [
+    {
+      "parameter": 7,
+      "type": "u32",
+      "value": 4
+    },
+    {
+      "parameter": 8,
+      "type": "f32",
+      "value": 0.18033688011112042
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "block_index",
+      "name": "block_index"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "block_sizes",
+      "name": "block_sizes"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "lse",
+      "name": "lse"
+    },
+    {
+      "parameter": 3,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 4,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 5,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 6,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "name": "block_sparse_num"
+    },
+    {
+      "parameter": 8,
+      "type": "f32",
+      "name": "softmax_scale_log2"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 3,
+      "object": "q",
+      "element_type": "bf16",
+      "global_shape": [
+        64,
+        257,
+        2,
+        1
+      ],
+      "global_strides_bytes": [
+        128,
+        32896,
+        65792
+      ],
+      "box_shape": [
+        64,
+        128,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 4,
+      "object": "k",
+      "element_type": "bf16",
+      "global_shape": [
+        64,
+        1023,
+        2,
+        1
+      ],
+      "global_strides_bytes": [
+        128,
+        130944,
+        261888
+      ],
+      "box_shape": [
+        64,
+        128,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 5,
+      "object": "v",
+      "element_type": "bf16",
+      "global_shape": [
+        64,
+        1023,
+        2,
+        1
+      ],
+      "global_strides_bytes": [
+        128,
+        130944,
+        261888
+      ],
+      "box_shape": [
+        64,
+        128,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 6,
+      "object": "out",
+      "element_type": "bf16",
+      "global_shape": [
+        64,
+        257,
+        2,
+        1
+      ],
+      "global_strides_bytes": [
+        128,
+        32896,
+        65792
+      ],
+      "box_shape": [
+        64,
+        128,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "block_index",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "block_index",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 7
+    },
+    {
+      "object": "block_sizes",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "block_sizes",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 128
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

@@ -1,0 +1,207 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:X": "X",
+      "6:global5:gamma": "gamma",
+      "6:global4:beta": "beta"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:X": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          8192
+        ],
+        "source_strides_bytes": [
+          16384,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          2
+        ]
+      },
+      "6:global5:gamma": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8192
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      },
+      "6:global4:beta": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8192
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:X": "X",
+      "6:global5:gamma": "gamma",
+      "6:global4:beta": "beta"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:X": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          8192
+        ],
+        "source_strides_bytes": [
+          16384,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          2
+        ]
+      },
+      "6:global5:gamma": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8192
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      },
+      "6:global4:beta": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8192
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global1:Y",
+        "right_allocation": "6:global1:Y",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          8192
+        ],
+        "left_strides_bytes": [
+          16384,
+          2
+        ],
+        "right_strides_bytes": [
+          16384,
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global4:Mean",
+        "right_allocation": "6:global4:Mean",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128
+        ],
+        "left_strides_bytes": [
+          4
+        ],
+        "right_strides_bytes": [
+          4
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global4:Rstd",
+        "right_allocation": "6:global4:Rstd",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128
+        ],
+        "left_strides_bytes": [
+          4
+        ],
+        "right_strides_bytes": [
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "X",
+        "allocation": "6:global1:X",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "gamma",
+        "allocation": "6:global5:gamma",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "beta",
+        "allocation": "6:global4:beta",
+        "dtype": "bfloat16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tilelang__norm__layernorm__sm_100a.ptx",
+    "optimized_input": "examples/tilelang__norm__layernorm__sm_100a/input.json",
+    "optimized_input_sha256": "10fbaab172d822be62cb6728a6e948ed8c0ce1e1009b89eed8b7509c92e0b1e1",
+    "ptx_sha256": "71d7c57aa345d6f08225fa44c571da1cce58749269d3946bff48dce9c5702b5f",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "examples/norm/layernorm.py entry main_kernel (TileLang 0.1.15+git439e5cec, sm_100a)",
+    "upstream": [
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/norm/layernorm.py"
+    ],
+    "scope": "Recompiled N=128 rows, D=8192, blk_m 1, 256 threads, eps 1e-5. Launch facts (grid, block, cluster, dynamic smem, PTX parameter order, tensor maps) from the TileLang lowering.",
+    "notes": ""
+  }
+}

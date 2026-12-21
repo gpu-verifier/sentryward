@@ -1,0 +1,549 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global9:qkv_input": "qkv_input",
+      "6:global7:kv_pool": "kv_pool",
+      "6:global13:block_offsets": "block_offsets",
+      "6:global14:rotary_cos_sin": "rotary_cos_sin"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global9:qkv_input": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          17,
+          512
+        ],
+        "source_strides_bytes": [
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          2
+        ]
+      },
+      "6:global7:kv_pool": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          1,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          8192,
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global13:block_offsets": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1,
+          2,
+          1
+        ],
+        "source_strides_bytes": [
+          8,
+          4,
+          4
+        ],
+        "target_strides_bytes": [
+          8,
+          4,
+          4
+        ]
+      },
+      "6:global14:rotary_cos_sin": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          17,
+          64,
+          2
+        ],
+        "source_strides_bytes": [
+          512,
+          8,
+          4
+        ],
+        "target_strides_bytes": [
+          512,
+          8,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global9:qkv_input": "qkv_input",
+      "6:global7:kv_pool": "kv_pool",
+      "6:global13:block_offsets": "block_offsets",
+      "6:global14:rotary_cos_sin": "rotary_cos_sin"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global9:qkv_input": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          17,
+          512
+        ],
+        "source_strides_bytes": [
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          2
+        ]
+      },
+      "6:global7:kv_pool": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          1,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          8192,
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global13:block_offsets": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1,
+          2,
+          1
+        ],
+        "source_strides_bytes": [
+          8,
+          4,
+          4
+        ],
+        "target_strides_bytes": [
+          8,
+          4,
+          4
+        ]
+      },
+      "6:global14:rotary_cos_sin": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          17,
+          64,
+          2
+        ],
+        "source_strides_bytes": [
+          512,
+          8,
+          4
+        ],
+        "target_strides_bytes": [
+          512,
+          8,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+32": {
+        "type": "s32",
+        "literal": "1"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+36": {
+        "type": "s32",
+        "literal": "1"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+40": {
+        "type": "s32",
+        "literal": "32"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+44": {
+        "type": "s32",
+        "literal": "5"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+48": {
+        "type": "s32",
+        "literal": "8192"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+80": {
+        "type": "s32",
+        "literal": "8192"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+84": {
+        "type": "s32",
+        "literal": "0"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+88": {
+        "type": "s32",
+        "literal": "8192"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+92": {
+        "type": "s32",
+        "literal": "0"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+96": {
+        "type": "u8",
+        "literal": "0"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+104": {
+        "type": "s32",
+        "literal": "0"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+108": {
+        "type": "s32",
+        "literal": "0"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+112": {
+        "type": "s32",
+        "literal": "0"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+116": {
+        "type": "s32",
+        "literal": "0"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+120": {
+        "type": "s32",
+        "literal": "0"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+360": {
+        "type": "s32",
+        "literal": "1"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+364": {
+        "type": "s32",
+        "literal": "17"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+368": {
+        "type": "s32",
+        "literal": "17"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+372": {
+        "type": "s32",
+        "literal": "8192"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+376": {
+        "type": "s32",
+        "literal": "0"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+380": {
+        "type": "s32",
+        "literal": "17"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+388": {
+        "type": "s32",
+        "literal": "2"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+392": {
+        "type": "s32",
+        "literal": "1"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+396": {
+        "type": "s32",
+        "literal": "2"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+400": {
+        "type": "s32",
+        "literal": "128"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+408": {
+        "type": "s32",
+        "literal": "128"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+424": {
+        "type": "s32",
+        "literal": "8192"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+432": {
+        "type": "s32",
+        "literal": "0"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+440": {
+        "type": "s32",
+        "literal": "148"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+444": {
+        "type": "s32",
+        "literal": "0"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+448": {
+        "type": "s32",
+        "literal": "0"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+452": {
+        "type": "s32",
+        "literal": "64"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+456": {
+        "type": "s32",
+        "literal": "256"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+460": {
+        "type": "s32",
+        "literal": "128"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+464": {
+        "type": "s32",
+        "literal": "512"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+404": {
+        "type": "f32",
+        "literal": "0.08838834764831843"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+412": {
+        "type": "f32",
+        "literal": "500000.0"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+420": {
+        "type": "f32",
+        "literal": "1.0"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+384": {
+        "type": "u8",
+        "literal": "1"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+385": {
+        "type": "u8",
+        "literal": "1"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+386": {
+        "type": "u8",
+        "literal": "0"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+416": {
+        "type": "u8",
+        "literal": "0"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+428": {
+        "type": "u8",
+        "literal": "2"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+429": {
+        "type": "u8",
+        "literal": "0"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+436": {
+        "type": "u8",
+        "literal": "1"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+437": {
+        "type": "u8",
+        "literal": "0"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+438": {
+        "type": "u8",
+        "literal": "0"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28applyBiasRopeUpdateKVCacheV2I13__nv_bfloat16S3_Li256ELi128ELb0ELb0ELb0ELb0ENS1_12KVBlockArrayELNS1_27RotaryPositionEmbeddingTypeE2EEEvNS1_22QKVPreprocessingParamsIT_T7_EE_param_0+439": {
+        "type": "u8",
+        "literal": "0"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global8:q_output",
+        "right_allocation": "6:global8:q_output",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          17,
+          256
+        ],
+        "left_strides_bytes": [
+          512,
+          2
+        ],
+        "right_strides_bytes": [
+          512,
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global7:kv_pool",
+        "right_allocation": "6:global7:kv_pool",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          1,
+          32,
+          128
+        ],
+        "left_strides_bytes": [
+          8192,
+          8192,
+          256,
+          2
+        ],
+        "right_strides_bytes": [
+          8192,
+          8192,
+          256,
+          2
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "qkv_input",
+        "allocation": "6:global9:qkv_input",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "kv_pool",
+        "allocation": "6:global7:kv_pool",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "block_offsets",
+        "allocation": "6:global13:block_offsets",
+        "dtype": "int32"
+      },
+      {
+        "name": "rotary_cos_sin",
+        "allocation": "6:global14:rotary_cos_sin",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tensorrt_llm__unfused_attention__apply_bias_rope_update_kv_cache_bf16__sm_100f.ptx",
+    "optimized_input": "examples/tensorrt_llm__unfused_attention__apply_bias_rope_update_kv_cache_bf16__sm_100f/input.json",
+    "optimized_input_sha256": "348d3d483a6c060a93d058e6a521ec242e37764d17695a6eb30f9cc310e0b05d",
+    "ptx_sha256": "d6117581d0ea223d1cace74608352a768713181d804874024394f3c6ddba0d59",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [
+      {
+        "parameter": 0,
+        "offset": 240,
+        "element_type": "s32",
+        "shapes": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            0,
+            5
+          ],
+          [
+            0,
+            6
+          ],
+          [
+            0,
+            7
+          ],
+          [
+            0,
+            8
+          ],
+          [
+            0,
+            9
+          ],
+          [
+            0,
+            10
+          ],
+          [
+            0,
+            11
+          ],
+          [
+            0,
+            12
+          ],
+          [
+            0,
+            13
+          ],
+          [
+            0,
+            14
+          ],
+          [
+            0,
+            15
+          ],
+          [
+            0,
+            16
+          ]
+        ]
+      }
+    ],
+    "source": "applyBiasRopeUpdateKVCacheV2<bf16, bf16, 256, 128, no bias, no store_qkv, no fp8, context, KVBlockArray, GPT_NEOX> (cpp/tensorrt_llm/kernels/unfusedAttentionKernels/unfusedAttentionKernels_2_template.h)",
+    "upstream": [
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/unfusedAttentionKernels/unfusedAttentionKernels_2_template.h#L193-L233",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/unfusedAttentionKernels/unfusedAttentionKernels_2_template.h#L797-L1200",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/unfusedAttentionKernels/unfusedAttentionKernels_2_template.h#L1360-L1739",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/kvCacheUtils.h#L40-L210",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/thop/attentionOp.cpp#L1170-L1210"
+    ],
+    "scope": "Context phase: one 17-token prompt, 2 q / 1 kv heads x 128, packed qkv [17, 512] bf16, separate Q output [17, 256] for the paged-KV context FMHA, bf16 paged KV cache with 32-token blocks (1 K + 1 V block of the request in a 2-block primary pool view [2, 1, 32, 128], block offsets [1, 2, 1] distinct in [0, 1], no secondary pool), NeoX RoPE from the fp32 cos/sin cache (positions 0..16 used; the cache row count is max_positions upstream), theta 500000; grid (1, 2), block 256. Producer contracts: tokens_info (batch, position) is the fixed array (0, t) for t in 0..16 (a single request), seq_lens = cache_seq_lens = 17.",
+    "notes": "q_out[t, h] = neox_rope(q[t, h], pos t); kv_pool[K block of t // 32, kvh, t % 32] = neox_rope(k[t, kvh]); V block likewise with v unrotated. The 17 tokens fill slots 0..16 of the block; V slots 17..31 are zeroed (zeroPagedVCacheTail) and K slots 17..31 keep their values."
+  }
+}

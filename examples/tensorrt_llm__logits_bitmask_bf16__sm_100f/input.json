@@ -1,0 +1,93 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN12tensorrt_llm3_v17kernels29contiguousLogitsBitmaskKernelI13__nv_bfloat166float4Li8EEEvPT_PKjPKiSA_ii",
+  "launch": {
+    "grid_dim": [
+      63,
+      8,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 128256
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "value": 4008
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "logits",
+      "name": "logits"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "bitmask",
+      "name": "bitmask"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "token_mask",
+      "name": "token_mask"
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "vocabSizePadded"
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "name": "bitmaskStride"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  },
+  "branch_decisions": [
+    {
+      "line": 45,
+      "taken": false,
+      "note": "Always apply the bitmask to the row: tokenMask[batch] is nonzero, so the early return is not taken. Analysis scope: pattern-based scenario; conclusions are conditional on this branch choice."
+    },
+    {
+      "line": 217,
+      "taken": false,
+      "note": "Always take the general masking path: the packed mask word is not treated as all-allowed (bitmaskVal == 0 skip is a fast path). Analysis scope: pattern-based scenario; conclusions are conditional on this branch choice."
+    },
+    {
+      "line": 219,
+      "taken": true,
+      "note": "Always take the general per-element masking path: the all-masked store of a packed -inf vector (bitmaskVal == full mask) is a fast path that computes the same values. Analysis scope: pattern-based scenario; conclusions are conditional on this branch choice."
+    }
+  ]
+}

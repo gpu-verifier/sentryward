@@ -1,0 +1,348 @@
+{
+  "assumptions": [
+    {
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": null
+    },
+    {
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": null
+    },
+    {
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": null
+    },
+    {
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "incomplete"
+  },
+  "diagnostics": [
+    {
+      "code": "division_by_zero_address",
+      "details": {
+        "actor_ranges": [
+          [
+            0,
+            8191
+          ]
+        ],
+        "division_ptx_line": 387,
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 8192,
+        "operand": "%rd50",
+        "ptx_line": 406,
+        "role": "address",
+        "rule": "PTX ISA div / rem: Division by zero yields an unspecified, machine-specific value.",
+        "violation_ptx_line": 406
+      },
+      "message": "the address of this access (PTX line 406) depends on the result of rem at PTX line 387, whose divisor is 0 there; PTX: division by zero yields an unspecified value",
+      "stage": "synchronization"
+    },
+    {
+      "code": "division_by_zero_address",
+      "details": {
+        "actor_ranges": [
+          [
+            0,
+            8191
+          ]
+        ],
+        "division_ptx_line": 387,
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 8192,
+        "operand": "%rd50",
+        "ptx_line": 407,
+        "role": "address",
+        "rule": "PTX ISA div / rem: Division by zero yields an unspecified, machine-specific value.",
+        "violation_ptx_line": 407
+      },
+      "message": "the address of this access (PTX line 407) depends on the result of rem at PTX line 387, whose divisor is 0 there; PTX: division by zero yields an unspecified value",
+      "stage": "synchronization"
+    },
+    {
+      "code": "division_by_zero_address",
+      "details": {
+        "actor_ranges": [
+          [
+            0,
+            8191
+          ]
+        ],
+        "division_ptx_line": 387,
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 8192,
+        "operand": "%rd50",
+        "ptx_line": 408,
+        "role": "address",
+        "rule": "PTX ISA div / rem: Division by zero yields an unspecified, machine-specific value.",
+        "violation_ptx_line": 408
+      },
+      "message": "the address of this access (PTX line 408) depends on the result of rem at PTX line 387, whose divisor is 0 there; PTX: division by zero yields an unspecified value",
+      "stage": "synchronization"
+    },
+    {
+      "code": "division_by_zero_address",
+      "details": {
+        "actor_ranges": [
+          [
+            0,
+            8191
+          ]
+        ],
+        "division_ptx_line": 387,
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 8192,
+        "operand": "%rd50",
+        "ptx_line": 409,
+        "role": "address",
+        "rule": "PTX ISA div / rem: Division by zero yields an unspecified, machine-specific value.",
+        "violation_ptx_line": 409
+      },
+      "message": "the address of this access (PTX line 409) depends on the result of rem at PTX line 387, whose divisor is 0 there; PTX: division by zero yields an unspecified value",
+      "stage": "synchronization"
+    },
+    {
+      "code": "division_by_zero_address",
+      "details": {
+        "actor_ranges": [
+          [
+            0,
+            8191
+          ]
+        ],
+        "division_ptx_line": 387,
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 8192,
+        "operand": "%rd50",
+        "ptx_line": 410,
+        "role": "address",
+        "rule": "PTX ISA div / rem: Division by zero yields an unspecified, machine-specific value.",
+        "violation_ptx_line": 410
+      },
+      "message": "the address of this access (PTX line 410) depends on the result of rem at PTX line 387, whose divisor is 0 there; PTX: division by zero yields an unspecified value",
+      "stage": "synchronization"
+    },
+    {
+      "code": "division_by_zero_address",
+      "details": {
+        "actor_ranges": [
+          [
+            0,
+            8191
+          ]
+        ],
+        "division_ptx_line": 387,
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 8192,
+        "operand": "%rd50",
+        "ptx_line": 411,
+        "role": "address",
+        "rule": "PTX ISA div / rem: Division by zero yields an unspecified, machine-specific value.",
+        "violation_ptx_line": 411
+      },
+      "message": "the address of this access (PTX line 411) depends on the result of rem at PTX line 387, whose divisor is 0 there; PTX: division by zero yields an unspecified value",
+      "stage": "synchronization"
+    },
+    {
+      "code": "division_by_zero_address",
+      "details": {
+        "actor_ranges": [
+          [
+            0,
+            8191
+          ]
+        ],
+        "division_ptx_line": 387,
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 8192,
+        "operand": "%rd50",
+        "ptx_line": 412,
+        "role": "address",
+        "rule": "PTX ISA div / rem: Division by zero yields an unspecified, machine-specific value.",
+        "violation_ptx_line": 412
+      },
+      "message": "the address of this access (PTX line 412) depends on the result of rem at PTX line 387, whose divisor is 0 there; PTX: division by zero yields an unspecified value",
+      "stage": "synchronization"
+    },
+    {
+      "code": "division_by_zero_address",
+      "details": {
+        "actor_ranges": [
+          [
+            0,
+            8191
+          ]
+        ],
+        "division_ptx_line": 387,
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 8192,
+        "operand": "%rd50",
+        "ptx_line": 413,
+        "role": "address",
+        "rule": "PTX ISA div / rem: Division by zero yields an unspecified, machine-specific value.",
+        "violation_ptx_line": 413
+      },
+      "message": "the address of this access (PTX line 413) depends on the result of rem at PTX line 387, whose divisor is 0 there; PTX: division by zero yields an unspecified value",
+      "stage": "synchronization"
+    }
+  ],
+  "internal": {
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "incomplete"
+            },
+            "prerequisite_result": "undefined_behavior"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "frontend": {
+      "cluster_completion_joins": 0,
+      "cta_count": 64,
+      "diagnostic_sample_count": 8,
+      "executed_records": 12817856,
+      "implementation": "cpp",
+      "lowered_instruction_count": 4505344,
+      "thread_count": 8192
+    },
+    "implementation": "cpp",
+    "memory_analysis_complete": false,
+    "peak_footprint_mib": 3273.3671875,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "binding_diagnostic_count": 1,
+      "binding_diagnostics": [
+        {
+          "code": "incomplete_value_semantics",
+          "message": "tma_data_dependent_coordinate: TMA tile coordinate %r318 is data-dependent (not a constant of the execution) and its range is not proven to keep the tile inside the tensor (0 <= c, c + box <= global), or a fragment is not contiguous in the tensor; the values of its tile region are not modeled"
+        }
+      ],
+      "execution_cohorts": 576,
+      "mapping_complete": false,
+      "memory_binding_stored_rows": 0,
+      "memory_binding_templates": 0,
+      "memory_bindings": 0,
+      "memory_linking_templates_used": false,
+      "synchronization_groups": 239552,
+      "synchronization_groups_materialized": true,
+      "synthetic_synchronization_nodes": 320,
+      "thread_prefix_groups": 163452,
+      "value_diagnostic_count": 1,
+      "value_diagnostics": [
+        {
+          "code": "tma_data_dependent_coordinate",
+          "line": 529,
+          "message": "TMA tile coordinate %r318 is data-dependent (not a constant of the execution) and its range is not proven to keep the tile inside the tensor (0 <= c, c + box <= global), or a fragment is not contiguous in the tensor; the values of its tile region are not modeled"
+        }
+      ]
+    },
+    "stage": "event_view_construction",
+    "template_execution": {
+      "completed_ctas": 64,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 15974400,
+      "path_entries": 599680,
+      "record_bindings": 1620288,
+      "record_nodes": 585344,
+      "splits": 256,
+      "template_steps": 647936,
+      "thread_memberships": 8192,
+      "value_nodes": 408288
+    },
+    "thread_record_compression": {
+      "completed_ctas": 64,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 12817856,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "incomplete"
+            },
+            "prerequisite_result": "undefined_behavior",
+            "prerequisite_status": "undefined_behavior"
+          },
+          "stage": "pipeline"
+        }
+      ],
+      "equivalence_check": "blocked",
+      "prerequisite_status": "undefined_behavior"
+    },
+    "value_ir_instance_count": 470921,
+    "value_ir_node_count": 154824,
+    "value_view_complete": false,
+    "verification_performed": false
+  },
+  "peak_rss_mib": 3273.51953125,
+  "pipeline_elapsed_seconds": 26.287695221,
+  "result": "undefined_behavior",
+  "rss_limit_mib": 85274,
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.53
+}

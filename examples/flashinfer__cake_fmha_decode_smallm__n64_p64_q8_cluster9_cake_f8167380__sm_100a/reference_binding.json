@@ -1,0 +1,288 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global1:K": "K",
+      "6:global1:V": "V",
+      "6:global12:block_tables": "block_tables"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8,
+          8,
+          256
+        ],
+        "source_strides_bytes": [
+          4096,
+          512,
+          2
+        ],
+        "target_strides_bytes": [
+          4096,
+          512,
+          2
+        ]
+      },
+      "6:global1:K": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          18,
+          1,
+          64,
+          256
+        ],
+        "source_strides_bytes": [
+          32768,
+          32768,
+          512,
+          2
+        ],
+        "target_strides_bytes": [
+          32768,
+          32768,
+          512,
+          2
+        ]
+      },
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          18,
+          1,
+          64,
+          256
+        ],
+        "source_strides_bytes": [
+          32768,
+          32768,
+          512,
+          2
+        ],
+        "target_strides_bytes": [
+          32768,
+          32768,
+          512,
+          2
+        ]
+      },
+      "6:global12:block_tables": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1,
+          18
+        ],
+        "source_strides_bytes": [
+          72,
+          4
+        ],
+        "target_strides_bytes": [
+          72,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global1:K": "K",
+      "6:global1:V": "V",
+      "6:global12:block_tables": "block_tables"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8,
+          8,
+          256
+        ],
+        "source_strides_bytes": [
+          4096,
+          512,
+          2
+        ],
+        "target_strides_bytes": [
+          4096,
+          512,
+          2
+        ]
+      },
+      "6:global1:K": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          18,
+          1,
+          64,
+          256
+        ],
+        "source_strides_bytes": [
+          32768,
+          32768,
+          512,
+          2
+        ],
+        "target_strides_bytes": [
+          32768,
+          32768,
+          512,
+          2
+        ]
+      },
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          18,
+          1,
+          64,
+          256
+        ],
+        "source_strides_bytes": [
+          32768,
+          32768,
+          512,
+          2
+        ],
+        "target_strides_bytes": [
+          32768,
+          32768,
+          512,
+          2
+        ]
+      },
+      "6:global12:block_tables": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1,
+          18
+        ],
+        "source_strides_bytes": [
+          72,
+          4
+        ],
+        "target_strides_bytes": [
+          72,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "kernel_cake_fmha_decode_smallm_f8167380e9cf9cf665b5_param_10+0": {
+        "type": "u32",
+        "literal": "18"
+      },
+      "kernel_cake_fmha_decode_smallm_f8167380e9cf9cf665b5_param_11+0": {
+        "type": "f32",
+        "literal": "0.09016844005556021"
+      },
+      "kernel_cake_fmha_decode_smallm_f8167380e9cf9cf665b5_param_12+0": {
+        "type": "u32",
+        "literal": "8"
+      },
+      "kernel_cake_fmha_decode_smallm_f8167380e9cf9cf665b5_param_13+0": {
+        "type": "u32",
+        "literal": "1"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global1:O",
+    "right_allocation": "6:global1:O",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      8,
+      8,
+      256
+    ],
+    "left_strides_bytes": [
+      4096,
+      512,
+      2
+    ],
+    "right_strides_bytes": [
+      4096,
+      512,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "Q",
+        "allocation": "6:global1:Q",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "K",
+        "allocation": "6:global1:K",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "V",
+        "allocation": "6:global1:V",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "block_tables",
+        "allocation": "6:global12:block_tables",
+        "dtype": "int32"
+      },
+      {
+        "name": "softmax_scale_log2",
+        "parameter": 11
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/flashinfer__cake_fmha_decode_smallm__n64_p64_q8_cluster9_cake_f8167380__sm_100a.ptx",
+    "optimized_input": "examples/flashinfer__cake_fmha_decode_smallm__n64_p64_q8_cluster9_cake_f8167380__sm_100a/input.json",
+    "optimized_input_sha256": "6d5a51c9bf186afb53a872b0ddc5fc38e9afad228c2a72f6dc6520ebf619986c",
+    "ptx_sha256": "19f4d13e3e6851787a3655b736960d12be5780db963efdc34b882f495c96584d",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [
+      {
+        "parameter": 9,
+        "offset": 0,
+        "element_type": "s32",
+        "shapes": [
+          [
+            1100
+          ]
+        ]
+      }
+    ],
+    "source": "Cake program N64_P64_Q8_C9 = cake_fmha_decode_smallm_f8167380 (64-row tile, page 64, q_len 8, 9 KV splits merged in DSMEM), _kernel.cu TU",
+    "upstream": [
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/csrc/cake_fmha_decode_smallm/cake_fmha_decode_smallm_f8167380e9cf9cf665b5_kernel.cu",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/csrc/cake_fmha_decode_smallm/cake_fmha_decode_smallm_f8167380e9cf9cf665b5_binding.cu",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/flashinfer/cake_fmha.py"
+    ],
+    "scope": "the cluster-9 route precondition: batch 1, q_len 8 (speculative decode), 8 q heads / 1 kv head, head_dim 256, HND paged KV page 64, kv_len 1100 (18 pages, block table [1, 18] bounded [0, 17]), bmm1 1/sqrt(256), bmm2 1, no sink/window, lse None (written to the workspace, not compared); grid 9 = one 9-CTA cluster, block 512, smem 224512.",
+    "notes": "O[t, h] = softmax_{k <= kv_len - 8 + t}(scale * Q[t,h].K[k]) V[k] (kernel vis_col = prefix + 1 + row / GROUP, prefix = kv_len - Q_LEN)."
+  }
+}

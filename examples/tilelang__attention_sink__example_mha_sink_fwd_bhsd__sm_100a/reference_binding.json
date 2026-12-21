@@ -1,0 +1,265 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global1:K": "K",
+      "6:global1:V": "V",
+      "6:global5:Sinks": "Sinks"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          4,
+          512,
+          128
+        ],
+        "source_strides_bytes": [
+          524288,
+          131072,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          524288,
+          131072,
+          256,
+          2
+        ]
+      },
+      "6:global1:K": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          4,
+          512,
+          128
+        ],
+        "source_strides_bytes": [
+          524288,
+          131072,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          524288,
+          131072,
+          256,
+          2
+        ]
+      },
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          4,
+          512,
+          128
+        ],
+        "source_strides_bytes": [
+          524288,
+          131072,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          524288,
+          131072,
+          256,
+          2
+        ]
+      },
+      "6:global5:Sinks": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global1:K": "K",
+      "6:global1:V": "V",
+      "6:global5:Sinks": "Sinks"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          4,
+          512,
+          128
+        ],
+        "source_strides_bytes": [
+          524288,
+          131072,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          524288,
+          131072,
+          256,
+          2
+        ]
+      },
+      "6:global1:K": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          4,
+          512,
+          128
+        ],
+        "source_strides_bytes": [
+          524288,
+          131072,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          524288,
+          131072,
+          256,
+          2
+        ]
+      },
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          4,
+          512,
+          128
+        ],
+        "source_strides_bytes": [
+          524288,
+          131072,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          524288,
+          131072,
+          256,
+          2
+        ]
+      },
+      "6:global5:Sinks": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global6:Output",
+    "right_allocation": "6:global6:Output",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      2,
+      4,
+      512,
+      128
+    ],
+    "left_strides_bytes": [
+      524288,
+      131072,
+      256,
+      2
+    ],
+    "right_strides_bytes": [
+      524288,
+      131072,
+      256,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "Q",
+        "allocation": "6:global1:Q",
+        "dtype": "float16"
+      },
+      {
+        "name": "K",
+        "allocation": "6:global1:K",
+        "dtype": "float16"
+      },
+      {
+        "name": "V",
+        "allocation": "6:global1:V",
+        "dtype": "float16"
+      },
+      {
+        "name": "Sinks",
+        "allocation": "6:global5:Sinks",
+        "dtype": "float16"
+      },
+      {
+        "name": "scale_log2",
+        "value": 0.127517431974411
+      },
+      {
+        "name": "log2e",
+        "value": 1.4426950216293335
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tilelang__attention_sink__example_mha_sink_fwd_bhsd__sm_100a.ptx",
+    "optimized_input": "examples/tilelang__attention_sink__example_mha_sink_fwd_bhsd__sm_100a/input.json",
+    "optimized_input_sha256": "19f4a3973c80d9eb4810c869733352437162891ad3df326f284aab4649fc5c23",
+    "ptx_sha256": "1ec994b9ca97efe329b1a88c361954a408a07f0f142e0d844ef15343f46f0a0b",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "examples/attention_sink/example_mha_sink_fwd_bhsd.py flashattn (window_size None: causal), argv --batch 2 --heads 4 --seq_q 512 --seq_kv 512",
+    "upstream": [
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/attention_sink/example_mha_sink_fwd_bhsd.py#L35-L190"
+    ],
+    "scope": "Shape: Q/K/V/Output fp16 [2, 4, 512, 128], Sinks fp16 [4]; grid 8x4x2, block 256, smem 81920; Q/K/V tensor maps, Output and Sinks by pointer.",
+    "notes": "sink term exp2(sink * 1.44269504) (f32 0x3FB8AA3B) as in the kernel; scale_log2 f32 0x3E0293EE"
+  }
+}

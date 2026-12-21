@@ -1,0 +1,104 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:x": "x"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          64,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:x": "x"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          64,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN2at6native29vectorized_elementwise_kernelILi8EZZZNS0_63_GLOBAL__N__23f23911_23_ActivationSiluKernel_cu_5e855d66_30859611silu_kernelERNS_18TensorIteratorBaseEENKUlvE_clEvENKUlvE4_clEvEUlN3c108BFloat16EE_St5arrayIPcLm2EELb0EEEviT0_T1__param_0+0": {
+        "type": "u32",
+        "literal": "65536"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global3:out",
+    "right_allocation": "6:global3:out",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      64,
+      1024
+    ],
+    "left_strides_bytes": [
+      2048,
+      2
+    ],
+    "right_strides_bytes": [
+      2048,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "x",
+        "allocation": "6:global1:x",
+        "dtype": "bfloat16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/pytorch__aten_ActivationSiluKernel__silu_bf16_vec8__sm_100a.ptx",
+    "optimized_input": "examples/pytorch__aten_ActivationSiluKernel__silu_bf16_vec8__sm_100a/input.json",
+    "optimized_input_sha256": "df63bde7d07fd2286d7d18fd443cdaf92b2956d493ecc2491df288db79aff142",
+    "ptx_sha256": "b7032a2071c6e637e7652fe06b9526b871ebf0e786dbe61fe67e55ae47409152",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "vectorized_elementwise_kernel (CUDALoops.cuh) with the cuda/ActivationSiluKernel.cu#L23-L36 functor",
+    "upstream": [
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/ActivationSiluKernel.cu#L23-L36",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/CUDALoops.cuh#L372-L473"
+    ],
+    "scope": "torch.nn.functional.silu(x), x bf16 [64, 1024] contiguous; grid 64, block 128, vec 8.",
+    "notes": "allocation_alignments: 256-byte bases of fresh PyTorch tensors (host can_vectorize_up_to check passes for them)."
+  }
+}

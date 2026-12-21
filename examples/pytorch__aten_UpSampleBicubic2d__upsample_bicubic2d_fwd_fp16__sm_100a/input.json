@@ -1,0 +1,290 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN2at6native53_GLOBAL__N__d9b6f5e1_20_UpSampleBicubic2d_cu_80ee57ca28upsample_bicubic2d_out_frameIN3c104HalfEfEEviT0_S5_bN5torch10headeronly6detail27GenericPackedTensorAccessorINS8_14TensorAccessorINS3_8ArrayRefIlEEKT_Lm3ENS7_16DefaultPtrTraitsElEENS_6detail16IndexBoundsCheckILm4ElEESE_Lm4ESF_lEENS9_INSA_ISC_SD_Lm3ESF_lEESJ_SD_Lm4ESF_lEE",
+  "launch": {
+    "grid_dim": [
+      36,
+      1,
+      1
+    ],
+    "block_dim": [
+      1024,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 36864
+    },
+    {
+      "parameter": 1,
+      "type": "f32",
+      "value": 0.5
+    },
+    {
+      "parameter": 2,
+      "type": "f32",
+      "value": 0.5
+    },
+    {
+      "parameter": 3,
+      "type": "u8",
+      "value": 0
+    },
+    {
+      "parameter": 4,
+      "type": "s64",
+      "value": 1,
+      "offset": 8
+    },
+    {
+      "parameter": 4,
+      "type": "s64",
+      "value": 36864,
+      "offset": 40
+    },
+    {
+      "parameter": 4,
+      "type": "s64",
+      "value": 4,
+      "offset": 16
+    },
+    {
+      "parameter": 4,
+      "type": "s64",
+      "value": 9216,
+      "offset": 48
+    },
+    {
+      "parameter": 4,
+      "type": "s64",
+      "value": 96,
+      "offset": 24
+    },
+    {
+      "parameter": 4,
+      "type": "s64",
+      "value": 96,
+      "offset": 56
+    },
+    {
+      "parameter": 4,
+      "type": "s64",
+      "value": 96,
+      "offset": 32
+    },
+    {
+      "parameter": 4,
+      "type": "s64",
+      "value": 1,
+      "offset": 64
+    },
+    {
+      "parameter": 5,
+      "type": "s64",
+      "value": 1,
+      "offset": 8
+    },
+    {
+      "parameter": 5,
+      "type": "s64",
+      "value": 147456,
+      "offset": 40
+    },
+    {
+      "parameter": 5,
+      "type": "s64",
+      "value": 4,
+      "offset": 16
+    },
+    {
+      "parameter": 5,
+      "type": "s64",
+      "value": 36864,
+      "offset": 48
+    },
+    {
+      "parameter": 5,
+      "type": "s64",
+      "value": 192,
+      "offset": 24
+    },
+    {
+      "parameter": 5,
+      "type": "s64",
+      "value": 192,
+      "offset": 56
+    },
+    {
+      "parameter": 5,
+      "type": "s64",
+      "value": 192,
+      "offset": 32
+    },
+    {
+      "parameter": 5,
+      "type": "s64",
+      "value": 1,
+      "offset": 64
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "num_elements"
+    },
+    {
+      "parameter": 1,
+      "type": "f32",
+      "name": "height_scale"
+    },
+    {
+      "parameter": 2,
+      "type": "f32",
+      "name": "width_scale"
+    },
+    {
+      "parameter": 3,
+      "type": "u8",
+      "name": "align_corners"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "x",
+      "name": "idata.data_",
+      "offset": 0
+    },
+    {
+      "parameter": 4,
+      "type": "s64",
+      "name": "idata.sizes_[0]",
+      "offset": 8
+    },
+    {
+      "parameter": 4,
+      "type": "s64",
+      "name": "idata.strides_[0]",
+      "offset": 40
+    },
+    {
+      "parameter": 4,
+      "type": "s64",
+      "name": "idata.sizes_[1]",
+      "offset": 16
+    },
+    {
+      "parameter": 4,
+      "type": "s64",
+      "name": "idata.strides_[1]",
+      "offset": 48
+    },
+    {
+      "parameter": 4,
+      "type": "s64",
+      "name": "idata.sizes_[2]",
+      "offset": 24
+    },
+    {
+      "parameter": 4,
+      "type": "s64",
+      "name": "idata.strides_[2]",
+      "offset": 56
+    },
+    {
+      "parameter": 4,
+      "type": "s64",
+      "name": "idata.sizes_[3]",
+      "offset": 32
+    },
+    {
+      "parameter": 4,
+      "type": "s64",
+      "name": "idata.strides_[3]",
+      "offset": 64
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "out",
+      "name": "odata.data_",
+      "offset": 0
+    },
+    {
+      "parameter": 5,
+      "type": "s64",
+      "name": "odata.sizes_[0]",
+      "offset": 8
+    },
+    {
+      "parameter": 5,
+      "type": "s64",
+      "name": "odata.strides_[0]",
+      "offset": 40
+    },
+    {
+      "parameter": 5,
+      "type": "s64",
+      "name": "odata.sizes_[1]",
+      "offset": 16
+    },
+    {
+      "parameter": 5,
+      "type": "s64",
+      "name": "odata.strides_[1]",
+      "offset": 48
+    },
+    {
+      "parameter": 5,
+      "type": "s64",
+      "name": "odata.sizes_[2]",
+      "offset": 24
+    },
+    {
+      "parameter": 5,
+      "type": "s64",
+      "name": "odata.strides_[2]",
+      "offset": 56
+    },
+    {
+      "parameter": 5,
+      "type": "s64",
+      "name": "odata.sizes_[3]",
+      "offset": 32
+    },
+    {
+      "parameter": 5,
+      "type": "s64",
+      "name": "odata.strides_[3]",
+      "offset": 64
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "x",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "out",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

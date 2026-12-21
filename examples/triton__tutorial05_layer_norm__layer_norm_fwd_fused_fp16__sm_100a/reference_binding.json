@@ -1,0 +1,226 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:X": "X",
+      "6:global1:W": "W",
+      "6:global1:B": "B"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:X": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1151,
+          8192
+        ],
+        "source_strides_bytes": [
+          16384,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          2
+        ]
+      },
+      "6:global1:W": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8192
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      },
+      "6:global1:B": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8192
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:X": "X",
+      "6:global1:W": "W",
+      "6:global1:B": "B"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:X": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1151,
+          8192
+        ],
+        "source_strides_bytes": [
+          16384,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          2
+        ]
+      },
+      "6:global1:W": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8192
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      },
+      "6:global1:B": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8192
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_layer_norm_fwd_fused_param_6+0": {
+        "type": "b32",
+        "literal": "8192"
+      },
+      "_layer_norm_fwd_fused_param_7+0": {
+        "type": "b32",
+        "literal": "8192"
+      },
+      "_layer_norm_fwd_fused_param_8+0": {
+        "type": "b32",
+        "literal": "925353388"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global1:Y",
+        "right_allocation": "6:global1:Y",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1151,
+          8192
+        ],
+        "left_strides_bytes": [
+          16384,
+          2
+        ],
+        "right_strides_bytes": [
+          16384,
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global4:Mean",
+        "right_allocation": "6:global4:Mean",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1151
+        ],
+        "left_strides_bytes": [
+          4
+        ],
+        "right_strides_bytes": [
+          4
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global4:Rstd",
+        "right_allocation": "6:global4:Rstd",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1151
+        ],
+        "left_strides_bytes": [
+          4
+        ],
+        "right_strides_bytes": [
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "X",
+        "allocation": "6:global1:X",
+        "dtype": "float16"
+      },
+      {
+        "name": "W",
+        "allocation": "6:global1:W",
+        "dtype": "float16"
+      },
+      {
+        "name": "B",
+        "allocation": "6:global1:B",
+        "dtype": "float16"
+      },
+      {
+        "name": "eps",
+        "value": 1e-05
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/triton__tutorial05_layer_norm__layer_norm_fwd_fused_fp16__sm_100a.ptx",
+    "optimized_input": "examples/triton__tutorial05_layer_norm__layer_norm_fwd_fused_fp16__sm_100a/input.json",
+    "optimized_input_sha256": "99eb86bd1d79710edd933d3ae72e5e3dd34834e4654b500f51c64f7e7759239c",
+    "ptx_sha256": "8e81bb87740d49340a4b6b16850ff08749a4b027329efdea208c414b6365fa11",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "python/tutorials/05-layer-norm.py _layer_norm_fwd_fused (Triton 59231e10, PTX ISA 9.5), BLOCK_SIZE=8192, num_warps=8",
+    "upstream": [
+      "https://github.com/triton-lang/triton/blob/59231e1093a6a66fed065821231d488cc881b123/python/tutorials/05-layer-norm.py#L48-L95",
+      "https://github.com/triton-lang/triton/blob/59231e1093a6a66fed065821231d488cc881b123/python/tutorials/05-layer-norm.py#L236-L256",
+      "https://github.com/triton-lang/triton/blob/59231e1093a6a66fed065821231d488cc881b123/python/tutorials/05-layer-norm.py#L300-L312"
+    ],
+    "scope": "test_layer_norm(1151, 8192): fp16 X [1151, 8192], W/B [8192], eps 1e-5 (test default); grid (M,) = 1151, block 256, smem 32 B (compile metadata); scratch pointers null.",
+    "notes": "mean = sum(x)/N, var = sum((x-mean)^2)/N, rstd = 1/sqrt(var+eps), Y = fp16((x-mean)*rstd*w + b); Mean/Rstd stored f32."
+  }
+}

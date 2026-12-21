@@ -1,0 +1,220 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN12tensorrt_llm3_v17kernels14group_rms_norm22GroupRMSNormBaseKernelI13__nv_bfloat166float4Li2ELb1ELb0EEEvNS2_14GroupRMSParamsIXT1_EEEi",
+  "launch": {
+    "grid_dim": [
+      64,
+      1,
+      1
+    ],
+    "block_dim": [
+      32,
+      8,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 1536,
+      "offset": 48
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 512,
+      "offset": 52
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 1536,
+      "offset": 56
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 512,
+      "offset": 60
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 1536,
+      "offset": 64
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 512,
+      "offset": 68
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 72
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 76
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 80
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 84
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 88
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 92
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 1,
+      "offset": 96
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 1,
+      "offset": 100
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 200
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 6,
+      "offset": 204
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 8,
+      "offset": 208
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 64,
+      "offset": 212
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 2,
+      "offset": 216
+    },
+    {
+      "parameter": 0,
+      "type": "f32",
+      "value": 1e-06,
+      "offset": 220
+    },
+    {
+      "parameter": 0,
+      "type": "f32",
+      "value": 0.0,
+      "offset": 224
+    },
+    {
+      "parameter": 0,
+      "type": "u8",
+      "value": 1,
+      "offset": 228
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "value": 1
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "x0",
+      "name": "x0@0"
+    },
+    {
+      "parameter": 0,
+      "offset": 8,
+      "type": "pointer",
+      "space": "global",
+      "object": "x1",
+      "name": "x1@8"
+    },
+    {
+      "parameter": 0,
+      "offset": 16,
+      "type": "pointer",
+      "space": "global",
+      "object": "y0",
+      "name": "y0@16"
+    },
+    {
+      "parameter": 0,
+      "offset": 24,
+      "type": "pointer",
+      "space": "global",
+      "object": "y1",
+      "name": "y1@24"
+    },
+    {
+      "parameter": 0,
+      "offset": 32,
+      "type": "pointer",
+      "space": "global",
+      "object": "w0",
+      "name": "w0@32"
+    },
+    {
+      "parameter": 0,
+      "offset": 40,
+      "type": "pointer",
+      "space": "global",
+      "object": "w1",
+      "name": "w1@40"
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "name": "rounds"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

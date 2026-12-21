@@ -1,0 +1,100 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "kernel_cutlass_kernel_TensorMapswizzleTensorMapSwizzles128b_3_dtypeclass_cutlassbase_dsltypingFloat16_tma_formatTensorMapDataFormatDEFAULT_1_box_dims64_128_descriptor_rank2_TensorMapswizz_0",
+  "launch": {
+    "grid_dim": [
+      2,
+      1,
+      1
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      2,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 32896
+  },
+  "arguments": [
+    {
+      "parameter": 2,
+      "type": "u64",
+      "value": 256,
+      "offset": 16
+    },
+    {
+      "parameter": 3,
+      "type": "u32",
+      "value": 64
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 2,
+      "offset": 0,
+      "type": "pointer",
+      "object": "C",
+      "name": "C.ptr@2+0"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "object": "A",
+      "element_type": "f16",
+      "global_shape": [
+        64,
+        256
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        128
+      ],
+      "box_shape": [
+        64,
+        128
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 1,
+      "offset": 0,
+      "object": "B",
+      "element_type": "f16",
+      "global_shape": [
+        64,
+        256
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        128
+      ],
+      "box_shape": [
+        64,
+        128
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

@@ -1,0 +1,363 @@
+{
+  "assumption_dependent": true,
+  "assumption_reporting": "triggered=null means applicability was not measured or analysis was not reached",
+  "assumptions": [
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "failed"
+  },
+  "diagnostics": [
+    {
+      "code": "same_value_writes_unproven",
+      "details": {
+        "count": 1,
+        "internal_stage": "memory_check",
+        "witnesses_path": "races"
+      },
+      "message": "Unordered writes cover the same bytes, and the value analysis could not prove that they store equal values.",
+      "stage": "synchronization"
+    }
+  ],
+  "evidence": {
+    "race_count": 1,
+    "race_samples_truncated": false,
+    "races": [
+      {
+        "first": {
+          "access_index": 0,
+          "actor": 928,
+          "bytes": 4,
+          "effect_index": 0,
+          "endpoint": {
+            "address": 7173,
+            "kind": "memory"
+          },
+          "event": 483241,
+          "instruction": 182164,
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/venv-triton/lib/python3.12/site-packages/triton_kernels/topk_details/_topk_forward.py",
+            "line": 152
+          },
+          "mode": "write"
+        },
+        "overlap": "constant byte ranges intersect",
+        "region": {
+          "address_space": "shared",
+          "allocation": "cta:(7, 0, 0):shared:physical.shared.cta.0",
+          "bytes": 4,
+          "offset": 32
+        },
+        "second": {
+          "access_index": 0,
+          "actor": 930,
+          "bytes": 4,
+          "effect_index": 0,
+          "endpoint": {
+            "address": 7173,
+            "kind": "memory"
+          },
+          "event": 484277,
+          "instruction": 182554,
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/venv-triton/lib/python3.12/site-packages/triton_kernels/topk_details/_topk_forward.py",
+            "line": 152
+          },
+          "mode": "write"
+        }
+      }
+    ]
+  },
+  "frontend_assumptions": {
+    "assertion_failure_forms": [
+      "trap",
+      "__assertfail"
+    ],
+    "assertion_uses": 0,
+    "atomic_uses": 0,
+    "bounded_loop_uses": 0,
+    "clc_failure": true,
+    "clc_uses": 0,
+    "data_branch_decisions": [],
+    "election_policy": {
+      "fallback": "lowest_member",
+      "preferred_lane": 0,
+      "strategy": "preferred_member"
+    },
+    "election_uses": 0,
+    "fixed_election": true,
+    "isolated_launch": true,
+    "noalias_unbounded": false,
+    "opaque_compute_regions": [],
+    "pointer_contract": {
+      "aliasing": "distinct_objects_noalias",
+      "extent_bytes": "unbounded"
+    },
+    "representative_branch_uses": 0,
+    "trap_only_equality_assertions_hold": true
+  },
+  "internal": {
+    "address_model": {
+      "address_invariants": [],
+      "kind": "symbolic",
+      "layers": [
+        0,
+        2
+      ],
+      "solver": "z3",
+      "solver_rlimit": 100000
+    },
+    "counts": {
+      "edges": 762880,
+      "events": 533568,
+      "instructions": 200704,
+      "memory_accesses": 91136,
+      "threads": 1024
+    },
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "failed",
+              "synchronization": "passed"
+            },
+            "prerequisite_result": "potential_race"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "frontend": {
+      "cluster_completion_joins": 0,
+      "cta_count": 8,
+      "diagnostic_sample_count": 0,
+      "executed_records": 1145856,
+      "implementation": "cpp",
+      "lowered_instruction_count": 200704,
+      "thread_count": 1024
+    },
+    "hb_queries": {
+      "memory": {
+        "algorithm": "not-built",
+        "batches": 0,
+        "cache_hits": 0,
+        "dfs_queries": 0,
+        "edge_visits": 0,
+        "filtered_queries": 0,
+        "queries": 0,
+        "shared_peak_index_bytes": 0
+      }
+    },
+    "implementation": "cpp",
+    "memory_analysis": {
+      "address_candidates": 355328,
+      "address_model": {
+        "cache_hits": 0,
+        "congruence_disjoint": 0,
+        "ground_disjoint": 0,
+        "ground_overlap": 0,
+        "injective_disjoint": 0,
+        "layer0_disjoint": 0,
+        "refined_pairs": 0,
+        "solver_queries": 0,
+        "solver_sat": 0,
+        "solver_unknown": 0,
+        "solver_unsat": 0
+      },
+      "candidate_generation_fallback": false,
+      "exhaustive": false,
+      "family_analysis": {
+        "access_families": 9456,
+        "affine_member_rows": 0,
+        "candidate_relations": 52064,
+        "hb_frontier_pieces": 127,
+        "hb_member_enumerations": 0,
+        "logical_accesses": 91136
+      },
+      "hb_algorithm": "member-relations",
+      "hb_batches": 6,
+      "hb_cache_hits": 0,
+      "hb_dfs_queries": 0,
+      "hb_edge_visits": 5540,
+      "hb_filtered_queries": 0,
+      "hb_peak_index_bytes": 0,
+      "hb_queries": 355328,
+      "hb_query_seconds": 0.015756512,
+      "overlap_queries": 12288,
+      "strategy": "conflict-family",
+      "unordered_candidates_examined": 12288
+    },
+    "memory_analysis_complete": true,
+    "mma_operand_ordering": {},
+    "mode": "verify",
+    "peak_footprint_mib": 528.0078125,
+    "required_order_domains": 0,
+    "required_orders": 0,
+    "same_value_writes": {
+      "groups": 3072,
+      "site_pairs": 24,
+      "status": "unproven",
+      "warnings": 0,
+      "writes": 12288
+    },
+    "search_complete": true,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "binding_diagnostic_count": 0,
+      "binding_diagnostics": [],
+      "execution_cohorts": 24,
+      "mapping_complete": true,
+      "memory_binding_stored_rows": 21984,
+      "memory_binding_templates": 9336,
+      "memory_bindings": 37888,
+      "memory_linking_templates_used": true,
+      "synchronization_groups": 1688,
+      "synchronization_groups_materialized": true,
+      "synthetic_synchronization_nodes": 0,
+      "thread_prefix_groups": 53200,
+      "value_diagnostic_count": 0,
+      "value_diagnostics": []
+    },
+    "source_violations": [],
+    "stage": "memory_check",
+    "synchronization_input": {
+      "compute_access_binding": "after_happens_before",
+      "kind": "ordering_endpoints",
+      "memory_address_payloads": false
+    },
+    "template_execution": {
+      "completed_ctas": 8,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 1152000,
+      "path_entries": 17920,
+      "record_bindings": 12024,
+      "record_nodes": 9616,
+      "splits": 8,
+      "template_steps": 9680,
+      "thread_memberships": 1024,
+      "value_nodes": 6745
+    },
+    "thread_record_compression": {
+      "completed_ctas": 8,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 1145856,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "unresolved_count": 0,
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "same_value_write_unproven",
+          "message": "Unordered writes of the same bytes could not be proven to store equal values.",
+          "stage": "pipeline"
+        }
+      ],
+      "duplicate_write_value_checks": 2786,
+      "equivalence_check": "blocked",
+      "initial_memory_regions": 12800,
+      "initial_read_families": 6384,
+      "instruction": "st.shared.b32 \t[%r68], %r700;",
+      "line": 1459,
+      "output_region_families": 0,
+      "output_regions": 0,
+      "processed_memory_actions": 18370,
+      "processed_memory_families": 0,
+      "read_substitutions": 13728,
+      "shared_read_families": 0,
+      "shared_read_instances": 0,
+      "stored_read_substitutions": 13728
+    },
+    "value_ir_instance_count": 1488896,
+    "value_ir_node_count": 23344,
+    "value_view_complete": true,
+    "verification_elapsed_seconds": 1.427707471,
+    "verification_result": "potential_race"
+  },
+  "peak_rss_mib": 528.296875,
+  "pipeline_elapsed_seconds": 3.147770375,
+  "result": "potential_race",
+  "rss_limit_mib": 85274,
+  "schema": "spverify.native-result/v1",
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "verification_limitations": [],
+  "warning_count": 0,
+  "warning_samples_truncated": false,
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.53
+}

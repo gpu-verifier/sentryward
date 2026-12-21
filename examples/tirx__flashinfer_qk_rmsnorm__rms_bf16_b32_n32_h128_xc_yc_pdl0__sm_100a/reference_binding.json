@@ -1,0 +1,177 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:x": "x",
+      "6:global6:weight": "weight"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          32,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global6:weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:x": "x",
+      "6:global6:weight": "weight"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          32,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global6:weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "flashinfer_qk_rmsnorm_kernel_param_3+0": {
+        "type": "u64",
+        "literal": "32"
+      },
+      "flashinfer_qk_rmsnorm_kernel_param_4+0": {
+        "type": "u64",
+        "literal": "32"
+      },
+      "flashinfer_qk_rmsnorm_kernel_param_5+0": {
+        "type": "f32",
+        "literal": "1e-06"
+      },
+      "flashinfer_qk_rmsnorm_kernel_param_6+0": {
+        "type": "u64",
+        "literal": "4096"
+      },
+      "flashinfer_qk_rmsnorm_kernel_param_7+0": {
+        "type": "u64",
+        "literal": "128"
+      },
+      "flashinfer_qk_rmsnorm_kernel_param_8+0": {
+        "type": "u64",
+        "literal": "4096"
+      },
+      "flashinfer_qk_rmsnorm_kernel_param_9+0": {
+        "type": "u64",
+        "literal": "128"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global1:y",
+    "right_allocation": "6:global1:y",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      32,
+      32,
+      128
+    ],
+    "left_strides_bytes": [
+      8192,
+      256,
+      2
+    ],
+    "right_strides_bytes": [
+      8192,
+      256,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "x",
+        "allocation": "6:global1:x",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "weight",
+        "allocation": "6:global6:weight",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "eps",
+        "parameter": 5
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tirx__flashinfer_qk_rmsnorm__rms_bf16_b32_n32_h128_xc_yc_pdl0__sm_100a.ptx",
+    "optimized_input": "examples/tirx__flashinfer_qk_rmsnorm__rms_bf16_b32_n32_h128_xc_yc_pdl0__sm_100a/input.json",
+    "optimized_input_sha256": "4882a84464917e7448fe933401719fa1bec2227db8758798c43b8118e23c73a6",
+    "ptx_sha256": "0ca2a1881d2a82c310bba5ab7bb4177e9d47df8dd3187842c7b9fafa3249c98b",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "tirx_kernels/ported/flashinfer/norm/qk_rmsnorm.py flashinfer_qk_rmsnorm (port of flashinfer QKRMSNormKernel), variant rmsnorm",
+    "upstream": [
+      "https://github.com/mlc-ai/TIRx-kernels/blob/16f05fc1dd50d4646b8790f3365f251216a1047a/tirx_kernels/ported/flashinfer/norm/qk_rmsnorm.py#L391-L742",
+      "https://github.com/mlc-ai/TIRx-kernels/blob/16f05fc1dd50d4646b8790f3365f251216a1047a/tirx_kernels/ported/flashinfer/norm/qk_rmsnorm.py#L751-L760",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/include/flashinfer/norm.cuh#L302-L420"
+    ],
+    "scope": "config rms_bf16_b32_n32_h128_xc_yc_pdl0: x, y bf16 [32, 32, 128] compact (batch stride 4096, head stride 128), weight [128], eps 1e-6 (_DEFAULT_EPS), weight_bias 0; _source_config(128): 16 threads per row, 128 threads, 8 rows per CTA -> grid 128, dynamic smem 2048 (cp.async tile) + 32 (warp partials) = 2080.",
+    "notes": "per (batch, head) row: y = bf16(x * rsqrt(sum(x^2)/128 + eps) * w). PTX parameter order weight (0), x (1), y (2): TIRx device signature order."
+  }
+}

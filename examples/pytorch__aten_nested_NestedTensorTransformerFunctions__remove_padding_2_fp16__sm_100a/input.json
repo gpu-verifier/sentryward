@@ -1,0 +1,155 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN2at6native16remove_padding_2IN3c104HalfEEEvPKT_PS4_PKiS9_S9_ii",
+  "launch": {
+    "grid_dim": [
+      4,
+      16,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 5,
+      "type": "u32",
+      "value": 2
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "value": 4
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "padded",
+      "name": "padded"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "out",
+      "name": "out"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "offsets",
+      "name": "offsets"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "input_sizes",
+      "name": "input_sizes"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "output_sizes",
+      "name": "output_sizes"
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "name": "output_dim"
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "name": "batch_size"
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "padded",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "out",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "offsets",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    }
+  ],
+  "shape_arrays": [
+    {
+      "parameter": 4,
+      "element_type": "s32",
+      "shapes": [
+        [
+          16,
+          512
+        ],
+        [
+          12,
+          512
+        ],
+        [
+          10,
+          512
+        ],
+        [
+          8,
+          512
+        ]
+      ]
+    },
+    {
+      "parameter": 3,
+      "element_type": "s32",
+      "shapes": [
+        [
+          4,
+          16,
+          512
+        ]
+      ]
+    },
+    {
+      "parameter": 2,
+      "element_type": "s32",
+      "shapes": [
+        [
+          0
+        ],
+        [
+          8192
+        ],
+        [
+          14336
+        ],
+        [
+          19456
+        ]
+      ]
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

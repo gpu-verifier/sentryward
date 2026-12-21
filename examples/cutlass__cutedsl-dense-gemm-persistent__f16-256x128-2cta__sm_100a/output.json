@@ -1,0 +1,6719 @@
+{
+  "assumption_dependent": true,
+  "assumption_reporting": "triggered=null means applicability was not measured or analysis was not reached",
+  "assumptions": [
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": true
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "failed"
+  },
+  "diagnostics": [
+    {
+      "code": "access_completion_before_deallocation_not_proven",
+      "details": {
+        "constraint": "access_completion_before_dealloc",
+        "count": 262144,
+        "internal_stage": "lifecycle_check",
+        "witnesses": [
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 115,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 395,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 674,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 953,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 1232,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 1511,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 1790,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 2069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 2348,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 2627,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 2906,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 3185,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 3464,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 3743,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 4022,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 4301,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 4580,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 4859,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 5138,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 5417,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 5696,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 5975,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 6254,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 6533,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 6812,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 7091,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 7370,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 7649,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 7928,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 8207,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 8486,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 8765,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          }
+        ],
+        "witnesses_truncated": true
+      },
+      "message": "tcgen05.load must complete before the allocation is deallocated",
+      "stage": "synchronization"
+    },
+    {
+      "code": "paired_access_completion_before_deallocation_not_proven",
+      "details": {
+        "constraint": "tmem_group2_access_before_dealloc",
+        "count": 524288,
+        "internal_stage": "lifecycle_check",
+        "witnesses": [
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 115,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 159,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1109
+              },
+              "ptx": {
+                "instruction_index": 910,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 203,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1191
+              },
+              "ptx": {
+                "instruction_index": 991,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 247,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1273
+              },
+              "ptx": {
+                "instruction_index": 1072,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 395,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 439,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1109
+              },
+              "ptx": {
+                "instruction_index": 910,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 483,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1191
+              },
+              "ptx": {
+                "instruction_index": 991,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 527,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1273
+              },
+              "ptx": {
+                "instruction_index": 1072,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 674,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 718,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1109
+              },
+              "ptx": {
+                "instruction_index": 910,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 762,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1191
+              },
+              "ptx": {
+                "instruction_index": 991,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 806,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1273
+              },
+              "ptx": {
+                "instruction_index": 1072,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 953,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 997,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1109
+              },
+              "ptx": {
+                "instruction_index": 910,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 1041,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1191
+              },
+              "ptx": {
+                "instruction_index": 991,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 1085,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1273
+              },
+              "ptx": {
+                "instruction_index": 1072,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 1232,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 1276,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1109
+              },
+              "ptx": {
+                "instruction_index": 910,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 1320,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1191
+              },
+              "ptx": {
+                "instruction_index": 991,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 1364,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1273
+              },
+              "ptx": {
+                "instruction_index": 1072,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 1511,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 1555,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1109
+              },
+              "ptx": {
+                "instruction_index": 910,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 1599,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1191
+              },
+              "ptx": {
+                "instruction_index": 991,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 1643,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1273
+              },
+              "ptx": {
+                "instruction_index": 1072,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 1790,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 1834,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1109
+              },
+              "ptx": {
+                "instruction_index": 910,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 1878,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1191
+              },
+              "ptx": {
+                "instruction_index": 991,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 1922,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1273
+              },
+              "ptx": {
+                "instruction_index": 1072,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 2069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1028
+              },
+              "ptx": {
+                "instruction_index": 830,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 2113,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1109
+              },
+              "ptx": {
+                "instruction_index": 910,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 2157,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1191
+              },
+              "ptx": {
+                "instruction_index": 991,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30,
+              32,
+              34,
+              36,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62
+            ],
+            "from_effects_count": 32,
+            "from_effects_truncated": false,
+            "from_instruction": 2201,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1273
+              },
+              "ptx": {
+                "instruction_index": 1072,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+                "line": 1393
+              },
+              "ptx": {
+                "instruction_index": 1182,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          }
+        ],
+        "witnesses_truncated": true
+      },
+      "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+      "stage": "synchronization"
+    }
+  ],
+  "evidence": {
+    "failed_required_orders": [
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 115,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 395,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 674,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 953,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 1232,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 1511,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 1790,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 2069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 2348,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 2627,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 2906,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 3185,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 3464,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 3743,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 4022,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 4301,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 4580,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 4859,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 5138,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 5417,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 5696,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 5975,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 6254,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 6533,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 6812,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 7091,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 7370,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 7649,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 7928,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 8207,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 8486,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60,
+          62
+        ],
+        "from_effects_count": 32,
+        "from_effects_truncated": false,
+        "from_instruction": 8765,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1028
+          },
+          "ptx": {
+            "instruction_index": 830,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/cutlass__cutedsl-dense-gemm-persistent__f16-256x128-2cta__sm_100a.ptx",
+            "line": 1393
+          },
+          "ptx": {
+            "instruction_index": 1182,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      }
+    ],
+    "failed_required_orders_count": 786432,
+    "failed_required_orders_sample_limit": 32,
+    "failed_required_orders_truncated": true
+  },
+  "frontend_assumptions": {
+    "assertion_failure_forms": [
+      "trap",
+      "__assertfail"
+    ],
+    "assertion_uses": 0,
+    "atomic_uses": 0,
+    "bounded_loop_uses": 0,
+    "clc_failure": true,
+    "clc_uses": 0,
+    "data_branch_decisions": [],
+    "election_policy": {
+      "fallback": "lowest_member",
+      "preferred_lane": 0,
+      "strategy": "preferred_member"
+    },
+    "election_uses": 25344,
+    "fixed_election": true,
+    "isolated_launch": true,
+    "noalias_unbounded": false,
+    "opaque_compute_regions": [],
+    "pointer_contract": {
+      "aliasing": "distinct_objects_noalias",
+      "extent_bytes": "unbounded"
+    },
+    "representative_branch_uses": 0,
+    "trap_only_equality_assertions_hold": true
+  },
+  "internal": {
+    "address_model": {
+      "address_invariants": [],
+      "kind": "symbolic",
+      "layers": [
+        0,
+        2
+      ],
+      "solver": "z3",
+      "solver_rlimit": 100000
+    },
+    "counts": {
+      "edges": 1355742,
+      "events": 532621,
+      "instructions": 84360,
+      "threads": 384
+    },
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "incomplete"
+            },
+            "prerequisite_result": "invalid_lifecycle"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "error": {
+      "code": "access_completion_before_deallocation_not_proven",
+      "message": "tcgen05.load must complete before the allocation is deallocated"
+    },
+    "frontend": {
+      "cluster_completion_joins": 1,
+      "cta_count": 16,
+      "diagnostic_sample_count": 0,
+      "executed_records": 1576088,
+      "implementation": "cpp",
+      "lowered_instruction_count": 84360,
+      "thread_count": 3072
+    },
+    "hb_queries": {
+      "required_orders": {
+        "algorithm": "member-relations",
+        "batches": 8,
+        "edge_visits": 220607,
+        "member_enumerations": 0,
+        "request_construction": {
+          "concrete_pair_materializations": 0,
+          "endpoint_reads": 71130,
+          "family_requests": 6622,
+          "logical_orders": 102557,
+          "owner_bindings": 203164,
+          "stored_orders": 2301
+        }
+      }
+    },
+    "implementation": "cpp",
+    "memory_analysis_complete": false,
+    "mma_operand_ordering": {},
+    "mode": "verify",
+    "peak_footprint_mib": 412.96484375,
+    "required_order_domains": 2301,
+    "required_orders": 102557,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "binding_diagnostic_count": 0,
+      "binding_diagnostics": [],
+      "execution_cohorts": 28,
+      "mapping_complete": true,
+      "memory_binding_stored_rows": 128021,
+      "memory_binding_templates": 5658,
+      "memory_bindings": 297282,
+      "memory_linking_templates_used": true,
+      "synchronization_groups": 2387,
+      "synchronization_groups_materialized": true,
+      "synthetic_synchronization_nodes": 37,
+      "thread_prefix_groups": 113242,
+      "value_diagnostic_count": 0,
+      "value_diagnostics": []
+    },
+    "source_violations": [],
+    "stage": "lifecycle_check",
+    "synchronization_input": {
+      "compute_access_binding": "after_happens_before",
+      "kind": "ordering_endpoints",
+      "memory_address_payloads": false
+    },
+    "template_execution": {
+      "completed_ctas": 16,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 1611184,
+      "path_entries": 66456,
+      "record_bindings": 59680,
+      "record_nodes": 48712,
+      "splits": 104,
+      "template_steps": 50824,
+      "thread_memberships": 3072,
+      "value_nodes": 18220
+    },
+    "thread_record_compression": {
+      "completed_ctas": 16,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 1576088,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "incomplete"
+            },
+            "prerequisite_result": "invalid_lifecycle",
+            "prerequisite_status": "unsafe_lifecycle"
+          },
+          "stage": "pipeline"
+        }
+      ],
+      "equivalence_check": "blocked",
+      "prerequisite_status": "unsafe_lifecycle"
+    },
+    "value_ir_instance_count": 849553,
+    "value_ir_node_count": 104935,
+    "value_view_complete": true
+  },
+  "peak_rss_mib": 461.6171875,
+  "pipeline_elapsed_seconds": 1.725285647,
+  "result": "invalid_lifecycle",
+  "rss_limit_mib": 85274,
+  "schema": "spverify.native-result/v1",
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "verification_limitations": [],
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.56
+}

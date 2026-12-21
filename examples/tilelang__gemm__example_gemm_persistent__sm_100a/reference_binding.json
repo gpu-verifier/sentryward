@@ -1,0 +1,139 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:A": "A",
+      "6:global1:B": "B"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2048,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      },
+      "6:global1:B": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:A": "A",
+      "6:global1:B": "B"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2048,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      },
+      "6:global1:B": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global1:C",
+    "right_allocation": "6:global1:C",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      2048,
+      4096
+    ],
+    "left_strides_bytes": [
+      8192,
+      2
+    ],
+    "right_strides_bytes": [
+      8192,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "A",
+        "allocation": "6:global1:A",
+        "dtype": "float16"
+      },
+      {
+        "name": "B",
+        "allocation": "6:global1:B",
+        "dtype": "float16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tilelang__gemm__example_gemm_persistent__sm_100a.ptx",
+    "optimized_input": "examples/tilelang__gemm__example_gemm_persistent__sm_100a/input.json",
+    "optimized_input_sha256": "cc0cc9e37247a4342d3c5c38fa22c4cffb65d43e37f0c90c5ec71500858ceda4",
+    "ptx_sha256": "4073d115972c2c3db8d3201ee732cc56ee5d8ed70546c034b49d70d74ff49bd2",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "examples/gemm/example_gemm_persistent.py entry matmul_persistent_kernel (TileLang 0.1.15+git439e5cec, sm_100a)",
+    "upstream": [
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/gemm/example_gemm_persistent.py"
+    ],
+    "scope": "M=2048 N=4096 K=1024 (argparse default 8192^3): 256 tiles of 128x256 over 148 persistent CTAs (2 waves, T.Persistent), block_K 64, 3 stages, 384 threads (TileLang auto warp specialization), fp16, f32 accumulation. Launch facts (grid, block, cluster, dynamic smem, PTX parameter order, tensor maps) from the TileLang lowering.",
+    "notes": "C = fp16(A @ B) (example ref_program: A @ B)."
+  }
+}

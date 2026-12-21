@@ -1,0 +1,153 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "kernel_cutlass_decode_kernel___main__GroupedQueryAttentionDecode_object_at_______tensorptrbf16gmemalign16o1281281div128_tensorptrbf16gmemalign16o1281281div128_tensorptrbf16gmemalign16o128_0",
+  "launch": {
+    "grid_dim": [
+      4,
+      1,
+      8
+    ],
+    "block_dim": [
+      512,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      4,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 232448
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 1024
+    },
+    {
+      "parameter": 1,
+      "type": "f32",
+      "value": 0.127517431974411
+    }
+  ],
+  "declarations": [],
+  "tma_descriptors": [
+    {
+      "parameter": 4,
+      "object": "Q",
+      "element_type": "bf16",
+      "global_shape": [
+        128,
+        8,
+        8
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        256,
+        2048
+      ],
+      "box_shape": [
+        64,
+        8,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 6,
+      "object": "K",
+      "element_type": "bf16",
+      "global_shape": [
+        128,
+        1024,
+        8
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        256,
+        262144
+      ],
+      "box_shape": [
+        64,
+        128,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 8,
+      "object": "V",
+      "element_type": "bf16",
+      "global_shape": [
+        128,
+        1024,
+        8
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        256,
+        262144
+      ],
+      "box_shape": [
+        64,
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 10,
+      "object": "O",
+      "element_type": "bf16",
+      "global_shape": [
+        128,
+        8,
+        8
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        256,
+        2048
+      ],
+      "box_shape": [
+        64,
+        8,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {},
+    "parameters": {},
+    "layouts": {}
+  },
+  "right_inputs": {
+    "allocations": {},
+    "parameters": {},
+    "layouts": {},
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global1:A",
+    "right_allocation": "6:global1:A",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      1024
+    ],
+    "left_strides_bytes": [
+      4
+    ],
+    "right_strides_bytes": [
+      4
+    ]
+  },
+  "reference": {
+    "arguments": []
+  },
+  "provenance": {
+    "ptx": "corpus/tilelang__rand__rand_uint__sm_100a.ptx",
+    "optimized_input": "examples/tilelang__rand__rand_uint__sm_100a/input.json",
+    "optimized_input_sha256": "588daa3ee6f7a76fd74f2d55488db98840b7c4d04437a98cf43481c4a65ccc73",
+    "ptx_sha256": "8f09db4aa9808a6cbc397b6c0ec85d29a55ef1087fd51f02dbca850dbbcd7702",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "examples/rand/rand_uint.py entry tilelang_rand_1d_kernel (TileLang 0.1.15+git439e5cec, sm_100a)",
+    "upstream": [
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/rand/rand_uint.py"
+    ],
+    "scope": "Example default M=1024, seed 42 (compiled in), grid 8 x 1 thread. Launch facts (grid, block, cluster, dynamic smem, PTX parameter order, tensor maps) from the TileLang lowering.",
+    "notes": "Output-only kernel: the reference has no tensor inputs."
+  }
+}

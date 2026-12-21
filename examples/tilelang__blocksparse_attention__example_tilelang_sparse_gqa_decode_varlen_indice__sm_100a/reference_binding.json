@@ -1,0 +1,340 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global1:K": "K",
+      "6:global1:V": "V",
+      "6:global13:block_indices": "block_indices",
+      "6:global13:cache_seqlens": "cache_seqlens"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global1:K": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          2048,
+          8,
+          128
+        ],
+        "source_strides_bytes": [
+          4194304,
+          2048,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          4194304,
+          2048,
+          256,
+          2
+        ]
+      },
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          2048,
+          8,
+          128
+        ],
+        "source_strides_bytes": [
+          4194304,
+          2048,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          4194304,
+          2048,
+          256,
+          2
+        ]
+      },
+      "6:global13:block_indices": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          2,
+          8,
+          13
+        ],
+        "source_strides_bytes": [
+          416,
+          52,
+          4
+        ],
+        "target_strides_bytes": [
+          416,
+          52,
+          4
+        ]
+      },
+      "6:global13:cache_seqlens": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          2
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global1:K": "K",
+      "6:global1:V": "V",
+      "6:global13:block_indices": "block_indices",
+      "6:global13:cache_seqlens": "cache_seqlens"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global1:K": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          2048,
+          8,
+          128
+        ],
+        "source_strides_bytes": [
+          4194304,
+          2048,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          4194304,
+          2048,
+          256,
+          2
+        ]
+      },
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          2048,
+          8,
+          128
+        ],
+        "source_strides_bytes": [
+          4194304,
+          2048,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          4194304,
+          2048,
+          256,
+          2
+        ]
+      },
+      "6:global13:block_indices": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          2,
+          8,
+          13
+        ],
+        "source_strides_bytes": [
+          416,
+          52,
+          4
+        ],
+        "target_strides_bytes": [
+          416,
+          52,
+          4
+        ]
+      },
+      "6:global13:cache_seqlens": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          2
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "main_kernel_param_7+0": {
+        "type": "u32",
+        "literal": "13"
+      },
+      "main_kernel_param_8+0": {
+        "type": "u32",
+        "literal": "8"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global14:Output_partial",
+        "right_allocation": "6:global14:Output_partial",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          2,
+          32,
+          8,
+          128
+        ],
+        "left_strides_bytes": [
+          131072,
+          4096,
+          512,
+          4
+        ],
+        "right_strides_bytes": [
+          131072,
+          4096,
+          512,
+          4
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global4:glse",
+        "right_allocation": "6:global4:glse",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          2,
+          32,
+          8
+        ],
+        "left_strides_bytes": [
+          1024,
+          32,
+          4
+        ],
+        "right_strides_bytes": [
+          1024,
+          32,
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "Q",
+        "allocation": "6:global1:Q",
+        "dtype": "float16"
+      },
+      {
+        "name": "K",
+        "allocation": "6:global1:K",
+        "dtype": "float16"
+      },
+      {
+        "name": "V",
+        "allocation": "6:global1:V",
+        "dtype": "float16"
+      },
+      {
+        "name": "block_indices",
+        "allocation": "6:global13:block_indices",
+        "dtype": "int32"
+      },
+      {
+        "name": "cache_seqlens",
+        "allocation": "6:global13:cache_seqlens",
+        "dtype": "int32"
+      },
+      {
+        "name": "scale_log2",
+        "value": 0.127517431974411
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tilelang__blocksparse_attention__example_tilelang_sparse_gqa_decode_varlen_indice__sm_100a.ptx",
+    "optimized_input": "examples/tilelang__blocksparse_attention__example_tilelang_sparse_gqa_decode_varlen_indice__sm_100a/input.json",
+    "optimized_input_sha256": "f734235d1ca13faaf93eb4113b22115a1149251a043ffbb9d44fa75b5d4b0498",
+    "ptx_sha256": "4dea98631d3d42a71835263856c94971a9ac0bf7e11fc0078872442efc4e543d",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "examples/blocksparse_attention/example_tilelang_sparse_gqa_decode_varlen_indice.py flashattn split kernel; argv --batch 2 --max_cache_seqlen 2048 (heads 32/8, dim 128, sparse_ratio 0.8, block_size 32, block_H 64, num_split from num_splits_heuristic = 8)",
+    "upstream": [
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/blocksparse_attention/example_tilelang_sparse_gqa_decode_varlen_indice.py#L20-L115",
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/blocksparse_attention/example_tilelang_sparse_gqa_decode_varlen_indice.py#L329-L380"
+    ],
+    "scope": "Shape: Q fp16 [2, 32, 128], K/V fp16 [2, 2048, 8, 128], block_indices int32 [2, 8, 13] (num_blocks 13), cache_seqlens int32 [2], glse f32 [2, 32, 8], Output_partial f32 [2, 32, 8, 128]; num_blocks 13, num_split 8 scalars; grid 2x8x8, block 256, smem 49152. Producer values: cache_seqlens = randint(1, 2048); block_indices = -1 padding plus distinct block ids < ceil(cache_seqlens/32) <= 64 (tensor_properties bounds [-1, 63] and [1, 2047]).",
+    "notes": "only the split kernel is analysed; glse mapped as ln/ln2"
+  }
+}

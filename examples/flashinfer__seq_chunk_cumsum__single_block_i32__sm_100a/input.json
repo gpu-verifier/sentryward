@@ -1,0 +1,126 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN10flashinfer5mamba20SeqChunkCumsumKernelIiEEvPKT_PKiS6_Piiii",
+  "launch": {
+    "grid_dim": [
+      1,
+      1,
+      1
+    ],
+    "block_dim": [
+      32,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 256
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "value": 6
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "value": 4
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "seq_idx",
+      "name": "seq_idx"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "chunk_indices",
+      "name": "chunk_indices"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "chunk_offsets",
+      "name": "chunk_offsets"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "output",
+      "name": "output"
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "chunk_size"
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "name": "num_logical_chunks"
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "name": "num_seqs"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "seq_idx",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "seq_idx",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 3
+    },
+    {
+      "object": "chunk_indices",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "chunk_indices",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 3
+    },
+    {
+      "object": "chunk_offsets",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "chunk_offsets",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 255
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

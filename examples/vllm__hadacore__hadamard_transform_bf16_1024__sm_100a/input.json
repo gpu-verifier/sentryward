@@ -1,0 +1,54 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN8hadacore25hadamard_transform_kernelILl2ELl2ELl10ELl16ELb0ELN3c1010ScalarTypeE15EEEvPtS3_i",
+  "launch": {
+    "grid_dim": [
+      32,
+      1,
+      1
+    ],
+    "block_dim": [
+      64,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 2048
+  },
+  "arguments": [
+    {
+      "parameter": 2,
+      "type": "u32",
+      "value": 128
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "x",
+      "name": "x"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "out",
+      "name": "out"
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "name": "total_num_chunks"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN4vllm25masked_act_and_mul_kernelIN3c108BFloat16EXadL_ZNS_11silu_kernelIS2_EET_RKS4_fEELb1ELb0ELb1EEEvPS4_PS5_PKiiifff",
+  "launch": {
+    "grid_dim": [
+      3,
+      8,
+      32
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 3,
+      "type": "u32",
+      "value": 64
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 768
+    },
+    {
+      "parameter": 5,
+      "type": "f32",
+      "value": 0.0
+    },
+    {
+      "parameter": 6,
+      "type": "f32",
+      "value": 1.0
+    },
+    {
+      "parameter": 7,
+      "type": "f32",
+      "value": 0.0
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "out",
+      "name": "out"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "input",
+      "name": "input"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "valid_token_counts",
+      "name": "valid_token_counts"
+    },
+    {
+      "parameter": 3,
+      "type": "u32",
+      "name": "max_num_tokens"
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "d"
+    },
+    {
+      "parameter": 5,
+      "type": "f32",
+      "name": "limit"
+    },
+    {
+      "parameter": 6,
+      "type": "f32",
+      "name": "alpha"
+    },
+    {
+      "parameter": 7,
+      "type": "f32",
+      "name": "beta"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "valid_token_counts",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "valid_token_counts",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 64
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global6:logits": "logits"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:logits": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          320,
+          128
+        ],
+        "source_strides_bytes": [
+          512,
+          4
+        ],
+        "target_strides_bytes": [
+          512,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global6:logits": "logits"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:logits": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          320,
+          128
+        ],
+        "source_strides_bytes": [
+          512,
+          4
+        ],
+        "target_strides_bytes": [
+          512,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global10:topk_gates",
+        "right_allocation": "6:global10:topk_gates",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          320,
+          6
+        ],
+        "left_strides_bytes": [
+          24,
+          4
+        ],
+        "right_strides_bytes": [
+          24,
+          4
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global12:topk_indices",
+        "right_allocation": "6:global12:topk_indices",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          320,
+          6
+        ],
+        "left_strides_bytes": [
+          24,
+          4
+        ],
+        "right_strides_bytes": [
+          24,
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "logits",
+        "allocation": "6:global6:logits",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tilelang__topk__example_topk__sm_100a.ptx",
+    "optimized_input": "examples/tilelang__topk__example_topk__sm_100a/input.json",
+    "optimized_input_sha256": "2f8ec62554da26f42272ab84750304d071dad327ce045dcac36074ace1d7250a",
+    "ptx_sha256": "cab8044c4195fdaa231e086b36438f82c33a507de66420e49033da68b68a948d",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "upstream": [
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/topk/example_topk.py"
+    ],
+    "source": "examples/topk/example_topk.py tl_topk (blk_m 64, threads 128), main() defaults M 320, N 128, topk 6",
+    "scope": "upstream main() defaults: M 320 tokens, N 128 experts, topk 6, blk_m 64; grid 5, block 128.",
+    "notes": "Reference = the selection order of torch.topk (upstream ref) made explicit for ties."
+  }
+}

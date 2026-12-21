@@ -1,0 +1,336 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global1:K": "K",
+      "6:global1:V": "V",
+      "6:global12:cu_seqlens_k": "cu_seqlens_k",
+      "6:global5:s_aux": "s_aux"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global1:K": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          576,
+          8,
+          128
+        ],
+        "source_strides_bytes": [
+          2048,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          256,
+          2
+        ]
+      },
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          576,
+          8,
+          128
+        ],
+        "source_strides_bytes": [
+          2048,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          256,
+          2
+        ]
+      },
+      "6:global12:cu_seqlens_k": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          2
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global5:s_aux": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          32
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global1:K": "K",
+      "6:global1:V": "V",
+      "6:global12:cu_seqlens_k": "cu_seqlens_k",
+      "6:global5:s_aux": "s_aux"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global1:K": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          576,
+          8,
+          128
+        ],
+        "source_strides_bytes": [
+          2048,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          256,
+          2
+        ]
+      },
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          576,
+          8,
+          128
+        ],
+        "source_strides_bytes": [
+          2048,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          256,
+          2
+        ]
+      },
+      "6:global12:cu_seqlens_k": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          2
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global5:s_aux": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          32
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global6:Output",
+        "right_allocation": "6:global6:Output",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          32,
+          128
+        ],
+        "left_strides_bytes": [
+          8192,
+          256,
+          2
+        ],
+        "right_strides_bytes": [
+          8192,
+          256,
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global1:S",
+        "right_allocation": "6:global1:S",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          32,
+          8
+        ],
+        "left_strides_bytes": [
+          512,
+          16,
+          2
+        ],
+        "right_strides_bytes": [
+          512,
+          16,
+          2
+        ],
+        "uncompared": [
+          {
+            "start": [
+              0,
+              0,
+              5
+            ],
+            "stop": [
+              1,
+              32,
+              8
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "Q",
+        "allocation": "6:global1:Q",
+        "dtype": "float16"
+      },
+      {
+        "name": "K",
+        "allocation": "6:global1:K",
+        "dtype": "float16"
+      },
+      {
+        "name": "V",
+        "allocation": "6:global1:V",
+        "dtype": "float16"
+      },
+      {
+        "name": "cu_seqlens_k",
+        "allocation": "6:global12:cu_seqlens_k",
+        "dtype": "int32"
+      },
+      {
+        "name": "s_aux",
+        "allocation": "6:global5:s_aux",
+        "dtype": "float32"
+      },
+      {
+        "name": "scale_log2",
+        "value": 0.127517431974411
+      },
+      {
+        "name": "log2e",
+        "value": 1.4426950408889634
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tilelang__flash_decoding__example_gqa_decode_varlen_logits__sm_100a.ptx",
+    "optimized_input": "examples/tilelang__flash_decoding__example_gqa_decode_varlen_logits__sm_100a/input.json",
+    "optimized_input_sha256": "c3ec9be7a74f75cca8943d01f0e8f5440b01ba823a7001104b8c9fd3937001a7",
+    "ptx_sha256": "0d68df1b3d1c1b25ccb2d5b7385a4ece3513e5148ced2d31a841bb9ec4ab98c6",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [
+      {
+        "parameter": 5,
+        "offset": 0,
+        "element_type": "s32",
+        "shapes": [
+          [
+            0
+          ],
+          [
+            576
+          ]
+        ]
+      }
+    ],
+    "source": "examples/flash_decoding/example_gqa_decode_varlen_logits.py flashattn(batch 1, 32, 8, max_seqlen_kv 1024, total 576, 128, has_sink True) default config block_N 128 block_H 64 num_split 1 num_stages 1 threads 128 (speed_benchmark_decode_comparison, argv --k_seqlen 1024)",
+    "upstream": [
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/flash_decoding/example_gqa_decode_varlen_logits.py#L38-L166",
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/flash_decoding/example_gqa_decode_varlen_logits.py#L169-L260"
+    ],
+    "scope": "Shape from the example call: Q fp16 [1, 32, 128], K/V fp16 [576, 8, 128] (total tokens from randint(256, 1025)), cu_seqlens_k int32 [2] = [0, 576] (producer values; bounds [0, 576] declared), s_aux f32 [32], Output fp16 [1, 32, 128], S fp16 [1, 32, 8]; grid 1x8, block 256, smem 83968.",
+    "notes": "upstream semantics; the kernel adds s_aux to the rescaled row sum (logsum += s_aux) instead of exp(sink - max) as in ref_attention; S columns 5-7 are uncompared: the kernel writes only ceil(seqlen_k / 128) = 5 block columns of S (seqlen_k 576 in this input) and copies columns 5-7 from never-written shared memory; upstream's test compares S_tl[:, :, :num_blocks] with num_blocks = ceil(max seqlen / block_size) (example_gqa_decode_varlen_logits.py L220-L222 at 439e5cec)"
+  }
+}

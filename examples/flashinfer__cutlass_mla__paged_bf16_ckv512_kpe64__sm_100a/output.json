@@ -1,0 +1,3362 @@
+{
+  "assumption_dependent": true,
+  "assumption_reporting": "triggered=null means applicability was not measured or analysis was not reached",
+  "assumptions": [
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": true
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "failed"
+  },
+  "diagnostics": [
+    {
+      "code": "allocation_before_use_not_proven",
+      "details": {
+        "constraint": "allocation_before_use",
+        "count": 5120,
+        "internal_stage": "lifecycle_check",
+        "witnesses": [
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 155574,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 6762
+              },
+              "ptx": {
+                "instruction_index": 4202,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 155576,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 6767
+              },
+              "ptx": {
+                "instruction_index": 4204,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 155726,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 10809
+              },
+              "ptx": {
+                "instruction_index": 6937,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 155728,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 10813
+              },
+              "ptx": {
+                "instruction_index": 6938,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 155730,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 10817
+              },
+              "ptx": {
+                "instruction_index": 6939,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 155732,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 10821
+              },
+              "ptx": {
+                "instruction_index": 6940,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 156054,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 11851
+              },
+              "ptx": {
+                "instruction_index": 7569,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 156056,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 11855
+              },
+              "ptx": {
+                "instruction_index": 7570,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 156058,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 11859
+              },
+              "ptx": {
+                "instruction_index": 7571,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 156060,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 11863
+              },
+              "ptx": {
+                "instruction_index": 7572,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 183194,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 6762
+              },
+              "ptx": {
+                "instruction_index": 4202,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 183196,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 6767
+              },
+              "ptx": {
+                "instruction_index": 4204,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 183346,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 10809
+              },
+              "ptx": {
+                "instruction_index": 6937,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 183348,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 10813
+              },
+              "ptx": {
+                "instruction_index": 6938,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 183350,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 10817
+              },
+              "ptx": {
+                "instruction_index": 6939,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 183352,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 10821
+              },
+              "ptx": {
+                "instruction_index": 6940,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 183674,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 11851
+              },
+              "ptx": {
+                "instruction_index": 7569,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 183676,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 11855
+              },
+              "ptx": {
+                "instruction_index": 7570,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 183678,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 11859
+              },
+              "ptx": {
+                "instruction_index": 7571,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 183680,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 11863
+              },
+              "ptx": {
+                "instruction_index": 7572,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 210814,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 6762
+              },
+              "ptx": {
+                "instruction_index": 4202,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 210816,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 6767
+              },
+              "ptx": {
+                "instruction_index": 4204,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 210966,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 10809
+              },
+              "ptx": {
+                "instruction_index": 6937,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 210968,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 10813
+              },
+              "ptx": {
+                "instruction_index": 6938,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 210970,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 10817
+              },
+              "ptx": {
+                "instruction_index": 6939,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 210972,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 10821
+              },
+              "ptx": {
+                "instruction_index": 6940,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 211294,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 11851
+              },
+              "ptx": {
+                "instruction_index": 7569,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 211296,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 11855
+              },
+              "ptx": {
+                "instruction_index": 7570,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 211298,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 11859
+              },
+              "ptx": {
+                "instruction_index": 7571,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 211300,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 11863
+              },
+              "ptx": {
+                "instruction_index": 7572,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 238432,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 6762
+              },
+              "ptx": {
+                "instruction_index": 4202,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 266069,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3268
+              },
+              "ptx": {
+                "instruction_index": 2202,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 238434,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 6767
+              },
+              "ptx": {
+                "instruction_index": 4204,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          }
+        ],
+        "witnesses_truncated": true
+      },
+      "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+      "stage": "synchronization"
+    },
+    {
+      "code": "distributed_shared_access_before_owner_exit_not_proven",
+      "details": {
+        "constraint": "distributed_shared_access_before_owner_exit",
+        "count": 52,
+        "internal_stage": "lifecycle_check",
+        "witnesses": [
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 110759,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3719
+              },
+              "ptx": {
+                "instruction_index": 2494,
+                "occurrence": 1,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 298694,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 110790,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3893
+              },
+              "ptx": {
+                "instruction_index": 2593,
+                "occurrence": 1,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 298694,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 110821,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 4067
+              },
+              "ptx": {
+                "instruction_index": 2692,
+                "occurrence": 1,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 298694,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 110852,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3543
+              },
+              "ptx": {
+                "instruction_index": 2393,
+                "occurrence": 2,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 298694,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 110879,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 5921
+              },
+              "ptx": {
+                "instruction_index": 3734,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 298694,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 110898,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 6024
+              },
+              "ptx": {
+                "instruction_index": 3790,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 298694,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 110917,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 6132
+              },
+              "ptx": {
+                "instruction_index": 3851,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 298694,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 110936,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 6236
+              },
+              "ptx": {
+                "instruction_index": 3908,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 298694,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 110955,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 6344
+              },
+              "ptx": {
+                "instruction_index": 3969,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 298694,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 110974,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 6448
+              },
+              "ptx": {
+                "instruction_index": 4026,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 298694,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 110993,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 6556
+              },
+              "ptx": {
+                "instruction_index": 4087,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 298694,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 111012,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 6660
+              },
+              "ptx": {
+                "instruction_index": 4144,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 298694,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 111018,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 6683
+              },
+              "ptx": {
+                "instruction_index": 4155,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 298694,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 409495,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3719
+              },
+              "ptx": {
+                "instruction_index": 2494,
+                "occurrence": 1,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 597430,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 409526,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3893
+              },
+              "ptx": {
+                "instruction_index": 2593,
+                "occurrence": 1,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 597430,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 409557,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 4067
+              },
+              "ptx": {
+                "instruction_index": 2692,
+                "occurrence": 1,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 597430,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 409588,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3543
+              },
+              "ptx": {
+                "instruction_index": 2393,
+                "occurrence": 2,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 597430,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 409615,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 5921
+              },
+              "ptx": {
+                "instruction_index": 3734,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 597430,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 409634,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 6024
+              },
+              "ptx": {
+                "instruction_index": 3790,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 597430,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 409653,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 6132
+              },
+              "ptx": {
+                "instruction_index": 3851,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 597430,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 409672,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 6236
+              },
+              "ptx": {
+                "instruction_index": 3908,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 597430,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 409691,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 6344
+              },
+              "ptx": {
+                "instruction_index": 3969,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 597430,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 409710,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 6448
+              },
+              "ptx": {
+                "instruction_index": 4026,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 597430,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 409729,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 6556
+              },
+              "ptx": {
+                "instruction_index": 4087,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 597430,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 409748,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 6660
+              },
+              "ptx": {
+                "instruction_index": 4144,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 597430,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 409754,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 6683
+              },
+              "ptx": {
+                "instruction_index": 4155,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 597430,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 708231,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3719
+              },
+              "ptx": {
+                "instruction_index": 2494,
+                "occurrence": 1,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 896166,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 708262,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3893
+              },
+              "ptx": {
+                "instruction_index": 2593,
+                "occurrence": 1,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 896166,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 708293,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 4067
+              },
+              "ptx": {
+                "instruction_index": 2692,
+                "occurrence": 1,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 896166,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 708324,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 3543
+              },
+              "ptx": {
+                "instruction_index": 2393,
+                "occurrence": 2,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 896166,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 708351,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 5921
+              },
+              "ptx": {
+                "instruction_index": 3734,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 896166,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 708370,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 6024
+              },
+              "ptx": {
+                "instruction_index": 3790,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 896166,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+                "line": 12627
+              }
+            }
+          }
+        ],
+        "witnesses_truncated": true
+      },
+      "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+      "stage": "synchronization"
+    }
+  ],
+  "evidence": {
+    "failed_required_orders": [
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 155574,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 6762
+          },
+          "ptx": {
+            "instruction_index": 4202,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 155576,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 6767
+          },
+          "ptx": {
+            "instruction_index": 4204,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 155726,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 10809
+          },
+          "ptx": {
+            "instruction_index": 6937,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 155728,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 10813
+          },
+          "ptx": {
+            "instruction_index": 6938,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 155730,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 10817
+          },
+          "ptx": {
+            "instruction_index": 6939,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 155732,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 10821
+          },
+          "ptx": {
+            "instruction_index": 6940,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 156054,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 11851
+          },
+          "ptx": {
+            "instruction_index": 7569,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 156056,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 11855
+          },
+          "ptx": {
+            "instruction_index": 7570,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 156058,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 11859
+          },
+          "ptx": {
+            "instruction_index": 7571,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 156060,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 11863
+          },
+          "ptx": {
+            "instruction_index": 7572,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 183194,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 6762
+          },
+          "ptx": {
+            "instruction_index": 4202,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 183196,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 6767
+          },
+          "ptx": {
+            "instruction_index": 4204,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 183346,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 10809
+          },
+          "ptx": {
+            "instruction_index": 6937,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 183348,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 10813
+          },
+          "ptx": {
+            "instruction_index": 6938,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 183350,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 10817
+          },
+          "ptx": {
+            "instruction_index": 6939,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 183352,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 10821
+          },
+          "ptx": {
+            "instruction_index": 6940,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 183674,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 11851
+          },
+          "ptx": {
+            "instruction_index": 7569,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 183676,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 11855
+          },
+          "ptx": {
+            "instruction_index": 7570,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 183678,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 11859
+          },
+          "ptx": {
+            "instruction_index": 7571,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 183680,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 11863
+          },
+          "ptx": {
+            "instruction_index": 7572,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 210814,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 6762
+          },
+          "ptx": {
+            "instruction_index": 4202,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 210816,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 6767
+          },
+          "ptx": {
+            "instruction_index": 4204,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 210966,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 10809
+          },
+          "ptx": {
+            "instruction_index": 6937,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 210968,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 10813
+          },
+          "ptx": {
+            "instruction_index": 6938,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 210970,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 10817
+          },
+          "ptx": {
+            "instruction_index": 6939,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 210972,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 10821
+          },
+          "ptx": {
+            "instruction_index": 6940,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 211294,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 11851
+          },
+          "ptx": {
+            "instruction_index": 7569,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 211296,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 11855
+          },
+          "ptx": {
+            "instruction_index": 7570,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 211298,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 11859
+          },
+          "ptx": {
+            "instruction_index": 7571,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 211300,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 11863
+          },
+          "ptx": {
+            "instruction_index": 7572,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 238432,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 6762
+          },
+          "ptx": {
+            "instruction_index": 4202,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 266069,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 3268
+          },
+          "ptx": {
+            "instruction_index": 2202,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 238434,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+            "line": 6767
+          },
+          "ptx": {
+            "instruction_index": 4204,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      }
+    ],
+    "failed_required_orders_count": 5172,
+    "failed_required_orders_sample_limit": 32,
+    "failed_required_orders_truncated": true
+  },
+  "frontend_assumptions": {
+    "assertion_failure_forms": [
+      "trap",
+      "__assertfail"
+    ],
+    "assertion_uses": 0,
+    "atomic_uses": 0,
+    "bounded_loop_uses": 0,
+    "clc_failure": true,
+    "clc_uses": 0,
+    "data_branch_decisions": [],
+    "election_policy": {
+      "fallback": "lowest_member",
+      "preferred_lane": 0,
+      "strategy": "preferred_member"
+    },
+    "election_uses": 12544,
+    "fixed_election": true,
+    "isolated_launch": true,
+    "noalias_unbounded": false,
+    "opaque_compute_regions": [],
+    "pointer_contract": {
+      "aliasing": "distinct_objects_noalias",
+      "extent_bytes": "unbounded"
+    },
+    "representative_branch_uses": 0,
+    "shape_input_contract": {
+      "kind": "fixed_read_only",
+      "origin": "shape_arrays",
+      "regions": [
+        {
+          "allocation": "seq_lens",
+          "byte_offset": 0,
+          "bytes": 16,
+          "resource": "input.arg0.112"
+        }
+      ],
+      "text": "Configured shape bytes retain their supplied values and are not written during the analyzed execution."
+    },
+    "tensor_properties": {
+      "kind": "fixed_read_only",
+      "origin": "tensor_properties",
+      "properties": [
+        {
+          "element_type": "s32",
+          "object": "page_table",
+          "property": "lower_bound",
+          "value": 0
+        },
+        {
+          "element_type": "s32",
+          "object": "page_table",
+          "property": "upper_bound",
+          "value": 7
+        }
+      ],
+      "regions": [
+        {
+          "allocation": "page_table",
+          "byte_offset": 0,
+          "bytes": "whole_object",
+          "resource": "input.arg0.120"
+        }
+      ],
+      "text": "Elements of these objects satisfy the stated bounds and injectivity (trusted, not checked); the objects are not written during the analyzed execution."
+    },
+    "tensor_property_decisions": [],
+    "trap_only_equality_assertions_hold": true
+  },
+  "internal": {
+    "address_model": {
+      "address_invariants": [],
+      "kind": "symbolic",
+      "layers": [
+        0,
+        2
+      ],
+      "solver": "z3",
+      "solver_rlimit": 100000
+    },
+    "counts": {
+      "edges": 8544852,
+      "events": 4240096,
+      "instructions": 1194952,
+      "threads": 2048
+    },
+    "eliminated_synchronization": [
+      {
+        "barrier": 32,
+        "barrier_kind": "named",
+        "count": 256,
+        "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+        "line": 12616
+      },
+      {
+        "barrier": 90,
+        "barrier_kind": "named",
+        "count": 256,
+        "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+        "line": 12616
+      },
+      {
+        "barrier": 154,
+        "barrier_kind": "named",
+        "count": 256,
+        "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+        "line": 12616
+      },
+      {
+        "barrier": 212,
+        "barrier_kind": "named",
+        "count": 256,
+        "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+        "line": 12616
+      },
+      {
+        "barrier": 276,
+        "barrier_kind": "named",
+        "count": 256,
+        "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+        "line": 12616
+      },
+      {
+        "barrier": 334,
+        "barrier_kind": "named",
+        "count": 256,
+        "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+        "line": 12616
+      },
+      {
+        "barrier": 398,
+        "barrier_kind": "named",
+        "count": 256,
+        "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+        "line": 12616
+      },
+      {
+        "barrier": 456,
+        "barrier_kind": "named",
+        "count": 256,
+        "file": "corpus/flashinfer__cutlass_mla__paged_bf16_ckv512_kpe64__sm_100a.ptx",
+        "line": 12616
+      }
+    ],
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "incomplete"
+            },
+            "prerequisite_result": "invalid_lifecycle"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "error": {
+      "code": "allocation_before_use_not_proven",
+      "message": "tmem.alloc.W4.I2202.O0 must be allocated before tcgen05.load uses it"
+    },
+    "frontend": {
+      "cluster_completion_joins": 8,
+      "cta_count": 8,
+      "diagnostic_sample_count": 0,
+      "executed_records": 3458444,
+      "implementation": "cpp",
+      "lowered_instruction_count": 1194952,
+      "thread_count": 2048
+    },
+    "hb_queries": {
+      "required_orders": {
+        "algorithm": "member-relations",
+        "batches": 5,
+        "edge_visits": 1736273,
+        "member_enumerations": 0,
+        "request_construction": {
+          "concrete_pair_materializations": 0,
+          "endpoint_reads": 60960,
+          "family_requests": 4620,
+          "logical_orders": 1019424,
+          "owner_bindings": 69504,
+          "stored_orders": 27392
+        }
+      }
+    },
+    "implementation": "cpp",
+    "memory_analysis_complete": false,
+    "mma_operand_ordering": {},
+    "mode": "verify",
+    "peak_footprint_mib": 2120.44140625,
+    "required_order_domains": 27392,
+    "required_orders": 1019424,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "binding_diagnostic_count": 0,
+      "binding_diagnostics": [],
+      "execution_cohorts": 216,
+      "mapping_complete": true,
+      "memory_binding_stored_rows": 1027520,
+      "memory_binding_templates": 52912,
+      "memory_bindings": 1329296,
+      "memory_linking_templates_used": true,
+      "synchronization_groups": 65208,
+      "synchronization_groups_materialized": true,
+      "synthetic_synchronization_nodes": 344,
+      "thread_prefix_groups": 537632,
+      "value_diagnostic_count": 0,
+      "value_diagnostics": []
+    },
+    "source_violations": [],
+    "stage": "lifecycle_check",
+    "synchronization_input": {
+      "compute_access_binding": "after_happens_before",
+      "kind": "ordering_endpoints",
+      "memory_address_payloads": false
+    },
+    "template_execution": {
+      "completed_ctas": 8,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 3495116,
+      "path_entries": 165828,
+      "record_bindings": 278484,
+      "record_nodes": 161852,
+      "splits": 104,
+      "template_steps": 163628,
+      "thread_memberships": 2048,
+      "value_nodes": 127894
+    },
+    "thread_record_compression": {
+      "completed_ctas": 8,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 3458444,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "incomplete"
+            },
+            "prerequisite_result": "invalid_lifecycle",
+            "prerequisite_status": "unsafe_lifecycle"
+          },
+          "stage": "pipeline"
+        }
+      ],
+      "equivalence_check": "blocked",
+      "prerequisite_status": "unsafe_lifecycle"
+    },
+    "value_ir_instance_count": 7465684,
+    "value_ir_node_count": 371692,
+    "value_view_complete": true
+  },
+  "peak_rss_mib": 2151.68359375,
+  "pipeline_elapsed_seconds": 14.87540905,
+  "result": "invalid_lifecycle",
+  "rss_limit_mib": 85274,
+  "schema": "spverify.native-result/v1",
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "verification_limitations": [],
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.52
+}

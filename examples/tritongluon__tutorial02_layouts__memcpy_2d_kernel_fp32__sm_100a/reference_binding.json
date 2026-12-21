@@ -1,0 +1,115 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global6:in_ptr": "in_ptr"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:in_ptr": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1000,
+          200
+        ],
+        "source_strides_bytes": [
+          800,
+          4
+        ],
+        "target_strides_bytes": [
+          800,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global6:in_ptr": "in_ptr"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:in_ptr": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1000,
+          200
+        ],
+        "source_strides_bytes": [
+          800,
+          4
+        ],
+        "target_strides_bytes": [
+          800,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "memcpy_2d_kernel_param_2+0": {
+        "type": "b32",
+        "literal": "1000"
+      },
+      "memcpy_2d_kernel_param_3+0": {
+        "type": "b32",
+        "literal": "200"
+      },
+      "memcpy_2d_kernel_param_4+0": {
+        "type": "b32",
+        "literal": "200"
+      },
+      "memcpy_2d_kernel_param_5+0": {
+        "type": "b32",
+        "literal": "200"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global7:out_ptr",
+    "right_allocation": "6:global7:out_ptr",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      1000,
+      200
+    ],
+    "left_strides_bytes": [
+      800,
+      4
+    ],
+    "right_strides_bytes": [
+      800,
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "X",
+        "allocation": "6:global6:in_ptr",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tritongluon__tutorial02_layouts__memcpy_2d_kernel_fp32__sm_100a.ptx",
+    "optimized_input": "examples/tritongluon__tutorial02_layouts__memcpy_2d_kernel_fp32__sm_100a/input.json",
+    "optimized_input_sha256": "74f7bd714db211e56a8b8a739f739d166d78d349a04786d8194cb81851711993",
+    "ptx_sha256": "fe0f3deaf81622dda9db30f9c701adbbf4054e94ac3d0164714bc7c25145ff90",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "python/tutorials/gluon/02-layouts.py memcpy_2d_kernel (Triton 3.9.0+git59231e10, ptxas 13.5, PTX ISA 9.5); instantiation: fp32 [1000,200], XBLOCK=128 YBLOCK=256, not transposed, num_warps=4 (tutorial test)",
+    "upstream": [
+      "https://github.com/triton-lang/triton/blob/59231e1093a6a66fed065821231d488cc881b123/python/tutorials/gluon/02-layouts.py"
+    ],
+    "scope": "fp32 [1000, 200] row-major in/out, XBLOCK=128 YBLOCK=256, not transposed, num_warps=4 (upstream test point); ystride_in/out = 1 specialized away. Launch from the compiler record: grid [8, 1, 1], block [128, 1, 1], cluster [1, 1, 1], dynamic smem 0; TMA boxes/swizzle from tensordesc_meta; scratch pointers null (sizes 0).",
+    "notes": "out = in (2-D masked copy)."
+  }
+}

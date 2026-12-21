@@ -1,0 +1,96 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:x": "x"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 1,
+        "shape": [
+          65536
+        ],
+        "source_strides_bytes": [
+          1
+        ],
+        "target_strides_bytes": [
+          1
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:x": "x"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 1,
+        "shape": [
+          65536
+        ],
+        "source_strides_bytes": [
+          1
+        ],
+        "target_strides_bytes": [
+          1
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN10flashinfer12quantization14PackBitsKernelILNS0_8BitOrderE0EEEvPbPhl_param_2+0": {
+        "type": "u64",
+        "literal": "65536"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global1:y",
+    "right_allocation": "6:global1:y",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 1,
+    "shape": [
+      8192
+    ],
+    "left_strides_bytes": [
+      1
+    ],
+    "right_strides_bytes": [
+      1
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "x",
+        "allocation": "6:global1:x",
+        "dtype": "uint8"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/flashinfer__quantization__packbits_big__sm_100a.ptx",
+    "optimized_input": "examples/flashinfer__quantization__packbits_big__sm_100a/input.json",
+    "optimized_input_sha256": "05789e6d2ac80d6cf8246f0977485e36abbf8b0fd24be4aabf82101ca5f1f10b",
+    "ptx_sha256": "cc3def515c556a19a17d504908c76b436c7268e954e226253078ba5d12e77b48",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "PackBitsKernel<BitOrder::kBig> (include/flashinfer/quantization.cuh), launcher PackBits; flashinfer.quantization.packbits(x, 'big')",
+    "upstream": [
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/include/flashinfer/quantization.cuh#L205-L276",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/csrc/quantization.cu",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/tests/utils/test_packbits.py"
+    ],
+    "scope": "x bool [65536] (moderate, test_packbits style), y uint8 [8192]; grid 32, block 256. The bool tensor is bound as its byte storage (uint8).",
+    "notes": "y[i] = sum_j x[8i + j] << (7 - j) (numpy packbits, bitorder big); with byte inputs the kernel keeps the low 8 bits of the OR of shifted bytes, which the reference reproduces with uint8 arithmetic (identical for 0/1 bytes)."
+  }
+}

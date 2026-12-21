@@ -1,0 +1,205 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global1:K": "K",
+      "6:global1:V": "V"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          64,
+          128
+        ],
+        "source_strides_bytes": [
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          256,
+          2
+        ]
+      },
+      "6:global1:K": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8,
+          1024,
+          128
+        ],
+        "source_strides_bytes": [
+          262144,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          262144,
+          256,
+          2
+        ]
+      },
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8,
+          1024,
+          128
+        ],
+        "source_strides_bytes": [
+          262144,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          262144,
+          256,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global1:K": "K",
+      "6:global1:V": "V"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          64,
+          128
+        ],
+        "source_strides_bytes": [
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          256,
+          2
+        ]
+      },
+      "6:global1:K": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8,
+          1024,
+          128
+        ],
+        "source_strides_bytes": [
+          262144,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          262144,
+          256,
+          2
+        ]
+      },
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8,
+          1024,
+          128
+        ],
+        "source_strides_bytes": [
+          262144,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          262144,
+          256,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "kernel_cutlass_decode_kernel___main__GroupedQueryAttentionDecode_object_at_______tensorptrbf16gmemalign16o1281281div128_tensorptrbf16gmemalign16o1281281div128_tensorptrbf16gmemalign16o128_0_param_0+0": {
+        "type": "u32",
+        "literal": "1024"
+      },
+      "kernel_cutlass_decode_kernel___main__GroupedQueryAttentionDecode_object_at_______tensorptrbf16gmemalign16o1281281div128_tensorptrbf16gmemalign16o1281281div128_tensorptrbf16gmemalign16o128_0_param_1+0": {
+        "type": "f32",
+        "literal": "0.127517431974411"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global1:O",
+    "right_allocation": "6:global1:O",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      64,
+      128
+    ],
+    "left_strides_bytes": [
+      256,
+      2
+    ],
+    "right_strides_bytes": [
+      256,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "Q",
+        "allocation": "6:global1:Q",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "K",
+        "allocation": "6:global1:K",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "V",
+        "allocation": "6:global1:V",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "scale_log2e",
+        "parameter": 1
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/cutlass__cutedsl-ext-gqa-decode-opt__bf16-d128__sm_100a.ptx",
+    "optimized_input": "examples/cutlass__cutedsl-ext-gqa-decode-opt__bf16-d128__sm_100a/input.json",
+    "optimized_input_sha256": "469c2c22f03ecd4ca35c8d77118949b5593434d976aae744f61662da61a2e7e1",
+    "ptx_sha256": "88ea12792a9965692ad123a10d54f8ececdfbe19caa7f55838016c73191eef91",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "CuTeDSL cute_ext GroupedQueryAttentionDecode decode_kernel (nvidia-cutlass-dsl 4.9.0.dev1, PTX ISA 9.4)",
+    "upstream": [
+      "https://github.com/NVIDIA/cutlass/blob/af951046cd9cac9301d8e3e90863fd8d7edc9fa9/examples/python/CuTeDSL/cute_ext/blackwell/attention/gqa_decode_opt.py"
+    ],
+    "scope": "argparse defaults: b 1, h_q 64, h_k 8, s_k 1024, d 128, seq_tile 256, bf16, reduction auto -> atomic with kv_splits 4 (compute_gqa_decode_grid), grid (4,1,8), cluster (4,1,1), block 512, smem 232448, PDL launch attribute. Atomic mode: each split adds its rescaled partial O into O_final with TMA reduce-add; upstream zeroes O_final before the launch (run_gqa_decode L1672-L1676). The input format has no initial-value field, so O_final's initial contents are unspecified input bytes.",
+    "notes": "O = SDPA(Q, K, V, enable_gqa=True), scale 1/sqrt(d) (kernel receives scale * log2 e)."
+  }
+}

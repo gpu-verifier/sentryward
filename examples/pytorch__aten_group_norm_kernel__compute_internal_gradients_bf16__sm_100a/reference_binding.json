@@ -1,0 +1,181 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global2:dY": "dY",
+      "6:global1:X": "X"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global2:dY": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          32,
+          1024
+        ],
+        "source_strides_bytes": [
+          65536,
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          65536,
+          2048,
+          2
+        ]
+      },
+      "6:global1:X": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          32,
+          1024
+        ],
+        "source_strides_bytes": [
+          65536,
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          65536,
+          2048,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global2:dY": "dY",
+      "6:global1:X": "X"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global2:dY": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          32,
+          1024
+        ],
+        "source_strides_bytes": [
+          65536,
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          65536,
+          2048,
+          2
+        ]
+      },
+      "6:global1:X": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          32,
+          1024
+        ],
+        "source_strides_bytes": [
+          65536,
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          65536,
+          2048,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN2at6native60_GLOBAL__N__509a2979_20_group_norm_kernel_cu_5e855d66_30899444ComputeInternalGradientsContiguousCUDAKernelILi8EN3c108BFloat16EEEvlPKT0_S7_PN5torch10headeronly14AccumulateTypeIS5_Lb1EE4typeESD__param_0+0": {
+        "type": "u64",
+        "literal": "1024"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global2:ds",
+        "right_allocation": "6:global2:ds",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4,
+          32
+        ],
+        "left_strides_bytes": [
+          128,
+          4
+        ],
+        "right_strides_bytes": [
+          128,
+          4
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global2:db",
+        "right_allocation": "6:global2:db",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4,
+          32
+        ],
+        "left_strides_bytes": [
+          128,
+          4
+        ],
+        "right_strides_bytes": [
+          128,
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "dY",
+        "allocation": "6:global2:dY",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "X",
+        "allocation": "6:global1:X",
+        "dtype": "bfloat16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/pytorch__aten_group_norm_kernel__compute_internal_gradients_bf16__sm_100a.ptx",
+    "optimized_input": "examples/pytorch__aten_group_norm_kernel__compute_internal_gradients_bf16__sm_100a/input.json",
+    "optimized_input_sha256": "ae4403f0f962a9cf5a8b42d09efcf7a249c770d98d6c33f6e4ee4b21ef69220f",
+    "ptx_sha256": "7b09491dd6cfc5cafd3537e60fb436bc6a3a919436c668770f56b57a8f2e1840",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "ComputeInternalGradientsContiguousCUDAKernel<8, bf16> (group_norm_kernel.cu L453-L491), launcher L1200-L1236",
+    "upstream": [
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/group_norm_kernel.cu#L453-L491",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/group_norm_kernel.cu#L1158-L1240"
+    ],
+    "scope": "group_norm backward stage 1, dY and X bf16 [4, 32, 32, 32] contiguous; ds/db fresh float [4, 32]; grid 128, block 512. allocation_alignments: 256-byte bases of fresh PyTorch tensors (the host can_vectorize_up_to check passes)."
+  }
+}

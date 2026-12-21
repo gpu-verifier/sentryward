@@ -1,0 +1,213 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global2:Yi": "Yi",
+      "6:global2:DY": "DY",
+      "6:global1:X": "X"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global2:Yi": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 1,
+        "shape": [
+          7,
+          8,
+          2
+        ],
+        "source_strides_bytes": [
+          16,
+          2,
+          1
+        ],
+        "target_strides_bytes": [
+          16,
+          2,
+          1
+        ]
+      },
+      "6:global2:DY": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          7,
+          8
+        ],
+        "source_strides_bytes": [
+          16,
+          2
+        ],
+        "target_strides_bytes": [
+          16,
+          2
+        ]
+      },
+      "6:global1:X": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          7,
+          67
+        ],
+        "source_strides_bytes": [
+          134,
+          2
+        ],
+        "target_strides_bytes": [
+          134,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global2:Yi": "Yi",
+      "6:global2:DY": "DY",
+      "6:global1:X": "X"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global2:Yi": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 1,
+        "shape": [
+          7,
+          8,
+          2
+        ],
+        "source_strides_bytes": [
+          16,
+          2,
+          1
+        ],
+        "target_strides_bytes": [
+          16,
+          2,
+          1
+        ]
+      },
+      "6:global2:DY": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          7,
+          8
+        ],
+        "source_strides_bytes": [
+          16,
+          2
+        ],
+        "target_strides_bytes": [
+          16,
+          2
+        ]
+      },
+      "6:global1:X": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          7,
+          67
+        ],
+        "source_strides_bytes": [
+          134,
+          2
+        ],
+        "target_strides_bytes": [
+          134,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_topk_backward_param_1+0": {
+        "type": "b32",
+        "literal": "8"
+      },
+      "_topk_backward_param_3+0": {
+        "type": "b32",
+        "literal": "8"
+      },
+      "_topk_backward_param_5+0": {
+        "type": "b32",
+        "literal": "67"
+      },
+      "_topk_backward_param_7+0": {
+        "type": "b32",
+        "literal": "67"
+      },
+      "_topk_backward_param_8+0": {
+        "type": "b32",
+        "literal": "7"
+      },
+      "_topk_backward_param_9+0": {
+        "type": "b32",
+        "literal": "67"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global2:DX",
+    "right_allocation": "6:global2:DX",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      7,
+      67
+    ],
+    "left_strides_bytes": [
+      134,
+      2
+    ],
+    "right_strides_bytes": [
+      134,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "Yi",
+        "allocation": "6:global2:Yi",
+        "dtype": "uint8"
+      },
+      {
+        "name": "DY",
+        "allocation": "6:global2:DY",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "X",
+        "allocation": "6:global1:X",
+        "dtype": "bfloat16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/triton_kernels__topk__topk_backward_bf16__sm_100a.ptx",
+    "optimized_input": "examples/triton_kernels__topk__topk_backward_bf16__sm_100a/input.json",
+    "optimized_input_sha256": "352e4635e9557610c45d46c7142cb64ece51fb142c8845df3a3de7321505bfe6",
+    "ptx_sha256": "2b9b3bae1bd76807700c4ed0e7cfd46ce7d2e9bf0bf3252e0478b46005eb01d6",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "triton_kernels _topk_backward (topk_details/_topk_backward.py), APPLY_SOFTMAX=True, N_EXPTS_ACT=8, N_EXPTS_PAD=128, NRows=None",
+    "upstream": [
+      "https://github.com/triton-lang/triton/blob/59231e1093a6a66fed065821231d488cc881b123/python/triton_kernels/triton_kernels/topk_details/_topk_backward.py",
+      "https://github.com/triton-lang/triton/blob/59231e1093a6a66fed065821231d488cc881b123/python/triton_kernels/triton_kernels/topk.py#L90-L99",
+      "https://github.com/triton-lang/triton/blob/59231e1093a6a66fed065821231d488cc881b123/python/triton_kernels/tests/test_topk.py"
+    ],
+    "scope": "test shape x [7, 67] bf16, k 8, y_indx int16 [7, 8], dy [7, 8], dx [7, 67]; grid (7,), block 128 (num_warps 4), smem 0; contiguous strides; scratch pointers null.",
+    "notes": "Producer contract: y_indx are the forward top-k indices, distinct within a row and in [0, 67); the input states this as tensor_properties on Yi (bounds [0, 66], injective_within_rows over rows of 8). dx = 0 except dx[r, y_indx[r, j]] = y_j * (dy_j - sum_i y_i dy_i), y = softmax(x[r, y_indx[r, :]])."
+  }
+}

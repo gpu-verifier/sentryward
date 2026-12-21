@@ -1,0 +1,188 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:A": "A",
+      "6:global1:B": "B"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          512,
+          128
+        ],
+        "source_strides_bytes": [
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          256,
+          2
+        ]
+      },
+      "6:global1:B": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          128
+        ],
+        "source_strides_bytes": [
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          256,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:A": "A",
+      "6:global1:B": "B"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          512,
+          128
+        ],
+        "source_strides_bytes": [
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          256,
+          2
+        ]
+      },
+      "6:global1:B": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          128
+        ],
+        "source_strides_bytes": [
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          256,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "tma_tcgen05_kernel_param_1+0": {
+        "type": "b32",
+        "literal": "512"
+      },
+      "tma_tcgen05_kernel_param_2+0": {
+        "type": "b32",
+        "literal": "128"
+      },
+      "tma_tcgen05_kernel_param_3+0": {
+        "type": "b64",
+        "literal": "128"
+      },
+      "tma_tcgen05_kernel_param_4+0": {
+        "type": "b64",
+        "literal": "1"
+      },
+      "tma_tcgen05_kernel_param_6+0": {
+        "type": "b32",
+        "literal": "128"
+      },
+      "tma_tcgen05_kernel_param_7+0": {
+        "type": "b32",
+        "literal": "128"
+      },
+      "tma_tcgen05_kernel_param_8+0": {
+        "type": "b64",
+        "literal": "128"
+      },
+      "tma_tcgen05_kernel_param_9+0": {
+        "type": "b64",
+        "literal": "1"
+      },
+      "tma_tcgen05_kernel_param_11+0": {
+        "type": "b32",
+        "literal": "512"
+      },
+      "tma_tcgen05_kernel_param_12+0": {
+        "type": "b32",
+        "literal": "128"
+      },
+      "tma_tcgen05_kernel_param_13+0": {
+        "type": "b64",
+        "literal": "128"
+      },
+      "tma_tcgen05_kernel_param_14+0": {
+        "type": "b64",
+        "literal": "1"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global1:C",
+    "right_allocation": "6:global1:C",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      512,
+      128
+    ],
+    "left_strides_bytes": [
+      256,
+      2
+    ],
+    "right_strides_bytes": [
+      256,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "A",
+        "allocation": "6:global1:A",
+        "dtype": "float16"
+      },
+      {
+        "name": "B",
+        "allocation": "6:global1:B",
+        "dtype": "float16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tritongluon__tutorial14_multicta__tma_tcgen05_kernel_fp16__sm_100a.ptx",
+    "optimized_input": "examples/tritongluon__tutorial14_multicta__tma_tcgen05_kernel_fp16__sm_100a/input.json",
+    "optimized_input_sha256": "4eebe64ce05857889620d693e33527a56dc262966c03b0dc2ca3f6a99fb33f33",
+    "ptx_sha256": "8b12f46a164caad068ab7f0cd9d1e9ed23cb1985f41cd65c00332e28748e75a8",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "python/tutorials/gluon/14-multicta.py tma_tcgen05_kernel (Triton 3.9.0+git59231e10, ptxas 13.5, PTX ISA 9.5); instantiation: tutorial test shapes",
+    "upstream": [
+      "https://github.com/triton-lang/triton/blob/59231e1093a6a66fed065821231d488cc881b123/python/tutorials/gluon/14-multicta.py"
+    ],
+    "scope": "fp16 A [512, 128], B [128, 128], out [512, 128]; 4-CTA cluster, two_ctas TMEM accumulator, NUM_K_TILES=2 BLOCK_K=64 (upstream test_tma_tcgen05). Launch from the compiler record: grid [4, 1, 1], block [128, 1, 1], cluster [4, 1, 1], dynamic smem 32768; TMA boxes/swizzle from tensordesc_meta; scratch pointers null (sizes 0).",
+    "notes": "out = fp16(A @ B), f32 accumulation."
+  }
+}

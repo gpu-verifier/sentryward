@@ -1,0 +1,227 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "msa_sparse_atten_fwd_combine_sm100_kernel",
+  "launch": {
+    "grid_dim": [
+      144,
+      1,
+      3
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 92416
+  },
+  "arguments": [
+    {
+      "parameter": 6,
+      "type": "u32",
+      "value": 0
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "value": 2
+    },
+    {
+      "parameter": 9,
+      "type": "u32",
+      "value": 8
+    },
+    {
+      "parameter": 10,
+      "type": "u32",
+      "value": 4
+    },
+    {
+      "parameter": 11,
+      "type": "u32",
+      "value": 8
+    },
+    {
+      "parameter": 12,
+      "type": "u32",
+      "value": 8
+    },
+    {
+      "parameter": 13,
+      "type": "u32",
+      "value": 9216
+    },
+    {
+      "parameter": 14,
+      "type": "u32",
+      "value": 1024
+    },
+    {
+      "parameter": 15,
+      "type": "u32",
+      "value": 1024
+    },
+    {
+      "parameter": 16,
+      "type": "u32",
+      "value": 1179648
+    },
+    {
+      "parameter": 17,
+      "type": "u32",
+      "value": 2
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "cu_seqlens",
+      "name": "cu_seqlens"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "lse_out",
+      "name": "lse_out"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "lse_partial",
+      "name": "lse_partial"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "o_out",
+      "name": "o_out"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "o_partial",
+      "name": "o_partial"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "split_counts",
+      "name": "split_counts"
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "name": "head_div_mul"
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "name": "head_div_s1"
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "name": "head_div_s2"
+    },
+    {
+      "parameter": 9,
+      "type": "u32",
+      "name": "head_q"
+    },
+    {
+      "parameter": 10,
+      "type": "u32",
+      "name": "qhead_per_kv"
+    },
+    {
+      "parameter": 11,
+      "type": "u32",
+      "name": "stride_l_q"
+    },
+    {
+      "parameter": 12,
+      "type": "u32",
+      "name": "stride_lp_q"
+    },
+    {
+      "parameter": 13,
+      "type": "u32",
+      "name": "stride_lp_split"
+    },
+    {
+      "parameter": 14,
+      "type": "u32",
+      "name": "stride_o_q"
+    },
+    {
+      "parameter": 15,
+      "type": "u32",
+      "name": "stride_op_q"
+    },
+    {
+      "parameter": 16,
+      "type": "u32",
+      "name": "stride_op_split"
+    },
+    {
+      "parameter": 17,
+      "type": "u32",
+      "name": "stride_sc_q"
+    }
+  ],
+  "shape_arrays": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "element_type": "s32",
+      "shapes": [
+        [
+          0
+        ],
+        [
+          512
+        ],
+        [
+          896
+        ],
+        [
+          1152
+        ]
+      ]
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "split_counts",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "split_counts",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 16
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

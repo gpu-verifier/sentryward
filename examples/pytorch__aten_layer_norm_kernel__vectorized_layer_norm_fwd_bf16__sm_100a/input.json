@@ -1,0 +1,131 @@
+{
+ "schema": "spverify.kernel-input/v1",
+ "entry": "_ZN2at6native53_GLOBAL__N__62d25321_20_layer_norm_kernel_cu_9c5ada8a28vectorized_layer_norm_kernelIN3c108BFloat16EfLb0EEEviT0_PKT_S8_S8_PS5_S9_PS6_",
+ "launch": {
+  "grid_dim": [
+   64,
+   1,
+   1
+  ],
+  "block_dim": [
+   32,
+   4,
+   1
+  ],
+  "cluster_dim": [
+   1,
+   1,
+   1
+  ],
+  "dynamic_shared_bytes": 24
+ },
+ "arguments": [
+  {
+   "parameter": 0,
+   "type": "u32",
+   "value": 1024
+  },
+  {
+   "parameter": 1,
+   "type": "f32",
+   "value": 1e-05
+  }
+ ],
+ "declarations": [
+  {
+   "parameter": 0,
+   "type": "u32",
+   "name": "N"
+  },
+  {
+   "parameter": 1,
+   "type": "f32",
+   "name": "eps"
+  },
+  {
+   "parameter": 2,
+   "type": "pointer",
+   "space": "global",
+   "object": "X",
+   "name": "X"
+  },
+  {
+   "parameter": 3,
+   "type": "pointer",
+   "space": "global",
+   "object": "gamma",
+   "name": "gamma"
+  },
+  {
+   "parameter": 4,
+   "type": "pointer",
+   "space": "global",
+   "object": "beta",
+   "name": "beta"
+  },
+  {
+   "parameter": 5,
+   "type": "pointer",
+   "space": "global",
+   "object": "mean",
+   "name": "mean"
+  },
+  {
+   "parameter": 6,
+   "type": "pointer",
+   "space": "global",
+   "object": "rstd",
+   "name": "rstd"
+  },
+  {
+   "parameter": 7,
+   "type": "pointer",
+   "space": "global",
+   "object": "Y",
+   "name": "Y"
+  }
+ ],
+ "allocation_alignments": [
+  {
+   "object": "X",
+   "base_alignment_bytes": 256,
+   "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+  },
+  {
+   "object": "gamma",
+   "base_alignment_bytes": 256,
+   "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+  },
+  {
+   "object": "beta",
+   "base_alignment_bytes": 256,
+   "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+  },
+  {
+   "object": "mean",
+   "base_alignment_bytes": 256,
+   "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+  },
+  {
+   "object": "rstd",
+   "base_alignment_bytes": 256,
+   "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+  },
+  {
+   "object": "Y",
+   "base_alignment_bytes": 256,
+   "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+  }
+ ],
+ "branch_decisions": [
+  {
+   "line": 352,
+   "taken": false,
+   "note": "Welford combine guard in the inter-warp reduction: execute the combine for count > 0; do not take the branch for an empty combined count (if (count > 0), aten/src/ATen/native/cuda/layer_norm_kernel.cu:184). With N = 1024 and 128 threads every thread has read 8 elements, so every combined count is positive. Pattern-based scenario; the analysis result is conditional on this branch choice."
+  }
+ ],
+ "assumptions": {
+  "representative_election": true,
+  "clc_always_fails": true
+ }
+}

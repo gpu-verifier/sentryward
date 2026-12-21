@@ -1,0 +1,98 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN12tensorrt_llm3_v17kernels19gate_forward_kernelILi256ELi6ELb0EEEvPKfS4_PKiS6_PfPiifPKbS4_",
+  "launch": {
+    "grid_dim": [
+      4,
+      1,
+      1
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "value": 16
+    },
+    {
+      "parameter": 7,
+      "type": "f32",
+      "value": 2.5
+    },
+    {
+      "parameter": 8,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 9,
+      "type": "pointer",
+      "value": null
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "logits",
+      "name": "logits"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "e_score_correction_bias",
+      "name": "e_score_correction_bias"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "out_weights",
+      "name": "out_weights"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "out_indices",
+      "name": "out_indices"
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "name": "batch_size"
+    },
+    {
+      "parameter": 7,
+      "type": "f32",
+      "name": "route_scale"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

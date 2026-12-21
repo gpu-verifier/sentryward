@@ -1,0 +1,281 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN2at6native44_GLOBAL__N__4fdaa555_11_Indexing_cu_89862edb21indexSelectSmallIndexIN3c108BFloat16EljLi2ELi2ELin2EEEvNS_4cuda6detail10TensorInfoIT_T1_EENS7_IKS8_S9_EENS7_IKT0_S9_EEiiS9_l",
+  "launch": {
+    "grid_dim": [
+      4,
+      1,
+      1
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 1,
+      "offset": 8
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 512,
+      "offset": 108
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 512,
+      "offset": 12
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 1,
+      "offset": 112
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 2,
+      "offset": 208
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "value": 1,
+      "offset": 8
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "value": 512,
+      "offset": 108
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "value": 512,
+      "offset": 12
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "value": 1,
+      "offset": 112
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "value": 2,
+      "offset": 208
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "value": 8,
+      "offset": 8
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "value": 1,
+      "offset": 108
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "value": 1,
+      "offset": 208
+    },
+    {
+      "parameter": 3,
+      "type": "u32",
+      "value": 0
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 0
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "value": 512
+    },
+    {
+      "parameter": 6,
+      "type": "u64",
+      "value": 64
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "out",
+      "name": "dst.data",
+      "offset": 0
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "dst.sizes[0]",
+      "offset": 8
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "dst.strides[0]",
+      "offset": 108
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "dst.sizes[1]",
+      "offset": 12
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "dst.strides[1]",
+      "offset": 112
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "dst.dims",
+      "offset": 208
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "x",
+      "name": "src.data",
+      "offset": 0
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "name": "src.sizes[0]",
+      "offset": 8
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "name": "src.strides[0]",
+      "offset": 108
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "name": "src.sizes[1]",
+      "offset": 12
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "name": "src.strides[1]",
+      "offset": 112
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "name": "src.dims",
+      "offset": 208
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "idx",
+      "name": "indices.data",
+      "offset": 0
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "name": "indices.sizes[0]",
+      "offset": 8
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "name": "indices.strides[0]",
+      "offset": 108
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "name": "indices.dims",
+      "offset": 208
+    },
+    {
+      "parameter": 3,
+      "type": "u32",
+      "name": "dstSelectDim"
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "srcSelectDim"
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "name": "innerSize"
+    },
+    {
+      "parameter": 6,
+      "type": "u64",
+      "name": "srcSelectDimSize"
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "out",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "x",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "idx",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "idx",
+      "element_type": "s64",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "idx",
+      "element_type": "s64",
+      "property": "upper_bound",
+      "value": 63
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

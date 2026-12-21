@@ -1,0 +1,61 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "sinkhorn_bwd_implicit_cg_kernel",
+  "launch": {
+    "grid_dim": [
+      64,
+      1,
+      1
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 51712
+  },
+  "arguments": [
+    {
+      "parameter": 3,
+      "type": "u32",
+      "value": 2048
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "dout",
+      "name": "dout"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "out",
+      "name": "out"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "res",
+      "name": "res"
+    },
+    {
+      "parameter": 3,
+      "type": "u32",
+      "name": "seqlen"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

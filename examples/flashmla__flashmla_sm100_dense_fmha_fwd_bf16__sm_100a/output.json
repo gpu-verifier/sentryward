@@ -1,0 +1,795 @@
+{
+  "assumption_dependent": true,
+  "assumption_reporting": "triggered=null means applicability was not measured or analysis was not reached",
+  "assumptions": [
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": true
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "failed"
+  },
+  "diagnostics": [
+    {
+      "code": "issue_not_ordered_before_next_phase",
+      "details": {
+        "internal_stage": "synchronization_check",
+        "issue": 3128293,
+        "phase": {
+          "barrier": 1,
+          "generation": 0
+        },
+        "required_events": {
+          "events": [
+            2991558
+          ],
+          "total": 1,
+          "truncated": false
+        }
+      },
+      "message": "Wait check failed: issue_not_ordered_before_next_phase.",
+      "stage": "synchronization"
+    }
+  ],
+  "evidence": {
+    "counterexample": {
+      "candidate_order": {
+        "events": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          7685,
+          7688,
+          7686,
+          7687,
+          7689,
+          7690,
+          7691,
+          15344,
+          15347,
+          15345,
+          15346,
+          15348,
+          15349,
+          15350,
+          23003,
+          23006,
+          23004,
+          23005,
+          23007,
+          23008,
+          23009,
+          30662,
+          30665,
+          30663,
+          30664
+        ],
+        "total": 4884488,
+        "truncated": true
+      },
+      "candidate_order_preserved": true,
+      "executed_prefix": {
+        "events": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          7685,
+          7688,
+          7686,
+          7687,
+          7689,
+          7690,
+          7691,
+          15344,
+          15347,
+          15345,
+          15346,
+          15348,
+          15349,
+          15350,
+          23003,
+          23006,
+          23004,
+          23005,
+          23007,
+          23008,
+          23009,
+          30662,
+          30665,
+          30663,
+          30664
+        ],
+        "total": 4884327,
+        "truncated": true
+      },
+      "first_unexecuted": 3128294,
+      "replayed_candidate_order": {
+        "events": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          7685,
+          7688,
+          7686,
+          7687,
+          7689,
+          7690,
+          7691,
+          15344,
+          15347,
+          15345,
+          15346,
+          15348,
+          15349,
+          15350,
+          23003,
+          23006,
+          23004,
+          23005,
+          23007,
+          23008,
+          23009,
+          30662,
+          30665,
+          30663,
+          30664
+        ],
+        "total": 4883462,
+        "truncated": true
+      },
+      "unexecuted_candidate": {
+        "events": [
+          3128294,
+          3128295,
+          3128296,
+          3128297,
+          3128298,
+          3128299,
+          3128300,
+          3128301,
+          3128302,
+          3128303,
+          3128304,
+          3128305,
+          3128306,
+          3128307,
+          3128308,
+          3128309,
+          3128310,
+          3128311,
+          3128312
+        ],
+        "total": 19,
+        "truncated": false
+      }
+    },
+    "provenance_events_total": 4884488,
+    "rejection": {
+      "code": "issue_not_ordered_before_next_phase",
+      "issue": 3128293,
+      "message": "Wait check failed: issue_not_ordered_before_next_phase.",
+      "phase": {
+        "barrier": 1,
+        "generation": 0
+      },
+      "required_events": {
+        "events": [
+          2991558
+        ],
+        "total": 1,
+        "truncated": false
+      }
+    },
+    "rejection_kind": "wait_condition",
+    "source_event_scope": "reported_witness_events",
+    "source_events": [
+      {
+        "column": 9,
+        "event": 0,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 0,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 1,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 0,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 2,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 0,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 3,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 0,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 4,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 1,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 5,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 1,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 6,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 2,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 7685,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 2089,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 7686,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 2089,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 7687,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 2089,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 7688,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 2089,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 7689,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 2090,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 7690,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 2090,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 7691,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 2091,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 15344,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 4152,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 15345,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 4152,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 15346,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 4152,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 15347,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 4152,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 15348,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 4153,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 15349,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 4153,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 15350,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 4154,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 23003,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 6215,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 23004,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 6215,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 23005,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 6215,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 23006,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 6215,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 23007,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 6216,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 23008,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 6216,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 23009,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 6217,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 30662,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 8278,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 30663,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 8278,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 30664,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 8278,
+        "line": 373
+      },
+      {
+        "column": 9,
+        "event": 30665,
+        "file": "/home/ubuntu/allk-cutlass-20261122/cuda/bin/..//include/sm_30_intrinsics.hpp",
+        "instruction": 8278,
+        "line": 373
+      },
+      {
+        "column": 12,
+        "event": 2991558,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/FlashMLA/csrc/3rdparty/cutlass/include/cutlass/arch/barrier.h",
+        "instruction": 705733,
+        "line": 787
+      },
+      {
+        "column": 15,
+        "event": 3128293,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/FlashMLA/csrc/3rdparty/cutlass/include/cutlass/arch/barrier.h",
+        "instruction": 738776,
+        "line": 425
+      },
+      {
+        "column": 15,
+        "event": 3128294,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/FlashMLA/csrc/3rdparty/cutlass/include/cutlass/arch/barrier.h",
+        "instruction": 738776,
+        "line": 425
+      },
+      {
+        "column": 15,
+        "event": 3128295,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/FlashMLA/csrc/3rdparty/cutlass/include/cutlass/arch/barrier.h",
+        "instruction": 738777,
+        "line": 425
+      },
+      {
+        "column": 15,
+        "event": 3128296,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/FlashMLA/csrc/3rdparty/cutlass/include/cutlass/arch/barrier.h",
+        "instruction": 738777,
+        "line": 425
+      },
+      {
+        "column": 15,
+        "event": 3128297,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/FlashMLA/csrc/3rdparty/cutlass/include/cutlass/arch/barrier.h",
+        "instruction": 738778,
+        "line": 425
+      },
+      {
+        "column": 15,
+        "event": 3128298,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/FlashMLA/csrc/3rdparty/cutlass/include/cutlass/arch/barrier.h",
+        "instruction": 738778,
+        "line": 425
+      },
+      {
+        "column": 15,
+        "event": 3128299,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/FlashMLA/csrc/3rdparty/cutlass/include/cutlass/arch/barrier.h",
+        "instruction": 738779,
+        "line": 425
+      },
+      {
+        "column": 15,
+        "event": 3128300,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/FlashMLA/csrc/3rdparty/cutlass/include/cutlass/arch/barrier.h",
+        "instruction": 738779,
+        "line": 425
+      },
+      {
+        "column": 15,
+        "event": 3128301,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/FlashMLA/csrc/3rdparty/cutlass/include/cutlass/arch/barrier.h",
+        "instruction": 738780,
+        "line": 425
+      },
+      {
+        "column": 15,
+        "event": 3128302,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/FlashMLA/csrc/3rdparty/cutlass/include/cutlass/arch/barrier.h",
+        "instruction": 738780,
+        "line": 425
+      },
+      {
+        "column": 15,
+        "event": 3128303,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/FlashMLA/csrc/3rdparty/cutlass/include/cutlass/arch/barrier.h",
+        "instruction": 738781,
+        "line": 425
+      },
+      {
+        "column": 15,
+        "event": 3128304,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/FlashMLA/csrc/3rdparty/cutlass/include/cutlass/arch/barrier.h",
+        "instruction": 738781,
+        "line": 425
+      },
+      {
+        "column": 15,
+        "event": 3128305,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/FlashMLA/csrc/3rdparty/cutlass/include/cutlass/arch/barrier.h",
+        "instruction": 738782,
+        "line": 425
+      },
+      {
+        "column": 15,
+        "event": 3128306,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/FlashMLA/csrc/3rdparty/cutlass/include/cutlass/arch/barrier.h",
+        "instruction": 738782,
+        "line": 425
+      },
+      {
+        "column": 15,
+        "event": 3128307,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/FlashMLA/csrc/3rdparty/cutlass/include/cutlass/arch/barrier.h",
+        "instruction": 738783,
+        "line": 425
+      },
+      {
+        "column": 15,
+        "event": 3128308,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/FlashMLA/csrc/3rdparty/cutlass/include/cutlass/arch/barrier.h",
+        "instruction": 738783,
+        "line": 425
+      },
+      {
+        "column": 15,
+        "event": 3128309,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/FlashMLA/csrc/3rdparty/cutlass/include/cutlass/arch/barrier.h",
+        "instruction": 738784,
+        "line": 425
+      },
+      {
+        "column": 15,
+        "event": 3128310,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/FlashMLA/csrc/3rdparty/cutlass/include/cutlass/arch/barrier.h",
+        "instruction": 738784,
+        "line": 425
+      },
+      {
+        "column": 15,
+        "event": 3128311,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/FlashMLA/csrc/3rdparty/cutlass/include/cutlass/arch/barrier.h",
+        "instruction": 738785,
+        "line": 425
+      },
+      {
+        "column": 15,
+        "event": 3128312,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/FlashMLA/csrc/3rdparty/cutlass/include/cutlass/arch/barrier.h",
+        "instruction": 738785,
+        "line": 425
+      }
+    ],
+    "synthetic_events": [],
+    "unmapped_witness_events": [],
+    "witness_event_list_limit": 32,
+    "witness_event_lists_truncated": true
+  },
+  "frontend_assumptions": {
+    "assertion_failure_forms": [
+      "trap",
+      "__assertfail"
+    ],
+    "assertion_uses": 0,
+    "atomic_uses": 0,
+    "bounded_loop_uses": 0,
+    "clc_failure": true,
+    "clc_uses": 0,
+    "data_branch_decisions": [],
+    "election_policy": {
+      "fallback": "lowest_member",
+      "preferred_lane": 0,
+      "strategy": "preferred_member"
+    },
+    "election_uses": 205824,
+    "fixed_election": true,
+    "isolated_launch": true,
+    "noalias_unbounded": false,
+    "opaque_compute_regions": [],
+    "pointer_contract": {
+      "aliasing": "distinct_objects_noalias",
+      "extent_bytes": "unbounded"
+    },
+    "representative_branch_uses": 0,
+    "trap_only_equality_assertions_hold": true
+  },
+  "internal": {
+    "address_model": {
+      "address_invariants": [],
+      "kind": "symbolic",
+      "layers": [
+        0,
+        2
+      ],
+      "solver": "z3",
+      "solver_rlimit": 100000
+    },
+    "counts": {
+      "edges": 11414402,
+      "events": 4884346,
+      "instructions": 1181212,
+      "threads": 1024
+    },
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "failed"
+            },
+            "prerequisite_result": "not_wellsynced"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "frontend": {
+      "cluster_completion_joins": 0,
+      "cta_count": 32,
+      "diagnostic_sample_count": 0,
+      "executed_records": 40173760,
+      "implementation": "cpp",
+      "lowered_instruction_count": 1181212,
+      "thread_count": 16384
+    },
+    "implementation": "cpp",
+    "memory_analysis_complete": false,
+    "mma_operand_ordering": {},
+    "mode": "verify",
+    "peak_footprint_mib": 2323.43359375,
+    "required_order_domains": 34564,
+    "required_orders": 1106048,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "binding_diagnostic_count": 0,
+      "binding_diagnostics": [],
+      "execution_cohorts": 62,
+      "mapping_complete": true,
+      "memory_binding_stored_rows": 882934,
+      "memory_binding_templates": 24708,
+      "memory_bindings": 1055490,
+      "memory_linking_templates_used": true,
+      "synchronization_groups": 28502,
+      "synchronization_groups_materialized": true,
+      "synthetic_synchronization_nodes": 1042,
+      "thread_prefix_groups": 347590,
+      "value_diagnostic_count": 0,
+      "value_diagnostics": []
+    },
+    "source_violations": [],
+    "stage": "synchronization_check",
+    "synchronization_input": {
+      "compute_access_binding": "after_happens_before",
+      "kind": "ordering_endpoints",
+      "memory_address_payloads": false
+    },
+    "template_execution": {
+      "completed_ctas": 32,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 40526112,
+      "path_entries": 1007552,
+      "record_bindings": 2208816,
+      "record_nodes": 992832,
+      "splits": 480,
+      "template_steps": 1007456,
+      "thread_memberships": 16384,
+      "value_nodes": 945850
+    },
+    "thread_record_compression": {
+      "completed_ctas": 32,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 40173760,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "failed"
+            },
+            "prerequisite_result": "not_wellsynced",
+            "prerequisite_status": "not_wellsynced"
+          },
+          "stage": "pipeline"
+        }
+      ],
+      "equivalence_check": "blocked",
+      "prerequisite_status": "not_wellsynced"
+    },
+    "value_ir_instance_count": 6528054,
+    "value_ir_node_count": 284586,
+    "value_view_complete": true
+  },
+  "peak_rss_mib": 2323.43359375,
+  "pipeline_elapsed_seconds": 13.872353892,
+  "result": "not_wellsynced",
+  "rss_limit_mib": 85274,
+  "schema": "spverify.native-result/v1",
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "verification_limitations": [],
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.5
+}

@@ -1,0 +1,144 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global6:logits": "logits",
+      "6:global7:lengths": "lengths"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:logits": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          72,
+          98304
+        ],
+        "source_strides_bytes": [
+          196608,
+          2
+        ],
+        "target_strides_bytes": [
+          196608,
+          2
+        ]
+      },
+      "6:global7:lengths": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          72
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global6:logits": "logits",
+      "6:global7:lengths": "lengths"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:logits": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          72,
+          98304
+        ],
+        "source_strides_bytes": [
+          196608,
+          2
+        ],
+        "target_strides_bytes": [
+          196608,
+          2
+        ]
+      },
+      "6:global7:lengths": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          72
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN4vllm12sampled_topk19sampled_topk_kernelILi512E13__nv_bfloat16EEvPKT0_PKiPili_param_3+0": {
+        "type": "u64",
+        "literal": "98304"
+      },
+      "_ZN4vllm12sampled_topk19sampled_topk_kernelILi512E13__nv_bfloat16EEvPKT0_PKiPili_param_4+0": {
+        "type": "u32",
+        "literal": "98304"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global12:topk_indices",
+    "right_allocation": "6:global12:topk_indices",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      72,
+      512
+    ],
+    "left_strides_bytes": [
+      2048,
+      4
+    ],
+    "right_strides_bytes": [
+      2048,
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "logits",
+        "allocation": "6:global6:logits",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "lengths",
+        "allocation": "6:global7:lengths",
+        "dtype": "int32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/vllm__dsa_topk__sampled_topk_bf16__sm_100a.ptx",
+    "optimized_input": "examples/vllm__dsa_topk__sampled_topk_bf16__sm_100a/input.json",
+    "optimized_input_sha256": "a5d6830bcd36d544c3629ab7502741b32953851a408545e2c622ab3630f0830a",
+    "ptx_sha256": "664dc8d39c79a19c3522999edbf35db5c8cdbc8d297e492efd2f9cb712fc6a35",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "sampled_topk_kernel<512, bf16> (csrc/attention/dsa/topk/sampled_topk.cuh L148-L281), launcher launch_persistent_topk (csrc/attention/dsa/topk/topk.cu L15-L65)",
+    "upstream": [
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/csrc/attention/dsa/topk/sampled_topk.cuh",
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/csrc/attention/dsa/topk/topk.cu",
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/vllm/model_executor/layers/indexer_topk.py"
+    ],
+    "scope": "72 rows x 98304 bf16 indexer logits, topk 512, stride 98304, max_length 98304; grid 72 x 1024 threads, dynamic smem 131072. lengths (row ends from the decode metadata) declared in [0, 98304] (they are clamped to max_length by the kernel). allocation_alignments: logits 256 B (the kernel tests (row & 15) == 0 for its vector path).",
+    "notes": "Output = indices of the 512 largest logits among the first lengths[r] columns. The kernel emits them in an order set by shared-memory atomics (and picks cutoff ties by atomic order), so only the set is defined; the reference fixes one order (descending value, ties to the lower index)."
+  }
+}

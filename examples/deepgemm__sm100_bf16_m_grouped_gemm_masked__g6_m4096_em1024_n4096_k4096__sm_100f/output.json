@@ -1,0 +1,2271 @@
+{
+  "assumption_dependent": true,
+  "assumption_reporting": "triggered=null means applicability was not measured or analysis was not reached",
+  "assumptions": [
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": true
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "failed"
+  },
+  "diagnostics": [
+    {
+      "code": "distributed_shared_access_before_owner_exit_not_proven",
+      "details": {
+        "constraint": "distributed_shared_access_before_owner_exit",
+        "count": 444,
+        "internal_stage": "lifecycle_check",
+        "witnesses": [
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13165,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1234
+              },
+              "ptx": {
+                "instruction_index": 681,
+                "occurrence": 94,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13194,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1350
+              },
+              "ptx": {
+                "instruction_index": 744,
+                "occurrence": 94,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13223,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1002
+              },
+              "ptx": {
+                "instruction_index": 555,
+                "occurrence": 95,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13252,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1118
+              },
+              "ptx": {
+                "instruction_index": 618,
+                "occurrence": 95,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13281,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1234
+              },
+              "ptx": {
+                "instruction_index": 681,
+                "occurrence": 95,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13310,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1350
+              },
+              "ptx": {
+                "instruction_index": 744,
+                "occurrence": 95,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13165,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1234
+              },
+              "ptx": {
+                "instruction_index": 681,
+                "occurrence": 94,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13194,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1350
+              },
+              "ptx": {
+                "instruction_index": 744,
+                "occurrence": 94,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13223,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1002
+              },
+              "ptx": {
+                "instruction_index": 555,
+                "occurrence": 95,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13252,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1118
+              },
+              "ptx": {
+                "instruction_index": 618,
+                "occurrence": 95,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13281,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1234
+              },
+              "ptx": {
+                "instruction_index": 681,
+                "occurrence": 95,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13310,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1350
+              },
+              "ptx": {
+                "instruction_index": 744,
+                "occurrence": 95,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13165,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1234
+              },
+              "ptx": {
+                "instruction_index": 681,
+                "occurrence": 94,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13194,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1350
+              },
+              "ptx": {
+                "instruction_index": 744,
+                "occurrence": 94,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13223,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1002
+              },
+              "ptx": {
+                "instruction_index": 555,
+                "occurrence": 95,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13252,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1118
+              },
+              "ptx": {
+                "instruction_index": 618,
+                "occurrence": 95,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13281,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1234
+              },
+              "ptx": {
+                "instruction_index": 681,
+                "occurrence": 95,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13310,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1350
+              },
+              "ptx": {
+                "instruction_index": 744,
+                "occurrence": 95,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13165,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1234
+              },
+              "ptx": {
+                "instruction_index": 681,
+                "occurrence": 94,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13194,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1350
+              },
+              "ptx": {
+                "instruction_index": 744,
+                "occurrence": 94,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13223,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1002
+              },
+              "ptx": {
+                "instruction_index": 555,
+                "occurrence": 95,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13252,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1118
+              },
+              "ptx": {
+                "instruction_index": 618,
+                "occurrence": 95,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13281,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1234
+              },
+              "ptx": {
+                "instruction_index": 681,
+                "occurrence": 95,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13310,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1350
+              },
+              "ptx": {
+                "instruction_index": 744,
+                "occurrence": 95,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13165,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1234
+              },
+              "ptx": {
+                "instruction_index": 681,
+                "occurrence": 94,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13194,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1350
+              },
+              "ptx": {
+                "instruction_index": 744,
+                "occurrence": 94,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13223,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1002
+              },
+              "ptx": {
+                "instruction_index": 555,
+                "occurrence": 95,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13252,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1118
+              },
+              "ptx": {
+                "instruction_index": 618,
+                "occurrence": 95,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13281,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1234
+              },
+              "ptx": {
+                "instruction_index": 681,
+                "occurrence": 95,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13310,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1350
+              },
+              "ptx": {
+                "instruction_index": 744,
+                "occurrence": 95,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13165,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1234
+              },
+              "ptx": {
+                "instruction_index": 681,
+                "occurrence": 94,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 13194,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 1350
+              },
+              "ptx": {
+                "instruction_index": 744,
+                "occurrence": 94,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 800290,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+                "line": 866
+              }
+            }
+          }
+        ],
+        "witnesses_truncated": true
+      },
+      "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+      "stage": "synchronization"
+    }
+  ],
+  "evidence": {
+    "failed_required_orders": [
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13165,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1234
+          },
+          "ptx": {
+            "instruction_index": 681,
+            "occurrence": 94,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13194,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1350
+          },
+          "ptx": {
+            "instruction_index": 744,
+            "occurrence": 94,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13223,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1002
+          },
+          "ptx": {
+            "instruction_index": 555,
+            "occurrence": 95,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13252,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1118
+          },
+          "ptx": {
+            "instruction_index": 618,
+            "occurrence": 95,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13281,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1234
+          },
+          "ptx": {
+            "instruction_index": 681,
+            "occurrence": 95,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13310,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1350
+          },
+          "ptx": {
+            "instruction_index": 744,
+            "occurrence": 95,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13165,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1234
+          },
+          "ptx": {
+            "instruction_index": 681,
+            "occurrence": 94,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13194,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1350
+          },
+          "ptx": {
+            "instruction_index": 744,
+            "occurrence": 94,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13223,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1002
+          },
+          "ptx": {
+            "instruction_index": 555,
+            "occurrence": 95,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13252,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1118
+          },
+          "ptx": {
+            "instruction_index": 618,
+            "occurrence": 95,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13281,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1234
+          },
+          "ptx": {
+            "instruction_index": 681,
+            "occurrence": 95,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13310,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1350
+          },
+          "ptx": {
+            "instruction_index": 744,
+            "occurrence": 95,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13165,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1234
+          },
+          "ptx": {
+            "instruction_index": 681,
+            "occurrence": 94,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13194,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1350
+          },
+          "ptx": {
+            "instruction_index": 744,
+            "occurrence": 94,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13223,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1002
+          },
+          "ptx": {
+            "instruction_index": 555,
+            "occurrence": 95,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13252,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1118
+          },
+          "ptx": {
+            "instruction_index": 618,
+            "occurrence": 95,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13281,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1234
+          },
+          "ptx": {
+            "instruction_index": 681,
+            "occurrence": 95,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13310,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1350
+          },
+          "ptx": {
+            "instruction_index": 744,
+            "occurrence": 95,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13165,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1234
+          },
+          "ptx": {
+            "instruction_index": 681,
+            "occurrence": 94,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13194,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1350
+          },
+          "ptx": {
+            "instruction_index": 744,
+            "occurrence": 94,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13223,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1002
+          },
+          "ptx": {
+            "instruction_index": 555,
+            "occurrence": 95,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13252,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1118
+          },
+          "ptx": {
+            "instruction_index": 618,
+            "occurrence": 95,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13281,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1234
+          },
+          "ptx": {
+            "instruction_index": 681,
+            "occurrence": 95,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13310,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1350
+          },
+          "ptx": {
+            "instruction_index": 744,
+            "occurrence": 95,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13165,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1234
+          },
+          "ptx": {
+            "instruction_index": 681,
+            "occurrence": 94,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13194,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1350
+          },
+          "ptx": {
+            "instruction_index": 744,
+            "occurrence": 94,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13223,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1002
+          },
+          "ptx": {
+            "instruction_index": 555,
+            "occurrence": 95,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13252,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1118
+          },
+          "ptx": {
+            "instruction_index": 618,
+            "occurrence": 95,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13281,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1234
+          },
+          "ptx": {
+            "instruction_index": 681,
+            "occurrence": 95,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13310,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1350
+          },
+          "ptx": {
+            "instruction_index": 744,
+            "occurrence": 95,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13165,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1234
+          },
+          "ptx": {
+            "instruction_index": 681,
+            "occurrence": 94,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_effects": [
+          2
+        ],
+        "from_effects_count": 1,
+        "from_effects_truncated": false,
+        "from_instruction": 13194,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 1350
+          },
+          "ptx": {
+            "instruction_index": 744,
+            "occurrence": 94,
+            "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+          }
+        },
+        "kind": "distributed_shared_access_before_owner_exit",
+        "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+        "to_instruction": 800290,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/deepgemm__sm100_bf16_m_grouped_gemm_masked__g6_m4096_em1024_n4096_k4096__sm_100f.ptx",
+            "line": 866
+          }
+        }
+      }
+    ],
+    "failed_required_orders_count": 444,
+    "failed_required_orders_sample_limit": 32,
+    "failed_required_orders_truncated": true
+  },
+  "frontend_assumptions": {
+    "assertion_failure_forms": [
+      "trap",
+      "__assertfail"
+    ],
+    "assertion_uses": 18944,
+    "atomic_uses": 0,
+    "bounded_loop_uses": 0,
+    "clc_failure": true,
+    "clc_uses": 0,
+    "data_branch_decisions": [],
+    "election_policy": {
+      "fallback": "lowest_member",
+      "preferred_lane": 0,
+      "strategy": "preferred_member"
+    },
+    "election_uses": 2070272,
+    "fixed_election": true,
+    "isolated_launch": true,
+    "noalias_unbounded": false,
+    "opaque_compute_regions": [],
+    "pointer_contract": {
+      "aliasing": "distinct_objects_noalias",
+      "extent_bytes": "unbounded"
+    },
+    "representative_branch_uses": 0,
+    "shape_input_contract": {
+      "kind": "fixed_read_only",
+      "origin": "shape_arrays",
+      "regions": [
+        {
+          "allocation": "masked_m",
+          "byte_offset": 0,
+          "bytes": 24,
+          "resource": "input.arg0.0"
+        }
+      ],
+      "text": "Configured shape bytes retain their supplied values and are not written during the analyzed execution."
+    },
+    "trap_only_equality_assertions_hold": true
+  },
+  "internal": {
+    "address_model": {
+      "address_invariants": [],
+      "kind": "symbolic",
+      "layers": [
+        0,
+        2
+      ],
+      "solver": "z3",
+      "solver_rlimit": 100000
+    },
+    "counts": {
+      "edges": 127515802,
+      "events": 40541298,
+      "instructions": 4824639,
+      "threads": 3584
+    },
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "incomplete"
+            },
+            "prerequisite_result": "invalid_lifecycle"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "error": {
+      "code": "distributed_shared_access_before_owner_exit_not_proven",
+      "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits."
+    },
+    "frontend": {
+      "cluster_completion_joins": 21,
+      "cta_count": 148,
+      "diagnostic_sample_count": 0,
+      "executed_records": 94134132,
+      "implementation": "cpp",
+      "lowered_instruction_count": 4824639,
+      "thread_count": 37888
+    },
+    "hb_queries": {
+      "required_orders": {
+        "algorithm": "member-relations",
+        "batches": 92,
+        "edge_visits": 1769572594,
+        "member_enumerations": 0,
+        "request_construction": {
+          "concrete_pair_materializations": 0,
+          "endpoint_reads": 2758414,
+          "family_requests": 143090,
+          "logical_orders": 58132196,
+          "owner_bindings": 3649670,
+          "stored_orders": 1248874
+        }
+      }
+    },
+    "implementation": "cpp",
+    "memory_analysis_complete": false,
+    "mma_operand_ordering": {},
+    "mode": "verify",
+    "peak_footprint_mib": 74426.4296875,
+    "required_order_domains": 1248874,
+    "required_orders": 58132196,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "binding_diagnostic_count": 0,
+      "binding_diagnostics": [],
+      "execution_cohorts": 238,
+      "mapping_complete": true,
+      "memory_binding_stored_rows": 29584536,
+      "memory_binding_templates": 1007,
+      "memory_bindings": 29607786,
+      "memory_linking_templates_used": true,
+      "synchronization_groups": 222884,
+      "synchronization_groups_materialized": true,
+      "synthetic_synchronization_nodes": 27697,
+      "thread_prefix_groups": 25192478,
+      "value_diagnostic_count": 0,
+      "value_diagnostics": []
+    },
+    "source_violations": [],
+    "stage": "lifecycle_check",
+    "synchronization_input": {
+      "compute_access_binding": "after_happens_before",
+      "kind": "ordering_endpoints",
+      "memory_address_payloads": false
+    },
+    "template_execution": {
+      "completed_ctas": 148,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 98037872,
+      "path_entries": 5716080,
+      "record_bindings": 10392130,
+      "record_nodes": 5661136,
+      "splits": 1184,
+      "template_steps": 5904868,
+      "thread_memberships": 37888,
+      "value_nodes": 1973910
+    },
+    "thread_record_compression": {
+      "completed_ctas": 148,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 94134132,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "incomplete"
+            },
+            "prerequisite_result": "invalid_lifecycle",
+            "prerequisite_status": "unsafe_lifecycle"
+          },
+          "stage": "pipeline"
+        }
+      ],
+      "equivalence_check": "blocked",
+      "prerequisite_status": "unsafe_lifecycle"
+    },
+    "value_ir_instance_count": 61693556,
+    "value_ir_node_count": 24596074,
+    "value_view_complete": true
+  },
+  "peak_rss_mib": 74472.79296875,
+  "pipeline_elapsed_seconds": 857.382118535,
+  "result": "invalid_lifecycle",
+  "rss_limit_mib": 85274,
+  "schema": "spverify.native-result/v1",
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "verification_limitations": [],
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.49
+}

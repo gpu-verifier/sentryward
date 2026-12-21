@@ -1,0 +1,142 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global5:mat_a": "mat_a",
+      "6:global5:mat_b": "mat_b"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:mat_a": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16,
+          3072
+        ],
+        "source_strides_bytes": [
+          6144,
+          2
+        ],
+        "target_strides_bytes": [
+          6144,
+          2
+        ]
+      },
+      "6:global5:mat_b": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          256,
+          3072
+        ],
+        "source_strides_bytes": [
+          12288,
+          4
+        ],
+        "target_strides_bytes": [
+          12288,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global5:mat_a": "mat_a",
+      "6:global5:mat_b": "mat_b"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:mat_a": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16,
+          3072
+        ],
+        "source_strides_bytes": [
+          6144,
+          2
+        ],
+        "target_strides_bytes": [
+          6144,
+          2
+        ]
+      },
+      "6:global5:mat_b": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          256,
+          3072
+        ],
+        "source_strides_bytes": [
+          12288,
+          4
+        ],
+        "target_strides_bytes": [
+          12288,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global6:output",
+    "right_allocation": "6:global6:output",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      16,
+      256
+    ],
+    "left_strides_bytes": [
+      1024,
+      4
+    ],
+    "right_strides_bytes": [
+      1024,
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "mat_a",
+        "allocation": "6:global5:mat_a",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "mat_b",
+        "allocation": "6:global5:mat_b",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/vllm__fp32_router_gemm__sm_100a.ptx",
+    "optimized_input": "examples/vllm__fp32_router_gemm__sm_100a/input.json",
+    "optimized_input_sha256": "6b2e5105b1d1666264692edb0bfcf8821d8bc7f6cf05d13799a854552dc7b826",
+    "ptx_sha256": "9c9c501a18200efadb5cd34db95b55ddb2c7474b8802ea1f0e7596f85f172f5b",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "fp32_router_gemm_kernel<bf16, 192, 16, 2, 256, 3072, 2> (csrc/fp32_router_gemm.cu), entry csrc/fp32_router_gemm_entry.cu",
+    "upstream": [
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/csrc/fp32_router_gemm.cu",
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/csrc/fp32_router_gemm_entry.cu",
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/tests/kernels/test_fp32_router_gemm.py",
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/vllm/model_executor/layers/fused_moe/router/gate_linear.py#L336-L346"
+    ],
+    "scope": "16 tokens, 256 experts, hidden 3072, bf16 hidden states, fp32 router weight [256, 3072], fp32 logits; grid 128 x 384 threads (Blackwell branch for even kNumTokens >= 14).",
+    "notes": "out[t, e] = sum_h float(a[t, h]) * w[e, h]."
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN10flashinfer8sampling34RadixTopKRenormProbKernel_MultiCTAILj1024ELj4ELb1ELb0EfiEEvPT3_S3_PT4_jjjPNS0_13RadixRowStateEjj",
+  "launch": {
+    "grid_dim": [
+      4,
+      1,
+      1
+    ],
+    "block_dim": [
+      1024,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 130080
+  },
+  "arguments": [
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 3,
+      "type": "u32",
+      "value": 50
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 32000
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "value": 4
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "value": 32000
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "value": 1
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "probs",
+      "name": "probs"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "renorm_probs",
+      "name": "renorm_probs"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "name": "top_k_arr"
+    },
+    {
+      "parameter": 3,
+      "type": "u32",
+      "name": "top_k_val"
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "vocab_size"
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "name": "batch_size"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "row_states",
+      "name": "row_states"
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "name": "chunk_size"
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "name": "ctas_per_group"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

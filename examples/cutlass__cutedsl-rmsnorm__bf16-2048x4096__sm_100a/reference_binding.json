@@ -1,0 +1,150 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:x": "x",
+      "6:global1:w": "w"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2048,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      },
+      "6:global1:w": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4096
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:x": "x",
+      "6:global1:w": "w"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2048,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      },
+      "6:global1:w": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4096
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "kernel_cutlass_kernel___main__RMSNormKernel_object_at__tensorptrbf16gmemalign16o409640961_tensorptrbf16_gmem_align16_o_40961_tensorptrbf16gmemalign16o409640961__2_4096_0_param_0+8": {
+        "type": "s32",
+        "literal": "2048"
+      },
+      "kernel_cutlass_kernel___main__RMSNormKernel_object_at__tensorptrbf16gmemalign16o409640961_tensorptrbf16_gmem_align16_o_40961_tensorptrbf16gmemalign16o409640961__2_4096_0_param_2+8": {
+        "type": "s32",
+        "literal": "2048"
+      },
+      "kernel_cutlass_kernel___main__RMSNormKernel_object_at__tensorptrbf16gmemalign16o409640961_tensorptrbf16_gmem_align16_o_40961_tensorptrbf16gmemalign16o409640961__2_4096_0_param_3+0": {
+        "type": "f32",
+        "literal": "1e-06"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global1:o",
+    "right_allocation": "6:global1:o",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      2048,
+      4096
+    ],
+    "left_strides_bytes": [
+      8192,
+      2
+    ],
+    "right_strides_bytes": [
+      8192,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "x",
+        "allocation": "6:global1:x",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "w",
+        "allocation": "6:global1:w",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "eps",
+        "parameter": 3
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/cutlass__cutedsl-rmsnorm__bf16-2048x4096__sm_100a.ptx",
+    "optimized_input": "examples/cutlass__cutedsl-rmsnorm__bf16-2048x4096__sm_100a/input.json",
+    "optimized_input_sha256": "778d51b31c220f5b52920867a93d8436f3a37fe03cb0e242319c2dafd0ea3491",
+    "ptx_sha256": "4fb977f5e2f8fe8afb23ad9cbbff9b4ab14d76386b7e8750accb025e4f358c0b",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "CuTeDSL RMSNormKernel (rmsnorm.py, nvidia-cutlass-dsl 4.9.0.dev1, PTX ISA 9.4), upstream argparse defaults",
+    "upstream": [
+      "https://github.com/NVIDIA/cutlass/blob/af951046cd9cac9301d8e3e90863fd8d7edc9fa9/examples/python/CuTeDSL/cute/blackwell/kernel/rmsnorm/rmsnorm.py"
+    ],
+    "scope": "M 2048, N 4096 (compiled in), bf16 x/w/o, has_weight, eps 1e-6, cluster_n 1; grid (1024,1,1), block 128, dynamic smem 16400. Contiguous tensors (stride N). param_2+8 (o's M) is not read.",
+    "notes": "o = bf16(float(x) / sqrt(mean(float(x)^2) + eps) * float(w)) (rmsnorm_ref)."
+  }
+}

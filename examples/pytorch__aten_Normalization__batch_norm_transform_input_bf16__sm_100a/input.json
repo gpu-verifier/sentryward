@@ -1,0 +1,360 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN2at6native33batch_norm_transform_input_kernelIN3c108BFloat16ES3_fLb1EiEEvN5torch10headeronly6detail27GenericPackedTensorAccessorINS6_14TensorAccessorINS2_8ArrayRefIlEEKT_Lm2ENS5_17RestrictPtrTraitsET3_EENS_6detail16IndexBoundsCheckILm3ESE_EESC_Lm3ESD_SE_EENS7_INS8_ISA_SB_Lm2ESD_SE_EESI_SB_Lm3ESD_SE_EENS7_INS8_ISA_NSt11conditionalIXT2_ET1_T0_E4typeELm0ESD_SE_EENSH_ILm1ESE_EESQ_Lm1ESD_SE_EEST_NS7_INS8_ISA_KSO_Lm0ESD_SE_EESS_SU_Lm1ESD_SE_EESW_SN_",
+  "launch": {
+    "grid_dim": [
+      32,
+      4,
+      1
+    ],
+    "block_dim": [
+      64,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 4,
+      "offset": 8
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 8192,
+      "offset": 20
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 32,
+      "offset": 12
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 256,
+      "offset": 24
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 256,
+      "offset": 16
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 1,
+      "offset": 28
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "value": 4,
+      "offset": 8
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "value": 8192,
+      "offset": 20
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "value": 32,
+      "offset": 12
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "value": 256,
+      "offset": 24
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "value": 256,
+      "offset": 16
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "value": 1,
+      "offset": 28
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "value": 32,
+      "offset": 8
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "value": 1,
+      "offset": 12
+    },
+    {
+      "parameter": 3,
+      "type": "s32",
+      "value": 32,
+      "offset": 8
+    },
+    {
+      "parameter": 3,
+      "type": "s32",
+      "value": 1,
+      "offset": 12
+    },
+    {
+      "parameter": 4,
+      "type": "s32",
+      "value": 32,
+      "offset": 8
+    },
+    {
+      "parameter": 4,
+      "type": "s32",
+      "value": 1,
+      "offset": 12
+    },
+    {
+      "parameter": 5,
+      "type": "s32",
+      "value": 32,
+      "offset": 8
+    },
+    {
+      "parameter": 5,
+      "type": "s32",
+      "value": 1,
+      "offset": 12
+    },
+    {
+      "parameter": 6,
+      "type": "f32",
+      "value": 1e-05
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "input",
+      "name": "input.data_",
+      "offset": 0
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "input.sizes_[0]",
+      "offset": 8
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "input.strides_[0]",
+      "offset": 20
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "input.sizes_[1]",
+      "offset": 12
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "input.strides_[1]",
+      "offset": 24
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "input.sizes_[2]",
+      "offset": 16
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "input.strides_[2]",
+      "offset": 28
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "output",
+      "name": "output.data_",
+      "offset": 0
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "name": "output.sizes_[0]",
+      "offset": 8
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "name": "output.strides_[0]",
+      "offset": 20
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "name": "output.sizes_[1]",
+      "offset": 12
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "name": "output.strides_[1]",
+      "offset": 24
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "name": "output.sizes_[2]",
+      "offset": 16
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "name": "output.strides_[2]",
+      "offset": 28
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "mean",
+      "name": "mean_.data_",
+      "offset": 0
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "name": "mean_.sizes_[0]",
+      "offset": 8
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "name": "mean_.strides_[0]",
+      "offset": 12
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "invstd",
+      "name": "var_or_invstd.data_",
+      "offset": 0
+    },
+    {
+      "parameter": 3,
+      "type": "s32",
+      "name": "var_or_invstd.sizes_[0]",
+      "offset": 8
+    },
+    {
+      "parameter": 3,
+      "type": "s32",
+      "name": "var_or_invstd.strides_[0]",
+      "offset": 12
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "weight",
+      "name": "weight.data_",
+      "offset": 0
+    },
+    {
+      "parameter": 4,
+      "type": "s32",
+      "name": "weight.sizes_[0]",
+      "offset": 8
+    },
+    {
+      "parameter": 4,
+      "type": "s32",
+      "name": "weight.strides_[0]",
+      "offset": 12
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "bias",
+      "name": "bias.data_",
+      "offset": 0
+    },
+    {
+      "parameter": 5,
+      "type": "s32",
+      "name": "bias.sizes_[0]",
+      "offset": 8
+    },
+    {
+      "parameter": 5,
+      "type": "s32",
+      "name": "bias.strides_[0]",
+      "offset": 12
+    },
+    {
+      "parameter": 6,
+      "type": "f32",
+      "name": "epsilon"
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "input",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "output",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "mean",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "invstd",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "weight",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "bias",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_Z22shuffleInputRowsKernelI13__nv_bfloat16EvPKT_PKiPS1_lll",
+  "launch": {
+    "grid_dim": [
+      128,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 3,
+      "type": "u64",
+      "value": 16
+    },
+    {
+      "parameter": 4,
+      "type": "u64",
+      "value": 128
+    },
+    {
+      "parameter": 5,
+      "type": "u64",
+      "value": 2048
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "a",
+      "name": "a"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "a_map",
+      "name": "a_map"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "a_shuffled",
+      "name": "a_shuffled"
+    },
+    {
+      "parameter": 3,
+      "type": "u64",
+      "name": "num_src_rows"
+    },
+    {
+      "parameter": 4,
+      "type": "u64",
+      "name": "num_dst_rows"
+    },
+    {
+      "parameter": 5,
+      "type": "u64",
+      "name": "num_cols"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "a_map",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "a_map",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 15
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

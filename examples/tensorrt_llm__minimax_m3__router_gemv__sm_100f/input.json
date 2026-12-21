@@ -1,0 +1,118 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN12tensorrt_llm3_v17kernels46_GLOBAL__N__db4ce222_13_routerGemv_cu_e2e4aa9121m3_router_gemv_kernelILi1EEEvPK13__nv_bfloat16iPKfPfiiiPhSA_S8_",
+  "launch": {
+    "grid_dim": [
+      128,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 36864
+  },
+  "arguments": [
+    {
+      "parameter": 1,
+      "type": "u32",
+      "value": 6144
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "value": 6144
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "value": 128
+    },
+    {
+      "parameter": 7,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 8,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 9,
+      "type": "pointer",
+      "value": null
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "x",
+      "name": "x"
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "name": "ldx"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "w",
+      "name": "w"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "out",
+      "name": "out"
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "M"
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "name": "K"
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "name": "E"
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "x",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch tensor; the op requires 16-byte alignment"
+    },
+    {
+      "object": "w",
+      "base_alignment_bytes": 256,
+      "note": "contiguous fp32 router weight (PyTorch parameter)"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

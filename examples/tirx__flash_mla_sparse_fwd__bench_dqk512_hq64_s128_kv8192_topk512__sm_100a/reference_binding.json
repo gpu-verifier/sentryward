@@ -1,0 +1,271 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global2:KV": "KV",
+      "6:global7:indices": "indices",
+      "6:global9:attn_sink": "attn_sink"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          64,
+          512
+        ],
+        "source_strides_bytes": [
+          65536,
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          65536,
+          1024,
+          2
+        ]
+      },
+      "6:global2:KV": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8192,
+          512
+        ],
+        "source_strides_bytes": [
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          2
+        ]
+      },
+      "6:global7:indices": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128,
+          512
+        ],
+        "source_strides_bytes": [
+          2048,
+          4
+        ],
+        "target_strides_bytes": [
+          2048,
+          4
+        ]
+      },
+      "6:global9:attn_sink": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          64
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global2:KV": "KV",
+      "6:global7:indices": "indices",
+      "6:global9:attn_sink": "attn_sink"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          64,
+          512
+        ],
+        "source_strides_bytes": [
+          65536,
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          65536,
+          1024,
+          2
+        ]
+      },
+      "6:global2:KV": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8192,
+          512
+        ],
+        "source_strides_bytes": [
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          2
+        ]
+      },
+      "6:global7:indices": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128,
+          512
+        ],
+        "source_strides_bytes": [
+          2048,
+          4
+        ],
+        "target_strides_bytes": [
+          2048,
+          4
+        ]
+      },
+      "6:global9:attn_sink": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          64
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global1:O",
+        "right_allocation": "6:global1:O",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          64,
+          512
+        ],
+        "left_strides_bytes": [
+          65536,
+          1024,
+          2
+        ],
+        "right_strides_bytes": [
+          65536,
+          1024,
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global10:max_logits",
+        "right_allocation": "6:global10:max_logits",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128,
+          64
+        ],
+        "left_strides_bytes": [
+          256,
+          4
+        ],
+        "right_strides_bytes": [
+          256,
+          4
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global3:lse",
+        "right_allocation": "6:global3:lse",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128,
+          64
+        ],
+        "left_strides_bytes": [
+          256,
+          4
+        ],
+        "right_strides_bytes": [
+          256,
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "Q",
+        "allocation": "6:global1:Q",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "KV",
+        "allocation": "6:global2:KV",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "indices",
+        "allocation": "6:global7:indices",
+        "dtype": "int32"
+      },
+      {
+        "name": "attn_sink",
+        "allocation": "6:global9:attn_sink",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tirx__flash_mla_sparse_fwd__bench_dqk512_hq64_s128_kv8192_topk512__sm_100a.ptx",
+    "optimized_input": "examples/tirx__flash_mla_sparse_fwd__bench_dqk512_hq64_s128_kv8192_topk512__sm_100a/input.json",
+    "optimized_input_sha256": "5d76e7a3ebb274d5d668bedd04e96bd14d76ecbf1701ad0244fe722260ff25fb",
+    "ptx_sha256": "d9b3fd34d87c2b06fd007581d6ed36bb0c2dbd78c28862694a12a15ea0cdbd5a",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "tirx_kernels/ported/flashmla/flash_mla_sparse_fwd.py -> sparse_prefill_head64_phase1.py (TIRx port of FlashMLA SM100 sparse prefill head64 phase1, d_qk 512, attention sink, no topk_length)",
+    "upstream": [
+      "https://github.com/mlc-ai/TIRx-kernels/blob/16f05fc1dd50d4646b8790f3365f251216a1047a/tirx_kernels/ported/flashmla/flash_mla_sparse_fwd.py#L75-L125",
+      "https://github.com/mlc-ai/TIRx-kernels/blob/16f05fc1dd50d4646b8790f3365f251216a1047a/tirx_kernels/ported/flashmla/sparse_prefill_head64_phase1.py#L126-L223",
+      "https://github.com/mlc-ai/TIRx-kernels/blob/16f05fc1dd50d4646b8790f3365f251216a1047a/tirx_kernels/ported/flashmla/sparse_prefill_head64_phase1.py#L930-L970"
+    ],
+    "scope": "config bench_dqk512_hq64_s4096_kv8192_topk512 with s_q 128 (same PTX as s_q 4096): q [128, 64, 512] bf16, kv [8192, 1, 512] bf16, indices int32 [128, 1, 512] = randint(0, s_kv) upstream (declared bounded [0, 8191]), attn_sink f32 [64], out [128, 64, 512] bf16, max_logits / lse f32 [128, 64]; grid 128, block 384, smem 230636; tensor maps (q rank 4 (64, 64, 8, 128) box (64, 64, 8, 1); out (512, 8192) box (64, 64) twice; kv (256, 8192) box (64, 1) at byte 0 and 512); sm_scale 1/sqrt(512) compiled in.",
+    "notes": "_reference_sparse_prefill: softmax over the 512 gathered tokens with exp2 of q.k * sm_scale*log2(e); out divides by sum + exp2(sink*log2(e)); max_logits = max * ln2; lse = ln(sum) (no sink)."
+  }
+}

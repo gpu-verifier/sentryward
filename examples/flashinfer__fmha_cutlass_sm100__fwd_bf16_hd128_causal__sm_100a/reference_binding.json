@@ -1,0 +1,979 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global1:K": "K",
+      "6:global1:V": "V"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global1:K": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          8,
+          128
+        ],
+        "source_strides_bytes": [
+          2048,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          256,
+          2
+        ]
+      },
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          8,
+          128
+        ],
+        "source_strides_bytes": [
+          2048,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          256,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global1:K": "K",
+      "6:global1:V": "V"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global1:K": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          8,
+          128
+        ],
+        "source_strides_bytes": [
+          2048,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          256,
+          2
+        ]
+      },
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          8,
+          128
+        ],
+        "source_strides_bytes": [
+          2048,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          256,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+16": {
+        "type": "s32",
+        "literal": "128"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+20": {
+        "type": "s32",
+        "literal": "4"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+24": {
+        "type": "s32",
+        "literal": "8"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+28": {
+        "type": "s32",
+        "literal": "2"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+384": {
+        "type": "s32",
+        "literal": "1024"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+388": {
+        "type": "s32",
+        "literal": "128"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+392": {
+        "type": "s32",
+        "literal": "4"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+396": {
+        "type": "s32",
+        "literal": "8"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+400": {
+        "type": "s32",
+        "literal": "4096"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+404": {
+        "type": "s32",
+        "literal": "128"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+408": {
+        "type": "s32",
+        "literal": "512"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+768": {
+        "type": "s32",
+        "literal": "1024"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+772": {
+        "type": "s32",
+        "literal": "128"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+776": {
+        "type": "s32",
+        "literal": "4"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+780": {
+        "type": "s32",
+        "literal": "8"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+784": {
+        "type": "s32",
+        "literal": "1024"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+788": {
+        "type": "s32",
+        "literal": "128"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+1152": {
+        "type": "s32",
+        "literal": "128"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+1156": {
+        "type": "s32",
+        "literal": "1024"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+1160": {
+        "type": "s32",
+        "literal": "4"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+1164": {
+        "type": "s32",
+        "literal": "8"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+1168": {
+        "type": "s32",
+        "literal": "1024"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+1172": {
+        "type": "s32",
+        "literal": "128"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+1280": {
+        "type": "f32",
+        "literal": "0.08838834764831843"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+1284": {
+        "type": "f32",
+        "literal": "0.12751742693990398"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+1288": {
+        "type": "f32",
+        "literal": "1.0"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+1664": {
+        "type": "s32",
+        "literal": "512"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+1668": {
+        "type": "s32",
+        "literal": "128"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+1672": {
+        "type": "s32",
+        "literal": "4"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+1676": {
+        "type": "s32",
+        "literal": "8"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+1680": {
+        "type": "s32",
+        "literal": "1536"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+1684": {
+        "type": "s32",
+        "literal": "4096"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+1688": {
+        "type": "s32",
+        "literal": "128"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+1692": {
+        "type": "s32",
+        "literal": "512"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+1696": {
+        "type": "s32",
+        "literal": "4096"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+1712": {
+        "type": "s32",
+        "literal": "1024"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+1716": {
+        "type": "s32",
+        "literal": "4"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+1720": {
+        "type": "s32",
+        "literal": "8"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+1724": {
+        "type": "s32",
+        "literal": "32"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+1728": {
+        "type": "s32",
+        "literal": "4"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+1732": {
+        "type": "s32",
+        "literal": "512"
+      },
+      "_ZN7cutlass13device_kernelINS_4fmha6kernel36Sm100FmhaFwdKernelTmaWarpspecializedIN4cute5tupleIJNS1_10collective14VariableLengthES7_iNS5_IJNS5_IJiiEEEiEEEEEENS6_38Sm100FmhaFwdMainloopTmaWarpspecializedINS_10bfloat16_tEffNS5_IJNS4_1CILi256EEENSD_ILi128EEESF_EEESG_NS5_IJiNSD_ILi1EEES8_EEENS5_IJiSH_NS5_IJNSD_ILi0EEEiEEEEEENS5_IJSH_iSK_EEENS6_10CausalMaskENS5_IJNSD_ILi2EEESH_SH_EEEEENS6_38Sm100FmhaFwdEpilogueTmaWarpspecializedISC_fNS5_IJSF_SF_SF_EEEEENS2_28HostPrecomputedTileSchedulerENS2_41Sm100FmhaCtxKernelWarpspecializedScheduleEEEEEvNT_6ParamsE_param_0+1824": {
+        "type": "s32",
+        "literal": "148"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global9:O_scratch",
+    "right_allocation": "6:global9:O_scratch",
+    "left_offset": 0,
+    "right_offset": 4194304,
+    "element_bytes": 2,
+    "shape": [
+      1024,
+      32,
+      128
+    ],
+    "left_strides_bytes": [
+      8192,
+      256,
+      2
+    ],
+    "right_strides_bytes": [
+      8192,
+      256,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "Q",
+        "allocation": "6:global1:Q",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "K",
+        "allocation": "6:global1:K",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "V",
+        "allocation": "6:global1:V",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "scale_softmax_log2",
+        "parameter": 0,
+        "parameter_offset": 1284
+      },
+      {
+        "name": "scale_output",
+        "parameter": 0,
+        "parameter_offset": 1288
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+    "optimized_input": "examples/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a/input.json",
+    "optimized_input_sha256": "82f3ab4227b976c9f8698b35b566ffd158dd2c48982e4309780fc0e035515041",
+    "ptx_sha256": "9da1764b4df7ce942ed1a9accd26ccfb756a82919455d2c587df6d794c00f349",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [
+      {
+        "parameter": 0,
+        "offset": 0,
+        "element_type": "s32",
+        "shapes": [
+          [
+            0,
+            512,
+            1024
+          ]
+        ]
+      },
+      {
+        "parameter": 0,
+        "offset": 8,
+        "element_type": "s32",
+        "shapes": [
+          [
+            0,
+            512,
+            1024
+          ]
+        ]
+      },
+      {
+        "parameter": 0,
+        "offset": 1792,
+        "element_type": "s32",
+        "shapes": [
+          [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            82,
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99,
+            100,
+            101,
+            102,
+            103,
+            104,
+            105,
+            106,
+            107,
+            108,
+            109,
+            110,
+            111,
+            112,
+            113,
+            114,
+            115,
+            116,
+            117,
+            118,
+            119,
+            120,
+            121,
+            122,
+            123,
+            124,
+            125,
+            126,
+            127,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128,
+            128
+          ]
+        ]
+      },
+      {
+        "parameter": 0,
+        "offset": 1800,
+        "element_type": "s32",
+        "shapes": [
+          [
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0
+          ]
+        ]
+      },
+      {
+        "parameter": 0,
+        "offset": 1808,
+        "element_type": "s32",
+        "shapes": [
+          [
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            2,
+            2,
+            3,
+            3,
+            3,
+            3,
+            4,
+            4,
+            4,
+            4,
+            5,
+            5,
+            5,
+            5,
+            6,
+            6,
+            6,
+            6,
+            7,
+            7,
+            7,
+            7,
+            8,
+            8,
+            8,
+            8,
+            9,
+            9,
+            9,
+            9,
+            10,
+            10,
+            10,
+            10,
+            11,
+            11,
+            11,
+            11,
+            12,
+            12,
+            12,
+            12,
+            13,
+            13,
+            13,
+            13,
+            14,
+            14,
+            14,
+            14,
+            15,
+            15,
+            15,
+            15,
+            16,
+            16,
+            16,
+            16,
+            17,
+            17,
+            17,
+            17,
+            18,
+            18,
+            18,
+            18,
+            19,
+            19,
+            19,
+            19,
+            20,
+            20,
+            20,
+            20,
+            21,
+            21,
+            21,
+            21,
+            22,
+            22,
+            22,
+            22,
+            23,
+            23,
+            23,
+            23,
+            24,
+            24,
+            24,
+            24,
+            25,
+            25,
+            25,
+            25,
+            26,
+            26,
+            26,
+            26,
+            27,
+            27,
+            27,
+            27,
+            28,
+            28,
+            28,
+            28,
+            29,
+            29,
+            29,
+            29,
+            30,
+            30,
+            30,
+            30,
+            31,
+            31,
+            31,
+            31
+          ]
+        ]
+      },
+      {
+        "parameter": 0,
+        "offset": 1816,
+        "element_type": "s32",
+        "shapes": [
+          [
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1
+          ]
+        ]
+      }
+    ],
+    "source": "Sm100FmhaFwdKernelTmaWarpspecialized<varlen, Sm100FmhaFwdMainloopTmaWarpspecialized<bf16, (256,128,128), CausalMask>, HostPrecomputedTileScheduler> via run_fmha_fwd (fmha_varlen, cutlass backend)",
+    "upstream": [
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/include/flashinfer/attention/blackwell/fmha_cutlass_sm100.cuh",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/include/flashinfer/attention/blackwell/plan.cuh",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/include/flashinfer/attention/blackwell/collective/fmha_fusion.hpp",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/flashinfer/prefill.py",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/tests/attention/test_blackwell_fmha.py"
+    ],
+    "scope": "2 requests x 512 tokens (qo_segment_offsets = kv_segment_offsets = 0, 512, 1024), 32 qo / 8 kv heads (GQA 4), d 128, causal, sm_scale 1/sqrt(128), q/k/v/o scales 1, no LSE. The output is the wrapper's padded scratch [1024 + 512, 32, 128] (out = scratch[512:]); the O TMA descriptor starts at the scratch base (o - max_qo_len * stride, the varlen TMA-store trick). Plan arrays as fixed shape arrays (first 128 entries; the kernel reads work items only inside work_indptr ranges).",
+    "evidence": "Descriptor geometry and every non-descriptor word of the 1920-byte Params: Q rank 4 {128, 1024, 4, 8} strides {8192, 256, 1024} box {64, 128, 1, 1}; K/V rank 3 {128, 1024, 8} strides {2048, 256} box {64, 128, 1}; O rank 5 {128, 512, 4, 8, 1536} strides {8192, 256, 1024, 8192} box {64, 8, 1, 1, 1}, base = o - 2097152 elements; all SWIZZLE_128B. Layouts at 384/768/1152/1664/1712, scales at 1280-1288, max_qo_len 1732, scheduler pointers 1792-1816, num_sm 1824.",
+    "notes": "O[t, h] = softmax_{k <= t within the request}(scale * Q[t, h].K[k, h // 4]) V[k, h // 4] * scale_output."
+  }
+}

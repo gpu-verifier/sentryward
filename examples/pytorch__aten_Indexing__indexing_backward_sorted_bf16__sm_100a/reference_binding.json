@@ -1,0 +1,231 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:x": "x",
+      "6:global1:v": "v",
+      "6:global14:sorted_indices": "sorted_indices",
+      "6:global12:orig_indices": "orig_indices"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          256
+        ],
+        "source_strides_bytes": [
+          512,
+          2
+        ],
+        "target_strides_bytes": [
+          512,
+          2
+        ]
+      },
+      "6:global1:v": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          256
+        ],
+        "source_strides_bytes": [
+          512,
+          2
+        ],
+        "target_strides_bytes": [
+          512,
+          2
+        ]
+      },
+      "6:global14:sorted_indices": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          8
+        ],
+        "target_strides_bytes": [
+          8
+        ]
+      },
+      "6:global12:orig_indices": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          8
+        ],
+        "target_strides_bytes": [
+          8
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:x": "x",
+      "6:global1:v": "v",
+      "6:global14:sorted_indices": "sorted_indices",
+      "6:global12:orig_indices": "orig_indices"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          256
+        ],
+        "source_strides_bytes": [
+          512,
+          2
+        ],
+        "target_strides_bytes": [
+          512,
+          2
+        ]
+      },
+      "6:global1:v": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          256
+        ],
+        "source_strides_bytes": [
+          512,
+          2
+        ],
+        "target_strides_bytes": [
+          512,
+          2
+        ]
+      },
+      "6:global14:sorted_indices": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          8
+        ],
+        "target_strides_bytes": [
+          8
+        ]
+      },
+      "6:global12:orig_indices": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          8
+        ],
+        "target_strides_bytes": [
+          8
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN44_GLOBAL__N__4fdaa555_11_Indexing_cu_89862edb24indexing_backward_kernelIN3c108BFloat16ELi4EEEvPKlS4_PKT_PS5_llllb_param_4+0": {
+        "type": "u64",
+        "literal": "128"
+      },
+      "_ZN44_GLOBAL__N__4fdaa555_11_Indexing_cu_89862edb24indexing_backward_kernelIN3c108BFloat16ELi4EEEvPKlS4_PKT_PS5_llllb_param_5+0": {
+        "type": "u64",
+        "literal": "256"
+      },
+      "_ZN44_GLOBAL__N__4fdaa555_11_Indexing_cu_89862edb24indexing_backward_kernelIN3c108BFloat16ELi4EEEvPKlS4_PKT_PS5_llllb_param_6+0": {
+        "type": "u64",
+        "literal": "0"
+      },
+      "_ZN44_GLOBAL__N__4fdaa555_11_Indexing_cu_89862edb24indexing_backward_kernelIN3c108BFloat16ELi4EEEvPKlS4_PKT_PS5_llllb_param_7+0": {
+        "type": "u64",
+        "literal": "1"
+      },
+      "_ZN44_GLOBAL__N__4fdaa555_11_Indexing_cu_89862edb24indexing_backward_kernelIN3c108BFloat16ELi4EEEvPKlS4_PKT_PS5_llllb_param_8+0": {
+        "type": "u8",
+        "literal": "1"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global1:x",
+    "right_allocation": "6:global1:x",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      1024,
+      256
+    ],
+    "left_strides_bytes": [
+      512,
+      2
+    ],
+    "right_strides_bytes": [
+      512,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "x",
+        "allocation": "6:global1:x",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "v",
+        "allocation": "6:global1:v",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "sorted_indices",
+        "allocation": "6:global14:sorted_indices",
+        "dtype": "int64"
+      },
+      {
+        "name": "orig_indices",
+        "allocation": "6:global12:orig_indices",
+        "dtype": "int64"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/pytorch__aten_Indexing__indexing_backward_sorted_bf16__sm_100a.ptx",
+    "optimized_input": "examples/pytorch__aten_Indexing__indexing_backward_sorted_bf16__sm_100a/input.json",
+    "optimized_input_sha256": "304de7cd2cda40fa5aaa1d86422bad02ebec1f052e48ff78c9090d70de25705f",
+    "ptx_sha256": "106d44a8b122cf575ad0c86d079f72f5c929b8b5f99ea0f02658ee37d9564dc2",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "indexing_backward_kernel<bf16, 4> (Indexing.cu L269-L346), index_put_with_sort_kernel L1194-L1380",
+    "upstream": [
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/Indexing.cu#L269-L346",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/Indexing.cu#L1100-L1140",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/Indexing.cu#L1194-L1380"
+    ],
+    "scope": "index_put_ accumulate=True, x bf16 [1024, 256], idx int64 [128], v bf16 [128, 256]; grid (32, 2, 1), block (32, 4). sorted_indices bounded to [0, 1023], orig_indices to [0, 127] and injective (a permutation from the radix sort); the input does not state that sorted_indices is sorted."
+  }
+}

@@ -1,0 +1,150 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "blocksparse_matmul_kernel",
+  "launch": {
+    "grid_dim": [
+      8,
+      8,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 32768
+  },
+  "arguments": [],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "A"
+    },
+    {
+      "parameter": 1,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "B"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "BlockMask",
+      "name": "BlockMask"
+    },
+    {
+      "parameter": 3,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "C"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 0,
+      "object": "A",
+      "element_type": "f16",
+      "global_shape": [
+        1024,
+        1024
+      ],
+      "box_shape": [
+        32,
+        128
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "64B",
+      "interleave": "none",
+      "oob_fill": "zero",
+      "coordinate_strides_bytes": [
+        2,
+        2048
+      ]
+    },
+    {
+      "parameter": 1,
+      "object": "B",
+      "element_type": "f16",
+      "global_shape": [
+        1024,
+        1024
+      ],
+      "box_shape": [
+        64,
+        32
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero",
+      "coordinate_strides_bytes": [
+        2,
+        2048
+      ]
+    },
+    {
+      "parameter": 3,
+      "object": "C",
+      "element_type": "f16",
+      "global_shape": [
+        1024,
+        1024
+      ],
+      "box_shape": [
+        64,
+        128
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero",
+      "coordinate_strides_bytes": [
+        2,
+        2048
+      ]
+    }
+  ],
+  "branch_decisions": [
+    {
+      "line": 223,
+      "taken": false,
+      "note": "Always take the block-multiply path at the BlockMask[by, bx, k] test (every K block is selected, the dense mask; example_blocksparse_gemm.py L82). Analysis scope: pattern-based scenario; conclusions are conditional on this branch choice."
+    },
+    {
+      "line": 358,
+      "taken": false,
+      "note": "Always take the block-multiply path at the BlockMask[by, bx, k] test (every K block is selected, the dense mask; example_blocksparse_gemm.py L82). Analysis scope: pattern-based scenario; conclusions are conditional on this branch choice."
+    },
+    {
+      "line": 652,
+      "taken": false,
+      "note": "Always take the block-multiply path at the BlockMask[by, bx, k] test (every K block is selected, the dense mask; example_blocksparse_gemm.py L82). Analysis scope: pattern-based scenario; conclusions are conditional on this branch choice."
+    },
+    {
+      "line": 1147,
+      "taken": false,
+      "note": "Always take the block-multiply path at the BlockMask[by, bx, k] test (every K block is selected, the dense mask; example_blocksparse_gemm.py L82). Analysis scope: pattern-based scenario; conclusions are conditional on this branch choice."
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

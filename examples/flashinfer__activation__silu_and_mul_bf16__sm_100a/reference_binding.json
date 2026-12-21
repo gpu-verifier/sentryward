@@ -1,0 +1,106 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global5:input": "input"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:input": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          296,
+          8192
+        ],
+        "source_strides_bytes": [
+          16384,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global5:input": "input"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:input": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          296,
+          8192
+        ],
+        "source_strides_bytes": [
+          16384,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN10flashinfer10activation18act_and_mul_kernelI13__nv_bfloat16XadL_Z4siluRKfEELj8EEEvPT_PKS5_i_param_2+0": {
+        "type": "u32",
+        "literal": "4096"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global3:out",
+    "right_allocation": "6:global3:out",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      296,
+      4096
+    ],
+    "left_strides_bytes": [
+      8192,
+      2
+    ],
+    "right_strides_bytes": [
+      8192,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "input",
+        "allocation": "6:global5:input",
+        "dtype": "bfloat16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/flashinfer__activation__silu_and_mul_bf16__sm_100a.ptx",
+    "optimized_input": "examples/flashinfer__activation__silu_and_mul_bf16__sm_100a/input.json",
+    "optimized_input_sha256": "b2897c5eaaa3247a65fe28245e1b65562c9a255c882c489c22e83d590363cf07",
+    "ptx_sha256": "5b9cc0f1aa4057a0d08287aba61e3965718fe210303131fef2a9b69a26c921d0",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "act_and_mul_kernel<nv_bfloat16, silu, 8> (include/flashinfer/activation.cuh L37-L65); silu from flashinfer/jit/activation.py",
+    "upstream": [
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/include/flashinfer/activation.cuh#L37-L65",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/flashinfer/jit/activation.py",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/csrc/activation.cu",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/tests/utils/test_activation.py"
+    ],
+    "scope": "grid = num_tokens = 296 (FlashInfer launches this kernel when num_tokens >= 2*num_SMs, 148 SMs on B200), block = min(d/8, 256) = 256, d = 4096, dynamic smem 0, PDL wait/launch_dependents present.",
+    "notes": "out[t, i] = bf16(silu(x) * y), x = input[t, i], y = input[t, d + i], computed in float."
+  }
+}

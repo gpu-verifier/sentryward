@@ -1,0 +1,210 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN4vllm30reshape_and_cache_flash_kernelI13__nv_bfloat16S1_LNS_18Fp8KVCacheDataTypeE0EEEvPKT_S5_PT0_S7_PKlllllliiiPKfSB_i",
+  "launch": {
+    "grid_dim": [
+      16,
+      1,
+      1
+    ],
+    "block_dim": [
+      512,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 5,
+      "type": "u64",
+      "value": 16384
+    },
+    {
+      "parameter": 6,
+      "type": "u64",
+      "value": 1024
+    },
+    {
+      "parameter": 7,
+      "type": "u64",
+      "value": 128
+    },
+    {
+      "parameter": 8,
+      "type": "u64",
+      "value": 1024
+    },
+    {
+      "parameter": 9,
+      "type": "u64",
+      "value": 1024
+    },
+    {
+      "parameter": 10,
+      "type": "u32",
+      "value": 8
+    },
+    {
+      "parameter": 11,
+      "type": "u32",
+      "value": 128
+    },
+    {
+      "parameter": 12,
+      "type": "u32",
+      "value": 16
+    },
+    {
+      "parameter": 15,
+      "type": "u32",
+      "value": 0
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "key",
+      "name": "key"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "value",
+      "name": "value"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "key_cache",
+      "name": "key_cache"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "value_cache",
+      "name": "value_cache"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "slot_mapping",
+      "name": "slot_mapping"
+    },
+    {
+      "parameter": 5,
+      "type": "u64",
+      "name": "block_stride"
+    },
+    {
+      "parameter": 6,
+      "type": "u64",
+      "name": "page_stride"
+    },
+    {
+      "parameter": 7,
+      "type": "u64",
+      "name": "head_stride"
+    },
+    {
+      "parameter": 8,
+      "type": "u64",
+      "name": "key_stride"
+    },
+    {
+      "parameter": 9,
+      "type": "u64",
+      "name": "value_stride"
+    },
+    {
+      "parameter": 10,
+      "type": "u32",
+      "name": "num_heads"
+    },
+    {
+      "parameter": 11,
+      "type": "u32",
+      "name": "head_size"
+    },
+    {
+      "parameter": 12,
+      "type": "u32",
+      "name": "block_size"
+    },
+    {
+      "parameter": 13,
+      "type": "pointer",
+      "space": "global",
+      "object": "k_scale",
+      "name": "k_scale"
+    },
+    {
+      "parameter": 14,
+      "type": "pointer",
+      "space": "global",
+      "object": "v_scale",
+      "name": "v_scale"
+    },
+    {
+      "parameter": 15,
+      "type": "u32",
+      "name": "kv_scale_stride"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "slot_mapping",
+      "element_type": "s64",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "slot_mapping",
+      "element_type": "s64",
+      "property": "upper_bound",
+      "value": 63
+    },
+    {
+      "object": "slot_mapping",
+      "element_type": "s64",
+      "property": "injective"
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "key",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensor (caching allocator, 256-byte base)"
+    },
+    {
+      "object": "value",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensor (caching allocator, 256-byte base)"
+    },
+    {
+      "object": "key_cache",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensor (caching allocator, 256-byte base)"
+    },
+    {
+      "object": "value_cache",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensor (caching allocator, 256-byte base)"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

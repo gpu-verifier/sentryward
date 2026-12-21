@@ -1,0 +1,186 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global7:lowrank": "lowrank",
+      "6:global4:w_up": "w_up",
+      "6:global2:xn": "xn"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global7:lowrank": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256,
+          320
+        ],
+        "source_strides_bytes": [
+          640,
+          2
+        ],
+        "target_strides_bytes": [
+          640,
+          2
+        ]
+      },
+      "6:global4:w_up": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          10240,
+          320
+        ],
+        "source_strides_bytes": [
+          640,
+          2
+        ],
+        "target_strides_bytes": [
+          640,
+          2
+        ]
+      },
+      "6:global2:xn": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256,
+          10240
+        ],
+        "source_strides_bytes": [
+          20480,
+          2
+        ],
+        "target_strides_bytes": [
+          20480,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global7:lowrank": "lowrank",
+      "6:global4:w_up": "w_up",
+      "6:global2:xn": "xn"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global7:lowrank": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256,
+          320
+        ],
+        "source_strides_bytes": [
+          640,
+          2
+        ],
+        "target_strides_bytes": [
+          640,
+          2
+        ]
+      },
+      "6:global4:w_up": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          10240,
+          320
+        ],
+        "source_strides_bytes": [
+          640,
+          2
+        ],
+        "target_strides_bytes": [
+          640,
+          2
+        ]
+      },
+      "6:global2:xn": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256,
+          10240
+        ],
+        "source_strides_bytes": [
+          20480,
+          2
+        ],
+        "target_strides_bytes": [
+          20480,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN50_GLOBAL__N__a4bcb360_17_hc_up_gate_mix_cu_a2c28d9621hc_up_gate_mix_kernelINS_6ConfigILj32ELj4ELj4ELj2ELj1EEEEEv14CUtensorMap_stS3_S3_S3_i_param_4+0": {
+        "type": "u32",
+        "literal": "256"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global3:out",
+    "right_allocation": "6:global3:out",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      256,
+      2560
+    ],
+    "left_strides_bytes": [
+      5120,
+      2
+    ],
+    "right_strides_bytes": [
+      5120,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "lowrank",
+        "allocation": "6:global7:lowrank",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "w_up",
+        "allocation": "6:global4:w_up",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "xn",
+        "allocation": "6:global2:xn",
+        "dtype": "bfloat16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/vllm__qwen4_exp_hc_up_gate_mix__sm_100a.ptx",
+    "optimized_input": "examples/vllm__qwen4_exp_hc_up_gate_mix__sm_100a/input.json",
+    "optimized_input_sha256": "b1d86f395f1bf2a2ee9a06b44100bf93a76662d268869c5ff2b93e78813210c3",
+    "ptx_sha256": "582a787d003f2de32aac75ec34dca01ea744275e1abb8831aac97f18f13f6c95",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "hc_up_gate_mix_kernel<Config<32, 4, 4, 2, 1>> (SmallM) (csrc/qwen4_exp/hc_up_gate_mix.cu), launch<SmallM> and make_tensor_map (L481-L574)",
+    "upstream": [
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/csrc/qwen4_exp/hc_up_gate_mix.cu",
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/vllm/models/qwen4_exp/nvidia/hyperconnection.py"
+    ],
+    "scope": "M = 256 tokens (< 1600 -> SmallM, single CTA), HC 4, H 2560, rank 320 (fixed by the op); persistent grid min(160 tiles, 148 SMs) = 148, block 384, dynamic smem 215040; tensor maps row-major, element strides 1, OOB fill none (zeros): lowrank box [64, 128] 128B, w_up box [64, 32] 128B, xn box [32, 128] 64B, out box [16, 128] 32B.",
+    "notes": "out[m, c] = sum_s sigmoid(lowrank[m] . w_up[s*H + c]) * xn[m, s*H + c] / HC (header comment of the source)."
+  }
+}

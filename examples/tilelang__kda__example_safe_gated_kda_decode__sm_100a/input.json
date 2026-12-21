@@ -1,0 +1,106 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "kernel_kernel",
+  "launch": {
+    "grid_dim": [
+      8,
+      4,
+      8
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 2048
+  },
+  "arguments": [],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "A",
+      "name": "A"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "A_log",
+      "name": "A_log"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "B",
+      "name": "B"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "DTBias",
+      "name": "DTBias"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "MixedQKV",
+      "name": "MixedQKV"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "Output",
+      "name": "Output"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "State",
+      "name": "State"
+    },
+    {
+      "parameter": 7,
+      "type": "pointer",
+      "space": "global",
+      "object": "StateIndices",
+      "name": "StateIndices"
+    }
+  ],
+  "shape_arrays": [
+    {
+      "parameter": 7,
+      "offset": 0,
+      "element_type": "s32",
+      "shapes": [
+        [
+          5
+        ],
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          3
+        ]
+      ]
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

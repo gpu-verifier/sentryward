@@ -1,0 +1,314 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "selective_state_update_mtp_horizontal_kernel",
+  "launch": {
+    "grid_dim": [
+      2,
+      64,
+      1
+    ],
+    "block_dim": [
+      160,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 20024
+  },
+  "arguments": [
+    {
+      "parameter": 11,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 12,
+      "type": "u64",
+      "value": 256
+    },
+    {
+      "parameter": 13,
+      "type": "u64",
+      "value": 64
+    },
+    {
+      "parameter": 14,
+      "type": "u64",
+      "value": 16384
+    },
+    {
+      "parameter": 15,
+      "type": "u64",
+      "value": 4096
+    },
+    {
+      "parameter": 16,
+      "type": "u32",
+      "value": 4294967295
+    },
+    {
+      "parameter": 17,
+      "type": "u64",
+      "value": 524288
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "d_weight",
+      "name": "d_weight"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "dt",
+      "name": "dt"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "dt_bias",
+      "name": "dt_bias"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "matrix_a",
+      "name": "matrix_a"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "output",
+      "name": "output"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "state",
+      "name": "state"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "state_indices",
+      "name": "state_indices"
+    },
+    {
+      "parameter": 7,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 8,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 9,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 10,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 11,
+      "type": "u32",
+      "name": "dt_softplus"
+    },
+    {
+      "parameter": 12,
+      "type": "u64",
+      "name": "dt_stride_batch"
+    },
+    {
+      "parameter": 13,
+      "type": "u64",
+      "name": "dt_stride_mtp"
+    },
+    {
+      "parameter": 14,
+      "type": "u64",
+      "name": "out_stride_batch"
+    },
+    {
+      "parameter": 15,
+      "type": "u64",
+      "name": "out_stride_mtp"
+    },
+    {
+      "parameter": 16,
+      "type": "u32",
+      "name": "pad_slot_id"
+    },
+    {
+      "parameter": 17,
+      "type": "u64",
+      "name": "state_stride_batch"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 9,
+      "object": "state",
+      "global_shape": [
+        128,
+        64,
+        64,
+        2
+      ],
+      "global_strides_bytes": [
+        256,
+        16384,
+        1048576
+      ],
+      "box_shape": [
+        128,
+        32,
+        1,
+        1
+      ],
+      "element_type": "bf16",
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "none",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 7,
+      "object": "matrix_b",
+      "global_shape": [
+        128,
+        8,
+        4,
+        2
+      ],
+      "global_strides_bytes": [
+        256,
+        2048,
+        8192
+      ],
+      "box_shape": [
+        128,
+        1,
+        4,
+        1
+      ],
+      "element_type": "bf16",
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "none",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 8,
+      "object": "matrix_c",
+      "global_shape": [
+        128,
+        8,
+        4,
+        2
+      ],
+      "global_strides_bytes": [
+        256,
+        2048,
+        8192
+      ],
+      "box_shape": [
+        128,
+        1,
+        4,
+        1
+      ],
+      "element_type": "bf16",
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "none",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 10,
+      "object": "x",
+      "global_shape": [
+        64,
+        64,
+        4,
+        2
+      ],
+      "global_strides_bytes": [
+        128,
+        8192,
+        32768
+      ],
+      "box_shape": [
+        64,
+        1,
+        4,
+        1
+      ],
+      "element_type": "bf16",
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "none",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "state_indices",
+      "element_type": "s64",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "state_indices",
+      "element_type": "s64",
+      "property": "upper_bound",
+      "value": 1
+    },
+    {
+      "object": "state_indices",
+      "element_type": "s64",
+      "property": "injective"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global12:input_global": "input_global"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global12:input_global": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          32,
+          8192
+        ],
+        "source_strides_bytes": [
+          16384,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global12:input_global": "input_global"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global12:input_global": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          32,
+          8192
+        ],
+        "source_strides_bytes": [
+          16384,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global10:out_global",
+    "right_allocation": "6:global10:out_global",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      32,
+      4096
+    ],
+    "left_strides_bytes": [
+      8192,
+      2
+    ],
+    "right_strides_bytes": [
+      8192,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "input_global",
+        "allocation": "6:global12:input_global",
+        "dtype": "float16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tirx__act_and_mul__silu_fp16_d4096_t32__sm_100a.ptx",
+    "optimized_input": "examples/tirx__act_and_mul__silu_fp16_d4096_t32__sm_100a/input.json",
+    "optimized_input_sha256": "b916326ae18b87fb816a8c4f86e0aeef583f8934f2dae3d0a3b13b4988244906",
+    "ptx_sha256": "bf18346b7cf8428b6575c49fa6fb37fb627f874a09ec5b137b0c5b55651d1365",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "TIRx port of flashinfer act_and_mul_kernel<half, silu> (tirx_kernels/ported/flashinfer/activation/act_and_mul.py)",
+    "upstream": [
+      "https://github.com/mlc-ai/TIRx-kernels/blob/16f05fc1dd50d4646b8790f3365f251216a1047a/tirx_kernels/ported/flashinfer/activation/act_and_mul.py",
+      "https://github.com/flashinfer-ai/flashinfer/blob/f2e04400e330fb2debe0bf8730d9424a1d37927f/include/flashinfer/activation.cuh"
+    ],
+    "scope": "config silu_fp16_d4096_t32 (32 tokens, d 4096, fp16); grid = num_tokens = 32, block = min(d/8, 1024) = 512; input [32, 8192] fp16, out [32, 4096] fp16.",
+    "notes": "out[t, i] = fp16(silu(x) * y), x = input[t, i], y = input[t, d + i]; silu(x) = x / (1 + exp(-x)) in float."
+  }
+}

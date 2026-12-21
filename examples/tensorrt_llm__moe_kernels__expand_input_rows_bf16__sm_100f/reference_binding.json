@@ -1,0 +1,260 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:x": "x",
+      "6:global17:unpermuted_scales": "unpermuted_scales",
+      "6:global30:permuted_row_to_unpermuted_row": "permuted_row_to_unpermuted_row"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      },
+      "6:global17:unpermuted_scales": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16,
+          2
+        ],
+        "source_strides_bytes": [
+          8,
+          4
+        ],
+        "target_strides_bytes": [
+          8,
+          4
+        ]
+      },
+      "6:global30:permuted_row_to_unpermuted_row": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          32
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:x": "x",
+      "6:global17:unpermuted_scales": "unpermuted_scales",
+      "6:global30:permuted_row_to_unpermuted_row": "permuted_row_to_unpermuted_row"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      },
+      "6:global17:unpermuted_scales": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16,
+          2
+        ],
+        "source_strides_bytes": [
+          8,
+          4
+        ],
+        "target_strides_bytes": [
+          8,
+          4
+        ]
+      },
+      "6:global30:permuted_row_to_unpermuted_row": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          32
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN12tensorrt_llm3_v17kernels15cutlass_kernels21expandInputRowsKernelI13__nv_bfloat16S4_LNS2_34TmaWarpSpecializedGroupedGemmInput19FpXBlockScalingTypeE2ELb0EEEvPKT_PT0_PKfPfPKilllSD_bPKlPhPKhblS9__param_5+0": {
+        "type": "u64",
+        "literal": "16"
+      },
+      "_ZN12tensorrt_llm3_v17kernels15cutlass_kernels21expandInputRowsKernelI13__nv_bfloat16S4_LNS2_34TmaWarpSpecializedGroupedGemmInput19FpXBlockScalingTypeE2ELb0EEEvPKT_PT0_PKfPfPKilllSD_bPKlPhPKhblS9__param_6+0": {
+        "type": "u64",
+        "literal": "4096"
+      },
+      "_ZN12tensorrt_llm3_v17kernels15cutlass_kernels21expandInputRowsKernelI13__nv_bfloat16S4_LNS2_34TmaWarpSpecializedGroupedGemmInput19FpXBlockScalingTypeE2ELb0EEEvPKT_PT0_PKfPfPKilllSD_bPKlPhPKhblS9__param_7+0": {
+        "type": "u64",
+        "literal": "2"
+      },
+      "_ZN12tensorrt_llm3_v17kernels15cutlass_kernels21expandInputRowsKernelI13__nv_bfloat16S4_LNS2_34TmaWarpSpecializedGroupedGemmInput19FpXBlockScalingTypeE2ELb0EEEvPKT_PT0_PKfPfPKilllSD_bPKlPhPKhblS9__param_9+0": {
+        "type": "u8",
+        "literal": "0"
+      },
+      "_ZN12tensorrt_llm3_v17kernels15cutlass_kernels21expandInputRowsKernelI13__nv_bfloat16S4_LNS2_34TmaWarpSpecializedGroupedGemmInput19FpXBlockScalingTypeE2ELb0EEEvPKT_PT0_PKfPfPKilllSD_bPKlPhPKhblS9__param_13+0": {
+        "type": "u8",
+        "literal": "0"
+      },
+      "_ZN12tensorrt_llm3_v17kernels15cutlass_kernels21expandInputRowsKernelI13__nv_bfloat16S4_LNS2_34TmaWarpSpecializedGroupedGemmInput19FpXBlockScalingTypeE2ELb0EEEvPKT_PT0_PKfPfPKilllSD_bPKlPhPKhblS9__param_14+0": {
+        "type": "u64",
+        "literal": "8"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global10:permuted_x",
+        "right_allocation": "6:global10:permuted_x",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          32,
+          4096
+        ],
+        "left_strides_bytes": [
+          8192,
+          2
+        ],
+        "right_strides_bytes": [
+          8192,
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global15:permuted_scales",
+        "right_allocation": "6:global15:permuted_scales",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          32
+        ],
+        "left_strides_bytes": [
+          4
+        ],
+        "right_strides_bytes": [
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "x",
+        "allocation": "6:global1:x",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "unpermuted_scales",
+        "allocation": "6:global17:unpermuted_scales",
+        "dtype": "float32"
+      },
+      {
+        "name": "permuted_row_to_unpermuted_row",
+        "allocation": "6:global30:permuted_row_to_unpermuted_row",
+        "dtype": "int32"
+      },
+      {
+        "name": "num_tokens",
+        "value": 16
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tensorrt_llm__moe_kernels__expand_input_rows_bf16__sm_100f.ptx",
+    "optimized_input": "examples/tensorrt_llm__moe_kernels__expand_input_rows_bf16__sm_100f/input.json",
+    "optimized_input_sha256": "361c9cfaab20fbd4a79744f9766b837e935b74dfb14bbe6cd73e11c421c26e6c",
+    "ptx_sha256": "f42dfa36ff28c8e8dc4b893750f8c153dacc9a986ba67c67f78670b0336b5a95",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [
+      {
+        "parameter": 10,
+        "offset": 0,
+        "element_type": "s64",
+        "shapes": [
+          [
+            0
+          ],
+          [
+            4
+          ],
+          [
+            8
+          ],
+          [
+            12
+          ],
+          [
+            16
+          ],
+          [
+            20
+          ],
+          [
+            24
+          ],
+          [
+            28
+          ],
+          [
+            32
+          ]
+        ]
+      }
+    ],
+    "source": "expandInputRowsKernel<bf16, bf16, FpXBlockScalingType::NONE, false> (moe_kernels.cu L1393-L1560), launcher L1600-L1688",
+    "upstream": [
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/moe/cutlass/moe_kernels.cu#L1393-L1688"
+    ],
+    "scope": "Mixtral-8x7B MoE: 16 tokens x top-2 = 32 expanded rows, hidden 4096 bf16, 8 experts; grid 1024 x 256 (launcher formula). permuted_row_to_unpermuted_row is producer data (sorted expansion: a permutation of 0..31) declared injective in [0, 31]; expert_first_token_offset is the producer's prefix sum, entries in [0, 32] (last entry = 32 valid rows).",
+    "notes": "permuted_x[r] = x[u % T], permuted_scales[r] = scales[u % T, u // T] with u = permuted_row_to_unpermuted_row[r]."
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global5:x_ptr": "x_ptr"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:x_ptr": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          98432
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global5:x_ptr": "x_ptr"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:x_ptr": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          98432
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "asin_kernel_param_2+0": {
+        "type": "b32",
+        "literal": "98432"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global5:y_ptr",
+    "right_allocation": "6:global5:y_ptr",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      98432
+    ],
+    "left_strides_bytes": [
+      4
+    ],
+    "right_strides_bytes": [
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "x",
+        "allocation": "6:global5:x_ptr",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/triton__tutorial07_extern_functions__asin_kernel_fp32__sm_100a.ptx",
+    "optimized_input": "examples/triton__tutorial07_extern_functions__asin_kernel_fp32__sm_100a/input.json",
+    "optimized_input_sha256": "0f46aeb16f624238772330b2766f84e47aaa3c4a7f502abd1dc3f343eaa3fd72",
+    "ptx_sha256": "05341f5f1ef16aeaee4b5034da6a174b56191b0c969113a006cbc889df639820",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "python/tutorials/07-extern-functions.py asin_kernel with the default libdevice path (Triton 59231e10, PTX ISA 9.5)",
+    "upstream": [
+      "https://github.com/triton-lang/triton/blob/59231e1093a6a66fed065821231d488cc881b123/python/tutorials/07-extern-functions.py#L31-L69"
+    ],
+    "scope": "f32 x, y [98432] (tutorial size), grid 97, block 128 (num_warps 4), smem 0; scratch pointers null.",
+    "notes": "y = asin(x) (tutorial check: torch.asin(x)). libdevice __nv_asinf is a polynomial approximation of asin."
+  },
+  "checker_context": {
+    "input_contract": [
+      {
+        "object": "x_ptr",
+        "element_type": "f32",
+        "region": "whole_object",
+        "min_inclusive": 0,
+        "max_inclusive": 1,
+        "source": "Upstream input: python/tutorials/07-extern-functions.py line 54 (Triton 59231e10), x = torch.rand(size), so every element of x is in [0, 1); declared as the closed range [0, 1] (owner rule 10-29: incomplete input configs follow upstream)."
+      }
+    ]
+  }
+}

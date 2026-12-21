@@ -1,0 +1,194 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_reduce_forward",
+  "launch": {
+    "grid_dim": [
+      64,
+      1,
+      1
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 1,
+      "type": "b64",
+      "value": 262144
+    },
+    {
+      "parameter": 2,
+      "type": "b64",
+      "value": 512
+    },
+    {
+      "parameter": 4,
+      "type": "b64",
+      "value": 512
+    },
+    {
+      "parameter": 5,
+      "type": "b32",
+      "value": 0
+    },
+    {
+      "parameter": 6,
+      "type": "b32",
+      "value": 0
+    },
+    {
+      "parameter": 7,
+      "type": "b32",
+      "value": 0
+    },
+    {
+      "parameter": 8,
+      "type": "b32",
+      "value": 0
+    },
+    {
+      "parameter": 9,
+      "type": "b32",
+      "value": 0
+    },
+    {
+      "parameter": 10,
+      "type": "b32",
+      "value": 0
+    },
+    {
+      "parameter": 11,
+      "type": "b32",
+      "value": 512
+    },
+    {
+      "parameter": 12,
+      "type": "b32",
+      "value": 512
+    },
+    {
+      "parameter": 13,
+      "type": "b32",
+      "value": 512
+    },
+    {
+      "parameter": 14,
+      "type": "b32",
+      "value": 0
+    },
+    {
+      "parameter": 15,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 16,
+      "type": "pointer",
+      "value": null
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "X",
+      "name": "X"
+    },
+    {
+      "parameter": 1,
+      "type": "b64",
+      "name": "stride_xr"
+    },
+    {
+      "parameter": 2,
+      "type": "b64",
+      "name": "stride_x0"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "Y",
+      "name": "Y"
+    },
+    {
+      "parameter": 4,
+      "type": "b64",
+      "name": "stride_y0"
+    },
+    {
+      "parameter": 5,
+      "type": "b32",
+      "name": "stride_mr"
+    },
+    {
+      "parameter": 6,
+      "type": "b32",
+      "name": "stride_m0"
+    },
+    {
+      "parameter": 7,
+      "type": "b32",
+      "name": "stride_m1"
+    },
+    {
+      "parameter": 8,
+      "type": "b32",
+      "name": "stride_sr"
+    },
+    {
+      "parameter": 9,
+      "type": "b32",
+      "name": "stride_s0"
+    },
+    {
+      "parameter": 10,
+      "type": "b32",
+      "name": "stride_s1"
+    },
+    {
+      "parameter": 11,
+      "type": "b32",
+      "name": "S0"
+    },
+    {
+      "parameter": 12,
+      "type": "b32",
+      "name": "X_S1"
+    },
+    {
+      "parameter": 13,
+      "type": "b32",
+      "name": "Y_S1"
+    },
+    {
+      "parameter": 14,
+      "type": "b32",
+      "name": "DIM"
+    },
+    {
+      "parameter": 15,
+      "type": "pointer",
+      "name": "global_scratch"
+    },
+    {
+      "parameter": 16,
+      "type": "pointer",
+      "name": "profile_scratch"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

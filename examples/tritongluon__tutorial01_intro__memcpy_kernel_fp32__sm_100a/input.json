@@ -1,0 +1,74 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "memcpy_kernel",
+  "launch": {
+    "grid_dim": [
+      8,
+      1,
+      1
+    ],
+    "block_dim": [
+      32,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 2,
+      "type": "b32",
+      "value": 500
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "value": null
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "in_ptr",
+      "name": "in_ptr"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "out_ptr",
+      "name": "out_ptr"
+    },
+    {
+      "parameter": 2,
+      "type": "b32",
+      "name": "xnumel"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "name": "global_scratch"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "name": "profile_scratch"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

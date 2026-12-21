@@ -1,0 +1,196 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN12tensorrt_llm3_v17kernels24fusedDiTQKNormRopeKernelILi128ELb1EEEvP13__nv_bfloat16iiifPKS3_S6_S6_S6_PKfS8_iiii",
+  "launch": {
+    "grid_dim": [
+      384,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 1,
+      "type": "u32",
+      "value": 24
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "value": 24
+    },
+    {
+      "parameter": 3,
+      "type": "u32",
+      "value": 24
+    },
+    {
+      "parameter": 4,
+      "type": "f32",
+      "value": 1e-06
+    },
+    {
+      "parameter": 11,
+      "type": "u32",
+      "value": 64
+    },
+    {
+      "parameter": 12,
+      "type": "u32",
+      "value": 16
+    },
+    {
+      "parameter": 13,
+      "type": "u32",
+      "value": 64
+    },
+    {
+      "parameter": 14,
+      "type": "u32",
+      "value": 0
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "qkv",
+      "name": "qkv"
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "name": "num_heads_q"
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "name": "num_heads_k"
+    },
+    {
+      "parameter": 3,
+      "type": "u32",
+      "name": "num_heads_v"
+    },
+    {
+      "parameter": 4,
+      "type": "f32",
+      "name": "eps"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "q_weight",
+      "name": "q_weight"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "k_weight",
+      "name": "k_weight"
+    },
+    {
+      "parameter": 7,
+      "type": "pointer",
+      "space": "global",
+      "object": "q_add_weight",
+      "name": "q_add_weight"
+    },
+    {
+      "parameter": 8,
+      "type": "pointer",
+      "space": "global",
+      "object": "k_add_weight",
+      "name": "k_add_weight"
+    },
+    {
+      "parameter": 9,
+      "type": "pointer",
+      "space": "global",
+      "object": "cos_emb",
+      "name": "cos_emb"
+    },
+    {
+      "parameter": 10,
+      "type": "pointer",
+      "space": "global",
+      "object": "sin_emb",
+      "name": "sin_emb"
+    },
+    {
+      "parameter": 11,
+      "type": "u32",
+      "name": "num_tokens"
+    },
+    {
+      "parameter": 12,
+      "type": "u32",
+      "name": "num_txt_tokens"
+    },
+    {
+      "parameter": 13,
+      "type": "u32",
+      "name": "tokens_per_batch"
+    },
+    {
+      "parameter": 14,
+      "type": "u32",
+      "name": "cos_seq_per_batch"
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "qkv",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensors (caching allocator)"
+    },
+    {
+      "object": "q_weight",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensors (caching allocator)"
+    },
+    {
+      "object": "k_weight",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensors (caching allocator)"
+    },
+    {
+      "object": "q_add_weight",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensors (caching allocator)"
+    },
+    {
+      "object": "k_add_weight",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensors (caching allocator)"
+    },
+    {
+      "object": "cos_emb",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensors (caching allocator)"
+    },
+    {
+      "object": "sin_emb",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensors (caching allocator)"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

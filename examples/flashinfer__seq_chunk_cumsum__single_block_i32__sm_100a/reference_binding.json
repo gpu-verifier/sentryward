@@ -1,0 +1,177 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global7:seq_idx": "seq_idx",
+      "6:global13:chunk_indices": "chunk_indices",
+      "6:global13:chunk_offsets": "chunk_offsets"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global7:seq_idx": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1024
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global13:chunk_indices": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          6
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global13:chunk_offsets": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          6
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global7:seq_idx": "seq_idx",
+      "6:global13:chunk_indices": "chunk_indices",
+      "6:global13:chunk_offsets": "chunk_offsets"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global7:seq_idx": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1024
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global13:chunk_indices": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          6
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global13:chunk_offsets": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          6
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN10flashinfer5mamba20SeqChunkCumsumKernelIiEEvPKT_PKiS6_Piiii_param_4+0": {
+        "type": "u32",
+        "literal": "256"
+      },
+      "_ZN10flashinfer5mamba20SeqChunkCumsumKernelIiEEvPKT_PKiS6_Piiii_param_5+0": {
+        "type": "u32",
+        "literal": "6"
+      },
+      "_ZN10flashinfer5mamba20SeqChunkCumsumKernelIiEEvPKT_PKiS6_Piiii_param_6+0": {
+        "type": "u32",
+        "literal": "4"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global6:output",
+    "right_allocation": "6:global6:output",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      5
+    ],
+    "left_strides_bytes": [
+      4
+    ],
+    "right_strides_bytes": [
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "seq_idx",
+        "allocation": "6:global7:seq_idx",
+        "dtype": "int32"
+      },
+      {
+        "name": "chunk_indices",
+        "allocation": "6:global13:chunk_indices",
+        "dtype": "int32"
+      },
+      {
+        "name": "chunk_offsets",
+        "allocation": "6:global13:chunk_offsets",
+        "dtype": "int32"
+      },
+      {
+        "name": "chunk_size",
+        "parameter": 4
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/flashinfer__seq_chunk_cumsum__single_block_i32__sm_100a.ptx",
+    "optimized_input": "examples/flashinfer__seq_chunk_cumsum__single_block_i32__sm_100a/input.json",
+    "optimized_input_sha256": "2392dc9451c19c2703c718efa79a874063130b7ab73017a32c73f4a566191e2a",
+    "ptx_sha256": "d64fa34d78325b9bef6bfe7066cc25465adc2abc0857d288a399e4168ed9dbfc",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "SeqChunkCumsumKernel<int32_t> (include/flashinfer/mamba/seq_chunk_cumsum.cuh L57-L76), launcher L193-L203",
+    "upstream": [
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/include/flashinfer/mamba/seq_chunk_cumsum.cuh",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/csrc/seq_chunk_cumsum.cu"
+    ],
+    "scope": "1024 tokens, 4 sequences (lens 256/300/200/268), chunk_size 256, 6 logical chunks; single block of 32 threads. Index tensors bounded by their producer ranges (seq ids < num_seqs, physical chunk < T/chunk, offset < chunk).",
+    "notes": "output[s] = lower_bound over logical chunks of seq_idx[chunk_indices[i]*chunk + chunk_offsets[i]] >= s (= count of chunks with smaller seq id for the sorted producer data); output[num_seqs] = num_logical_chunks."
+  }
+}

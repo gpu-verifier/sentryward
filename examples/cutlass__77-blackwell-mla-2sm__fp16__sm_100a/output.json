@@ -1,0 +1,3377 @@
+{
+  "assumption_dependent": true,
+  "assumption_reporting": "triggered=null means applicability was not measured or analysis was not reached",
+  "assumptions": [
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": true
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "failed"
+  },
+  "diagnostics": [
+    {
+      "code": "allocation_before_use_not_proven",
+      "details": {
+        "constraint": "allocation_before_use",
+        "count": 10240,
+        "internal_stage": "lifecycle_check",
+        "witnesses": [
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 167813,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 5725,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 167815,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 5727,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 168093,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 7594,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 168095,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 7595,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 168097,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 7596,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 168099,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 7597,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 168486,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 8566,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 168488,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 8567,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 168490,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 8568,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 168492,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 8569,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 203945,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 5725,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 203947,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 5727,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 204225,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 7594,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 204227,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 7595,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 204229,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 7596,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 204231,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 7597,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 204618,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 8566,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 204620,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 8567,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 204622,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 8568,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 204624,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 8569,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 240077,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 5725,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 240079,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 5727,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 240357,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 7594,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 240359,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 7595,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 240361,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 7596,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 240363,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 7597,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 240749,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 8566,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 240751,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 8567,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 240753,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 8568,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 240755,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 8569,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 276175,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 5725,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_instruction": 312271,
+            "from_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+                "line": 179
+              },
+              "ptx": {
+                "instruction_index": 242,
+                "occurrence": 0,
+                "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+              }
+            },
+            "kind": "allocation_before_use",
+            "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+            "to_instruction": 276177,
+            "to_site": {
+              "location": {
+                "column": 11,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+                "line": 3677
+              },
+              "ptx": {
+                "instruction_index": 5727,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+              }
+            }
+          }
+        ],
+        "witnesses_truncated": true
+      },
+      "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+      "stage": "synchronization"
+    },
+    {
+      "code": "distributed_shared_access_before_owner_exit_not_proven",
+      "details": {
+        "constraint": "distributed_shared_access_before_owner_exit",
+        "count": 104,
+        "internal_stage": "lifecycle_check",
+        "witnesses": [
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 144730,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 533,
+                "occurrence": 1,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 323160,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 144761,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 632,
+                "occurrence": 1,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 323160,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 144792,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 731,
+                "occurrence": 1,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 323160,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 144823,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 432,
+                "occurrence": 2,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 323160,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 144850,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 4673,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 323160,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 144869,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 4729,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 323160,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 144888,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 4790,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 323160,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 144907,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 4847,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 323160,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 144926,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 4908,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 323160,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 144945,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 4965,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 323160,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 144964,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 5026,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 323160,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 144983,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 5083,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 323160,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 144989,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 5094,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 323160,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 467932,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 533,
+                "occurrence": 1,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 646362,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 467963,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 632,
+                "occurrence": 1,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 646362,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 467994,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 731,
+                "occurrence": 1,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 646362,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 468025,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 432,
+                "occurrence": 2,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 646362,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 468052,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 4673,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 646362,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 468071,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 4729,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 646362,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 468090,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 4790,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 646362,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 468109,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 4847,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 646362,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 468128,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 4908,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 646362,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 468147,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 4965,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 646362,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 468166,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 5026,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 646362,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 468185,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 5083,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 646362,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 468191,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 5094,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 646362,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 791134,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 533,
+                "occurrence": 1,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 969564,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 791165,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 632,
+                "occurrence": 1,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 969564,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 791196,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 731,
+                "occurrence": 1,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 969564,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 791227,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 432,
+                "occurrence": 2,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 969564,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 791254,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 4673,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 969564,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 791273,
+            "from_site": {
+              "location": {
+                "column": 12,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+                "line": 916
+              },
+              "ptx": {
+                "instruction_index": 4729,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 969564,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/device_kernel.h",
+                "line": 133
+              }
+            }
+          }
+        ],
+        "witnesses_truncated": true
+      },
+      "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+      "stage": "synchronization"
+    }
+  ],
+  "evidence": {
+    "failed_required_orders": [
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 167813,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 5725,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 167815,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 5727,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 168093,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 7594,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 168095,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 7595,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 168097,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 7596,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 168099,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 7597,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 168486,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 8566,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 168488,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 8567,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 168490,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 8568,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 168492,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 8569,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 203945,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 5725,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 203947,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 5727,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 204225,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 7594,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 204227,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 7595,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 204229,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 7596,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 204231,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 7597,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 204618,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 8566,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 204620,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 8567,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 204622,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 8568,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 204624,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 8569,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 240077,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 5725,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 240079,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 5727,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 240357,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 7594,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 240359,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 7595,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 240361,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 7596,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 240363,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 7597,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 240749,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 8566,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 240751,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 8567,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 240753,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 8568,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 240755,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 8569,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 276175,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 5725,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_instruction": 312271,
+        "from_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/tmem_allocator_sm100.hpp",
+            "line": 179
+          },
+          "ptx": {
+            "instruction_index": 242,
+            "occurrence": 0,
+            "opcode": "tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32"
+          }
+        },
+        "kind": "allocation_before_use",
+        "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it",
+        "to_instruction": 276177,
+        "to_site": {
+          "location": {
+            "column": 11,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cute/arch/copy_sm100.hpp",
+            "line": 3677
+          },
+          "ptx": {
+            "instruction_index": 5727,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x32.b32"
+          }
+        }
+      }
+    ],
+    "failed_required_orders_count": 10344,
+    "failed_required_orders_sample_limit": 32,
+    "failed_required_orders_truncated": true
+  },
+  "frontend_assumptions": {
+    "assertion_failure_forms": [
+      "trap",
+      "__assertfail"
+    ],
+    "assertion_uses": 0,
+    "atomic_uses": 0,
+    "bounded_loop_uses": 0,
+    "clc_failure": true,
+    "clc_uses": 0,
+    "data_branch_decisions": [],
+    "election_policy": {
+      "fallback": "lowest_member",
+      "preferred_lane": 0,
+      "strategy": "preferred_member"
+    },
+    "election_uses": 37888,
+    "fixed_election": true,
+    "isolated_launch": true,
+    "noalias_unbounded": false,
+    "opaque_compute_regions": [],
+    "pointer_contract": {
+      "aliasing": "distinct_objects_noalias",
+      "extent_bytes": "unbounded"
+    },
+    "representative_branch_uses": 0,
+    "trap_only_equality_assertions_hold": true
+  },
+  "internal": {
+    "address_model": {
+      "address_invariants": [],
+      "kind": "symbolic",
+      "layers": [
+        0,
+        2
+      ],
+      "solver": "z3",
+      "solver_rlimit": 100000
+    },
+    "counts": {
+      "edges": 17467256,
+      "events": 8684464,
+      "instructions": 2520096,
+      "threads": 4096
+    },
+    "eliminated_synchronization": [
+      {
+        "barrier": 32,
+        "barrier_kind": "named",
+        "count": 256,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+        "line": 310
+      },
+      {
+        "barrier": 68,
+        "barrier_kind": "named",
+        "count": 256,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+        "line": 310
+      },
+      {
+        "barrier": 110,
+        "barrier_kind": "named",
+        "count": 256,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+        "line": 310
+      },
+      {
+        "barrier": 146,
+        "barrier_kind": "named",
+        "count": 256,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+        "line": 310
+      },
+      {
+        "barrier": 188,
+        "barrier_kind": "named",
+        "count": 256,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+        "line": 310
+      },
+      {
+        "barrier": 224,
+        "barrier_kind": "named",
+        "count": 256,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+        "line": 310
+      },
+      {
+        "barrier": 266,
+        "barrier_kind": "named",
+        "count": 256,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+        "line": 310
+      },
+      {
+        "barrier": 302,
+        "barrier_kind": "named",
+        "count": 256,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+        "line": 310
+      },
+      {
+        "barrier": 344,
+        "barrier_kind": "named",
+        "count": 256,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+        "line": 310
+      },
+      {
+        "barrier": 380,
+        "barrier_kind": "named",
+        "count": 256,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+        "line": 310
+      },
+      {
+        "barrier": 422,
+        "barrier_kind": "named",
+        "count": 256,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+        "line": 310
+      },
+      {
+        "barrier": 458,
+        "barrier_kind": "named",
+        "count": 256,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+        "line": 310
+      },
+      {
+        "barrier": 500,
+        "barrier_kind": "named",
+        "count": 256,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+        "line": 310
+      },
+      {
+        "barrier": 536,
+        "barrier_kind": "named",
+        "count": 256,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+        "line": 310
+      },
+      {
+        "barrier": 578,
+        "barrier_kind": "named",
+        "count": 256,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+        "line": 310
+      },
+      {
+        "barrier": 614,
+        "barrier_kind": "named",
+        "count": 256,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/include/cutlass/arch/barrier.h",
+        "line": 310
+      }
+    ],
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "incomplete"
+            },
+            "prerequisite_result": "invalid_lifecycle"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "error": {
+      "code": "allocation_before_use_not_proven",
+      "message": "tmem.alloc.W4.I242.O0 must be allocated before tcgen05.load uses it"
+    },
+    "frontend": {
+      "cluster_completion_joins": 16,
+      "cta_count": 16,
+      "diagnostic_sample_count": 0,
+      "executed_records": 3256840,
+      "implementation": "cpp",
+      "lowered_instruction_count": 2520096,
+      "thread_count": 4096
+    },
+    "hb_queries": {
+      "required_orders": {
+        "algorithm": "member-relations",
+        "batches": 8,
+        "edge_visits": 3648002,
+        "member_enumerations": 0,
+        "request_construction": {
+          "concrete_pair_materializations": 0,
+          "endpoint_reads": 105056,
+          "family_requests": 9104,
+          "logical_orders": 2030416,
+          "owner_bindings": 130576,
+          "stored_orders": 46352
+        }
+      }
+    },
+    "implementation": "cpp",
+    "memory_analysis_complete": false,
+    "mma_operand_ordering": {},
+    "mode": "verify",
+    "peak_footprint_mib": 4838.55078125,
+    "required_order_domains": 46352,
+    "required_orders": 2030416,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "binding_diagnostic_count": 0,
+      "binding_diagnostics": [],
+      "execution_cohorts": 432,
+      "mapping_complete": true,
+      "memory_binding_stored_rows": 1940576,
+      "memory_binding_templates": 67280,
+      "memory_bindings": 2407440,
+      "memory_linking_templates_used": true,
+      "synchronization_groups": 150384,
+      "synchronization_groups_materialized": true,
+      "synthetic_synchronization_nodes": 688,
+      "thread_prefix_groups": 1242608,
+      "value_diagnostic_count": 0,
+      "value_diagnostics": []
+    },
+    "source_violations": [],
+    "stage": "lifecycle_check",
+    "synchronization_input": {
+      "compute_access_binding": "after_happens_before",
+      "kind": "ordering_endpoints",
+      "memory_address_payloads": false
+    },
+    "template_execution": {
+      "completed_ctas": 16,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 3319784,
+      "path_entries": 208632,
+      "record_bindings": 306948,
+      "record_nodes": 198472,
+      "splits": 208,
+      "template_steps": 202120,
+      "thread_memberships": 4096,
+      "value_nodes": 145220
+    },
+    "thread_record_compression": {
+      "completed_ctas": 16,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 3256840,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "incomplete"
+            },
+            "prerequisite_result": "invalid_lifecycle",
+            "prerequisite_status": "unsafe_lifecycle"
+          },
+          "stage": "pipeline"
+        }
+      ],
+      "equivalence_check": "blocked",
+      "prerequisite_status": "unsafe_lifecycle"
+    },
+    "value_ir_instance_count": 7543112,
+    "value_ir_node_count": 1033752,
+    "value_view_complete": true
+  },
+  "peak_rss_mib": 4868.79296875,
+  "pipeline_elapsed_seconds": 31.087149356,
+  "result": "invalid_lifecycle",
+  "rss_limit_mib": 85274,
+  "schema": "spverify.native-result/v1",
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "verification_limitations": [],
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.49
+}

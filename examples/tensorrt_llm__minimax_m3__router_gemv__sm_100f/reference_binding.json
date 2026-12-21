@@ -1,0 +1,157 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:x": "x",
+      "6:global1:w": "w"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          6144
+        ],
+        "source_strides_bytes": [
+          12288,
+          2
+        ],
+        "target_strides_bytes": [
+          12288,
+          2
+        ]
+      },
+      "6:global1:w": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128,
+          6144
+        ],
+        "source_strides_bytes": [
+          24576,
+          4
+        ],
+        "target_strides_bytes": [
+          24576,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:x": "x",
+      "6:global1:w": "w"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          6144
+        ],
+        "source_strides_bytes": [
+          12288,
+          2
+        ],
+        "target_strides_bytes": [
+          12288,
+          2
+        ]
+      },
+      "6:global1:w": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128,
+          6144
+        ],
+        "source_strides_bytes": [
+          24576,
+          4
+        ],
+        "target_strides_bytes": [
+          24576,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN12tensorrt_llm3_v17kernels46_GLOBAL__N__db4ce222_13_routerGemv_cu_e2e4aa9121m3_router_gemv_kernelILi1EEEvPK13__nv_bfloat16iPKfPfiiiPhSA_S8__param_1+0": {
+        "type": "u32",
+        "literal": "6144"
+      },
+      "_ZN12tensorrt_llm3_v17kernels46_GLOBAL__N__db4ce222_13_routerGemv_cu_e2e4aa9121m3_router_gemv_kernelILi1EEEvPK13__nv_bfloat16iPKfPfiiiPhSA_S8__param_4+0": {
+        "type": "u32",
+        "literal": "1"
+      },
+      "_ZN12tensorrt_llm3_v17kernels46_GLOBAL__N__db4ce222_13_routerGemv_cu_e2e4aa9121m3_router_gemv_kernelILi1EEEvPK13__nv_bfloat16iPKfPfiiiPhSA_S8__param_5+0": {
+        "type": "u32",
+        "literal": "6144"
+      },
+      "_ZN12tensorrt_llm3_v17kernels46_GLOBAL__N__db4ce222_13_routerGemv_cu_e2e4aa9121m3_router_gemv_kernelILi1EEEvPK13__nv_bfloat16iPKfPfiiiPhSA_S8__param_6+0": {
+        "type": "u32",
+        "literal": "128"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global3:out",
+    "right_allocation": "6:global3:out",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      1,
+      128
+    ],
+    "left_strides_bytes": [
+      512,
+      4
+    ],
+    "right_strides_bytes": [
+      512,
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "x",
+        "allocation": "6:global1:x",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "w",
+        "allocation": "6:global1:w",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tensorrt_llm__minimax_m3__router_gemv__sm_100f.ptx",
+    "optimized_input": "examples/tensorrt_llm__minimax_m3__router_gemv__sm_100f/input.json",
+    "optimized_input_sha256": "8dd73589cdb57bceed603dd8524a9c0ff59e83bc5c66f138ed85c010292a1733",
+    "ptx_sha256": "9d2a33a0a829cc63f371f7e4cb2e4d370d85ede9b4a71f34544fbb77e67db90c",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "m3_router_gemv_kernel<1> (cpp/tensorrt_llm/kernels/minimaxM3/routerGemv.cu), launchGemv<1> L476-L522",
+    "upstream": [
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/minimaxM3/routerGemv.cu",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/tensorrt_llm/_torch/modeling_v2/models/minimax_m3/minimax_m3_nvfp4__sm_103__tp4/ops/m3_router_gemv.py"
+    ],
+    "scope": "MiniMax-M3 router at rows = 1 (decode, M = 1), K = 6144, E = 128 experts; grid E/ROWS = 128 x 256; dynamic smem ROWS*K*4 + M*K*2 = 36864. Plain op (no NVFP4 activation side output: q_out/sf_out/sf_scale null).",
+    "notes": "logits[M, E] = float(x) @ W^T in fp32 (the op docstring)."
+  }
+}

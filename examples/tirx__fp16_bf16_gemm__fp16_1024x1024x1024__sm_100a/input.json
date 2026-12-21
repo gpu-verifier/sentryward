@@ -1,0 +1,123 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "gemm_kernel",
+  "launch": {
+    "grid_dim": [
+      128,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      2,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 222208
+  },
+  "arguments": [],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 1,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 2,
+      "offset": 0,
+      "type": "tensor_map"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 0,
+      "object": "a",
+      "element_type": "f16",
+      "global_shape": [
+        64,
+        1024,
+        16
+      ],
+      "global_strides_bytes": [
+        2048,
+        128
+      ],
+      "box_shape": [
+        64,
+        128,
+        2
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 1,
+      "object": "b",
+      "element_type": "f16",
+      "global_shape": [
+        64,
+        1024,
+        16
+      ],
+      "global_strides_bytes": [
+        2048,
+        128
+      ],
+      "box_shape": [
+        64,
+        32,
+        2
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 2,
+      "object": "d",
+      "element_type": "f16",
+      "global_shape": [
+        1024,
+        1024
+      ],
+      "global_strides_bytes": [
+        2048
+      ],
+      "box_shape": [
+        32,
+        128
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "64B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

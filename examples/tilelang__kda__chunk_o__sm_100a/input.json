@@ -1,0 +1,104 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "kernel_kernel",
+  "launch": {
+    "grid_dim": [
+      2,
+      8,
+      4
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 40960
+  },
+  "arguments": [],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "A",
+      "name": "A"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "GK",
+      "name": "GK"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "HIDDEN",
+      "name": "HIDDEN"
+    },
+    {
+      "parameter": 3,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "O"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "Q",
+      "name": "Q"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "V",
+      "name": "V"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 3,
+      "object": "O",
+      "element_type": "bf16",
+      "global_shape": [
+        128,
+        512,
+        4,
+        1
+      ],
+      "box_shape": [
+        64,
+        64,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero",
+      "coordinate_strides_bytes": [
+        2,
+        1024,
+        256,
+        524288
+      ]
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

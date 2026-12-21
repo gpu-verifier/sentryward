@@ -1,0 +1,101 @@
+{
+ "schema": "spverify.kernel-input/v1",
+ "entry": "kernel_flashinfer_blackwell_softmax_followup_rowwise",
+ "launch": {
+  "grid_dim": [
+   256,
+   1,
+   1
+  ],
+  "block_dim": [
+   512,
+   1,
+   1
+  ],
+  "cluster_dim": [
+   1,
+   1,
+   1
+  ],
+  "dynamic_shared_bytes": 128
+ },
+ "arguments": [
+  {
+   "parameter": 1,
+   "type": "pointer",
+   "value": null
+  },
+  {
+   "parameter": 3,
+   "type": "u32",
+   "value": 256
+  },
+  {
+   "parameter": 4,
+   "type": "u32",
+   "value": 50257
+  },
+  {
+   "parameter": 5,
+   "type": "u32",
+   "value": 0
+  },
+  {
+   "parameter": 6,
+   "type": "f32",
+   "value": 1.0
+  }
+ ],
+ "declarations": [
+  {
+   "parameter": 0,
+   "type": "pointer",
+   "space": "global",
+   "object": "logits",
+   "name": "logits"
+  },
+  {
+   "parameter": 1,
+   "type": "pointer",
+   "name": "parameter"
+  },
+  {
+   "parameter": 2,
+   "type": "pointer",
+   "space": "global",
+   "object": "probs",
+   "name": "probs"
+  },
+  {
+   "parameter": 3,
+   "type": "u32",
+   "name": "rows"
+  },
+  {
+   "parameter": 4,
+   "type": "u32",
+   "name": "vocab_size"
+  },
+  {
+   "parameter": 5,
+   "type": "u32",
+   "name": "parameter_kind"
+  },
+  {
+   "parameter": 6,
+   "type": "f32",
+   "name": "scalar_temperature"
+  }
+ ],
+ "branch_decisions": [
+  {
+   "line": 755,
+   "taken": false,
+   "note": "Online-softmax sum update for a -inf logit: always add the exp2 term; do not take the branch that skips it when the scaled logit is -inf (if (scaled > -CUDART_INF_F), csrc/cake_blackwell_softmax_rowwise.cu:161). For a -inf logit the skipped term is exp2(-inf) = 0. Pattern-based scenario; the analysis result is conditional on this branch choice."
+  }
+ ],
+ "assumptions": {
+  "representative_election": true,
+  "clc_always_fails": true
+ }
+}

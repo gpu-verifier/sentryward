@@ -1,0 +1,114 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN9deep_gemm26sm100_bmn_bnk_mn_gemm_implILj128ELj384ELj128ELj128ELj128ELj64ELj6ELj128ELj128ELj4ELj128EEEvj14CUtensorMap_stS1_S1_",
+  "launch": {
+    "grid_dim": [
+      129,
+      1,
+      1
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 163980
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 129
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "shape_s"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 1,
+      "object": "A",
+      "element_type": "bf16",
+      "global_shape": [
+        128,
+        16512
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        256
+      ],
+      "box_shape": [
+        64,
+        128
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "interleave": "none",
+      "oob_fill": "zero",
+      "swizzle": "128B"
+    },
+    {
+      "parameter": 2,
+      "object": "B",
+      "element_type": "bf16",
+      "global_shape": [
+        128,
+        49536
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        256
+      ],
+      "box_shape": [
+        64,
+        128
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "interleave": "none",
+      "oob_fill": "zero",
+      "swizzle": "128B"
+    },
+    {
+      "parameter": 3,
+      "object": "D",
+      "element_type": "f32",
+      "global_shape": [
+        384,
+        128
+      ],
+      "coordinate_strides_bytes": [
+        4,
+        1536
+      ],
+      "box_shape": [
+        32,
+        128
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "interleave": "none",
+      "oob_fill": "zero",
+      "swizzle": "128B"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

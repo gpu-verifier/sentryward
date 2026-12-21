@@ -1,0 +1,219 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "mla_dsv4_splitk_kernel",
+  "launch": {
+    "grid_dim": [
+      12,
+      1,
+      1
+    ],
+    "block_dim": [
+      320,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 215296
+  },
+  "arguments": [
+    {
+      "parameter": 7,
+      "type": "f32",
+      "value": 1.0
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "value": 0
+    },
+    {
+      "parameter": 9,
+      "type": "f32",
+      "value": 0.04667411161350766
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "comp",
+      "name": "comp"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "indices",
+      "name": "indices"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "lens",
+      "name": "lens"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "sinks",
+      "name": "sinks"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "swa",
+      "name": "swa"
+    },
+    {
+      "parameter": 5,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 6,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 7,
+      "type": "f32",
+      "name": "bmm2_scale"
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "name": "item_base"
+    },
+    {
+      "parameter": 9,
+      "type": "f32",
+      "name": "scale_log2"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 5,
+      "object": "q",
+      "element_type": "bf16",
+      "global_shape": [
+        512,
+        768
+      ],
+      "global_strides_bytes": [
+        1024
+      ],
+      "box_shape": [
+        64,
+        64
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 6,
+      "object": "out",
+      "element_type": "bf16",
+      "global_shape": [
+        512,
+        768
+      ],
+      "global_strides_bytes": [
+        1024
+      ],
+      "box_shape": [
+        64,
+        64
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "shape_arrays": [
+    {
+      "parameter": 2,
+      "offset": 0,
+      "element_type": "s32",
+      "shapes": [
+        [
+          128
+        ],
+        [
+          128
+        ],
+        [
+          128
+        ],
+        [
+          128
+        ],
+        [
+          128
+        ],
+        [
+          128
+        ],
+        [
+          128
+        ],
+        [
+          128
+        ],
+        [
+          128
+        ],
+        [
+          128
+        ],
+        [
+          128
+        ],
+        [
+          128
+        ]
+      ]
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "indices",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "indices",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 3071
+    }
+  ],
+  "branch_decisions": [
+    {
+      "line": 1682,
+      "taken": false,
+      "note": "Always take the O-rescale path at the lazy-rescale warp vote (need = vote.any(m_blk - m_run > RESCALE_THRESHOLD = 8.0); the rescale runs when k > 0 and need != 0, mla_dsv4_multishape.py L1043-L1049, L1078-L1081 @16f05fc1): every KV block after the first raises some row maximum in the warp by more than the threshold. The first block (k == 0) is statically known and skips the rescale as upstream does. Analysis scope: pattern-based scenario; conclusions are conditional on this branch choice."
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

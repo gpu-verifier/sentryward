@@ -1,0 +1,367 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global3:qkv": "qkv",
+      "6:global8:q_weight": "q_weight",
+      "6:global8:k_weight": "k_weight",
+      "6:global12:q_add_weight": "q_add_weight",
+      "6:global12:k_add_weight": "k_add_weight",
+      "6:global7:cos_emb": "cos_emb",
+      "6:global7:sin_emb": "sin_emb"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global3:qkv": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          64,
+          9216
+        ],
+        "source_strides_bytes": [
+          18432,
+          2
+        ],
+        "target_strides_bytes": [
+          18432,
+          2
+        ]
+      },
+      "6:global8:q_weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      },
+      "6:global8:k_weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      },
+      "6:global12:q_add_weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      },
+      "6:global12:k_add_weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      },
+      "6:global7:cos_emb": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          64,
+          128
+        ],
+        "source_strides_bytes": [
+          512,
+          4
+        ],
+        "target_strides_bytes": [
+          512,
+          4
+        ]
+      },
+      "6:global7:sin_emb": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          64,
+          128
+        ],
+        "source_strides_bytes": [
+          512,
+          4
+        ],
+        "target_strides_bytes": [
+          512,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global3:qkv": "qkv",
+      "6:global8:q_weight": "q_weight",
+      "6:global8:k_weight": "k_weight",
+      "6:global12:q_add_weight": "q_add_weight",
+      "6:global12:k_add_weight": "k_add_weight",
+      "6:global7:cos_emb": "cos_emb",
+      "6:global7:sin_emb": "sin_emb"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global3:qkv": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          64,
+          9216
+        ],
+        "source_strides_bytes": [
+          18432,
+          2
+        ],
+        "target_strides_bytes": [
+          18432,
+          2
+        ]
+      },
+      "6:global8:q_weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      },
+      "6:global8:k_weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      },
+      "6:global12:q_add_weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      },
+      "6:global12:k_add_weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      },
+      "6:global7:cos_emb": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          64,
+          128
+        ],
+        "source_strides_bytes": [
+          512,
+          4
+        ],
+        "target_strides_bytes": [
+          512,
+          4
+        ]
+      },
+      "6:global7:sin_emb": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          64,
+          128
+        ],
+        "source_strides_bytes": [
+          512,
+          4
+        ],
+        "target_strides_bytes": [
+          512,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN12tensorrt_llm3_v17kernels24fusedDiTQKNormRopeKernelILi128ELb1EEEvP13__nv_bfloat16iiifPKS3_S6_S6_S6_PKfS8_iiii_param_1+0": {
+        "type": "u32",
+        "literal": "24"
+      },
+      "_ZN12tensorrt_llm3_v17kernels24fusedDiTQKNormRopeKernelILi128ELb1EEEvP13__nv_bfloat16iiifPKS3_S6_S6_S6_PKfS8_iiii_param_2+0": {
+        "type": "u32",
+        "literal": "24"
+      },
+      "_ZN12tensorrt_llm3_v17kernels24fusedDiTQKNormRopeKernelILi128ELb1EEEvP13__nv_bfloat16iiifPKS3_S6_S6_S6_PKfS8_iiii_param_3+0": {
+        "type": "u32",
+        "literal": "24"
+      },
+      "_ZN12tensorrt_llm3_v17kernels24fusedDiTQKNormRopeKernelILi128ELb1EEEvP13__nv_bfloat16iiifPKS3_S6_S6_S6_PKfS8_iiii_param_4+0": {
+        "type": "f32",
+        "literal": "1e-06"
+      },
+      "_ZN12tensorrt_llm3_v17kernels24fusedDiTQKNormRopeKernelILi128ELb1EEEvP13__nv_bfloat16iiifPKS3_S6_S6_S6_PKfS8_iiii_param_11+0": {
+        "type": "u32",
+        "literal": "64"
+      },
+      "_ZN12tensorrt_llm3_v17kernels24fusedDiTQKNormRopeKernelILi128ELb1EEEvP13__nv_bfloat16iiifPKS3_S6_S6_S6_PKfS8_iiii_param_12+0": {
+        "type": "u32",
+        "literal": "16"
+      },
+      "_ZN12tensorrt_llm3_v17kernels24fusedDiTQKNormRopeKernelILi128ELb1EEEvP13__nv_bfloat16iiifPKS3_S6_S6_S6_PKfS8_iiii_param_13+0": {
+        "type": "u32",
+        "literal": "64"
+      },
+      "_ZN12tensorrt_llm3_v17kernels24fusedDiTQKNormRopeKernelILi128ELb1EEEvP13__nv_bfloat16iiifPKS3_S6_S6_S6_PKfS8_iiii_param_14+0": {
+        "type": "u32",
+        "literal": "0"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global3:qkv",
+    "right_allocation": "6:global3:qkv",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      64,
+      9216
+    ],
+    "left_strides_bytes": [
+      18432,
+      2
+    ],
+    "right_strides_bytes": [
+      18432,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "qkv",
+        "allocation": "6:global3:qkv",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "q_weight",
+        "allocation": "6:global8:q_weight",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "k_weight",
+        "allocation": "6:global8:k_weight",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "q_add_weight",
+        "allocation": "6:global12:q_add_weight",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "k_add_weight",
+        "allocation": "6:global12:k_add_weight",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "cos_emb",
+        "allocation": "6:global7:cos_emb",
+        "dtype": "float32"
+      },
+      {
+        "name": "sin_emb",
+        "allocation": "6:global7:sin_emb",
+        "dtype": "float32"
+      },
+      {
+        "name": "num_heads",
+        "value": 24
+      },
+      {
+        "name": "num_txt",
+        "value": 16
+      },
+      {
+        "name": "eps",
+        "parameter": 4
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tensorrt_llm__fused_dit_qk_norm_rope_bf16__sm_100f.ptx",
+    "optimized_input": "examples/tensorrt_llm__fused_dit_qk_norm_rope_bf16__sm_100f/input.json",
+    "optimized_input_sha256": "1932d84db0503263a04489e412e8a54a2bf5f0bd4e5f5f0284c1d64661813ae7",
+    "ptx_sha256": "5257a87c630ac5955886f72050b221e259d3c8b6bb3e7788073005be7c443df8",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "fusedDiTQKNormRopeKernel<128, interleave> (cpp/tensorrt_llm/kernels/fusedDiTQKNormRopeKernel.cu)",
+    "upstream": [
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/fusedDiTQKNormRopeKernel.cu#L43-L396",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/thop/fusedDiTQKNormRopeOp.cpp#L84-L158",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/tensorrt_llm/_torch/visual_gen/attention/attention.py#L550-L585"
+    ],
+    "scope": "FLUX.1 dual-stream joint attention: 64 tokens (16 text + 48 image), 24 q / 24 k / 24 v heads x 128, packed qkv [64, 9216] bf16 updated in place, per-stream bf16 norm weights [128], fp32 cos/sin [64, 128], eps 1e-6, interleaved RoPE; grid 384, block 256 (one warp per (token, q-or-k head)).",
+    "notes": "q/k heads: x * (rsqrt(mean(x^2) + eps) * w) with w = added-stream weight for the first 16 tokens, then interleaved RoPE (x*cos0 - y*sin0, y*cos1 + x*sin1); v heads unchanged."
+  }
+}

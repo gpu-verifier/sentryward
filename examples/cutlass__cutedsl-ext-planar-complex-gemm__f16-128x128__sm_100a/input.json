@@ -1,0 +1,211 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "kernel_cutlass_kernel___main__PlanarComplexGemmKernel_object_at__tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi6_0",
+  "launch": {
+    "grid_dim": [
+      4,
+      4,
+      1
+    ],
+    "block_dim": [
+      192,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 197632
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 512,
+      "offset": 8
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 512,
+      "offset": 12
+    }
+  ],
+  "declarations": [],
+  "tma_descriptors": [
+    {
+      "parameter": 1,
+      "object": "A_real",
+      "element_type": "f16",
+      "global_shape": [
+        512,
+        512,
+        1
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        1024,
+        524288
+      ],
+      "box_shape": [
+        64,
+        128,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 3,
+      "object": "A_imag",
+      "element_type": "f16",
+      "global_shape": [
+        512,
+        512,
+        1
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        1024,
+        524288
+      ],
+      "box_shape": [
+        64,
+        128,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 5,
+      "object": "B_real",
+      "element_type": "f16",
+      "global_shape": [
+        512,
+        512,
+        1
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        1024,
+        524288
+      ],
+      "box_shape": [
+        64,
+        128,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 7,
+      "object": "B_imag",
+      "element_type": "f16",
+      "global_shape": [
+        512,
+        512,
+        1
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        1024,
+        524288
+      ],
+      "box_shape": [
+        64,
+        128,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 9,
+      "object": "D_real",
+      "element_type": "f16",
+      "global_shape": [
+        512,
+        512,
+        1
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        1024,
+        524288
+      ],
+      "box_shape": [
+        32,
+        128,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "64B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 11,
+      "object": "D_imag",
+      "element_type": "f16",
+      "global_shape": [
+        512,
+        512,
+        1
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        1024,
+        524288
+      ],
+      "box_shape": [
+        32,
+        128,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "64B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

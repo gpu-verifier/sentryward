@@ -1,0 +1,165 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global7:out_val": "out_val",
+      "6:global7:out_idx": "out_idx"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global7:out_val": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          128
+        ],
+        "source_strides_bytes": [
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          256,
+          2
+        ]
+      },
+      "6:global7:out_idx": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4,
+          128
+        ],
+        "source_strides_bytes": [
+          512,
+          4
+        ],
+        "target_strides_bytes": [
+          512,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global7:out_val": "out_val",
+      "6:global7:out_idx": "out_idx"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global7:out_val": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          128
+        ],
+        "source_strides_bytes": [
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          256,
+          2
+        ]
+      },
+      "6:global7:out_idx": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4,
+          128
+        ],
+        "source_strides_bytes": [
+          512,
+          4
+        ],
+        "target_strides_bytes": [
+          512,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global7:out_val",
+        "right_allocation": "6:global7:out_val",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          128
+        ],
+        "left_strides_bytes": [
+          256,
+          2
+        ],
+        "right_strides_bytes": [
+          256,
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global7:out_idx",
+        "right_allocation": "6:global7:out_idx",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4,
+          128
+        ],
+        "left_strides_bytes": [
+          512,
+          4
+        ],
+        "right_strides_bytes": [
+          512,
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "out_val",
+        "allocation": "6:global7:out_val",
+        "dtype": "float16"
+      },
+      {
+        "name": "out_idx",
+        "allocation": "6:global7:out_idx",
+        "dtype": "int32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tirx__stable_sort_topk_by_value__f16_r4_k128__sm_100a.ptx",
+    "optimized_input": "examples/tirx__stable_sort_topk_by_value__f16_r4_k128__sm_100a/input.json",
+    "optimized_input_sha256": "e378d2831009a631232b11cec8a2c67a110e0adfae8c4e6bbf6a0db7b3a21b1a",
+    "ptx_sha256": "3d8cf4c106b9c692b2097b251b2e429ae82858d1b158d743963b5dbff753ab2e",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "tirx_kernels/ported/flashinfer/topk/stable_sort_topk_by_value.py (port of FlashInfer StableSortTopKByValueKernel)",
+    "upstream": [
+      "https://github.com/mlc-ai/TIRx-kernels/blob/16f05fc1dd50d4646b8790f3365f251216a1047a/tirx_kernels/ported/flashinfer/topk/stable_sort_topk_by_value.py#L6-L36",
+      "https://github.com/mlc-ai/TIRx-kernels/blob/16f05fc1dd50d4646b8790f3365f251216a1047a/tirx_kernels/ported/flashinfer/topk/stable_sort_topk_by_value.py#L586-L638"
+    ],
+    "scope": "config f16_r4_k128 (pattern unique): values f16 [4, 128], indices int32 [4, 128], in place.",
+    "notes": "Reference = torch.sort(values, descending=True, stable=True) applied to (values, indices), in place; ties keep the incoming position order (upstream-defined)."
+  }
+}

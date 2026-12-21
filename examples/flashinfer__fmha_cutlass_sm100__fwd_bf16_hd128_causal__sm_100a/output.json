@@ -1,0 +1,838 @@
+{
+  "assumption_dependent": true,
+  "assumption_reporting": "triggered=null means applicability was not measured or analysis was not reached",
+  "assumptions": [
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": true
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "failed"
+  },
+  "diagnostics": [
+    {
+      "code": "issue_not_ordered_before_next_phase",
+      "details": {
+        "internal_stage": "synchronization_check",
+        "issue": 2633798,
+        "phase": {
+          "barrier": 1,
+          "generation": 0
+        },
+        "required_events": {
+          "events": [
+            2518043
+          ],
+          "total": 1,
+          "truncated": false
+        }
+      },
+      "message": "Wait check failed: issue_not_ordered_before_next_phase.",
+      "stage": "synchronization"
+    }
+  ],
+  "evidence": {
+    "counterexample": {
+      "candidate_order": {
+        "events": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          13,
+          11,
+          12,
+          14,
+          15,
+          16,
+          5849,
+          5850,
+          5851,
+          5852,
+          5853,
+          5854,
+          5855,
+          5856,
+          5857,
+          5858,
+          5859,
+          5862,
+          5860,
+          5861,
+          5863
+        ],
+        "total": 5358201,
+        "truncated": true
+      },
+      "candidate_order_preserved": true,
+      "executed_prefix": {
+        "events": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          13,
+          11,
+          12,
+          14,
+          15,
+          16,
+          5849,
+          5850,
+          5851,
+          5852,
+          5853,
+          5854,
+          5855,
+          5856,
+          5857,
+          5858,
+          5859,
+          5862,
+          5860,
+          5861,
+          5863
+        ],
+        "total": 5357987,
+        "truncated": true
+      },
+      "first_unexecuted": 2633799,
+      "replayed_candidate_order": {
+        "events": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          13,
+          11,
+          12,
+          14,
+          15,
+          16,
+          5849,
+          5850,
+          5851,
+          5852,
+          5853,
+          5854,
+          5855,
+          5856,
+          5857,
+          5858,
+          5859,
+          5862,
+          5860,
+          5861,
+          5863
+        ],
+        "total": 5356616,
+        "truncated": true
+      },
+      "unexecuted_candidate": {
+        "events": [
+          2633799,
+          2633800,
+          2633801,
+          2633802,
+          2633803,
+          2633804,
+          2633805,
+          2633806,
+          2633807,
+          2633808,
+          2633809,
+          2633810,
+          2633811,
+          2633812,
+          2633813,
+          2633814,
+          2633815,
+          2633816,
+          2633817
+        ],
+        "total": 19,
+        "truncated": false
+      }
+    },
+    "provenance_events_total": 5358201,
+    "rejection": {
+      "code": "issue_not_ordered_before_next_phase",
+      "issue": 2633798,
+      "message": "Wait check failed: issue_not_ordered_before_next_phase.",
+      "phase": {
+        "barrier": 1,
+        "generation": 0
+      },
+      "required_events": {
+        "events": [
+          2518043
+        ],
+        "total": 1,
+        "truncated": false
+      }
+    },
+    "rejection_kind": "wait_condition",
+    "source_event_scope": "reported_witness_events",
+    "source_events": [
+      {
+        "column": 2,
+        "event": 0,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 0,
+        "line": 60
+      },
+      {
+        "column": 2,
+        "event": 1,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 0,
+        "line": 60
+      },
+      {
+        "column": 2,
+        "event": 2,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 1,
+        "line": 61
+      },
+      {
+        "column": 2,
+        "event": 3,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 1,
+        "line": 61
+      },
+      {
+        "column": 2,
+        "event": 4,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 2,
+        "line": 69
+      },
+      {
+        "column": 2,
+        "event": 5,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 2,
+        "line": 69
+      },
+      {
+        "column": 2,
+        "event": 6,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 3,
+        "line": 71
+      },
+      {
+        "column": 2,
+        "event": 7,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 3,
+        "line": 71
+      },
+      {
+        "column": 2,
+        "event": 8,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 4,
+        "line": 73
+      },
+      {
+        "column": 2,
+        "event": 9,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 4,
+        "line": 73
+      },
+      {
+        "column": 2,
+        "event": 10,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 5,
+        "line": 77
+      },
+      {
+        "column": 2,
+        "event": 11,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 5,
+        "line": 77
+      },
+      {
+        "column": 2,
+        "event": 12,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 5,
+        "line": 77
+      },
+      {
+        "column": 2,
+        "event": 13,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 5,
+        "line": 77
+      },
+      {
+        "column": 2,
+        "event": 14,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 6,
+        "line": 77
+      },
+      {
+        "column": 2,
+        "event": 15,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 6,
+        "line": 77
+      },
+      {
+        "column": 2,
+        "event": 16,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 7,
+        "line": 77
+      },
+      {
+        "column": 2,
+        "event": 5849,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 1483,
+        "line": 60
+      },
+      {
+        "column": 2,
+        "event": 5850,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 1483,
+        "line": 60
+      },
+      {
+        "column": 2,
+        "event": 5851,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 1484,
+        "line": 61
+      },
+      {
+        "column": 2,
+        "event": 5852,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 1484,
+        "line": 61
+      },
+      {
+        "column": 2,
+        "event": 5853,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 1485,
+        "line": 69
+      },
+      {
+        "column": 2,
+        "event": 5854,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 1485,
+        "line": 69
+      },
+      {
+        "column": 2,
+        "event": 5855,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 1486,
+        "line": 71
+      },
+      {
+        "column": 2,
+        "event": 5856,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 1486,
+        "line": 71
+      },
+      {
+        "column": 2,
+        "event": 5857,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 1487,
+        "line": 73
+      },
+      {
+        "column": 2,
+        "event": 5858,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 1487,
+        "line": 73
+      },
+      {
+        "column": 2,
+        "event": 5859,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 1488,
+        "line": 77
+      },
+      {
+        "column": 2,
+        "event": 5860,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 1488,
+        "line": 77
+      },
+      {
+        "column": 2,
+        "event": 5861,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 1488,
+        "line": 77
+      },
+      {
+        "column": 2,
+        "event": 5862,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 1488,
+        "line": 77
+      },
+      {
+        "column": 2,
+        "event": 5863,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 1489,
+        "line": 77
+      },
+      {
+        "column": 2,
+        "event": 2518043,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 554050,
+        "line": 3077
+      },
+      {
+        "column": 2,
+        "event": 2633798,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 582965,
+        "line": 11248
+      },
+      {
+        "column": 2,
+        "event": 2633799,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 582965,
+        "line": 11248
+      },
+      {
+        "column": 2,
+        "event": 2633800,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 582966,
+        "line": 11289
+      },
+      {
+        "column": 2,
+        "event": 2633801,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 582966,
+        "line": 11289
+      },
+      {
+        "column": 2,
+        "event": 2633802,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 582967,
+        "line": 11334
+      },
+      {
+        "column": 2,
+        "event": 2633803,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 582967,
+        "line": 11334
+      },
+      {
+        "column": 2,
+        "event": 2633804,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 582968,
+        "line": 11377
+      },
+      {
+        "column": 2,
+        "event": 2633805,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 582968,
+        "line": 11377
+      },
+      {
+        "column": 2,
+        "event": 2633806,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 582969,
+        "line": 11841
+      },
+      {
+        "column": 2,
+        "event": 2633807,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 582969,
+        "line": 11841
+      },
+      {
+        "column": 2,
+        "event": 2633808,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 582970,
+        "line": 11891
+      },
+      {
+        "column": 2,
+        "event": 2633809,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 582970,
+        "line": 11891
+      },
+      {
+        "column": 2,
+        "event": 2633810,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 582971,
+        "line": 11943
+      },
+      {
+        "column": 2,
+        "event": 2633811,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 582971,
+        "line": 11943
+      },
+      {
+        "column": 2,
+        "event": 2633812,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 582972,
+        "line": 11993
+      },
+      {
+        "column": 2,
+        "event": 2633813,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 582972,
+        "line": 11993
+      },
+      {
+        "column": 2,
+        "event": 2633814,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 582973,
+        "line": 12045
+      },
+      {
+        "column": 2,
+        "event": 2633815,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 582973,
+        "line": 12045
+      },
+      {
+        "column": 2,
+        "event": 2633816,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 582974,
+        "line": 12090
+      },
+      {
+        "column": 2,
+        "event": 2633817,
+        "file": "corpus/flashinfer__fmha_cutlass_sm100__fwd_bf16_hd128_causal__sm_100a.ptx",
+        "instruction": 582974,
+        "line": 12090
+      }
+    ],
+    "synthetic_events": [],
+    "unmapped_witness_events": [],
+    "witness_event_list_limit": 32,
+    "witness_event_lists_truncated": true
+  },
+  "frontend_assumptions": {
+    "assertion_failure_forms": [
+      "trap",
+      "__assertfail"
+    ],
+    "assertion_uses": 0,
+    "atomic_uses": 0,
+    "bounded_loop_uses": 0,
+    "clc_failure": true,
+    "clc_uses": 0,
+    "data_branch_decisions": [],
+    "election_policy": {
+      "fallback": "lowest_member",
+      "preferred_lane": 0,
+      "strategy": "preferred_member"
+    },
+    "election_uses": 894464,
+    "fixed_election": true,
+    "isolated_launch": true,
+    "noalias_unbounded": false,
+    "opaque_compute_regions": [],
+    "pointer_contract": {
+      "aliasing": "distinct_objects_noalias",
+      "extent_bytes": "unbounded"
+    },
+    "representative_branch_uses": 0,
+    "shape_input_contract": {
+      "kind": "fixed_read_only",
+      "origin": "shape_arrays",
+      "regions": [
+        {
+          "allocation": "qo_segment_offsets",
+          "byte_offset": 0,
+          "bytes": 12,
+          "resource": "input.arg0.0"
+        },
+        {
+          "allocation": "kv_segment_offsets",
+          "byte_offset": 0,
+          "bytes": 12,
+          "resource": "input.arg0.8"
+        },
+        {
+          "allocation": "work_indptr",
+          "byte_offset": 0,
+          "bytes": 596,
+          "resource": "input.arg0.1792"
+        },
+        {
+          "allocation": "qo_tile_indices",
+          "byte_offset": 0,
+          "bytes": 512,
+          "resource": "input.arg0.1800"
+        },
+        {
+          "allocation": "qo_head_indices",
+          "byte_offset": 0,
+          "bytes": 512,
+          "resource": "input.arg0.1808"
+        },
+        {
+          "allocation": "batch_indices",
+          "byte_offset": 0,
+          "bytes": 512,
+          "resource": "input.arg0.1816"
+        }
+      ],
+      "text": "Configured shape bytes retain their supplied values and are not written during the analyzed execution."
+    },
+    "trap_only_equality_assertions_hold": true
+  },
+  "internal": {
+    "address_model": {
+      "address_invariants": [],
+      "kind": "symbolic",
+      "layers": [
+        0,
+        2
+      ],
+      "solver": "z3",
+      "solver_rlimit": 100000
+    },
+    "counts": {
+      "edges": 13251591,
+      "events": 5358006,
+      "instructions": 1217558,
+      "threads": 1536
+    },
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "failed"
+            },
+            "prerequisite_result": "not_wellsynced"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "frontend": {
+      "cluster_completion_joins": 0,
+      "cta_count": 148,
+      "diagnostic_sample_count": 0,
+      "executed_records": 192028072,
+      "implementation": "cpp",
+      "lowered_instruction_count": 1217558,
+      "thread_count": 75776
+    },
+    "implementation": "cpp",
+    "memory_analysis_complete": false,
+    "mma_operand_ordering": {},
+    "mode": "verify",
+    "peak_footprint_mib": 2357.43359375,
+    "required_order_domains": 45406,
+    "required_orders": 1452992,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "binding_diagnostic_count": 0,
+      "binding_diagnostics": [],
+      "execution_cohorts": 93,
+      "mapping_complete": true,
+      "memory_binding_stored_rows": 1116901,
+      "memory_binding_templates": 33563,
+      "memory_bindings": 1357347,
+      "memory_linking_templates_used": true,
+      "synchronization_groups": 29401,
+      "synchronization_groups_materialized": true,
+      "synthetic_synchronization_nodes": 1371,
+      "thread_prefix_groups": 379911,
+      "value_diagnostic_count": 0,
+      "value_diagnostics": []
+    },
+    "source_violations": [],
+    "stage": "synchronization_check",
+    "synchronization_input": {
+      "compute_access_binding": "after_happens_before",
+      "kind": "ordering_endpoints",
+      "memory_address_payloads": false
+    },
+    "template_execution": {
+      "completed_ctas": 148,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 193624404,
+      "path_entries": 4775504,
+      "record_bindings": 10050880,
+      "record_nodes": 4667044,
+      "splits": 2220,
+      "template_steps": 4728016,
+      "thread_memberships": 75776,
+      "value_nodes": 4671263
+    },
+    "thread_record_compression": {
+      "completed_ctas": 148,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 192028072,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "failed"
+            },
+            "prerequisite_result": "not_wellsynced",
+            "prerequisite_status": "not_wellsynced"
+          },
+          "stage": "pipeline"
+        }
+      ],
+      "equivalence_check": "blocked",
+      "prerequisite_status": "not_wellsynced"
+    },
+    "value_ir_instance_count": 9127193,
+    "value_ir_node_count": 288081,
+    "value_view_complete": true
+  },
+  "peak_rss_mib": 2357.43359375,
+  "pipeline_elapsed_seconds": 22.883729234,
+  "result": "not_wellsynced",
+  "rss_limit_mib": 85274,
+  "schema": "spverify.native-result/v1",
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "verification_limitations": [],
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.48
+}

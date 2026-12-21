@@ -1,0 +1,426 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_42MainloopSm100TmaUmmaWarpSpecializedFastF32ILi8ELi7ELi3ELi4ELi5ELi8ELi1ENS5_IJNS4_1CILi2EEENSA_ILi1EEESC_EEENS4_5SM1004TMEM4LOAD26SM100_TMEM_LOAD_32dp32b32xENS_4arch5Sm100EEENS5_IJNSA_ILi256EEENSA_ILi128EEENSA_ILi16EEEEEEfNS5_IJlSC_lEEEfSP_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_33SM100_MMA_F16BF16_2x1SM_SS_SCALEDINS_10bfloat16_tEST_fLi256ELi128ELNS4_4UMMA5MajorE0ELSV_0ELj8ELNSU_7ScaleInE0ELSW_0EEEEEENS4_6LayoutINS5_IJSC_SC_SC_EEENS5_IJNSA_ILi0EEES11_S11_EEEEENS5_IJNS4_10UnderscoreES14_S14_EEEEENS4_13SM90_TMA_LOADENS7_6detail35CollectiveMmaEmulatedLayoutAtomTypeINS4_14ComposedLayoutINS4_7SwizzleILi2ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi32EEENSZ_INS5_IJNSA_ILi8EEESN_EEENS5_IJSN_SC_EEEEEEENS1A_INS1B_ILi1ELi4ELi3EEENS1D_ILi16EEES1I_EEEENS18_29CollectiveMmaEmulatedCopyTypeINS4_9Copy_AtomIJNS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEEfEEES1S_EENS4_8identityENS4_23SM90_TMA_LOAD_MULTICASTES1N_NS1O_IS1S_NS1P_IJS1R_ST_EEEEES1U_EENS_8epilogue10collective18CollectiveEpilogueINS1Z_26Sm100NoSmemWarpSpecializedEJNS5_IJSM_SM_EEEfNS5_IJSC_llEEEfS24_NS1Z_6thread17LinearCombinationIfLi1EffLNS25_9ScaleType4KindE0ELNS_15FloatRoundStyleE2EfEENSG_27SM100_TMEM_LOAD_32dp32b128xENSA_ILi4EEES2C_EEEvvEEEEvNT_6ParamsE",
+  "launch": {
+    "grid_dim": [
+      4,
+      3,
+      1
+    ],
+    "block_dim": [
+      384,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      2,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 229376
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 512,
+      "offset": 4
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 384,
+      "offset": 8
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 256,
+      "offset": 12
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 1,
+      "offset": 16
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 1,
+      "offset": 1152
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 1,
+      "offset": 1156
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 1,
+      "offset": 1160
+    },
+    {
+      "parameter": 0,
+      "type": "f32",
+      "value": 1.0,
+      "offset": 1280
+    },
+    {
+      "parameter": 0,
+      "type": "f32",
+      "value": 0.0,
+      "offset": 1284
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 1288
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 1296
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 1304
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 1312
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 1320
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 512,
+      "offset": 1328
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 0,
+      "offset": 1332
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 0,
+      "offset": 1336
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 0,
+      "offset": 1340
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 512,
+      "offset": 1352
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 0,
+      "offset": 1356
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 0,
+      "offset": 1360
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 0,
+      "offset": 1364
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 2,
+      "offset": 1368
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 3,
+      "offset": 1372
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 1,
+      "offset": 1376
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 2,
+      "offset": 1380
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 2147483648,
+      "offset": 1384
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 1388
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 1,
+      "offset": 1392
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 1396
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 1400
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 1404
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 1408
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 1412
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 1416
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 1420
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 1424
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 148,
+      "offset": 1428
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 1432
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 1,
+      "offset": 1436
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 1,
+      "offset": 1440
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 1,
+      "offset": 1444
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 1,
+      "offset": 1448
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 1,
+      "offset": 1452
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 1,
+      "offset": 1456
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 1344,
+      "type": "pointer",
+      "object": "D",
+      "name": "D@1344"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 0,
+      "offset": 128,
+      "object": "A",
+      "element_type": "f32",
+      "global_shape": [
+        256,
+        512,
+        1
+      ],
+      "global_strides_bytes": [
+        1024,
+        524288
+      ],
+      "box_shape": [
+        16,
+        128,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "64B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 0,
+      "offset": 384,
+      "object": "B",
+      "element_type": "f32",
+      "global_shape": [
+        256,
+        384,
+        1
+      ],
+      "global_strides_bytes": [
+        1024,
+        393216
+      ],
+      "box_shape": [
+        16,
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "64B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 0,
+      "offset": 640,
+      "object": "A",
+      "element_type": "f32",
+      "global_shape": [
+        256,
+        512,
+        1
+      ],
+      "global_strides_bytes": [
+        1024,
+        524288
+      ],
+      "box_shape": [
+        16,
+        128,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "64B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 0,
+      "offset": 896,
+      "object": "B",
+      "element_type": "f32",
+      "global_shape": [
+        256,
+        384,
+        1
+      ],
+      "global_strides_bytes": [
+        1024,
+        393216
+      ],
+      "box_shape": [
+        16,
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "64B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

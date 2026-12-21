@@ -1,0 +1,73 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "kernel_cutlass_kernel___main__RMSNormKernel_object_at__tensorptrbf16gmemalign16o409640961_tensorptrbf16_gmem_align16_o_40961_tensorptrbf16gmemalign16o409640961__2_4096_0",
+  "launch": {
+    "grid_dim": [
+      1024,
+      1,
+      1
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 16400
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 2048,
+      "offset": 8
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "value": 2048,
+      "offset": 8
+    },
+    {
+      "parameter": 3,
+      "type": "f32",
+      "value": 1e-06
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "pointer",
+      "object": "x",
+      "name": "x.ptr"
+    },
+    {
+      "parameter": 1,
+      "offset": 0,
+      "type": "pointer",
+      "object": "w",
+      "name": "w.ptr"
+    },
+    {
+      "parameter": 2,
+      "offset": 0,
+      "type": "pointer",
+      "object": "o",
+      "name": "o.ptr"
+    },
+    {
+      "parameter": 3,
+      "type": "f32",
+      "name": "eps"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

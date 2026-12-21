@@ -1,0 +1,252 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "main_no_split_kernel",
+  "launch": {
+    "grid_dim": [
+      8,
+      2,
+      1
+    ],
+    "block_dim": [
+      384,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 231424
+  },
+  "arguments": [],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "KV"
+    },
+    {
+      "parameter": 1,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "K_pe"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "Output",
+      "name": "Output"
+    },
+    {
+      "parameter": 3,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "Q"
+    },
+    {
+      "parameter": 4,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "Q_pe"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "block_table",
+      "name": "block_table"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "cache_seqlens",
+      "name": "cache_seqlens"
+    }
+  ],
+  "shape_arrays": [
+    {
+      "parameter": 6,
+      "offset": 0,
+      "element_type": "s32",
+      "shapes": [
+        [
+          1024
+        ],
+        [
+          1026
+        ],
+        [
+          1028
+        ],
+        [
+          1030
+        ],
+        [
+          1032
+        ],
+        [
+          1034
+        ],
+        [
+          1036
+        ],
+        [
+          1038
+        ]
+      ]
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "cache_seqlens",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 1024
+    },
+    {
+      "object": "cache_seqlens",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 1038
+    },
+    {
+      "object": "block_table",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "block_table",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 159
+    },
+    {
+      "object": "block_table",
+      "element_type": "s32",
+      "property": "injective"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 0,
+      "object": "KV",
+      "element_type": "f16",
+      "global_shape": [
+        512,
+        10240,
+        1
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        1024,
+        1024
+      ],
+      "box_shape": [
+        64,
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 1,
+      "object": "K_pe",
+      "element_type": "f16",
+      "global_shape": [
+        64,
+        10240,
+        1
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        128,
+        128
+      ],
+      "box_shape": [
+        64,
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 3,
+      "object": "Q",
+      "element_type": "f16",
+      "global_shape": [
+        512,
+        128,
+        8
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        1024,
+        131072
+      ],
+      "box_shape": [
+        64,
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 4,
+      "object": "Q_pe",
+      "element_type": "f16",
+      "global_shape": [
+        64,
+        128,
+        8
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        128,
+        16384
+      ],
+      "box_shape": [
+        64,
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

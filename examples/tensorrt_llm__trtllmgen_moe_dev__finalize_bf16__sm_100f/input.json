@@ -1,0 +1,156 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN3moe3dev8finalize14finalizeKernelINS1_12KernelParamsIN7cutlass10bfloat16_tES5_Lb1EEEEEvT_",
+  "launch": {
+    "grid_dim": [
+      8,
+      16,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 24
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 32
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 2048,
+      "offset": 48
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 2048,
+      "offset": 52
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 16,
+      "offset": 56
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 128,
+      "offset": 60
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 8,
+      "offset": 64
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "pointer",
+      "object": "gemm2_out",
+      "name": "gemm2_out"
+    },
+    {
+      "parameter": 0,
+      "offset": 8,
+      "type": "pointer",
+      "object": "expert_weights",
+      "name": "expert_weights"
+    },
+    {
+      "parameter": 0,
+      "offset": 16,
+      "type": "pointer",
+      "object": "final_out",
+      "name": "final_out"
+    },
+    {
+      "parameter": 0,
+      "offset": 40,
+      "type": "pointer",
+      "object": "expanded_idx_to_permuted_idx",
+      "name": "expanded_idx_to_permuted_idx"
+    },
+    {
+      "parameter": 0,
+      "offset": 72,
+      "type": "pointer",
+      "object": "total_num_padded_tokens",
+      "name": "total_num_padded_tokens"
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "hiddenDim",
+      "offset": 48
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "hiddenDimPadded",
+      "offset": 52
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "numTokens",
+      "offset": 56
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "numExperts",
+      "offset": 60
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "topK",
+      "offset": 64
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "expanded_idx_to_permuted_idx",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "expanded_idx_to_permuted_idx",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 1023
+    },
+    {
+      "object": "expanded_idx_to_permuted_idx",
+      "element_type": "s32",
+      "property": "injective"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

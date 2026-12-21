@@ -1,0 +1,125 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "kernel_cutlass_packed_metadata_kernel_tensorptri64gmemoi641_tensorptri32gmemalign8oi641_tensorptri32gmemalign8oi641___0",
+  "launch": {
+    "grid_dim": [
+      1,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "s64",
+      "value": 4,
+      "offset": 8
+    },
+    {
+      "parameter": 1,
+      "type": "s64",
+      "value": 3,
+      "offset": 8
+    },
+    {
+      "parameter": 2,
+      "type": "s64",
+      "value": 4,
+      "offset": 8
+    },
+    {
+      "parameter": 3,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 0
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "cu_seqlens",
+      "name": "cu_seqlens"
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "name": "cu_seqlens.n",
+      "offset": 8
+    },
+    {
+      "parameter": 1,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "seq_order",
+      "name": "seq_order"
+    },
+    {
+      "parameter": 1,
+      "type": "s64",
+      "name": "seq_order.n",
+      "offset": 8
+    },
+    {
+      "parameter": 2,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "cu_chunks",
+      "name": "cu_chunks"
+    },
+    {
+      "parameter": 2,
+      "type": "s64",
+      "name": "cu_chunks.n",
+      "offset": 8
+    },
+    {
+      "parameter": 3,
+      "type": "u32",
+      "name": "generate_seq_order"
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "generate_cu_chunks"
+    }
+  ],
+  "shape_arrays": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "element_type": "s64",
+      "shapes": [
+        [
+          0,
+          512,
+          1536,
+          2048
+        ]
+      ]
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

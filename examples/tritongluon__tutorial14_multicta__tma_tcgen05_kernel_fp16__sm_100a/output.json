@@ -1,0 +1,622 @@
+{
+  "assumption_dependent": true,
+  "assumption_reporting": "triggered=null means applicability was not measured or analysis was not reached",
+  "assumptions": [
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": true
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "failed"
+  },
+  "diagnostics": [
+    {
+      "code": "missing_successful_wait_handoff",
+      "details": {
+        "barrier": 5,
+        "event": 243296,
+        "internal_stage": "synchronization_check"
+      },
+      "message": "next-phase arrival occurred before a successful prior-phase wait",
+      "stage": "synchronization"
+    }
+  ],
+  "evidence": {
+    "counterexample": {
+      "candidate_order": {
+        "events": [
+          0,
+          11136,
+          12020,
+          12904,
+          13788,
+          14672,
+          15556,
+          16440,
+          17324,
+          18208,
+          19092,
+          19976,
+          20860,
+          21744,
+          22628,
+          23512,
+          24396,
+          25280,
+          26164,
+          27048,
+          27932,
+          28816,
+          29700,
+          30584,
+          31468,
+          32352,
+          33236,
+          34120,
+          35004,
+          35888,
+          36772,
+          37656
+        ],
+        "total": 64456,
+        "truncated": true
+      },
+      "candidate_order_preserved": true,
+      "executed_prefix": {
+        "events": [
+          0,
+          11136,
+          12020,
+          12904,
+          13788,
+          14672,
+          15556,
+          16440,
+          17324,
+          18208,
+          19092,
+          19976,
+          20860,
+          21744,
+          22628,
+          23512,
+          24396,
+          25280,
+          26164,
+          27048,
+          27932,
+          28816,
+          29700,
+          30584,
+          31468,
+          32352,
+          33236,
+          34120,
+          35004,
+          35888,
+          36772,
+          37656
+        ],
+        "total": 64455,
+        "truncated": true
+      },
+      "replayed_candidate_order": {
+        "events": [
+          0,
+          11136,
+          12020,
+          12904,
+          13788,
+          14672,
+          15556,
+          16440,
+          17324,
+          18208,
+          19092,
+          19976,
+          20860,
+          21744,
+          22628,
+          23512,
+          24396,
+          25280,
+          26164,
+          27048,
+          27932,
+          28816,
+          29700,
+          30584,
+          31468,
+          32352,
+          33236,
+          34120,
+          35004,
+          35888,
+          36772,
+          37656
+        ],
+        "total": 64456,
+        "truncated": true
+      },
+      "stop": {
+        "barrier": 5,
+        "code": "missing_successful_wait_handoff",
+        "event": 243296,
+        "message": "next-phase arrival occurred before a successful prior-phase wait"
+      },
+      "unexecuted_candidate": {
+        "events": [
+          243296
+        ],
+        "total": 1,
+        "truncated": false
+      }
+    },
+    "provenance_events_total": 475686,
+    "rejection": {
+      "barrier": 5,
+      "code": "missing_successful_wait_handoff",
+      "event": 243296,
+      "message": "next-phase arrival occurred before a successful prior-phase wait"
+    },
+    "rejection_kind": "semantic_violation",
+    "source_event_scope": "reported_witness_events",
+    "source_events": [
+      {
+        "column": 1,
+        "event": 0,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 0,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 11136,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 247,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 12020,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 472,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 12904,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 697,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 13788,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 922,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 14672,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 1147,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 15556,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 1372,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 16440,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 1597,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 17324,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 1822,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 18208,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 2047,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 19092,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 2272,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 19976,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 2497,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 20860,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 2722,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 21744,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 2947,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 22628,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 3172,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 23512,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 3397,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 24396,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 3622,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 25280,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 3847,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 26164,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 4072,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 27048,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 4297,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 27932,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 4522,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 28816,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 4747,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 29700,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 4972,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 30584,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 5197,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 31468,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 5422,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 32352,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 5647,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 33236,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 5872,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 34120,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 6097,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 35004,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 6322,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 35888,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 6547,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 36772,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 6772,
+        "line": 553
+      },
+      {
+        "column": 1,
+        "event": 37656,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 6997,
+        "line": 553
+      },
+      {
+        "column": 9,
+        "event": 243296,
+        "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/gluon/14-multicta.py",
+        "instruction": 55579,
+        "line": 579
+      }
+    ],
+    "synthetic_events": [],
+    "unmapped_witness_events": [],
+    "witness_event_list_limit": 32,
+    "witness_event_lists_truncated": true
+  },
+  "frontend_assumptions": {
+    "assertion_failure_forms": [
+      "trap",
+      "__assertfail"
+    ],
+    "assertion_uses": 0,
+    "atomic_uses": 0,
+    "bounded_loop_uses": 0,
+    "clc_failure": true,
+    "clc_uses": 0,
+    "data_branch_decisions": [],
+    "election_policy": {
+      "fallback": "lowest_member",
+      "preferred_lane": 0,
+      "strategy": "preferred_member"
+    },
+    "election_uses": 5248,
+    "fixed_election": true,
+    "isolated_launch": true,
+    "noalias_unbounded": false,
+    "opaque_compute_regions": [],
+    "pointer_contract": {
+      "aliasing": "distinct_objects_noalias",
+      "extent_bytes": "unbounded"
+    },
+    "representative_branch_uses": 0,
+    "trap_only_equality_assertions_hold": true
+  },
+  "internal": {
+    "address_model": {
+      "address_invariants": [],
+      "kind": "symbolic",
+      "layers": [
+        0,
+        2
+      ],
+      "solver": "z3",
+      "solver_rlimit": 100000
+    },
+    "counts": {
+      "edges": 1249272,
+      "events": 475686,
+      "instructions": 111068,
+      "threads": 512
+    },
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "failed"
+            },
+            "prerequisite_result": "not_wellsynced"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "frontend": {
+      "cluster_completion_joins": 4,
+      "cta_count": 4,
+      "diagnostic_sample_count": 0,
+      "executed_records": 181632,
+      "implementation": "cpp",
+      "lowered_instruction_count": 111068,
+      "thread_count": 512
+    },
+    "implementation": "cpp",
+    "memory_analysis_complete": false,
+    "mma_operand_ordering": {},
+    "mode": "verify",
+    "peak_footprint_mib": 257.58203125,
+    "required_order_domains": 2578,
+    "required_orders": 48986,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "binding_diagnostic_count": 0,
+      "binding_diagnostics": [],
+      "execution_cohorts": 28,
+      "mapping_complete": true,
+      "memory_binding_stored_rows": 142402,
+      "memory_binding_templates": 4137,
+      "memory_bindings": 171562,
+      "memory_linking_templates_used": true,
+      "synchronization_groups": 2658,
+      "synchronization_groups_materialized": true,
+      "synthetic_synchronization_nodes": 28,
+      "thread_prefix_groups": 77413,
+      "value_diagnostic_count": 0,
+      "value_diagnostics": []
+    },
+    "source_violations": [],
+    "stage": "synchronization_check",
+    "synchronization_input": {
+      "compute_access_binding": "after_happens_before",
+      "kind": "ordering_endpoints",
+      "memory_address_payloads": false
+    },
+    "template_execution": {
+      "completed_ctas": 4,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 190144,
+      "path_entries": 5764,
+      "record_bindings": 6666,
+      "record_nodes": 4198,
+      "splits": 12,
+      "template_steps": 4356,
+      "thread_memberships": 512,
+      "value_nodes": 5623
+    },
+    "thread_record_compression": {
+      "completed_ctas": 4,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 181632,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "failed"
+            },
+            "prerequisite_result": "not_wellsynced",
+            "prerequisite_status": "not_wellsynced"
+          },
+          "stage": "pipeline"
+        }
+      ],
+      "equivalence_check": "blocked",
+      "prerequisite_status": "not_wellsynced"
+    },
+    "value_ir_instance_count": 646533,
+    "value_ir_node_count": 71645,
+    "value_view_complete": true
+  },
+  "peak_rss_mib": 267.1875,
+  "pipeline_elapsed_seconds": 0.976472258,
+  "result": "not_wellsynced",
+  "rss_limit_mib": 85274,
+  "schema": "spverify.native-result/v1",
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "verification_limitations": [],
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.56
+}

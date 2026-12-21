@@ -1,0 +1,278 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:B": "B",
+      "6:global1:x": "x",
+      "6:global2:dt": "dt",
+      "6:global9:dA_cumsum": "dA_cumsum"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:B": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          1024,
+          1,
+          128
+        ],
+        "source_strides_bytes": [
+          262144,
+          256,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          262144,
+          256,
+          256,
+          2
+        ]
+      },
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          1024,
+          8,
+          64
+        ],
+        "source_strides_bytes": [
+          1048576,
+          1024,
+          128,
+          2
+        ],
+        "target_strides_bytes": [
+          1048576,
+          1024,
+          128,
+          2
+        ]
+      },
+      "6:global2:dt": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          8,
+          4,
+          256
+        ],
+        "source_strides_bytes": [
+          16384,
+          2048,
+          512,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          2048,
+          512,
+          2
+        ]
+      },
+      "6:global9:dA_cumsum": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          8,
+          4,
+          256
+        ],
+        "source_strides_bytes": [
+          16384,
+          2048,
+          512,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          2048,
+          512,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:B": "B",
+      "6:global1:x": "x",
+      "6:global2:dt": "dt",
+      "6:global9:dA_cumsum": "dA_cumsum"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:B": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          1024,
+          1,
+          128
+        ],
+        "source_strides_bytes": [
+          262144,
+          256,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          262144,
+          256,
+          256,
+          2
+        ]
+      },
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          1024,
+          8,
+          64
+        ],
+        "source_strides_bytes": [
+          1048576,
+          1024,
+          128,
+          2
+        ],
+        "target_strides_bytes": [
+          1048576,
+          1024,
+          128,
+          2
+        ]
+      },
+      "6:global2:dt": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          8,
+          4,
+          256
+        ],
+        "source_strides_bytes": [
+          16384,
+          2048,
+          512,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          2048,
+          512,
+          2
+        ]
+      },
+      "6:global9:dA_cumsum": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          8,
+          4,
+          256
+        ],
+        "source_strides_bytes": [
+          16384,
+          2048,
+          512,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          2048,
+          512,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global6:Output",
+    "right_allocation": "6:global6:Output",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      1,
+      4,
+      8,
+      64,
+      128
+    ],
+    "left_strides_bytes": [
+      524288,
+      131072,
+      16384,
+      256,
+      2
+    ],
+    "right_strides_bytes": [
+      524288,
+      131072,
+      16384,
+      256,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "B",
+        "allocation": "6:global1:B",
+        "dtype": "float16"
+      },
+      {
+        "name": "x",
+        "allocation": "6:global1:x",
+        "dtype": "float16"
+      },
+      {
+        "name": "dt",
+        "allocation": "6:global2:dt",
+        "dtype": "float16"
+      },
+      {
+        "name": "dA_cumsum",
+        "allocation": "6:global9:dA_cumsum",
+        "dtype": "float16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tilelang__linear_attention__example_mamba_chunk_state__sm_100a.ptx",
+    "optimized_input": "examples/tilelang__linear_attention__example_mamba_chunk_state__sm_100a/input.json",
+    "optimized_input_sha256": "1bc08fc23cccab56e384ff03bfb188f099468638d7cdafb159f9a53f04df14e8",
+    "ptx_sha256": "7f8f6fe83f9e8df753c18c1d4390db12466a57826cf41ff3e371b36aaea4df86",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "examples/linear_attention/example_mamba_chunk_state.py entry chunk_state_fwd_kernel (TileLang 0.1.15+git439e5cec, sm_100a)",
+    "upstream": [
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/linear_attention/example_mamba_chunk_state.py"
+    ],
+    "scope": "Recompiled batch 1, heads 8, seq 1024, chunk 256, ngroups 1, headdim 64, dstate 128 (grid 8x1x4). Launch facts (grid, block, cluster, dynamic smem, PTX parameter order, tensor maps) from the TileLang lowering.",
+    "notes": "Upstream ref_program casts decay to f16 (decay_states.to(x.dtype)); kept."
+  }
+}

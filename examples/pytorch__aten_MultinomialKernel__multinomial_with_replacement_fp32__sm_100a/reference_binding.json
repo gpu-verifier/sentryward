@@ -1,0 +1,187 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global15:norm_prefix_sum": "norm_prefix_sum",
+      "6:global9:norm_dist": "norm_dist"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global15:norm_prefix_sum": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16,
+          100
+        ],
+        "source_strides_bytes": [
+          400,
+          4
+        ],
+        "target_strides_bytes": [
+          400,
+          4
+        ]
+      },
+      "6:global9:norm_dist": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16,
+          100
+        ],
+        "source_strides_bytes": [
+          400,
+          4
+        ],
+        "target_strides_bytes": [
+          400,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global15:norm_prefix_sum": "norm_prefix_sum",
+      "6:global9:norm_dist": "norm_dist"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global15:norm_prefix_sum": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16,
+          100
+        ],
+        "source_strides_bytes": [
+          400,
+          4
+        ],
+        "target_strides_bytes": [
+          400,
+          4
+        ]
+      },
+      "6:global9:norm_dist": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16,
+          100
+        ],
+        "source_strides_bytes": [
+          400,
+          4
+        ],
+        "target_strides_bytes": [
+          400,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN2at6native60_GLOBAL__N__ff9b3acf_20_MultinomialKernel_cu_5e855d66_30998832sampleMultinomialWithReplacementIfEEvNS_15PhiloxCudaStateEiPlllPKT_S7__param_0+0": {
+        "type": "u64",
+        "literal": "67280421310721"
+      },
+      "_ZN2at6native60_GLOBAL__N__ff9b3acf_20_MultinomialKernel_cu_5e855d66_30998832sampleMultinomialWithReplacementIfEEvNS_15PhiloxCudaStateEiPlllPKT_S7__param_0+8": {
+        "type": "u64",
+        "literal": "0"
+      },
+      "_ZN2at6native60_GLOBAL__N__ff9b3acf_20_MultinomialKernel_cu_5e855d66_30998832sampleMultinomialWithReplacementIfEEvNS_15PhiloxCudaStateEiPlllPKT_S7__param_0+16": {
+        "type": "u64",
+        "literal": "0"
+      },
+      "_ZN2at6native60_GLOBAL__N__ff9b3acf_20_MultinomialKernel_cu_5e855d66_30998832sampleMultinomialWithReplacementIfEEvNS_15PhiloxCudaStateEiPlllPKT_S7__param_0+24": {
+        "type": "u32",
+        "literal": "0"
+      },
+      "_ZN2at6native60_GLOBAL__N__ff9b3acf_20_MultinomialKernel_cu_5e855d66_30998832sampleMultinomialWithReplacementIfEEvNS_15PhiloxCudaStateEiPlllPKT_S7__param_1+0": {
+        "type": "u32",
+        "literal": "64"
+      },
+      "_ZN2at6native60_GLOBAL__N__ff9b3acf_20_MultinomialKernel_cu_5e855d66_30998832sampleMultinomialWithReplacementIfEEvNS_15PhiloxCudaStateEiPlllPKT_S7__param_3+0": {
+        "type": "u64",
+        "literal": "16"
+      },
+      "_ZN2at6native60_GLOBAL__N__ff9b3acf_20_MultinomialKernel_cu_5e855d66_30998832sampleMultinomialWithReplacementIfEEvNS_15PhiloxCudaStateEiPlllPKT_S7__param_4+0": {
+        "type": "u64",
+        "literal": "100"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global4:dest",
+    "right_allocation": "6:global4:dest",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 8,
+    "shape": [
+      16,
+      64
+    ],
+    "left_strides_bytes": [
+      512,
+      8
+    ],
+    "right_strides_bytes": [
+      512,
+      8
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "norm_prefix_sum",
+        "allocation": "6:global15:norm_prefix_sum",
+        "dtype": "float32"
+      },
+      {
+        "name": "norm_dist",
+        "allocation": "6:global9:norm_dist",
+        "dtype": "float32"
+      },
+      {
+        "name": "seed",
+        "parameter": 0
+      },
+      {
+        "name": "offset",
+        "parameter": 0,
+        "parameter_offset": 8
+      },
+      {
+        "name": "captured",
+        "parameter": 0,
+        "parameter_offset": 24
+      },
+      {
+        "name": "total_samples",
+        "parameter": 1
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/pytorch__aten_MultinomialKernel__multinomial_with_replacement_fp32__sm_100a.ptx",
+    "optimized_input": "examples/pytorch__aten_MultinomialKernel__multinomial_with_replacement_fp32__sm_100a/input.json",
+    "optimized_input_sha256": "180c58a27c3b43b5fcd2cf628cc6a83b51287b65e69d4f0bf1baabd9609ba294",
+    "ptx_sha256": "d240e4d2ea932866b4fb78090c43cb1ed33757033f400433de140b9610b39536",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "sampleMultinomialWithReplacement<float> (MultinomialKernel.cu L122-L174), launcher L176-L247",
+    "upstream": [
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/MultinomialKernel.cu#L87-L174",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/MultinomialKernel.cu#L176-L247"
+    ],
+    "scope": "multinomial(probs [16, 100], 64, replacement=True): norm_dist / norm_prefix_sum f32 [16, 100] (launcher intermediates), dest int64 [16, 64]; grid (1, 16), block 128; default generator seed 67280421310721, philox offset 0, not captured.",
+    "notes": "Reference = lower bound of r = curand_uniform4(Philox(seed, idx = d * 128 * gx + s, offset)).x in the prefix sums, moved down past zero-probability categories (binarySearchForMultinomial)."
+  }
+}

@@ -1,0 +1,320 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN12tensorrt_llm3_v17kernels23mamba2MTPSSMCacheKernelILi4ELb1ELb0ELb1ELb1ELb0E13__nv_bfloat16S3_ffEEvPT5_PKT6_PKT7_PKT8_S8_S8_PS6_S5_SB_S8_SB_PKiSH_SH_ibbibiiiiliiiiii",
+  "launch": {
+    "grid_dim": [
+      8,
+      16,
+      2
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 9,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 13,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 14,
+      "type": "u32",
+      "value": 4
+    },
+    {
+      "parameter": 15,
+      "type": "u8",
+      "value": 1
+    },
+    {
+      "parameter": 16,
+      "type": "u8",
+      "value": 1
+    },
+    {
+      "parameter": 17,
+      "type": "u32",
+      "value": 4294967295
+    },
+    {
+      "parameter": 18,
+      "type": "u8",
+      "value": 1
+    },
+    {
+      "parameter": 19,
+      "type": "u32",
+      "value": 16
+    },
+    {
+      "parameter": 20,
+      "type": "u32",
+      "value": 64
+    },
+    {
+      "parameter": 21,
+      "type": "u32",
+      "value": 128
+    },
+    {
+      "parameter": 22,
+      "type": "u32",
+      "value": 16
+    },
+    {
+      "parameter": 23,
+      "type": "u64",
+      "value": 131072
+    },
+    {
+      "parameter": 24,
+      "type": "u32",
+      "value": 131072
+    },
+    {
+      "parameter": 25,
+      "type": "u32",
+      "value": 8192
+    },
+    {
+      "parameter": 26,
+      "type": "u32",
+      "value": 4096
+    },
+    {
+      "parameter": 27,
+      "type": "u32",
+      "value": 1024
+    },
+    {
+      "parameter": 28,
+      "type": "u32",
+      "value": 512
+    },
+    {
+      "parameter": 29,
+      "type": "u32",
+      "value": 128
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "state",
+      "name": "state"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "x",
+      "name": "x"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "dt",
+      "name": "dt"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "A",
+      "name": "A"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "B",
+      "name": "B"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "C",
+      "name": "C"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "out",
+      "name": "out"
+    },
+    {
+      "parameter": 7,
+      "type": "pointer",
+      "space": "global",
+      "object": "inter",
+      "name": "inter"
+    },
+    {
+      "parameter": 8,
+      "type": "pointer",
+      "space": "global",
+      "object": "D",
+      "name": "D"
+    },
+    {
+      "parameter": 10,
+      "type": "pointer",
+      "space": "global",
+      "object": "dt_bias",
+      "name": "dt_bias"
+    },
+    {
+      "parameter": 11,
+      "type": "pointer",
+      "space": "global",
+      "object": "ssm_batch_indices",
+      "name": "ssm_batch_indices"
+    },
+    {
+      "parameter": 12,
+      "type": "pointer",
+      "space": "global",
+      "object": "inter_indices",
+      "name": "inter_indices"
+    },
+    {
+      "parameter": 14,
+      "type": "u32",
+      "name": "cache_steps"
+    },
+    {
+      "parameter": 15,
+      "type": "u8",
+      "name": "has_ssm_batch_indices"
+    },
+    {
+      "parameter": 16,
+      "type": "u8",
+      "name": "has_intermediate_ssm_batch_indices"
+    },
+    {
+      "parameter": 17,
+      "type": "u32",
+      "name": "pad_slot_id"
+    },
+    {
+      "parameter": 18,
+      "type": "u8",
+      "name": "disable_state_update"
+    },
+    {
+      "parameter": 19,
+      "type": "u32",
+      "name": "nheads"
+    },
+    {
+      "parameter": 20,
+      "type": "u32",
+      "name": "head_dim"
+    },
+    {
+      "parameter": 21,
+      "type": "u32",
+      "name": "ssm_dim"
+    },
+    {
+      "parameter": 22,
+      "type": "u32",
+      "name": "heads_groups_ratio"
+    },
+    {
+      "parameter": 23,
+      "type": "u64",
+      "name": "ssm_batch_stride"
+    },
+    {
+      "parameter": 24,
+      "type": "u32",
+      "name": "stride_nheads_hdim_ssm_dim"
+    },
+    {
+      "parameter": 25,
+      "type": "u32",
+      "name": "stride_hdim_ssm_dim"
+    },
+    {
+      "parameter": 26,
+      "type": "u32",
+      "name": "stride_cache_nheads_hdim"
+    },
+    {
+      "parameter": 27,
+      "type": "u32",
+      "name": "stride_nheads_hdim"
+    },
+    {
+      "parameter": 28,
+      "type": "u32",
+      "name": "stride_cache_ngroups_ssm_dim"
+    },
+    {
+      "parameter": 29,
+      "type": "u32",
+      "name": "stride_ngroups_ssm_dim"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "ssm_batch_indices",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "ssm_batch_indices",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 3
+    },
+    {
+      "object": "ssm_batch_indices",
+      "element_type": "s32",
+      "property": "injective"
+    },
+    {
+      "object": "inter_indices",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "inter_indices",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 1
+    },
+    {
+      "object": "inter_indices",
+      "element_type": "s32",
+      "property": "injective"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

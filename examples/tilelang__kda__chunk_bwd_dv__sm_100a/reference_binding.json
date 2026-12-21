@@ -1,0 +1,169 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global2:DO": "DO",
+      "6:global1:A": "A"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global2:DO": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1,
+          512,
+          4,
+          128
+        ],
+        "source_strides_bytes": [
+          1048576,
+          2048,
+          512,
+          4
+        ],
+        "target_strides_bytes": [
+          1048576,
+          2048,
+          512,
+          4
+        ]
+      },
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          512,
+          4,
+          64
+        ],
+        "source_strides_bytes": [
+          262144,
+          512,
+          128,
+          2
+        ],
+        "target_strides_bytes": [
+          262144,
+          512,
+          128,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global2:DO": "DO",
+      "6:global1:A": "A"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global2:DO": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1,
+          512,
+          4,
+          128
+        ],
+        "source_strides_bytes": [
+          1048576,
+          2048,
+          512,
+          4
+        ],
+        "target_strides_bytes": [
+          1048576,
+          2048,
+          512,
+          4
+        ]
+      },
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          512,
+          4,
+          64
+        ],
+        "source_strides_bytes": [
+          262144,
+          512,
+          128,
+          2
+        ],
+        "target_strides_bytes": [
+          262144,
+          512,
+          128,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global2:dv",
+    "right_allocation": "6:global2:dv",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      1,
+      512,
+      4,
+      128
+    ],
+    "left_strides_bytes": [
+      524288,
+      1024,
+      256,
+      2
+    ],
+    "right_strides_bytes": [
+      524288,
+      1024,
+      256,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "DO",
+        "allocation": "6:global2:DO",
+        "dtype": "float32"
+      },
+      {
+        "name": "A",
+        "allocation": "6:global1:A",
+        "dtype": "bfloat16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tilelang__kda__chunk_bwd_dv__sm_100a.ptx",
+    "optimized_input": "examples/tilelang__kda__chunk_bwd_dv__sm_100a/input.json",
+    "optimized_input_sha256": "92af9a2a3b357a764a88dd241f0f13837edabef58fad14685069c3055ac47787",
+    "ptx_sha256": "8ccee116925e5955265d1f624a94e5cfffbd1fa27a97dd222b0590976a082817",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "examples/kda/chunk_bwd_dv.py entry kernel_kernel (TileLang 0.1.15+git439e5cec, sm_100a)",
+    "upstream": [
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/kda/chunk_bwd_dv.py"
+    ],
+    "scope": "Recompiled B=1, S=512, H=4, DV=128, chunk 64, A bf16, DO f32, dv bf16 (example main() dtypes). Launch facts (grid, block, cluster, dynamic smem, PTX parameter order, tensor maps) from the TileLang lowering.",
+    "notes": "f32 x f32 GEMM: TileLang lowers it to tf32 mma.sync (operand rounding), the reference is the f32 math."
+  }
+}

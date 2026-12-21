@@ -1,0 +1,250 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN4vllm15ngram_embedding21ComputeNGramIdsKernelEiiiPiS1_S1_S1_S1_iPKlS1_S1_",
+  "launch": {
+    "grid_dim": [
+      32,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 4
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "value": 3
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "value": 4
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "value": 3
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "batch_size"
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "name": "ne_n"
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "name": "ne_k"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "ne_weights",
+      "name": "ne_weights"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "ne_mods",
+      "name": "ne_mods"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "exclusive_sizes",
+      "name": "exclusive_sizes"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "qsl",
+      "name": "qsl"
+    },
+    {
+      "parameter": 7,
+      "type": "pointer",
+      "space": "global",
+      "object": "table",
+      "name": "table"
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "name": "max_context_len"
+    },
+    {
+      "parameter": 9,
+      "type": "pointer",
+      "space": "global",
+      "object": "row_indices",
+      "name": "row_indices"
+    },
+    {
+      "parameter": 10,
+      "type": "pointer",
+      "space": "global",
+      "object": "column_starts",
+      "name": "column_starts"
+    },
+    {
+      "parameter": 11,
+      "type": "pointer",
+      "space": "global",
+      "object": "n_gram_ids",
+      "name": "n_gram_ids"
+    }
+  ],
+  "shape_arrays": [
+    {
+      "parameter": 6,
+      "offset": 0,
+      "element_type": "s32",
+      "shapes": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ]
+      ]
+    },
+    {
+      "parameter": 9,
+      "offset": 0,
+      "element_type": "s64",
+      "shapes": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ]
+      ]
+    },
+    {
+      "parameter": 10,
+      "offset": 0,
+      "element_type": "s32",
+      "shapes": [
+        [
+          2
+        ],
+        [
+          2
+        ],
+        [
+          2
+        ],
+        [
+          2
+        ]
+      ]
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "qsl",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "qsl",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 4
+    },
+    {
+      "object": "row_indices",
+      "element_type": "s64",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "row_indices",
+      "element_type": "s64",
+      "property": "upper_bound",
+      "value": 3
+    },
+    {
+      "object": "column_starts",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "column_starts",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 2
+    },
+    {
+      "object": "ne_mods",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 1
+    },
+    {
+      "object": "ne_weights",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "table",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": -131071
+    },
+    {
+      "object": "table",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 131071
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

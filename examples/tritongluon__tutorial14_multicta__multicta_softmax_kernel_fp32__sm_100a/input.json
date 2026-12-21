@@ -1,0 +1,84 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "multicta_softmax_kernel",
+  "launch": {
+    "grid_dim": [
+      64,
+      1,
+      1
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      4,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 16
+  },
+  "arguments": [
+    {
+      "parameter": 2,
+      "type": "b32",
+      "value": 65536
+    },
+    {
+      "parameter": 3,
+      "type": "b32",
+      "value": 65536
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "value": null
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "x_ptr",
+      "name": "x_ptr"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "out_ptr",
+      "name": "out_ptr"
+    },
+    {
+      "parameter": 2,
+      "type": "b32",
+      "name": "x_row_stride"
+    },
+    {
+      "parameter": 3,
+      "type": "b32",
+      "name": "out_row_stride"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "name": "global_scratch"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "name": "profile_scratch"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

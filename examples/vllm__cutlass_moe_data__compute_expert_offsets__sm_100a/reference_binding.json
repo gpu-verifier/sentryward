@@ -1,0 +1,126 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global14:problem_sizes1": "problem_sizes1"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global14:problem_sizes1": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128,
+          3
+        ],
+        "source_strides_bytes": [
+          12,
+          4
+        ],
+        "target_strides_bytes": [
+          12,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global14:problem_sizes1": "problem_sizes1"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global14:problem_sizes1": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128,
+          3
+        ],
+        "source_strides_bytes": [
+          12,
+          4
+        ],
+        "target_strides_bytes": [
+          12,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_Z22compute_expert_offsetsPKiPiS1_ib_param_3+0": {
+        "type": "u32",
+        "literal": "128"
+      },
+      "_Z22compute_expert_offsetsPKiPiS1_ib_param_4+0": {
+        "type": "u8",
+        "literal": "0"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global14:expert_offsets",
+        "right_allocation": "6:global14:expert_offsets",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          129
+        ],
+        "left_strides_bytes": [
+          4
+        ],
+        "right_strides_bytes": [
+          4
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global13:atomic_buffer",
+        "right_allocation": "6:global13:atomic_buffer",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          129
+        ],
+        "left_strides_bytes": [
+          4
+        ],
+        "right_strides_bytes": [
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "problem_sizes1",
+        "allocation": "6:global14:problem_sizes1",
+        "dtype": "int32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/vllm__cutlass_moe_data__compute_expert_offsets__sm_100a.ptx",
+    "optimized_input": "examples/vllm__cutlass_moe_data__compute_expert_offsets__sm_100a/input.json",
+    "optimized_input_sha256": "2ff8d038bbd9f6c8f602a998e5767e2b68c02d76f5980c636fb2d18b21017ee6",
+    "ptx_sha256": "7d218dbafe8f4c2c716f1146d99f8b23b4439ca40d122b6fe9b875b456aff8e8",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "compute_expert_offsets (csrc/quantization/w8a8/cutlass/moe/moe_data.cu L55-L66), get_cutlass_moe_mm_data_caller L240-L292",
+    "upstream": [
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/csrc/quantization/w8a8/cutlass/moe/moe_data.cu"
+    ],
+    "scope": "128 experts, swap_ab false (128 topk entries > 64), problem_sizes1 [128, 3] int32 from compute_problem_sizes (symbolic); grid 1 x 1 thread (<<<1, 1>>>).",
+    "notes": "expert_offsets[j] = atomic_buffer[j] = sum_{i<j} problem_sizes1[i, 0] for j = 0..128 (exclusive prefix sum of m)."
+  }
+}

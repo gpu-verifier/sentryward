@@ -1,0 +1,279 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN12tensorrt_llm3_v17kernels10compressor21pagedKvCompressKernelILi128ELi2ELi4ELi4ELi1ELb0EEEvPKvPKfPvS8_PKiSA_S8_SA_SA_SA_iiiiSA_",
+  "launch": {
+    "grid_dim": [
+      8,
+      1,
+      1
+    ],
+    "block_dim": [
+      32,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 10,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 11,
+      "type": "u32",
+      "value": 64
+    },
+    {
+      "parameter": 12,
+      "type": "u32",
+      "value": 4
+    },
+    {
+      "parameter": 13,
+      "type": "u32",
+      "value": 2
+    },
+    {
+      "parameter": 14,
+      "type": "pointer",
+      "value": null
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "kv_score",
+      "name": "kv_score"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "ape",
+      "name": "ape"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "paged_kv_state",
+      "name": "paged_kv_state"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "paged_score_state",
+      "name": "paged_score_state"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "block_table_kv",
+      "name": "block_table_kv"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "block_table_score",
+      "name": "block_table_score"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "kv_comp",
+      "name": "kv_comp"
+    },
+    {
+      "parameter": 7,
+      "type": "pointer",
+      "space": "global",
+      "object": "kv_lens",
+      "name": "kv_lens"
+    },
+    {
+      "parameter": 8,
+      "type": "pointer",
+      "space": "global",
+      "object": "cu_seq_lens",
+      "name": "cu_seq_lens"
+    },
+    {
+      "parameter": 9,
+      "type": "pointer",
+      "space": "global",
+      "object": "cu_kv_comp",
+      "name": "cu_kv_comp"
+    },
+    {
+      "parameter": 10,
+      "type": "u32",
+      "name": "next_n"
+    },
+    {
+      "parameter": 11,
+      "type": "u32",
+      "name": "page_size"
+    },
+    {
+      "parameter": 12,
+      "type": "u32",
+      "name": "max_blocks"
+    },
+    {
+      "parameter": 13,
+      "type": "u32",
+      "name": "out_elem_bytes"
+    }
+  ],
+  "shape_arrays": [
+    {
+      "parameter": 7,
+      "element_type": "s32",
+      "shapes": [
+        [
+          64
+        ],
+        [
+          65
+        ],
+        [
+          70
+        ],
+        [
+          72
+        ],
+        [
+          100
+        ],
+        [
+          101
+        ],
+        [
+          127
+        ],
+        [
+          128
+        ]
+      ]
+    },
+    {
+      "parameter": 8,
+      "element_type": "s32",
+      "shapes": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ],
+        [
+          6
+        ],
+        [
+          7
+        ],
+        [
+          8
+        ]
+      ]
+    },
+    {
+      "parameter": 9,
+      "element_type": "s32",
+      "shapes": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          2
+        ],
+        [
+          3
+        ],
+        [
+          3
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ]
+      ]
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "block_table_kv",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "block_table_kv",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 31
+    },
+    {
+      "object": "block_table_kv",
+      "element_type": "s32",
+      "property": "injective"
+    },
+    {
+      "object": "block_table_score",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "block_table_score",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 31
+    },
+    {
+      "object": "block_table_score",
+      "element_type": "s32",
+      "property": "injective"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

@@ -1,0 +1,156 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global19:permuted_experts_id": "permuted_experts_id",
+      "6:global14:sorted_row_idx": "sorted_row_idx"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global19:permuted_experts_id": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global14:sorted_row_idx": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global19:permuted_experts_id": "permuted_experts_id",
+      "6:global14:sorted_row_idx": "sorted_row_idx"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global19:permuted_experts_id": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global14:sorted_row_idx": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_Z36computeExpertOffsetsAndInverseKernelPKiliPlS0_Pi_param_1+0": {
+        "type": "u64",
+        "literal": "128"
+      },
+      "_Z36computeExpertOffsetsAndInverseKernelPKiliPlS0_Pi_param_2+0": {
+        "type": "u32",
+        "literal": "128"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global25:expert_first_token_offset",
+        "right_allocation": "6:global25:expert_first_token_offset",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          129
+        ],
+        "left_strides_bytes": [
+          8
+        ],
+        "right_strides_bytes": [
+          8
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global16:inv_permuted_idx",
+        "right_allocation": "6:global16:inv_permuted_idx",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128
+        ],
+        "left_strides_bytes": [
+          4
+        ],
+        "right_strides_bytes": [
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "permuted_experts_id",
+        "allocation": "6:global19:permuted_experts_id",
+        "dtype": "int32"
+      },
+      {
+        "name": "sorted_row_idx",
+        "allocation": "6:global14:sorted_row_idx",
+        "dtype": "int32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/vllm__moe_permute__compute_expert_offsets_and_inverse__sm_100a.ptx",
+    "optimized_input": "examples/vllm__moe_permute__compute_expert_offsets_and_inverse__sm_100a/input.json",
+    "optimized_input_sha256": "240a8390b911c83c7547a6094649812e045d06dc8086953a5fb42082c1453308",
+    "ptx_sha256": "0411559021f8e5842f7ec8da33b8074e714be8107332d5819f682de50d874c24",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "computeExpertOffsetsAndInverseKernel (csrc/moe/permute_unpermute_kernels/moe_permute_unpermute_kernel.cu L84-L120)",
+    "upstream": [
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/csrc/moe/permute_unpermute_kernels/moe_permute_unpermute_kernel.cu",
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/csrc/moe/moe_permute_unpermute_op.cu#L58-L160"
+    ],
+    "scope": "moe_prepare_scatter path (build_inverse = true): 16 tokens x top-8 = 128 expanded rows, 128 local experts; grid 1 x 256 threads (computeExpertOffsetsAndInverse host formula). sorted_row_idx (CUB sort values: a permutation of 0..127) declared in [0, 127]; the input does not state its injectivity. permuted_experts_id is producer data (CUB radix-sort output of topk ids): declared in [0, 128] (expert ids, 128 = sentinel for experts not on this node). The input does not state that it is sorted.",
+    "notes": "expert_first_token_offset[e] = number of sorted entries < e (binary search), e = 0..128; inverse[sorted_rows[i]] = i."
+  }
+}

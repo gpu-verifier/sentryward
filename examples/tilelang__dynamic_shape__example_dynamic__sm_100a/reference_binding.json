@@ -1,0 +1,152 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:A": "A",
+      "6:global1:B": "B"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      },
+      "6:global1:B": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:A": "A",
+      "6:global1:B": "B"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      },
+      "6:global1:B": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "matmul_dynamic_mnk_kernel_param_3+0": {
+        "type": "u32",
+        "literal": "1024"
+      },
+      "matmul_dynamic_mnk_kernel_param_4+0": {
+        "type": "u32",
+        "literal": "1024"
+      },
+      "matmul_dynamic_mnk_kernel_param_5+0": {
+        "type": "u32",
+        "literal": "1024"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global1:C",
+    "right_allocation": "6:global1:C",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      1024,
+      1024
+    ],
+    "left_strides_bytes": [
+      2048,
+      2
+    ],
+    "right_strides_bytes": [
+      2048,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "A",
+        "allocation": "6:global1:A",
+        "dtype": "float16"
+      },
+      {
+        "name": "B",
+        "allocation": "6:global1:B",
+        "dtype": "float16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tilelang__dynamic_shape__example_dynamic__sm_100a.ptx",
+    "optimized_input": "examples/tilelang__dynamic_shape__example_dynamic__sm_100a/input.json",
+    "optimized_input_sha256": "edcca9b5ea4ed79bb23d0a1538e78ecf5a69ffbd10df286dc81300b87c614257",
+    "ptx_sha256": "0a37c75389c865dc76e76f7a74c0321f341ec728f51ca5bd908821f7c2b3151b",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "examples/dynamic_shape/example_dynamic.py entry matmul_dynamic_mnk_kernel (TileLang 0.1.15+git439e5cec, sm_100a)",
+    "upstream": [
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/dynamic_shape/example_dynamic.py"
+    ],
+    "scope": "Call at M=N=K=1024 (dynamic m, n, k passed as scalars); tensor-map strides 2*k and 2*n bytes. Launch facts (grid, block, cluster, dynamic smem, PTX parameter order, tensor maps) from the TileLang lowering.",
+    "notes": ""
+  }
+}

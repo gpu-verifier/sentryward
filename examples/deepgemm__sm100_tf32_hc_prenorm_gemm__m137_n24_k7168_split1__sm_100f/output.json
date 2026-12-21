@@ -1,0 +1,3463 @@
+{
+  "assumptions": [
+    {
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": null
+    },
+    {
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": null
+    },
+    {
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": null
+    },
+    {
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "incomplete"
+  },
+  "diagnostics": [
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            0,
+            127
+          ],
+          [
+            256,
+            383
+          ],
+          [
+            512,
+            639
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 384,
+        "ptx_line": 1320,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            0,
+            127
+          ],
+          [
+            256,
+            383
+          ],
+          [
+            512,
+            639
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 384,
+        "ptx_line": 1342,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            0,
+            127
+          ],
+          [
+            256,
+            383
+          ],
+          [
+            512,
+            639
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 384,
+        "ptx_line": 1365,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            0,
+            127
+          ],
+          [
+            256,
+            383
+          ],
+          [
+            512,
+            639
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 384,
+        "ptx_line": 1388,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            0,
+            127
+          ],
+          [
+            256,
+            383
+          ],
+          [
+            512,
+            639
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 384,
+        "ptx_line": 1411,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            0,
+            127
+          ],
+          [
+            256,
+            383
+          ],
+          [
+            512,
+            639
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 384,
+        "ptx_line": 1434,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            0,
+            127
+          ],
+          [
+            256,
+            383
+          ],
+          [
+            512,
+            639
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 384,
+        "ptx_line": 1457,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            0,
+            127
+          ],
+          [
+            256,
+            383
+          ],
+          [
+            512,
+            639
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 384,
+        "ptx_line": 1483,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            32,
+            32
+          ],
+          [
+            288,
+            288
+          ],
+          [
+            544,
+            544
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 168,
+        "ptx_line": 676,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            32,
+            32
+          ],
+          [
+            288,
+            288
+          ],
+          [
+            544,
+            544
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 168,
+        "ptx_line": 708,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            32,
+            32
+          ],
+          [
+            288,
+            288
+          ],
+          [
+            544,
+            544
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 168,
+        "ptx_line": 740,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            32,
+            32
+          ],
+          [
+            288,
+            288
+          ],
+          [
+            544,
+            544
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 168,
+        "ptx_line": 772,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            32,
+            32
+          ],
+          [
+            288,
+            288
+          ],
+          [
+            544,
+            544
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 168,
+        "ptx_line": 804,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            32,
+            32
+          ],
+          [
+            288,
+            288
+          ],
+          [
+            544,
+            544
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 168,
+        "ptx_line": 836,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            32,
+            32
+          ],
+          [
+            288,
+            288
+          ],
+          [
+            544,
+            544
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 168,
+        "ptx_line": 868,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            32,
+            32
+          ],
+          [
+            288,
+            288
+          ],
+          [
+            544,
+            544
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 168,
+        "ptx_line": 900,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            32,
+            32
+          ],
+          [
+            288,
+            288
+          ],
+          [
+            544,
+            544
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 168,
+        "ptx_line": 1000,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            32,
+            32
+          ],
+          [
+            288,
+            288
+          ],
+          [
+            544,
+            544
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 168,
+        "ptx_line": 1032,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            32,
+            32
+          ],
+          [
+            288,
+            288
+          ],
+          [
+            544,
+            544
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 168,
+        "ptx_line": 1064,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            32,
+            32
+          ],
+          [
+            288,
+            288
+          ],
+          [
+            544,
+            544
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 168,
+        "ptx_line": 1096,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            32,
+            32
+          ],
+          [
+            288,
+            288
+          ],
+          [
+            544,
+            544
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 168,
+        "ptx_line": 1128,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            32,
+            32
+          ],
+          [
+            288,
+            288
+          ],
+          [
+            544,
+            544
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 168,
+        "ptx_line": 1160,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            32,
+            32
+          ],
+          [
+            288,
+            288
+          ],
+          [
+            544,
+            544
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 168,
+        "ptx_line": 1192,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            32,
+            32
+          ],
+          [
+            288,
+            288
+          ],
+          [
+            544,
+            544
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 168,
+        "ptx_line": 1224,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            32,
+            63
+          ],
+          [
+            288,
+            319
+          ],
+          [
+            544,
+            575
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 96,
+        "ptx_line": 1543,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            64,
+            95
+          ],
+          [
+            320,
+            351
+          ],
+          [
+            576,
+            607
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 96,
+        "ptx_line": 413,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 1770,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 1797,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 1824,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 1851,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 1878,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 1905,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 1932,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 1959,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 2049,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 2076,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 2103,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 2130,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 2157,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 2184,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 2211,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 2238,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 2326,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 2352,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 2378,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 2404,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 2430,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 2456,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 2482,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 2508,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 2595,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 2621,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 2647,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 2673,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 2699,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 2725,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 2751,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3840,
+        "ptx_line": 2777,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 2870,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 2897,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 2924,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 2951,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 2978,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3005,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3032,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3059,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3149,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3176,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3203,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3230,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3257,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3284,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3311,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3338,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3426,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3452,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3478,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3504,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3530,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3556,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3582,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3608,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3695,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3721,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3747,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3773,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3799,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3825,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3851,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3877,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3964,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 3990,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4016,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4042,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4068,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4094,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4120,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4146,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4233,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4259,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4285,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4311,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4337,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4363,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4389,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4415,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4502,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4528,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4554,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4580,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4606,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4632,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4658,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4684,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4771,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4797,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4823,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4849,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4875,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4901,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4927,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    },
+    {
+      "code": "tmem_constant_address_unallocated",
+      "details": {
+        "actor_ranges": [
+          [
+            128,
+            255
+          ],
+          [
+            384,
+            511
+          ],
+          [
+            640,
+            767
+          ]
+        ],
+        "internal_stage": "event_view_construction",
+        "occurrence_count": 3456,
+        "ptx_line": 4955,
+        "violation_occurrence": 0,
+        "violation_ptx_line": 1543,
+        "violation_warp": 1
+      },
+      "message": "tcgen05.dealloc uses the constant TMEM address 0x0, not the address its allocation published; the CTA's allocation(s) of 256 columns start at a column the allocator chooses, so the access is outside every allocation for a legal choice (undefined behavior)",
+      "stage": "synchronization"
+    }
+  ],
+  "internal": {
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "incomplete"
+            },
+            "prerequisite_result": "undefined_behavior"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "frontend": {
+      "cluster_completion_joins": 0,
+      "cta_count": 3,
+      "diagnostic_sample_count": 122,
+      "executed_records": 5822989,
+      "implementation": "cpp",
+      "lowered_instruction_count": 1250744,
+      "thread_count": 768
+    },
+    "implementation": "cpp",
+    "memory_analysis_complete": false,
+    "peak_footprint_mib": 2358.83203125,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "binding_diagnostic_count": 0,
+      "binding_diagnostics": [],
+      "execution_cohorts": 71,
+      "mapping_complete": true,
+      "memory_binding_stored_rows": 0,
+      "memory_binding_templates": 0,
+      "memory_bindings": 0,
+      "memory_linking_templates_used": false,
+      "synchronization_groups": 46581,
+      "synchronization_groups_materialized": true,
+      "synthetic_synchronization_nodes": 5376,
+      "thread_prefix_groups": 922312,
+      "value_diagnostic_count": 0,
+      "value_diagnostics": []
+    },
+    "stage": "event_view_construction",
+    "template_execution": {
+      "completed_ctas": 3,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 5938791,
+      "path_entries": 216158,
+      "record_bindings": 273489,
+      "record_nodes": 135779,
+      "splits": 34,
+      "template_steps": 142871,
+      "thread_memberships": 768,
+      "value_nodes": 80025
+    },
+    "thread_record_compression": {
+      "completed_ctas": 3,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 5822989,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "incomplete"
+            },
+            "prerequisite_result": "undefined_behavior",
+            "prerequisite_status": "undefined_behavior"
+          },
+          "stage": "pipeline"
+        }
+      ],
+      "equivalence_check": "blocked",
+      "prerequisite_status": "undefined_behavior"
+    },
+    "value_ir_instance_count": 7608468,
+    "value_ir_node_count": 794866,
+    "value_view_complete": true,
+    "verification_performed": false
+  },
+  "peak_rss_mib": 2371.0625,
+  "pipeline_elapsed_seconds": 10.18241863,
+  "result": "undefined_behavior",
+  "rss_limit_mib": 85274,
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.57
+}

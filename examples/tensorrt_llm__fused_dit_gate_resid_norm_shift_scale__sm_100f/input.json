@@ -1,0 +1,324 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN12tensorrt_llm3_v17kernels46fusedDiTGateResidNormShiftScaleKernelPipelinedILi4096ELi4ELi3ELb1ELb1ELb1ELi1ELb0EEEvNS1_15AdaLNNormParamsE",
+  "launch": {
+    "grid_dim": [
+      64,
+      1,
+      1
+    ],
+    "block_dim": [
+      288,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 49248
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 4096,
+      "offset": 40
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 56
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 72
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 4096,
+      "offset": 80
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 84
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 96
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 112
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 4096,
+      "offset": 120
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 124
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 136
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 144
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 152
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 160
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 168
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 176
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 184
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 256,
+      "offset": 192
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 256,
+      "offset": 196
+    },
+    {
+      "parameter": 0,
+      "type": "f32",
+      "value": 1e-06,
+      "offset": 200
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "x",
+      "name": "x"
+    },
+    {
+      "parameter": 0,
+      "offset": 8,
+      "type": "pointer",
+      "space": "global",
+      "object": "x_out",
+      "name": "x_out"
+    },
+    {
+      "parameter": 0,
+      "offset": 16,
+      "type": "pointer",
+      "space": "global",
+      "object": "attn",
+      "name": "attn"
+    },
+    {
+      "parameter": 0,
+      "offset": 24,
+      "type": "pointer",
+      "space": "global",
+      "object": "gate_table",
+      "name": "gate_table"
+    },
+    {
+      "parameter": 0,
+      "offset": 32,
+      "type": "pointer",
+      "space": "global",
+      "object": "gate_ts",
+      "name": "gate_ts"
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "gate_ts_stride",
+      "offset": 40
+    },
+    {
+      "parameter": 0,
+      "offset": 48,
+      "type": "pointer",
+      "space": "global",
+      "object": "scale_table",
+      "name": "scale_table"
+    },
+    {
+      "parameter": 0,
+      "offset": 64,
+      "type": "pointer",
+      "space": "global",
+      "object": "scale_ts",
+      "name": "scale_ts"
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "scale_ts_stride0",
+      "offset": 80
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "scale_ts_stride1",
+      "offset": 84
+    },
+    {
+      "parameter": 0,
+      "offset": 88,
+      "type": "pointer",
+      "space": "global",
+      "object": "shift_table",
+      "name": "shift_table"
+    },
+    {
+      "parameter": 0,
+      "offset": 104,
+      "type": "pointer",
+      "space": "global",
+      "object": "shift_ts",
+      "name": "shift_ts"
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "shift_ts_stride0",
+      "offset": 120
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "shift_ts_stride1",
+      "offset": 124
+    },
+    {
+      "parameter": 0,
+      "offset": 128,
+      "type": "pointer",
+      "space": "global",
+      "object": "out",
+      "name": "out"
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "num_tokens",
+      "offset": 192
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "tokens_per_batch",
+      "offset": 196
+    },
+    {
+      "parameter": 0,
+      "type": "f32",
+      "name": "eps",
+      "offset": 200
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "x",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensors (caching allocator)"
+    },
+    {
+      "object": "x_out",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensors (caching allocator)"
+    },
+    {
+      "object": "attn",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensors (caching allocator)"
+    },
+    {
+      "object": "gate_table",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensors (caching allocator)"
+    },
+    {
+      "object": "gate_ts",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensors (caching allocator)"
+    },
+    {
+      "object": "scale_table",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensors (caching allocator)"
+    },
+    {
+      "object": "scale_ts",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensors (caching allocator)"
+    },
+    {
+      "object": "shift_table",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensors (caching allocator)"
+    },
+    {
+      "object": "shift_ts",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensors (caching allocator)"
+    },
+    {
+      "object": "out",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensors (caching allocator)"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

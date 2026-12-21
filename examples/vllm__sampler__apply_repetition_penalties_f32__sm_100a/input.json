@@ -1,0 +1,88 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN4vllm33apply_repetition_penalties_kernelIfEEvPT_PKbS4_PKS1_iii",
+  "launch": {
+    "grid_dim": [
+      8,
+      19,
+      1
+    ],
+    "block_dim": [
+      1024,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 8
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "value": 151936
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "value": 7997
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "logits",
+      "name": "logits"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "prompt_mask",
+      "name": "prompt_mask"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "output_mask",
+      "name": "output_mask"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "repetition_penalties",
+      "name": "repetition_penalties"
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "num_seqs"
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "name": "vocab_size"
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "name": "tile_size"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

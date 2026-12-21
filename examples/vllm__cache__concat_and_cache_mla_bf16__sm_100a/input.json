@@ -1,0 +1,154 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN4vllm27concat_and_cache_mla_kernelI13__nv_bfloat16S1_LNS_18Fp8KVCacheDataTypeE0ELb0EEEvPKT_S5_PT0_PKliiiiiiiPKf",
+  "launch": {
+    "grid_dim": [
+      16,
+      1,
+      1
+    ],
+    "block_dim": [
+      512,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 36864
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "value": 576
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "value": 512
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "value": 64
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "value": 512
+    },
+    {
+      "parameter": 9,
+      "type": "u32",
+      "value": 64
+    },
+    {
+      "parameter": 10,
+      "type": "u32",
+      "value": 64
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "kv_c",
+      "name": "kv_c"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "k_pe",
+      "name": "k_pe"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "kv_cache",
+      "name": "kv_cache"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "slot_mapping",
+      "name": "slot_mapping"
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "block_stride"
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "name": "entry_stride"
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "name": "kv_c_stride"
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "name": "k_pe_stride"
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "name": "kv_lora_rank"
+    },
+    {
+      "parameter": 9,
+      "type": "u32",
+      "name": "pe_dim"
+    },
+    {
+      "parameter": 10,
+      "type": "u32",
+      "name": "block_size"
+    },
+    {
+      "parameter": 11,
+      "type": "pointer",
+      "space": "global",
+      "object": "scale",
+      "name": "scale"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "slot_mapping",
+      "element_type": "s64",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "slot_mapping",
+      "element_type": "s64",
+      "property": "upper_bound",
+      "value": 127
+    },
+    {
+      "object": "slot_mapping",
+      "element_type": "s64",
+      "property": "injective"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

@@ -1,0 +1,216 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global5:input": "input",
+      "6:global18:valid_token_counts": "valid_token_counts",
+      "6:global3:out": "out"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:input": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8,
+          64,
+          1536
+        ],
+        "source_strides_bytes": [
+          196608,
+          3072,
+          2
+        ],
+        "target_strides_bytes": [
+          196608,
+          3072,
+          2
+        ]
+      },
+      "6:global18:valid_token_counts": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          8
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global3:out": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8,
+          64,
+          768
+        ],
+        "source_strides_bytes": [
+          98304,
+          1536,
+          2
+        ],
+        "target_strides_bytes": [
+          98304,
+          1536,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global5:input": "input",
+      "6:global18:valid_token_counts": "valid_token_counts",
+      "6:global3:out": "out"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:input": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8,
+          64,
+          1536
+        ],
+        "source_strides_bytes": [
+          196608,
+          3072,
+          2
+        ],
+        "target_strides_bytes": [
+          196608,
+          3072,
+          2
+        ]
+      },
+      "6:global18:valid_token_counts": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          8
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global3:out": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8,
+          64,
+          768
+        ],
+        "source_strides_bytes": [
+          98304,
+          1536,
+          2
+        ],
+        "target_strides_bytes": [
+          98304,
+          1536,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN4vllm25masked_act_and_mul_kernelIN3c108BFloat16EXadL_ZNS_11silu_kernelIS2_EET_RKS4_fEELb1ELb0ELb1EEEvPS4_PS5_PKiiifff_param_3+0": {
+        "type": "u32",
+        "literal": "64"
+      },
+      "_ZN4vllm25masked_act_and_mul_kernelIN3c108BFloat16EXadL_ZNS_11silu_kernelIS2_EET_RKS4_fEELb1ELb0ELb1EEEvPS4_PS5_PKiiifff_param_4+0": {
+        "type": "u32",
+        "literal": "768"
+      },
+      "_ZN4vllm25masked_act_and_mul_kernelIN3c108BFloat16EXadL_ZNS_11silu_kernelIS2_EET_RKS4_fEELb1ELb0ELb1EEEvPS4_PS5_PKiiifff_param_5+0": {
+        "type": "f32",
+        "literal": "0.0"
+      },
+      "_ZN4vllm25masked_act_and_mul_kernelIN3c108BFloat16EXadL_ZNS_11silu_kernelIS2_EET_RKS4_fEELb1ELb0ELb1EEEvPS4_PS5_PKiiifff_param_6+0": {
+        "type": "f32",
+        "literal": "1.0"
+      },
+      "_ZN4vllm25masked_act_and_mul_kernelIN3c108BFloat16EXadL_ZNS_11silu_kernelIS2_EET_RKS4_fEELb1ELb0ELb1EEEvPS4_PS5_PKiiifff_param_7+0": {
+        "type": "f32",
+        "literal": "0.0"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global3:out",
+    "right_allocation": "6:global3:out",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      8,
+      64,
+      768
+    ],
+    "left_strides_bytes": [
+      98304,
+      1536,
+      2
+    ],
+    "right_strides_bytes": [
+      98304,
+      1536,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "input",
+        "allocation": "6:global5:input",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "valid_token_counts",
+        "allocation": "6:global18:valid_token_counts",
+        "dtype": "int32"
+      },
+      {
+        "name": "out",
+        "allocation": "6:global3:out",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "max_num_tokens",
+        "parameter": 3
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/vllm__act_and_mul__masked_silu_and_mul_bf16__sm_100a.ptx",
+    "optimized_input": "examples/vllm__act_and_mul__masked_silu_and_mul_bf16__sm_100a/input.json",
+    "optimized_input_sha256": "80f47779f8140f31d28fe91c4964a27e3f4dfc94d15ffdb3e482e30e3861d2f4",
+    "ptx_sha256": "ffbbb95fafbb71841d8455bfe4ab698e89a2d9126fb08981b2fc0af4ac2ed9bf",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "masked_act_and_mul_kernel<bf16, silu, act_first, !HAS_CLAMP, BATCHED_EXPERTS> (csrc/activation_kernels.cu L771-L857), launcher masked_moe_activation (L1077-L1160)",
+    "upstream": [
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/csrc/activation_kernels.cu",
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/vllm/model_executor/layers/fused_moe/activation.py",
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/tests/kernels/core/test_activation.py"
+    ],
+    "scope": "batched experts [E=8, T=64, 2d], d = 768; grid (ceil(768/256), 8, min(64, 32)) = (3, 8, 32), block 256, smem 0; limit 0, alpha 1, beta 0 (silu entry of masked_moe_activation).",
+    "notes": "valid_token_counts is producer data (tokens routed to each expert by the batched MoE dispatcher, at most the per-expert capacity 64): declared in [0, 64]. Rows at or beyond the count keep their contents."
+  }
+}

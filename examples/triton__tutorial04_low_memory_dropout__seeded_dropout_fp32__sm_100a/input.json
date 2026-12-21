@@ -1,0 +1,94 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_seeded_dropout",
+  "launch": {
+    "grid_dim": [
+      4,
+      1,
+      1
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 2,
+      "type": "b32",
+      "value": 4096
+    },
+    {
+      "parameter": 3,
+      "type": "f32",
+      "value": 0.5
+    },
+    {
+      "parameter": 4,
+      "type": "b32",
+      "value": 123
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "value": null
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "x_ptr",
+      "name": "x_ptr"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "output_ptr",
+      "name": "output_ptr"
+    },
+    {
+      "parameter": 2,
+      "type": "b32",
+      "name": "n_elements"
+    },
+    {
+      "parameter": 3,
+      "type": "f32",
+      "name": "p"
+    },
+    {
+      "parameter": 4,
+      "type": "b32",
+      "name": "seed"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "name": "global_scratch"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "name": "profile_scratch"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

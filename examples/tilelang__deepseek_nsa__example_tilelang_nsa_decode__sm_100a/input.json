@@ -1,0 +1,78 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "native_sparse_attention_kernel",
+  "launch": {
+    "grid_dim": [
+      1,
+      1,
+      2
+    ],
+    "block_dim": [
+      32,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 1536
+  },
+  "arguments": [],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "BlockIndices",
+      "name": "BlockIndices"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "K",
+      "name": "K"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "Output",
+      "name": "Output"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "Q",
+      "name": "Q"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "V",
+      "name": "V"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "BlockIndices",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "BlockIndices",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 0
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

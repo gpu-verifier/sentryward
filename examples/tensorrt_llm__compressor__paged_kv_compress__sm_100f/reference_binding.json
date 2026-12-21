@@ -1,0 +1,485 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global8:kv_score": "kv_score",
+      "6:global3:ape": "ape",
+      "6:global14:paged_kv_state": "paged_kv_state",
+      "6:global17:paged_score_state": "paged_score_state",
+      "6:global14:block_table_kv": "block_table_kv",
+      "6:global17:block_table_score": "block_table_score"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global8:kv_score": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8,
+          512
+        ],
+        "source_strides_bytes": [
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          2
+        ]
+      },
+      "6:global3:ape": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4,
+          256
+        ],
+        "source_strides_bytes": [
+          1024,
+          4
+        ],
+        "target_strides_bytes": [
+          1024,
+          4
+        ]
+      },
+      "6:global14:paged_kv_state": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          32,
+          64,
+          256
+        ],
+        "source_strides_bytes": [
+          65536,
+          1024,
+          4
+        ],
+        "target_strides_bytes": [
+          65536,
+          1024,
+          4
+        ]
+      },
+      "6:global17:paged_score_state": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          32,
+          64,
+          256
+        ],
+        "source_strides_bytes": [
+          65536,
+          1024,
+          4
+        ],
+        "target_strides_bytes": [
+          65536,
+          1024,
+          4
+        ]
+      },
+      "6:global14:block_table_kv": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          8,
+          4
+        ],
+        "source_strides_bytes": [
+          16,
+          4
+        ],
+        "target_strides_bytes": [
+          16,
+          4
+        ]
+      },
+      "6:global17:block_table_score": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          8,
+          4
+        ],
+        "source_strides_bytes": [
+          16,
+          4
+        ],
+        "target_strides_bytes": [
+          16,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global8:kv_score": "kv_score",
+      "6:global3:ape": "ape",
+      "6:global14:paged_kv_state": "paged_kv_state",
+      "6:global17:paged_score_state": "paged_score_state",
+      "6:global14:block_table_kv": "block_table_kv",
+      "6:global17:block_table_score": "block_table_score"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global8:kv_score": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8,
+          512
+        ],
+        "source_strides_bytes": [
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          2
+        ]
+      },
+      "6:global3:ape": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4,
+          256
+        ],
+        "source_strides_bytes": [
+          1024,
+          4
+        ],
+        "target_strides_bytes": [
+          1024,
+          4
+        ]
+      },
+      "6:global14:paged_kv_state": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          32,
+          64,
+          256
+        ],
+        "source_strides_bytes": [
+          65536,
+          1024,
+          4
+        ],
+        "target_strides_bytes": [
+          65536,
+          1024,
+          4
+        ]
+      },
+      "6:global17:paged_score_state": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          32,
+          64,
+          256
+        ],
+        "source_strides_bytes": [
+          65536,
+          1024,
+          4
+        ],
+        "target_strides_bytes": [
+          65536,
+          1024,
+          4
+        ]
+      },
+      "6:global14:block_table_kv": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          8,
+          4
+        ],
+        "source_strides_bytes": [
+          16,
+          4
+        ],
+        "target_strides_bytes": [
+          16,
+          4
+        ]
+      },
+      "6:global17:block_table_score": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          8,
+          4
+        ],
+        "source_strides_bytes": [
+          16,
+          4
+        ],
+        "target_strides_bytes": [
+          16,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN12tensorrt_llm3_v17kernels10compressor21pagedKvCompressKernelILi128ELi2ELi4ELi4ELi1ELb0EEEvPKvPKfPvS8_PKiSA_S8_SA_SA_SA_iiiiSA__param_10+0": {
+        "type": "u32",
+        "literal": "1"
+      },
+      "_ZN12tensorrt_llm3_v17kernels10compressor21pagedKvCompressKernelILi128ELi2ELi4ELi4ELi1ELb0EEEvPKvPKfPvS8_PKiSA_S8_SA_SA_SA_iiiiSA__param_11+0": {
+        "type": "u32",
+        "literal": "64"
+      },
+      "_ZN12tensorrt_llm3_v17kernels10compressor21pagedKvCompressKernelILi128ELi2ELi4ELi4ELi1ELb0EEEvPKvPKfPvS8_PKiSA_S8_SA_SA_SA_iiiiSA__param_12+0": {
+        "type": "u32",
+        "literal": "4"
+      },
+      "_ZN12tensorrt_llm3_v17kernels10compressor21pagedKvCompressKernelILi128ELi2ELi4ELi4ELi1ELb0EEEvPKvPKfPvS8_PKiSA_S8_SA_SA_SA_iiiiSA__param_13+0": {
+        "type": "u32",
+        "literal": "2"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global14:paged_kv_state",
+        "right_allocation": "6:global14:paged_kv_state",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          32,
+          64,
+          256
+        ],
+        "left_strides_bytes": [
+          65536,
+          1024,
+          4
+        ],
+        "right_strides_bytes": [
+          65536,
+          1024,
+          4
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global17:paged_score_state",
+        "right_allocation": "6:global17:paged_score_state",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          32,
+          64,
+          256
+        ],
+        "left_strides_bytes": [
+          65536,
+          1024,
+          4
+        ],
+        "right_strides_bytes": [
+          65536,
+          1024,
+          4
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global7:kv_comp",
+        "right_allocation": "6:global7:kv_comp",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          128
+        ],
+        "left_strides_bytes": [
+          256,
+          2
+        ],
+        "right_strides_bytes": [
+          256,
+          2
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "kv_score",
+        "allocation": "6:global8:kv_score",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "ape",
+        "allocation": "6:global3:ape",
+        "dtype": "float32"
+      },
+      {
+        "name": "paged_kv_state",
+        "allocation": "6:global14:paged_kv_state",
+        "dtype": "float32"
+      },
+      {
+        "name": "paged_score_state",
+        "allocation": "6:global17:paged_score_state",
+        "dtype": "float32"
+      },
+      {
+        "name": "block_table_kv",
+        "allocation": "6:global14:block_table_kv",
+        "dtype": "int32"
+      },
+      {
+        "name": "block_table_score",
+        "allocation": "6:global17:block_table_score",
+        "dtype": "int32"
+      },
+      {
+        "name": "page_size",
+        "value": 64
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tensorrt_llm__compressor__paged_kv_compress__sm_100f.ptx",
+    "optimized_input": "examples/tensorrt_llm__compressor__paged_kv_compress__sm_100f/input.json",
+    "optimized_input_sha256": "17f2061e85dcc14e4fac1b870415fd21c0fe5d47ea198fe5d689ffee3fbbbbd4",
+    "ptx_sha256": "ac74e8c7af48704c11d4acef9fbba4b4a206393cabf4b0f6b059b7164f55dcda",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [
+      {
+        "parameter": 7,
+        "element_type": "s32",
+        "shapes": [
+          [
+            64
+          ],
+          [
+            65
+          ],
+          [
+            70
+          ],
+          [
+            72
+          ],
+          [
+            100
+          ],
+          [
+            101
+          ],
+          [
+            127
+          ],
+          [
+            128
+          ]
+        ]
+      },
+      {
+        "parameter": 8,
+        "element_type": "s32",
+        "shapes": [
+          [
+            0
+          ],
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [
+            7
+          ],
+          [
+            8
+          ]
+        ]
+      },
+      {
+        "parameter": 9,
+        "element_type": "s32",
+        "shapes": [
+          [
+            0
+          ],
+          [
+            1
+          ],
+          [
+            1
+          ],
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            3
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ]
+        ]
+      }
+    ],
+    "source": "pagedKvCompressKernel<128, 2, 4, 4, 1, false> (compressorKernels.cu L222-L656), pagedKvCompressLaunch L729-L796",
+    "upstream": [
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/compressorKernels/compressorKernels.cu#L222-L796",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/tensorrt_llm/_torch/modules/deepseek_v4/compressor.py#L283-L314"
+    ],
+    "scope": "DeepSeek-V4 indexer compressor decode: 8 requests x 1 new token, index_head_dim 128, ratio 4 (overlapping windows, state_dim 256), bf16 kv_score, fp32 state pages of 64 tokens, 4 pages per request (block table width 4) in pools of 32 pages. kv_lens = [64, 65, 70, 72, 100, 101, 127, 128] (after this step), cu_seq_lens = 0..8, cu_kv_comp = [0, 1, 1, 1, 2, 3, 3, 3, 4]: fixed through shape_arrays. Block tables hold page indices in [0, 31], injective (each request owns its pages).",
+    "notes": "Write state[t = kv_len-1] = (kv, score + ape[t % 4]); when kv_len % 4 == 0 emit softmax over the 8 overlapping positions (previous window cols 0:128, current window cols 128:256) of the scores, weighting the kv state (bf16 output)."
+  }
+}

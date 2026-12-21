@@ -1,0 +1,228 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "main_kernel",
+  "launch": {
+    "grid_dim": [
+      2,
+      8,
+      8
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 49152
+  },
+  "arguments": [
+    {
+      "parameter": 7,
+      "type": "u32",
+      "value": 13
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "value": 8
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "K"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "Output_partial",
+      "name": "Output_partial"
+    },
+    {
+      "parameter": 2,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "Q"
+    },
+    {
+      "parameter": 3,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "V"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "block_indices",
+      "name": "block_indices"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "cache_seqlens",
+      "name": "cache_seqlens"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "glse",
+      "name": "glse"
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "name": "num_blocks"
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "name": "num_split"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "block_indices",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": -1
+    },
+    {
+      "object": "block_indices",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 63
+    },
+    {
+      "object": "cache_seqlens",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 1
+    },
+    {
+      "object": "cache_seqlens",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 2047
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 0,
+      "object": "K",
+      "element_type": "f16",
+      "global_shape": [
+        128,
+        2048,
+        8,
+        2
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        2048,
+        256,
+        4194304
+      ],
+      "box_shape": [
+        64,
+        32,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 2,
+      "object": "Q",
+      "element_type": "f16",
+      "global_shape": [
+        128,
+        32,
+        2
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        256,
+        8192
+      ],
+      "box_shape": [
+        64,
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 3,
+      "object": "V",
+      "element_type": "f16",
+      "global_shape": [
+        128,
+        2048,
+        8,
+        2
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        2048,
+        256,
+        4194304
+      ],
+      "box_shape": [
+        64,
+        32,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "branch_decisions": [
+    {
+      "line": 328,
+      "taken": false,
+      "note": "Always take the valid-index path at the i_s >= 0 test (each block_indices entry names a KV block, not -1 padding; example_tilelang_sparse_gqa_decode_varlen_indice.py L86). Analysis scope: pattern-based scenario; conclusions are conditional on this branch choice."
+    },
+    {
+      "line": 701,
+      "taken": false,
+      "note": "Always take the valid-index path at the i_s >= 0 test (each block_indices entry names a KV block, not -1 padding; example_tilelang_sparse_gqa_decode_varlen_indice.py L86). Analysis scope: pattern-based scenario; conclusions are conditional on this branch choice."
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

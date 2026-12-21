@@ -1,0 +1,123 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "matmul_kernel_descriptor_persistent",
+  "launch": {
+    "grid_dim": [
+      64,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 131172
+  },
+  "arguments": [
+    {
+      "parameter": 3,
+      "type": "b32",
+      "value": 1024
+    },
+    {
+      "parameter": 4,
+      "type": "b32",
+      "value": 1024
+    },
+    {
+      "parameter": 5,
+      "type": "b32",
+      "value": 512
+    },
+    {
+      "parameter": 7,
+      "type": "pointer",
+      "value": null
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "a_ptr",
+      "name": "a_ptr"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "b_ptr",
+      "name": "b_ptr"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "c_ptr",
+      "name": "c_ptr"
+    },
+    {
+      "parameter": 3,
+      "type": "b32",
+      "name": "M"
+    },
+    {
+      "parameter": 4,
+      "type": "b32",
+      "name": "N"
+    },
+    {
+      "parameter": 5,
+      "type": "b32",
+      "name": "K"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "global_scratch",
+      "name": "global_scratch"
+    },
+    {
+      "parameter": 7,
+      "type": "pointer",
+      "name": "profile_scratch"
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "global_scratch",
+      "base_alignment_bytes": 256,
+      "note": "Triton launcher scratch from the tutorial's alloc_fn = torch.empty(size, dtype=int8, device='cuda') (PyTorch caching allocator, 256-byte bases)"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  },
+  "tma_descriptors": [
+    {
+      "device_template_hex": "000000000000000010630000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003f7f0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "element_type": "f16",
+      "box_shape": [
+        64,
+        128
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero",
+      "note": "Device-built maps a_desc/b_desc/c_desc (09-persistent-matmul.py@59231e1 lines 622, 628, 634: tl.make_tensor_descriptor, fp16, block_shape [BLOCK_SIZE_M, BLOCK_SIZE_K] = [BLOCK_SIZE_N, BLOCK_SIZE_K] = [BLOCK_SIZE_M, BLOCK_SIZE_N // 2] = [128, 64] with EPILOGUE_SUBTILE). PTX lines 93-104: lanes 0..31 store the 32 template words (word 2 = 25360, word 13 = 1056964608, word 14 = 127, others 0) at global_smem before each replace. Encoding per third_party/nvidia/lib/TritonNVIDIAGPUToLLVM/TMAToLLVM.cpp@59231e1 packTensormapTemplate (lines 145-226): word 2 = (rank-1)<<4 | elemtype<<7 | interleave<<11 | swizzle<<13 | fill<<15 -> rank 2, elemtype 6 (.f16), no interleave, 128B swizzle, zero fill; word 13 high byte = box_dim[0]-1 = 63, low bits element_stride-1 = 0; word 14 byte 0 = box_dim[1]-1 = 127."
+    }
+  ]
+}

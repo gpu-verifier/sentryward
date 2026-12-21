@@ -1,0 +1,158 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:X": "X"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:X": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          512,
+          512,
+          512
+        ],
+        "source_strides_bytes": [
+          1048576,
+          2048,
+          4
+        ],
+        "target_strides_bytes": [
+          1048576,
+          2048,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:X": "X"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:X": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          512,
+          512,
+          512
+        ],
+        "source_strides_bytes": [
+          1048576,
+          2048,
+          4
+        ],
+        "target_strides_bytes": [
+          1048576,
+          2048,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_reduce_forward_param_1+0": {
+        "type": "b64",
+        "literal": "262144"
+      },
+      "_reduce_forward_param_2+0": {
+        "type": "b64",
+        "literal": "512"
+      },
+      "_reduce_forward_param_4+0": {
+        "type": "b64",
+        "literal": "512"
+      },
+      "_reduce_forward_param_5+0": {
+        "type": "b32",
+        "literal": "0"
+      },
+      "_reduce_forward_param_6+0": {
+        "type": "b32",
+        "literal": "0"
+      },
+      "_reduce_forward_param_7+0": {
+        "type": "b32",
+        "literal": "0"
+      },
+      "_reduce_forward_param_8+0": {
+        "type": "b32",
+        "literal": "0"
+      },
+      "_reduce_forward_param_9+0": {
+        "type": "b32",
+        "literal": "0"
+      },
+      "_reduce_forward_param_10+0": {
+        "type": "b32",
+        "literal": "0"
+      },
+      "_reduce_forward_param_11+0": {
+        "type": "b32",
+        "literal": "512"
+      },
+      "_reduce_forward_param_12+0": {
+        "type": "b32",
+        "literal": "512"
+      },
+      "_reduce_forward_param_13+0": {
+        "type": "b32",
+        "literal": "512"
+      },
+      "_reduce_forward_param_14+0": {
+        "type": "b32",
+        "literal": "0"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global1:Y",
+    "right_allocation": "6:global1:Y",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      512,
+      512
+    ],
+    "left_strides_bytes": [
+      2048,
+      4
+    ],
+    "right_strides_bytes": [
+      2048,
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "X",
+        "allocation": "6:global1:X",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/triton_kernels__reduce__reduce_fp16__sm_100a.ptx",
+    "optimized_input": "examples/triton_kernels__reduce__reduce_fp16__sm_100a/input.json",
+    "optimized_input_sha256": "34885a885199a7069cf3fef2b0e7e221ad93d9a6f670b0bbc737cacdf62e580f",
+    "ptx_sha256": "b1e018b178bd9ab1690ad1a8762cd6e30b8d722d583619d2e75134b75a845931",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "triton_kernels _reduce_forward (reduce.py), K=512 (constexpr), BLOCK_K=512, BLOCK_S0=32, BLOCK_X_S1=BLOCK_Y_S1=128, no mask/scale/postprocess, USE_STATIC_LOOP=False",
+    "upstream": [
+      "https://github.com/triton-lang/triton/blob/59231e1093a6a66fed065821231d488cc881b123/python/triton_kernels/triton_kernels/reduce.py#L350-L600",
+      "https://github.com/triton-lang/triton/blob/59231e1093a6a66fed065821231d488cc881b123/python/triton_kernels/tests/test_reduce.py"
+    ],
+    "scope": "upstream test point test_op(512, 512, 512, 'float16', dim 0, mask 'none', no postprocess): the call passes float32 X [512, 512, 512] (contiguous) and Y [512, 512]; reduction over dim 0 (K = 512); grid cdiv(512,32)*cdiv(512,128) = 64, block 128, smem 0; scratch pointers null.",
+    "notes": "Y = X.sum(dim=0) in f32 (upstream reduce_torch with no mask/scale)."
+  }
+}

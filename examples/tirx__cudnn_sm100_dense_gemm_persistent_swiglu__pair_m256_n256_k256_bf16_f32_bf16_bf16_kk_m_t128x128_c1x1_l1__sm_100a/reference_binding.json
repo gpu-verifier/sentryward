@@ -1,0 +1,175 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:a": "a",
+      "6:global1:b": "b"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:a": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256,
+          256
+        ],
+        "source_strides_bytes": [
+          512,
+          2
+        ],
+        "target_strides_bytes": [
+          512,
+          2
+        ]
+      },
+      "6:global1:b": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256,
+          256
+        ],
+        "source_strides_bytes": [
+          512,
+          2
+        ],
+        "target_strides_bytes": [
+          512,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:a": "a",
+      "6:global1:b": "b"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:a": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256,
+          256
+        ],
+        "source_strides_bytes": [
+          512,
+          2
+        ],
+        "target_strides_bytes": [
+          512,
+          2
+        ]
+      },
+      "6:global1:b": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256,
+          256
+        ],
+        "source_strides_bytes": [
+          512,
+          2
+        ],
+        "target_strides_bytes": [
+          512,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "kernel_kernel_param_4+0": {
+        "type": "f32",
+        "literal": "0.75"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global4:ab12",
+        "right_allocation": "6:global4:ab12",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256,
+          256
+        ],
+        "left_strides_bytes": [
+          512,
+          2
+        ],
+        "right_strides_bytes": [
+          2,
+          512
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global1:c",
+        "right_allocation": "6:global1:c",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256,
+          128
+        ],
+        "left_strides_bytes": [
+          256,
+          2
+        ],
+        "right_strides_bytes": [
+          2,
+          512
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "a",
+        "allocation": "6:global1:a",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "b",
+        "allocation": "6:global1:b",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "alpha",
+        "parameter": 4
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tirx__cudnn_sm100_dense_gemm_persistent_swiglu__pair_m256_n256_k256_bf16_f32_bf16_bf16_kk_m_t128x128_c1x1_l1__sm_100a.ptx",
+    "optimized_input": "examples/tirx__cudnn_sm100_dense_gemm_persistent_swiglu__pair_m256_n256_k256_bf16_f32_bf16_bf16_kk_m_t128x128_c1x1_l1__sm_100a/input.json",
+    "optimized_input_sha256": "9280197252d247b857ca7560181a9984a10d3b5d2975de748b5e9893cd26ec33",
+    "ptx_sha256": "bd2e3aa2fe0d150d828fc73b8e4b94224a34a0cc97e4eecbc85b4236f8fa9a93",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "TIRx-kernels port of cuDNN Frontend dense_gemm_persistent_swiglu (PersistentDenseGemmKernel with AB12 + SwiGLU epilogue)",
+    "upstream": [
+      "https://github.com/mlc-ai/TIRx-kernels/blob/16f05fc1dd50d4646b8790f3365f251216a1047a/tirx_kernels/ported/cudnn/swiglu/dense_gemm_persistent_swiglu.py#L1198-L1220",
+      "https://github.com/mlc-ai/TIRx-kernels/blob/16f05fc1dd50d4646b8790f3365f251216a1047a/tirx_kernels/ported/cudnn/swiglu/dense_gemm_persistent_swiglu.py#L1624-L1643",
+      "https://github.com/NVIDIA/cudnn-frontend/blob/7b5327b32907b9dd21d85a393d62f9573d7f0116/python/cudnn/gemm/cutedsl/dense/swiglu/dense_gemm_persistent_swiglu.py#L1036-L1060"
+    ],
+    "scope": "config pair_m256_n256_k256_bf16_f32_bf16_bf16_kk_m_t128x128_c1x1_l1: A [256,256] bf16 K-major, B [256,256] bf16 ([N,K], K-major), AB12 [256,256] bf16 and C [256,128] bf16 M-major (c_major m), L = 1, alpha = 0.75 (CONFIGS); grid (1,1,4) (persistent, 4 tiles), block 192, smem 214016; tensor maps.",
+    "notes": "acc = alpha * A @ B^T; AB12 = bf16(acc); epilogue subtiles of 32 columns pair up: C[:, 32j:32j+32] = bf16(x * g * 1/(1+exp2(-g*log2e))) with x = acc[:, 64j:64j+32], g = acc[:, 64j+32:64j+64]."
+  }
+}

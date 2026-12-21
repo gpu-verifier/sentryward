@@ -1,0 +1,153 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:x": "x",
+      "6:global2:bd": "bd"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          32,
+          64
+        ],
+        "source_strides_bytes": [
+          256,
+          4
+        ],
+        "target_strides_bytes": [
+          256,
+          4
+        ]
+      },
+      "6:global2:bd": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:x": "x",
+      "6:global2:bd": "bd"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          32,
+          64
+        ],
+        "source_strides_bytes": [
+          256,
+          4
+        ],
+        "target_strides_bytes": [
+          256,
+          4
+        ]
+      },
+      "6:global2:bd": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN2at6native49_GLOBAL__N__165cd430_16_Bucketization_cu_723a43a424searchsorted_cuda_kernelIflEEvPT0_PKT_S7_PKllllbb_param_4+0": {
+        "type": "u64",
+        "literal": "64"
+      },
+      "_ZN2at6native49_GLOBAL__N__165cd430_16_Bucketization_cu_723a43a424searchsorted_cuda_kernelIflEEvPT0_PKT_S7_PKllllbb_param_5+0": {
+        "type": "u64",
+        "literal": "128"
+      },
+      "_ZN2at6native49_GLOBAL__N__165cd430_16_Bucketization_cu_723a43a424searchsorted_cuda_kernelIflEEvPT0_PKT_S7_PKllllbb_param_6+0": {
+        "type": "u64",
+        "literal": "2048"
+      },
+      "_ZN2at6native49_GLOBAL__N__165cd430_16_Bucketization_cu_723a43a424searchsorted_cuda_kernelIflEEvPT0_PKT_S7_PKllllbb_param_7+0": {
+        "type": "u8",
+        "literal": "0"
+      },
+      "_ZN2at6native49_GLOBAL__N__165cd430_16_Bucketization_cu_723a43a424searchsorted_cuda_kernelIflEEvPT0_PKT_S7_PKllllbb_param_8+0": {
+        "type": "u8",
+        "literal": "1"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global3:out",
+    "right_allocation": "6:global3:out",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 8,
+    "shape": [
+      32,
+      64
+    ],
+    "left_strides_bytes": [
+      512,
+      8
+    ],
+    "right_strides_bytes": [
+      512,
+      8
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "x",
+        "allocation": "6:global1:x",
+        "dtype": "float32"
+      },
+      {
+        "name": "bd",
+        "allocation": "6:global2:bd",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/pytorch__aten_Bucketization__searchsorted_fp32__sm_100a.ptx",
+    "optimized_input": "examples/pytorch__aten_Bucketization__searchsorted_fp32__sm_100a/input.json",
+    "optimized_input_sha256": "d81765f528f7d6dc1d35c870d41ae9bb865d953714b122be8dc325cffb93cd34",
+    "ptx_sha256": "c5932c0b6f0ed4ca4f4fc9926a6f8084c96905a32dd573ff2f10f4b6ee1bea5b",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "searchsorted_cuda_kernel<float, int64> with lower_bound (Bucketization.cu L25-L84), launcher L86-L106",
+    "upstream": [
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/Bucketization.cu#L25-L106"
+    ],
+    "scope": "searchsorted(boundaries, x), boundaries fp32 [128] (sorted; not expressible as an input fact), x fp32 [32, 64], left side, int64 out; grid 2, block 1024."
+  }
+}

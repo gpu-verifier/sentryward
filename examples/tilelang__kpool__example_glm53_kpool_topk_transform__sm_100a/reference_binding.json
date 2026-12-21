@@ -1,0 +1,208 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global11:pool_starts": "pool_starts",
+      "6:global9:pool_ends": "pool_ends",
+      "6:global14:selected_pools": "selected_pools",
+      "6:global8:seq_lens": "seq_lens"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global11:pool_starts": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global9:pool_ends": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global14:selected_pools": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16,
+          512
+        ],
+        "source_strides_bytes": [
+          2048,
+          4
+        ],
+        "target_strides_bytes": [
+          2048,
+          4
+        ]
+      },
+      "6:global8:seq_lens": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global11:pool_starts": "pool_starts",
+      "6:global9:pool_ends": "pool_ends",
+      "6:global14:selected_pools": "selected_pools",
+      "6:global8:seq_lens": "seq_lens"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global11:pool_starts": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global9:pool_ends": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global14:selected_pools": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16,
+          512
+        ],
+        "source_strides_bytes": [
+          2048,
+          4
+        ],
+        "target_strides_bytes": [
+          2048,
+          4
+        ]
+      },
+      "6:global8:seq_lens": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "main_kernel_param_5+0": {
+        "type": "u32",
+        "literal": "16"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global13:token_indices",
+    "right_allocation": "6:global13:token_indices",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      16,
+      2051
+    ],
+    "left_strides_bytes": [
+      8204,
+      4
+    ],
+    "right_strides_bytes": [
+      8204,
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "pool_starts",
+        "allocation": "6:global11:pool_starts",
+        "dtype": "int32"
+      },
+      {
+        "name": "pool_ends",
+        "allocation": "6:global9:pool_ends",
+        "dtype": "int32"
+      },
+      {
+        "name": "selected_pools",
+        "allocation": "6:global14:selected_pools",
+        "dtype": "int32"
+      },
+      {
+        "name": "seq_lens",
+        "allocation": "6:global8:seq_lens",
+        "dtype": "int32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tilelang__kpool__example_glm53_kpool_topk_transform__sm_100a.ptx",
+    "optimized_input": "examples/tilelang__kpool__example_glm53_kpool_topk_transform__sm_100a/input.json",
+    "optimized_input_sha256": "c65d04fc0bb41af799a846373c4ab1effe6330f68f4c8a3bd7e80154638e7edb",
+    "ptx_sha256": "181186296b9fbe3d2595c95a5c57d314f4089fc382991d75ec8def6bf20cc3c7",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "upstream": [
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/kpool/example_glm53_kpool_topk_transform.py"
+    ],
+    "source": "examples/kpool/example_glm53_kpool_topk_transform.py glm53_kpool_transform_kernel() defaults (token_topk 2048, pool_size 4, identity, threads 256)",
+    "scope": "library module; rows 16; grid 16x9, block 256. The long-row radix top-k selector that produces selected_pools is a separate kernel.",
+    "notes": "tensor_properties: library-contract bounds (no upstream test data for this module)."
+  }
+}

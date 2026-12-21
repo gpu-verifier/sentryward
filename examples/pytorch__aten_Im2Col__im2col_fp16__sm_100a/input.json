@@ -1,0 +1,186 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN2at6native13im2col_kernelIN3c104HalfEEEvlPKT_llllllllllllPS4_",
+  "launch": {
+    "grid_dim": [
+      16,
+      1,
+      1
+    ],
+    "block_dim": [
+      1024,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "u64",
+      "value": 16384
+    },
+    {
+      "parameter": 2,
+      "type": "u64",
+      "value": 32
+    },
+    {
+      "parameter": 3,
+      "type": "u64",
+      "value": 32
+    },
+    {
+      "parameter": 4,
+      "type": "u64",
+      "value": 3
+    },
+    {
+      "parameter": 5,
+      "type": "u64",
+      "value": 3
+    },
+    {
+      "parameter": 6,
+      "type": "u64",
+      "value": 1
+    },
+    {
+      "parameter": 7,
+      "type": "u64",
+      "value": 1
+    },
+    {
+      "parameter": 8,
+      "type": "u64",
+      "value": 1
+    },
+    {
+      "parameter": 9,
+      "type": "u64",
+      "value": 1
+    },
+    {
+      "parameter": 10,
+      "type": "u64",
+      "value": 1
+    },
+    {
+      "parameter": 11,
+      "type": "u64",
+      "value": 1
+    },
+    {
+      "parameter": 12,
+      "type": "u64",
+      "value": 32
+    },
+    {
+      "parameter": 13,
+      "type": "u64",
+      "value": 32
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "u64",
+      "name": "n"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "x",
+      "name": "x"
+    },
+    {
+      "parameter": 2,
+      "type": "u64",
+      "name": "height"
+    },
+    {
+      "parameter": 3,
+      "type": "u64",
+      "name": "width"
+    },
+    {
+      "parameter": 4,
+      "type": "u64",
+      "name": "kernel_height"
+    },
+    {
+      "parameter": 5,
+      "type": "u64",
+      "name": "kernel_width"
+    },
+    {
+      "parameter": 6,
+      "type": "u64",
+      "name": "pad_height"
+    },
+    {
+      "parameter": 7,
+      "type": "u64",
+      "name": "pad_width"
+    },
+    {
+      "parameter": 8,
+      "type": "u64",
+      "name": "stride_height"
+    },
+    {
+      "parameter": 9,
+      "type": "u64",
+      "name": "stride_width"
+    },
+    {
+      "parameter": 10,
+      "type": "u64",
+      "name": "dilation_height"
+    },
+    {
+      "parameter": 11,
+      "type": "u64",
+      "name": "dilation_width"
+    },
+    {
+      "parameter": 12,
+      "type": "u64",
+      "name": "height_col"
+    },
+    {
+      "parameter": 13,
+      "type": "u64",
+      "name": "width_col"
+    },
+    {
+      "parameter": 14,
+      "type": "pointer",
+      "space": "global",
+      "object": "out",
+      "name": "out"
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "x",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "out",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

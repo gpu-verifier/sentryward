@@ -1,0 +1,159 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_topk_backward",
+  "launch": {
+    "grid_dim": [
+      7,
+      1,
+      1
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 1,
+      "type": "b32",
+      "value": 8
+    },
+    {
+      "parameter": 3,
+      "type": "b32",
+      "value": 8
+    },
+    {
+      "parameter": 5,
+      "type": "b32",
+      "value": 67
+    },
+    {
+      "parameter": 7,
+      "type": "b32",
+      "value": 67
+    },
+    {
+      "parameter": 8,
+      "type": "b32",
+      "value": 7
+    },
+    {
+      "parameter": 9,
+      "type": "b32",
+      "value": 67
+    },
+    {
+      "parameter": 10,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 11,
+      "type": "pointer",
+      "value": null
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "Yi",
+      "name": "Yi"
+    },
+    {
+      "parameter": 1,
+      "type": "b32",
+      "name": "stride_ym"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "DY",
+      "name": "DY"
+    },
+    {
+      "parameter": 3,
+      "type": "b32",
+      "name": "stride_dym"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "X",
+      "name": "X"
+    },
+    {
+      "parameter": 5,
+      "type": "b32",
+      "name": "stride_xm"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "DX",
+      "name": "DX"
+    },
+    {
+      "parameter": 7,
+      "type": "b32",
+      "name": "stride_dxm"
+    },
+    {
+      "parameter": 8,
+      "type": "b32",
+      "name": "n_rows"
+    },
+    {
+      "parameter": 9,
+      "type": "b32",
+      "name": "n_expts_tot"
+    },
+    {
+      "parameter": 10,
+      "type": "pointer",
+      "name": "global_scratch"
+    },
+    {
+      "parameter": 11,
+      "type": "pointer",
+      "name": "profile_scratch"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  },
+  "tensor_properties": [
+    {
+      "object": "Yi",
+      "element_type": "s16",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "Yi",
+      "element_type": "s16",
+      "property": "upper_bound",
+      "value": 66
+    },
+    {
+      "object": "Yi",
+      "element_type": "s16",
+      "property": "injective_within_rows",
+      "row_elements": 8,
+      "distinct_elements": 8
+    }
+  ]
+}

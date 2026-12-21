@@ -1,0 +1,917 @@
+{
+  "assumption_dependent": true,
+  "assumption_reporting": "triggered=null means applicability was not measured or analysis was not reached",
+  "assumptions": [
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": true
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "failed"
+  },
+  "diagnostics": [
+    {
+      "code": "issue_not_ordered_before_next_phase",
+      "details": {
+        "internal_stage": "synchronization_check",
+        "issue": 12928,
+        "phase": {
+          "barrier": 15,
+          "generation": 1
+        },
+        "required_events": {
+          "events": [
+            641105,
+            641822,
+            642539
+          ],
+          "total": 3,
+          "truncated": false
+        }
+      },
+      "message": "Wait check failed: issue_not_ordered_before_next_phase.",
+      "stage": "synchronization"
+    }
+  ],
+  "evidence": {
+    "counterexample": {
+      "candidate_order": {
+        "events": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          12652,
+          12655,
+          12653,
+          12654,
+          12656,
+          12657,
+          12658,
+          25276,
+          25279,
+          25277,
+          25278,
+          25280,
+          25281,
+          25282,
+          37900,
+          37903,
+          37901,
+          37902,
+          37904,
+          37905,
+          37906,
+          50524,
+          50527,
+          50525,
+          50526
+        ],
+        "total": 663168,
+        "truncated": true
+      },
+      "candidate_order_preserved": true,
+      "executed_prefix": {
+        "events": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          12652,
+          12655,
+          12653,
+          12654,
+          12656,
+          12657,
+          12658,
+          25276,
+          25279,
+          25277,
+          25278,
+          25280,
+          25281,
+          25282,
+          37900,
+          37903,
+          37901,
+          37902,
+          37904,
+          37905,
+          37906,
+          50524,
+          50527,
+          50525,
+          50526
+        ],
+        "total": 163142,
+        "truncated": true
+      },
+      "first_unexecuted": 12929,
+      "replayed_candidate_order": {
+        "events": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          12652,
+          12655,
+          12653,
+          12654,
+          12656,
+          12657,
+          12658,
+          25276,
+          25279,
+          25277,
+          25278,
+          25280,
+          25281,
+          25282,
+          37900,
+          37903,
+          37901,
+          37902,
+          37904,
+          37905,
+          37906,
+          50524,
+          50527,
+          50525,
+          50526
+        ],
+        "total": 662854,
+        "truncated": true
+      },
+      "unexecuted_candidate": {
+        "events": [
+          12929,
+          12930,
+          12931,
+          12932,
+          12933,
+          12934,
+          12935,
+          12936,
+          12937,
+          12938,
+          12939,
+          12940,
+          12941,
+          12942,
+          12943,
+          12944,
+          12945,
+          12946,
+          12947,
+          12948,
+          12949,
+          12950,
+          12951,
+          12952,
+          12953,
+          12954,
+          12955,
+          12956,
+          12957,
+          12958,
+          12959,
+          12960
+        ],
+        "total": 499915,
+        "truncated": true
+      }
+    },
+    "provenance_events_total": 663168,
+    "rejection": {
+      "code": "issue_not_ordered_before_next_phase",
+      "issue": 12928,
+      "message": "Wait check failed: issue_not_ordered_before_next_phase.",
+      "phase": {
+        "barrier": 15,
+        "generation": 1
+      },
+      "required_events": {
+        "events": [
+          641105,
+          641822,
+          642539
+        ],
+        "total": 3,
+        "truncated": false
+      }
+    },
+    "rejection_kind": "wait_condition",
+    "source_event_scope": "reported_witness_events",
+    "source_events": [
+      {
+        "column": 0,
+        "event": 0,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 0,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 1,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 0,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 2,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 0,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 3,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 0,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 4,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 1,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 5,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 1,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 6,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 2,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 12652,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 468,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 12653,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 468,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 12654,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 468,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 12655,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 468,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 12656,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 469,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 12657,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 469,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 12658,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 470,
+        "line": 512
+      },
+      {
+        "column": 24,
+        "event": 12928,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 556,
+        "line": 1121
+      },
+      {
+        "column": 24,
+        "event": 12929,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 556,
+        "line": 1121
+      },
+      {
+        "column": 16,
+        "event": 12930,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 557,
+        "line": 801
+      },
+      {
+        "column": 16,
+        "event": 12931,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 557,
+        "line": 801
+      },
+      {
+        "column": 16,
+        "event": 12932,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 558,
+        "line": 801
+      },
+      {
+        "column": 16,
+        "event": 12933,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 558,
+        "line": 801
+      },
+      {
+        "column": 16,
+        "event": 12934,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 559,
+        "line": 801
+      },
+      {
+        "column": 16,
+        "event": 12935,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 559,
+        "line": 801
+      },
+      {
+        "column": 16,
+        "event": 12936,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 560,
+        "line": 801
+      },
+      {
+        "column": 16,
+        "event": 12937,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 560,
+        "line": 801
+      },
+      {
+        "column": 16,
+        "event": 12938,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 561,
+        "line": 801
+      },
+      {
+        "column": 16,
+        "event": 12939,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 561,
+        "line": 801
+      },
+      {
+        "column": 16,
+        "event": 12940,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 562,
+        "line": 801
+      },
+      {
+        "column": 16,
+        "event": 12941,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 562,
+        "line": 801
+      },
+      {
+        "column": 16,
+        "event": 12942,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 563,
+        "line": 801
+      },
+      {
+        "column": 16,
+        "event": 12943,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 563,
+        "line": 801
+      },
+      {
+        "column": 16,
+        "event": 12944,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 564,
+        "line": 801
+      },
+      {
+        "column": 16,
+        "event": 12945,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 564,
+        "line": 801
+      },
+      {
+        "column": 20,
+        "event": 12946,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 565,
+        "line": 1125
+      },
+      {
+        "column": 20,
+        "event": 12947,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 565,
+        "line": 1125
+      },
+      {
+        "column": 16,
+        "event": 12948,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 566,
+        "line": 870
+      },
+      {
+        "column": 16,
+        "event": 12949,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 566,
+        "line": 870
+      },
+      {
+        "column": 16,
+        "event": 12950,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 567,
+        "line": 870
+      },
+      {
+        "column": 16,
+        "event": 12951,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 567,
+        "line": 870
+      },
+      {
+        "column": 16,
+        "event": 12952,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 568,
+        "line": 870
+      },
+      {
+        "column": 16,
+        "event": 12953,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 568,
+        "line": 870
+      },
+      {
+        "column": 16,
+        "event": 12954,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 569,
+        "line": 870
+      },
+      {
+        "column": 16,
+        "event": 12955,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 569,
+        "line": 870
+      },
+      {
+        "column": 16,
+        "event": 12956,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 570,
+        "line": 870
+      },
+      {
+        "column": 16,
+        "event": 12957,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 570,
+        "line": 870
+      },
+      {
+        "column": 16,
+        "event": 12958,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 571,
+        "line": 870
+      },
+      {
+        "column": 16,
+        "event": 12959,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 571,
+        "line": 870
+      },
+      {
+        "column": 16,
+        "event": 12960,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 572,
+        "line": 870
+      },
+      {
+        "column": 0,
+        "event": 25276,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 909,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 25277,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 909,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 25278,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 909,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 25279,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 909,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 25280,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 910,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 25281,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 910,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 25282,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 911,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 37900,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 1350,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 37901,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 1350,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 37902,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 1350,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 37903,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 1350,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 37904,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 1351,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 37905,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 1351,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 37906,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 1352,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 50524,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 1791,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 50525,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 1791,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 50526,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 1791,
+        "line": 512
+      },
+      {
+        "column": 0,
+        "event": 50527,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 1791,
+        "line": 512
+      },
+      {
+        "column": 20,
+        "event": 641105,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_dense_gemm_efc.py",
+        "instruction": 68708,
+        "line": 1252
+      },
+      {
+        "column": 16,
+        "event": 641822,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 68712,
+        "line": 990
+      },
+      {
+        "column": 16,
+        "event": 642539,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/cute/blackwell/efc/common_efc.py",
+        "instruction": 68716,
+        "line": 990
+      }
+    ],
+    "synthetic_events": [],
+    "unmapped_witness_events": [],
+    "witness_event_list_limit": 32,
+    "witness_event_lists_truncated": true
+  },
+  "frontend_assumptions": {
+    "assertion_failure_forms": [
+      "trap",
+      "__assertfail"
+    ],
+    "assertion_uses": 0,
+    "atomic_uses": 0,
+    "bounded_loop_uses": 0,
+    "clc_failure": true,
+    "clc_uses": 0,
+    "data_branch_decisions": [],
+    "election_policy": {
+      "fallback": "lowest_member",
+      "preferred_lane": 0,
+      "strategy": "preferred_member"
+    },
+    "election_uses": 20864,
+    "fixed_election": true,
+    "isolated_launch": true,
+    "noalias_unbounded": false,
+    "opaque_compute_regions": [],
+    "pointer_contract": {
+      "aliasing": "distinct_objects_noalias",
+      "extent_bytes": "unbounded"
+    },
+    "representative_branch_uses": 0,
+    "trap_only_equality_assertions_hold": true
+  },
+  "internal": {
+    "address_model": {
+      "address_invariants": [],
+      "kind": "symbolic",
+      "layers": [
+        0,
+        2
+      ],
+      "solver": "z3",
+      "solver_rlimit": 100000
+    },
+    "counts": {
+      "edges": 1749403,
+      "events": 663096,
+      "instructions": 73456,
+      "threads": 224
+    },
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "failed"
+            },
+            "prerequisite_result": "not_wellsynced"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "frontend": {
+      "cluster_completion_joins": 0,
+      "cta_count": 4,
+      "diagnostic_sample_count": 0,
+      "executed_records": 939672,
+      "implementation": "cpp",
+      "lowered_instruction_count": 73456,
+      "thread_count": 896
+    },
+    "implementation": "cpp",
+    "memory_analysis_complete": false,
+    "mma_operand_ordering": {},
+    "mode": "verify",
+    "peak_footprint_mib": 601.5546875,
+    "required_order_domains": 1180,
+    "required_orders": 35776,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "binding_diagnostic_count": 0,
+      "binding_diagnostics": [],
+      "execution_cohorts": 19,
+      "mapping_complete": true,
+      "memory_binding_stored_rows": 167819,
+      "memory_binding_templates": 11290,
+      "memory_bindings": 505889,
+      "memory_linking_templates_used": true,
+      "synchronization_groups": 2884,
+      "synchronization_groups_materialized": true,
+      "synthetic_synchronization_nodes": 33,
+      "thread_prefix_groups": 191747,
+      "value_diagnostic_count": 0,
+      "value_diagnostics": []
+    },
+    "source_violations": [],
+    "stage": "synchronization_check",
+    "synchronization_input": {
+      "compute_access_binding": "after_happens_before",
+      "kind": "ordering_endpoints",
+      "memory_address_payloads": false
+    },
+    "template_execution": {
+      "completed_ctas": 4,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 955556,
+      "path_entries": 38664,
+      "record_bindings": 73660,
+      "record_nodes": 35392,
+      "splits": 36,
+      "template_steps": 36632,
+      "thread_memberships": 896,
+      "value_nodes": 21440
+    },
+    "thread_record_compression": {
+      "completed_ctas": 4,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 939672,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "failed"
+            },
+            "prerequisite_result": "not_wellsynced",
+            "prerequisite_status": "not_wellsynced"
+          },
+          "stage": "pipeline"
+        }
+      ],
+      "equivalence_check": "blocked",
+      "prerequisite_status": "not_wellsynced"
+    },
+    "value_ir_instance_count": 1549271,
+    "value_ir_node_count": 182081,
+    "value_view_complete": true
+  },
+  "peak_rss_mib": 620.38671875,
+  "pipeline_elapsed_seconds": 1.923446438,
+  "result": "not_wellsynced",
+  "rss_limit_mib": 85274,
+  "schema": "spverify.native-result/v1",
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "verification_limitations": [],
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.54
+}

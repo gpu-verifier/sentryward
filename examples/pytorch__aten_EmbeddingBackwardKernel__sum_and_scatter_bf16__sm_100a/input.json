@@ -1,0 +1,208 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN2at6native59_GLOBAL__N__e21d7e93_26_EmbeddingBackwardKernel_cu_5d1cf09b15sum_and_scatterIN3c108BFloat16ElEEvPKT0_PT_lS7_PKlPKN5torch10headeronly14AccumulateTypeIS8_Lb1EE4typeES7_SB_ll",
+  "launch": {
+    "grid_dim": [
+      256,
+      1,
+      1
+    ],
+    "block_dim": [
+      64,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 2,
+      "type": "u64",
+      "value": 64
+    },
+    {
+      "parameter": 8,
+      "type": "u64",
+      "value": 18446744073709551615
+    },
+    {
+      "parameter": 9,
+      "type": "u64",
+      "value": 64
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "sorted_indices",
+      "name": "sorted_indices"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "grad_weight",
+      "name": "grad_weight"
+    },
+    {
+      "parameter": 2,
+      "type": "u64",
+      "name": "stride"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "segment_offsets",
+      "name": "segment_offsets"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "num_of_segments",
+      "name": "num_of_segments"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "grad_weight_per_segment",
+      "name": "grad_weight_per_segment"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "partials_per_segment_offset",
+      "name": "partials_per_segment_offset"
+    },
+    {
+      "parameter": 7,
+      "type": "pointer",
+      "space": "global",
+      "object": "num_of_partial_segments",
+      "name": "num_of_partial_segments"
+    },
+    {
+      "parameter": 8,
+      "type": "u64",
+      "name": "padding_idx"
+    },
+    {
+      "parameter": 9,
+      "type": "u64",
+      "name": "stride_warped"
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "sorted_indices",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "grad_weight",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "segment_offsets",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "num_of_segments",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "grad_weight_per_segment",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "partials_per_segment_offset",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "num_of_partial_segments",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "sorted_indices",
+      "element_type": "s64",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "sorted_indices",
+      "element_type": "s64",
+      "property": "upper_bound",
+      "value": 255
+    },
+    {
+      "object": "segment_offsets",
+      "element_type": "s64",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "segment_offsets",
+      "element_type": "s64",
+      "property": "upper_bound",
+      "value": 4095
+    },
+    {
+      "object": "num_of_segments",
+      "element_type": "s64",
+      "property": "lower_bound",
+      "value": 1
+    },
+    {
+      "object": "num_of_segments",
+      "element_type": "s64",
+      "property": "upper_bound",
+      "value": 256
+    },
+    {
+      "object": "partials_per_segment_offset",
+      "element_type": "s64",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "partials_per_segment_offset",
+      "element_type": "s64",
+      "property": "upper_bound",
+      "value": 665
+    },
+    {
+      "object": "num_of_partial_segments",
+      "element_type": "s64",
+      "property": "lower_bound",
+      "value": 1
+    },
+    {
+      "object": "num_of_partial_segments",
+      "element_type": "s64",
+      "property": "upper_bound",
+      "value": 665
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

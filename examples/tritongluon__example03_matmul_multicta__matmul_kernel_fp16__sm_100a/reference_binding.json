@@ -1,0 +1,200 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:A": "A",
+      "6:global1:B": "B"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          512
+        ],
+        "source_strides_bytes": [
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          2
+        ]
+      },
+      "6:global1:B": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          512,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:A": "A",
+      "6:global1:B": "B"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          512
+        ],
+        "source_strides_bytes": [
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          2
+        ]
+      },
+      "6:global1:B": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          512,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_matmul_kernel_param_1+0": {
+        "type": "b32",
+        "literal": "1024"
+      },
+      "_matmul_kernel_param_2+0": {
+        "type": "b32",
+        "literal": "512"
+      },
+      "_matmul_kernel_param_3+0": {
+        "type": "b64",
+        "literal": "512"
+      },
+      "_matmul_kernel_param_4+0": {
+        "type": "b64",
+        "literal": "1"
+      },
+      "_matmul_kernel_param_6+0": {
+        "type": "b32",
+        "literal": "512"
+      },
+      "_matmul_kernel_param_7+0": {
+        "type": "b32",
+        "literal": "1024"
+      },
+      "_matmul_kernel_param_8+0": {
+        "type": "b64",
+        "literal": "1024"
+      },
+      "_matmul_kernel_param_9+0": {
+        "type": "b64",
+        "literal": "1"
+      },
+      "_matmul_kernel_param_11+0": {
+        "type": "b32",
+        "literal": "1024"
+      },
+      "_matmul_kernel_param_12+0": {
+        "type": "b32",
+        "literal": "1024"
+      },
+      "_matmul_kernel_param_13+0": {
+        "type": "b64",
+        "literal": "1024"
+      },
+      "_matmul_kernel_param_14+0": {
+        "type": "b64",
+        "literal": "1"
+      },
+      "_matmul_kernel_param_15+0": {
+        "type": "b32",
+        "literal": "1024"
+      },
+      "_matmul_kernel_param_16+0": {
+        "type": "b32",
+        "literal": "1024"
+      },
+      "_matmul_kernel_param_17+0": {
+        "type": "b32",
+        "literal": "512"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global1:C",
+    "right_allocation": "6:global1:C",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      1024,
+      1024
+    ],
+    "left_strides_bytes": [
+      2048,
+      2
+    ],
+    "right_strides_bytes": [
+      2048,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "A",
+        "allocation": "6:global1:A",
+        "dtype": "float16"
+      },
+      {
+        "name": "B",
+        "allocation": "6:global1:B",
+        "dtype": "float16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tritongluon__example03_matmul_multicta__matmul_kernel_fp16__sm_100a.ptx",
+    "optimized_input": "examples/tritongluon__example03_matmul_multicta__matmul_kernel_fp16__sm_100a/input.json",
+    "optimized_input_sha256": "56976a156729cf376928c49519acdaad7aba3dc4d7508eb2f02ac64f18252fb2",
+    "ptx_sha256": "1fe3d691096b41a0d145faaeb4aeabb60b20ecd5e623c1818e13443fdf452069",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "python/examples/gluon/03-matmul-multicta.py _matmul_kernel (Triton 3.9.0+git59231e10, ptxas 13.5, PTX ISA 9.5); instantiation: fp16 M=N=1024 K=512, BLOCK 128x256x64, CGA_LAYOUT ((1,0),) = 2-CTA (cta_group::2 + multicast), CLC, GRID_MINOR_DIM=0 GRID_TILE_WIDTH=8, STAGES=4, ACC_STAGES=2, EPILOGUE_SIZE_N=32, SUBTILE_STAGES=4 (one point of the upstream test grid)",
+    "upstream": [
+      "https://github.com/triton-lang/triton/blob/59231e1093a6a66fed065821231d488cc881b123/python/examples/gluon/03-matmul-multicta.py"
+    ],
+    "scope": "fp16 A [1024, 512], B [512, 1024], C [1024, 1024]; BLOCK 128x256x64, CGA_LAYOUT ((1,0),) 2-CTA (cta_group::2 + multicast), CLC, GRID_MINOR_DIM=0 GRID_TILE_WIDTH=8, STAGES=4, ACC_STAGES=2, EPILOGUE_SIZE_N=32 (one point of the upstream test grid). Launch from the compiler record: grid [32, 1, 1], block [256, 1, 1], cluster [2, 1, 1], dynamic smem 164036; TMA boxes/swizzle from tensordesc_meta; scratch pointers null (sizes 0).",
+    "notes": "C = fp16(A @ B), f32 accumulation."
+  }
+}

@@ -1,0 +1,3566 @@
+{
+  "assumption_dependent": true,
+  "assumption_reporting": "triggered=null means applicability was not measured or analysis was not reached",
+  "assumptions": [
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": true
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": true
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "failed"
+  },
+  "diagnostics": [
+    {
+      "code": "access_completion_before_deallocation_not_proven",
+      "details": {
+        "constraint": "access_completion_before_dealloc",
+        "count": 33554432,
+        "internal_stage": "lifecycle_check",
+        "witnesses": [
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 168801,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 170172,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 171543,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 172914,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 174285,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 175656,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 177027,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 178398,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 179769,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 181140,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 182511,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 183882,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 185253,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 186624,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 187995,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 189366,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 190737,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 192108,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 193479,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 194850,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 196221,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 197592,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 198963,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 200334,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 201705,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 203076,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 204447,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 205818,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 207189,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 208560,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 209931,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 211302,
+            "from_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 5069
+              },
+              "ptx": {
+                "instruction_index": 4043,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 343738,
+            "to_site": {
+              "location": {
+                "column": 2,
+                "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+                "line": 1650
+              },
+              "ptx": {
+                "instruction_index": 1151,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+              }
+            }
+          }
+        ],
+        "witnesses_truncated": true
+      },
+      "message": "tcgen05.load must complete before the allocation is deallocated",
+      "stage": "synchronization"
+    }
+  ],
+  "evidence": {
+    "failed_required_orders": [
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 168801,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 170172,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 171543,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 172914,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 174285,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 175656,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 177027,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 178398,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 179769,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 181140,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 182511,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 183882,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 185253,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 186624,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 187995,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 189366,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 190737,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 192108,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 193479,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 194850,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 196221,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 197592,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 198963,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 200334,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 201705,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 203076,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 204447,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 205818,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 207189,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 208560,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 209931,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 211302,
+        "from_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 5069
+          },
+          "ptx": {
+            "instruction_index": 4043,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.32x32b.x16.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 343738,
+        "to_site": {
+          "location": {
+            "column": 2,
+            "file": "corpus/flashinfer__bsa_attn__blk128_bf16_h16_d128_fixed8_clc__sm_100a.ptx",
+            "line": 1650
+          },
+          "ptx": {
+            "instruction_index": 1151,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::1.sync.aligned.b32"
+          }
+        }
+      }
+    ],
+    "failed_required_orders_count": 33554432,
+    "failed_required_orders_sample_limit": 32,
+    "failed_required_orders_truncated": true
+  },
+  "frontend_assumptions": {
+    "assertion_failure_forms": [
+      "trap",
+      "__assertfail"
+    ],
+    "assertion_uses": 0,
+    "atomic_uses": 0,
+    "bounded_loop_uses": 0,
+    "clc_failure": true,
+    "clc_uses": 360960,
+    "data_branch_decisions": [],
+    "election_policy": {
+      "fallback": "lowest_member",
+      "preferred_lane": 0,
+      "strategy": "preferred_member"
+    },
+    "election_uses": 2359296,
+    "fixed_election": true,
+    "isolated_launch": true,
+    "noalias_unbounded": false,
+    "opaque_compute_regions": [],
+    "pointer_contract": {
+      "aliasing": "distinct_objects_noalias",
+      "extent_bytes": "unbounded"
+    },
+    "representative_branch_uses": 0,
+    "tensor_properties": {
+      "kind": "fixed_read_only",
+      "origin": "tensor_properties",
+      "properties": [
+        {
+          "element_type": "s32",
+          "object": "block_index",
+          "property": "lower_bound",
+          "value": 0
+        },
+        {
+          "element_type": "s32",
+          "object": "block_index",
+          "property": "upper_bound",
+          "value": 31
+        }
+      ],
+      "regions": [
+        {
+          "allocation": "block_index",
+          "byte_offset": 0,
+          "bytes": "whole_object",
+          "resource": "input.arg18.0"
+        }
+      ],
+      "text": "Elements of these objects satisfy the stated bounds and injectivity (trusted, not checked); the objects are not written during the analyzed execution."
+    },
+    "tensor_property_decisions": [],
+    "trap_only_equality_assertions_hold": true
+  },
+  "internal": {
+    "address_model": {
+      "address_invariants": [],
+      "kind": "symbolic",
+      "layers": [
+        0,
+        2
+      ],
+      "solver": "z3",
+      "solver_rlimit": 100000
+    },
+    "counts": {
+      "edges": 5564732,
+      "events": 2073762,
+      "instructions": 363794,
+      "threads": 512
+    },
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "incomplete"
+            },
+            "prerequisite_result": "invalid_lifecycle"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "error": {
+      "code": "access_completion_before_deallocation_not_proven",
+      "message": "tcgen05.load must complete before the allocation is deallocated"
+    },
+    "frontend": {
+      "cluster_completion_joins": 0,
+      "cta_count": 512,
+      "diagnostic_sample_count": 0,
+      "executed_records": 762230272,
+      "implementation": "cpp",
+      "lowered_instruction_count": 363794,
+      "thread_count": 262144
+    },
+    "hb_queries": {
+      "required_orders": {
+        "algorithm": "member-relations",
+        "batches": 27,
+        "edge_visits": 11365314,
+        "member_enumerations": 0,
+        "request_construction": {
+          "concrete_pair_materializations": 0,
+          "endpoint_reads": 334656,
+          "family_requests": 14368,
+          "logical_orders": 747520,
+          "owner_bindings": 570560,
+          "stored_orders": 23360
+        }
+      }
+    },
+    "implementation": "cpp",
+    "memory_analysis_complete": false,
+    "mma_operand_ordering": {},
+    "mode": "verify",
+    "peak_footprint_mib": 1006.77734375,
+    "required_order_domains": 23360,
+    "required_orders": 747520,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "binding_diagnostic_count": 0,
+      "binding_diagnostics": [],
+      "execution_cohorts": 23,
+      "mapping_complete": true,
+      "memory_binding_stored_rows": 564637,
+      "memory_binding_templates": 19438,
+      "memory_bindings": 768482,
+      "memory_linking_templates_used": true,
+      "synchronization_groups": 5146,
+      "synchronization_groups_materialized": true,
+      "synthetic_synchronization_nodes": 321,
+      "thread_prefix_groups": 132258,
+      "value_diagnostic_count": 0,
+      "value_diagnostics": []
+    },
+    "source_violations": [],
+    "stage": "lifecycle_check",
+    "synchronization_input": {
+      "compute_access_binding": "after_happens_before",
+      "kind": "ordering_endpoints",
+      "memory_address_payloads": false
+    },
+    "template_execution": {
+      "completed_ctas": 512,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 766097408,
+      "path_entries": 12258304,
+      "record_bindings": 26750976,
+      "record_nodes": 11411456,
+      "splits": 5632,
+      "template_steps": 11564032,
+      "thread_memberships": 262144,
+      "value_nodes": 13842683
+    },
+    "thread_record_compression": {
+      "completed_ctas": 512,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 762230272,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "incomplete"
+            },
+            "prerequisite_result": "invalid_lifecycle",
+            "prerequisite_status": "unsafe_lifecycle"
+          },
+          "stage": "pipeline"
+        }
+      ],
+      "equivalence_check": "blocked",
+      "prerequisite_status": "unsafe_lifecycle"
+    },
+    "value_ir_instance_count": 5692877,
+    "value_ir_node_count": 108316,
+    "value_view_complete": true
+  },
+  "peak_rss_mib": 1006.77734375,
+  "pipeline_elapsed_seconds": 25.629995754,
+  "result": "invalid_lifecycle",
+  "rss_limit_mib": 85274,
+  "schema": "spverify.native-result/v1",
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "verification_limitations": [],
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.52
+}

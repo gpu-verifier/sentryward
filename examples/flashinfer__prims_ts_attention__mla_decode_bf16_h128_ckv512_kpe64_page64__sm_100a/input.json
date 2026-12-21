@@ -1,0 +1,665 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "kernel_cutlass_split_kv_kernel_flashinferattentionprims_tskernelsmla_decodethroughput_2ctakernelMlaDecodeTs_object_at__TensorMapswizzleTensorMapSwizzles128b_3_dtypeclass_cutlassbase_dslty_0",
+  "launch": {
+    "grid_dim": [
+      2,
+      38,
+      1
+    ],
+    "block_dim": [
+      384,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      2,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 222464
+  },
+  "arguments": [
+    {
+      "parameter": 5,
+      "type": "u32",
+      "value": 342,
+      "offset": 8
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "value": 342,
+      "offset": 8
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "value": 9,
+      "offset": 8
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "value": 38,
+      "offset": 12
+    },
+    {
+      "parameter": 7,
+      "type": "s64",
+      "value": 9,
+      "offset": 16
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "value": 1,
+      "offset": 8
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "value": 38,
+      "offset": 12
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "value": 65536,
+      "offset": 16
+    },
+    {
+      "parameter": 9,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 10,
+      "type": "u32",
+      "value": 38,
+      "offset": 8
+    },
+    {
+      "parameter": 11,
+      "type": "f32",
+      "value": 0.10411754250526428
+    },
+    {
+      "parameter": 12,
+      "type": "f32",
+      "value": 1.0
+    },
+    {
+      "parameter": 13,
+      "type": "u32",
+      "value": 38
+    },
+    {
+      "parameter": 14,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 15,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 16,
+      "type": "u32",
+      "value": 38
+    },
+    {
+      "parameter": 16,
+      "type": "u32",
+      "value": 2938661835,
+      "offset": 4
+    },
+    {
+      "parameter": 16,
+      "type": "u8",
+      "value": 1,
+      "offset": 8
+    },
+    {
+      "parameter": 16,
+      "type": "u8",
+      "value": 5,
+      "offset": 9
+    },
+    {
+      "parameter": 17,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 17,
+      "type": "u32",
+      "value": 1,
+      "offset": 4
+    },
+    {
+      "parameter": 17,
+      "type": "u8",
+      "value": 0,
+      "offset": 8
+    },
+    {
+      "parameter": 17,
+      "type": "u8",
+      "value": 0,
+      "offset": 9
+    },
+    {
+      "parameter": 18,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 18,
+      "type": "u32",
+      "value": 1,
+      "offset": 4
+    },
+    {
+      "parameter": 18,
+      "type": "u8",
+      "value": 0,
+      "offset": 8
+    },
+    {
+      "parameter": 18,
+      "type": "u8",
+      "value": 0,
+      "offset": 9
+    },
+    {
+      "parameter": 23,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 24,
+      "type": "u32",
+      "value": 0
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 5,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "kv_cache",
+      "name": "kv_cache@5"
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "name": "c_latent.pages",
+      "offset": 8
+    },
+    {
+      "parameter": 6,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "c_rope_view",
+      "name": "c_rope_view"
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "name": "c_rope.pages",
+      "offset": 8
+    },
+    {
+      "parameter": 7,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "block_tables",
+      "name": "block_tables@7"
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "name": "page_offsets.shape0",
+      "offset": 8
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "name": "page_offsets.shape1",
+      "offset": 12
+    },
+    {
+      "parameter": 7,
+      "type": "s64",
+      "name": "page_offsets.stride1",
+      "offset": 16
+    },
+    {
+      "parameter": 8,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "out",
+      "name": "out@8"
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "name": "o.q_len",
+      "offset": 8
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "name": "o.batch",
+      "offset": 12
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "name": "o.batch_stride",
+      "offset": 16
+    },
+    {
+      "parameter": 9,
+      "type": "u32",
+      "name": "split_kv"
+    },
+    {
+      "parameter": 10,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "seq_lens_kv",
+      "name": "seq_lens_kv"
+    },
+    {
+      "parameter": 10,
+      "type": "u32",
+      "name": "cache_seqs.shape0",
+      "offset": 8
+    },
+    {
+      "parameter": 11,
+      "type": "f32",
+      "name": "softmax_scale_log2"
+    },
+    {
+      "parameter": 12,
+      "type": "f32",
+      "name": "output_scale"
+    },
+    {
+      "parameter": 13,
+      "type": "u32",
+      "name": "sched.batch"
+    },
+    {
+      "parameter": 14,
+      "type": "u32",
+      "name": "sched.q_tiles"
+    },
+    {
+      "parameter": 15,
+      "type": "u32",
+      "name": "sched.split_kv"
+    },
+    {
+      "parameter": 23,
+      "type": "u32",
+      "name": "max_q_len"
+    },
+    {
+      "parameter": 24,
+      "type": "u32",
+      "name": "cp_rank"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "object": "query",
+      "element_type": "bf16",
+      "rank": 3,
+      "global_shape": [
+        512,
+        128,
+        38
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        1152,
+        147456
+      ],
+      "box_shape": [
+        64,
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 1,
+      "offset": 0,
+      "object": "query",
+      "element_type": "bf16",
+      "rank": 3,
+      "global_shape": [
+        64,
+        128,
+        38
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        1152,
+        147456
+      ],
+      "box_shape": [
+        64,
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero",
+      "base_byte_offset": 1024
+    },
+    {
+      "parameter": 2,
+      "offset": 0,
+      "object": "kv_cache",
+      "element_type": "bf16",
+      "rank": 3,
+      "global_shape": [
+        512,
+        64,
+        342
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        1152,
+        73728
+      ],
+      "box_shape": [
+        64,
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 3,
+      "offset": 0,
+      "object": "kv_cache",
+      "element_type": "bf16",
+      "rank": 3,
+      "global_shape": [
+        64,
+        64,
+        342
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        1152,
+        73728
+      ],
+      "box_shape": [
+        64,
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero",
+      "base_byte_offset": 1024
+    },
+    {
+      "parameter": 4,
+      "offset": 0,
+      "object": "kv_cache",
+      "element_type": "bf16",
+      "rank": 3,
+      "global_shape": [
+        512,
+        64,
+        342
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        1152,
+        73728
+      ],
+      "box_shape": [
+        64,
+        32,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 19,
+      "offset": 0,
+      "object": "query",
+      "element_type": "bf16",
+      "rank": 3,
+      "global_shape": [
+        512,
+        128,
+        38
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        1152,
+        147456
+      ],
+      "box_shape": [
+        64,
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 20,
+      "offset": 0,
+      "object": "kv_cache",
+      "element_type": "bf16",
+      "rank": 3,
+      "global_shape": [
+        512,
+        64,
+        342
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        1152,
+        73728
+      ],
+      "box_shape": [
+        64,
+        32,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 21,
+      "offset": 0,
+      "object": "kv_cache",
+      "element_type": "bf16",
+      "rank": 3,
+      "global_shape": [
+        512,
+        64,
+        342
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        1152,
+        73728
+      ],
+      "box_shape": [
+        64,
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 22,
+      "offset": 0,
+      "object": "kv_cache",
+      "element_type": "bf16",
+      "rank": 3,
+      "global_shape": [
+        64,
+        64,
+        342
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        1152,
+        73728
+      ],
+      "box_shape": [
+        64,
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero",
+      "base_byte_offset": 1024
+    }
+  ],
+  "shape_arrays": [
+    {
+      "parameter": 10,
+      "offset": 0,
+      "element_type": "s32",
+      "shapes": [
+        [
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513,
+          513
+        ]
+      ]
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "block_tables",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "block_tables",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 341
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

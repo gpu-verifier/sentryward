@@ -1,0 +1,163 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN12tensorrt_llm3_v17kernels8cute_dsl16moePermuteKernelI13__nv_bfloat16hLi16ELi256EEEvPKT_PS5_PKT0_PS9_PKiSE_SE_iii",
+  "launch": {
+    "grid_dim": [
+      888,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "value": 4096
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "value": 2
+    },
+    {
+      "parameter": 9,
+      "type": "u32",
+      "value": 128
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "x",
+      "name": "x"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "permuted_x",
+      "name": "permuted_x"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "tile_idx_to_mn_limit",
+      "name": "tile_idx_to_mn_limit"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "permuted_idx_to_expanded_idx",
+      "name": "permuted_idx_to_expanded_idx"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "num_non_exiting_tiles",
+      "name": "num_non_exiting_tiles"
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "name": "hidden_size"
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "name": "top_k"
+    },
+    {
+      "parameter": 9,
+      "type": "u32",
+      "name": "tile_size"
+    }
+  ],
+  "shape_arrays": [
+    {
+      "parameter": 4,
+      "element_type": "s32",
+      "shapes": [
+        [
+          128
+        ],
+        [
+          256
+        ],
+        [
+          384
+        ],
+        [
+          512
+        ],
+        [
+          640
+        ],
+        [
+          768
+        ],
+        [
+          896
+        ],
+        [
+          1024
+        ],
+        [
+          1152
+        ]
+      ]
+    },
+    {
+      "parameter": 6,
+      "element_type": "s32",
+      "shapes": [
+        [
+          2
+        ]
+      ]
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "permuted_idx_to_expanded_idx",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "permuted_idx_to_expanded_idx",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 255
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

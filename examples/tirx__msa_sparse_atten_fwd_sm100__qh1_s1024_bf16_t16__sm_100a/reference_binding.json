@@ -1,0 +1,62 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {},
+    "parameters": {},
+    "layouts": {}
+  },
+  "right_inputs": {
+    "allocations": {},
+    "parameters": {},
+    "layouts": {},
+    "parameter_constants": {
+      "msa_sparse_atten_fwd_sm100_kernel_param_12+0": {
+        "type": "u32",
+        "literal": "2"
+      },
+      "msa_sparse_atten_fwd_sm100_kernel_param_13+0": {
+        "type": "u32",
+        "literal": "16384"
+      },
+      "msa_sparse_atten_fwd_sm100_kernel_param_14+0": {
+        "type": "u32",
+        "literal": "2"
+      },
+      "msa_sparse_atten_fwd_sm100_kernel_param_15+0": {
+        "type": "f32",
+        "literal": "0.12751743082459868"
+      },
+      "msa_sparse_atten_fwd_sm100_kernel_param_16+0": {
+        "type": "u32",
+        "literal": "1024"
+      },
+      "msa_sparse_atten_fwd_sm100_kernel_param_17+0": {
+        "type": "u32",
+        "literal": "8"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": []
+  },
+  "reference": {
+    "arguments": []
+  },
+  "provenance": {
+    "ptx": "corpus/tirx__msa_sparse_atten_fwd_sm100__qh1_s1024_bf16_t16__sm_100a.ptx",
+    "optimized_input": "examples/tirx__msa_sparse_atten_fwd_sm100__qh1_s1024_bf16_t16__sm_100a/input.json",
+    "optimized_input_sha256": "885b3ce7969c1b998f780176c77d5fd4641d3e6644f92d8245e980d10abb2f27",
+    "ptx_sha256": "8adf76292e0b205c3bfa51f22e01ec0fc609390c93833b55ab66e2f079dfa396",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "TIRx-kernels port of MSA (msa_sparse_atten_fwd_sm100)",
+    "upstream": [
+      "https://github.com/mlc-ai/TIRx-kernels/blob/16f05fc1dd50d4646b8790f3365f251216a1047a/tirx_kernels/ported/msa/sparse_atten_fwd.py",
+      "https://github.com/mlc-ai/TIRx-kernels/blob/16f05fc1dd50d4646b8790f3365f251216a1047a/tirx_kernels/ported/msa/sparse_prepare_flat_schedule.py"
+    ],
+    "scope": "config qh1_s1024_bf16_t16: batch 1, seqlen q = k = 1024, head_kv 2, qhead_per_kv 1, topk 16, blk_kv 128, causal, bf16, fp32 partials, uniform lengths; main launch grid 272 (work_capacity), block 512, smem 144660;; tensor maps k/v (128, heads, tokens) box (64, 1, 128) and q_flat (128, total_q*head_q) box (64, 1). The CSR schedule (k2q_row_ptr, k2q_q_indices, k2q_qsplit_indices), scheduler_metadata and work_count are produced by the MSA prepare launches and are data here.",
+    "notes": "Per (kv head, kv block row) the kernel attends the 128 keys of the row for every query listed in the row's CSR slice and writes one split partial (o_partial, lse_partial) at the query's split slot; no reference is written because the run stops before equivalence."
+  }
+}

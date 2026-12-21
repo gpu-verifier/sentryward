@@ -1,0 +1,277 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global2:dt": "dt",
+      "6:global1:A": "A",
+      "6:global7:dt_bias": "dt_bias"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global2:dt": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          4096,
+          128
+        ],
+        "source_strides_bytes": [
+          1048576,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          1048576,
+          256,
+          2
+        ]
+      },
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global7:dt_bias": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global2:dt": "dt",
+      "6:global1:A": "A",
+      "6:global7:dt_bias": "dt_bias"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global2:dt": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          4096,
+          128
+        ],
+        "source_strides_bytes": [
+          1048576,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          1048576,
+          256,
+          2
+        ]
+      },
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global7:dt_bias": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_chunk_cumsum_fwd_kernel_param_5+0": {
+        "type": "u32",
+        "literal": "2"
+      },
+      "_chunk_cumsum_fwd_kernel_param_6+0": {
+        "type": "u32",
+        "literal": "4096"
+      },
+      "_chunk_cumsum_fwd_kernel_param_7+0": {
+        "type": "u32",
+        "literal": "128"
+      },
+      "_chunk_cumsum_fwd_kernel_param_8+0": {
+        "type": "u32",
+        "literal": "256"
+      },
+      "_chunk_cumsum_fwd_kernel_param_9+0": {
+        "type": "f32",
+        "literal": "0.0"
+      },
+      "_chunk_cumsum_fwd_kernel_param_10+0": {
+        "type": "f32",
+        "literal": "3.4028234663852886e+38"
+      },
+      "_chunk_cumsum_fwd_kernel_param_11+0": {
+        "type": "u32",
+        "literal": "524288"
+      },
+      "_chunk_cumsum_fwd_kernel_param_12+0": {
+        "type": "u32",
+        "literal": "128"
+      },
+      "_chunk_cumsum_fwd_kernel_param_13+0": {
+        "type": "u32",
+        "literal": "524288"
+      },
+      "_chunk_cumsum_fwd_kernel_param_14+0": {
+        "type": "u32",
+        "literal": "256"
+      },
+      "_chunk_cumsum_fwd_kernel_param_15+0": {
+        "type": "u32",
+        "literal": "4096"
+      },
+      "_chunk_cumsum_fwd_kernel_param_16+0": {
+        "type": "u32",
+        "literal": "524288"
+      },
+      "_chunk_cumsum_fwd_kernel_param_17+0": {
+        "type": "u32",
+        "literal": "256"
+      },
+      "_chunk_cumsum_fwd_kernel_param_18+0": {
+        "type": "u32",
+        "literal": "4096"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global6:dt_out",
+        "right_allocation": "6:global6:dt_out",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          2,
+          128,
+          16,
+          256
+        ],
+        "left_strides_bytes": [
+          2097152,
+          16384,
+          1024,
+          4
+        ],
+        "right_strides_bytes": [
+          2097152,
+          16384,
+          1024,
+          4
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global9:dA_cumsum",
+        "right_allocation": "6:global9:dA_cumsum",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          2,
+          128,
+          16,
+          256
+        ],
+        "left_strides_bytes": [
+          2097152,
+          16384,
+          1024,
+          4
+        ],
+        "right_strides_bytes": [
+          2097152,
+          16384,
+          1024,
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "dt",
+        "allocation": "6:global2:dt",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "A",
+        "allocation": "6:global1:A",
+        "dtype": "float32"
+      },
+      {
+        "name": "dt_bias",
+        "allocation": "6:global7:dt_bias",
+        "dtype": "float32"
+      },
+      {
+        "name": "dt_min",
+        "parameter": 9
+      },
+      {
+        "name": "dt_max",
+        "parameter": 10
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/flashinfer__triton__ssd_chunk_cumsum_fwd_bf16_cs256__sm_100a.ptx",
+    "optimized_input": "examples/flashinfer__triton__ssd_chunk_cumsum_fwd_bf16_cs256__sm_100a/input.json",
+    "optimized_input_sha256": "28fc3fe375893ed4c31cff5d2992f7523df964110e5e4381633a78964e2a883a",
+    "ptx_sha256": "ab289c09ee26e87e4b244cd4091995674330c7442374166f391081f234dd39a8",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "flashinfer/triton/kernels/ssd_chunk_state.py _chunk_cumsum_fwd_kernel (Triton 3.9.0, BLOCK_SIZE_H 8, BLOCK_SIZE_CHUNK 256, DT_SOFTPLUS True, HAS_DT_BIAS True), launcher chunk_cumsum_fwd",
+    "upstream": [
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/flashinfer/triton/kernels/ssd_chunk_state.py#L34-L150",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/flashinfer/triton/kernels/ssd_chunk_state.py#L153-L240"
+    ],
+    "scope": "dt bf16 [2, 4096, 128] contiguous, A/dt_bias f32 [128], dt_out/dA_cumsum f32 [2, 128, 16, 256] (torch.empty in the launcher), grid (2, 16, 16), block 128, shared 2048 (compile metadata), scratch pointers null. dt_limit = (0.0, FLT_MAX): upstream's default dt_max is +inf, which the input format cannot carry (f32 arguments must be finite); FLT_MAX is the largest finite f32, and the reference clamps with the same bound.",
+    "notes": "dt_out = clamp(softplus(dt + dt_bias), dt_min, dt_max) with softplus(x) = log(exp(x) + 1) for x <= 20 else x; dA_cumsum = inclusive cumsum over the chunk of dt_out * A (per batch, head, chunk)."
+  }
+}

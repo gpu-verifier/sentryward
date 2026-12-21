@@ -1,0 +1,157 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:x": "x"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16,
+          32,
+          32
+        ],
+        "source_strides_bytes": [
+          2048,
+          64,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          64,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:x": "x"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16,
+          32,
+          32
+        ],
+        "source_strides_bytes": [
+          2048,
+          64,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          64,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN2at6native13im2col_kernelIN3c104HalfEEEvlPKT_llllllllllllPS4__param_0+0": {
+        "type": "u64",
+        "literal": "16384"
+      },
+      "_ZN2at6native13im2col_kernelIN3c104HalfEEEvlPKT_llllllllllllPS4__param_2+0": {
+        "type": "u64",
+        "literal": "32"
+      },
+      "_ZN2at6native13im2col_kernelIN3c104HalfEEEvlPKT_llllllllllllPS4__param_3+0": {
+        "type": "u64",
+        "literal": "32"
+      },
+      "_ZN2at6native13im2col_kernelIN3c104HalfEEEvlPKT_llllllllllllPS4__param_4+0": {
+        "type": "u64",
+        "literal": "3"
+      },
+      "_ZN2at6native13im2col_kernelIN3c104HalfEEEvlPKT_llllllllllllPS4__param_5+0": {
+        "type": "u64",
+        "literal": "3"
+      },
+      "_ZN2at6native13im2col_kernelIN3c104HalfEEEvlPKT_llllllllllllPS4__param_6+0": {
+        "type": "u64",
+        "literal": "1"
+      },
+      "_ZN2at6native13im2col_kernelIN3c104HalfEEEvlPKT_llllllllllllPS4__param_7+0": {
+        "type": "u64",
+        "literal": "1"
+      },
+      "_ZN2at6native13im2col_kernelIN3c104HalfEEEvlPKT_llllllllllllPS4__param_8+0": {
+        "type": "u64",
+        "literal": "1"
+      },
+      "_ZN2at6native13im2col_kernelIN3c104HalfEEEvlPKT_llllllllllllPS4__param_9+0": {
+        "type": "u64",
+        "literal": "1"
+      },
+      "_ZN2at6native13im2col_kernelIN3c104HalfEEEvlPKT_llllllllllllPS4__param_10+0": {
+        "type": "u64",
+        "literal": "1"
+      },
+      "_ZN2at6native13im2col_kernelIN3c104HalfEEEvlPKT_llllllllllllPS4__param_11+0": {
+        "type": "u64",
+        "literal": "1"
+      },
+      "_ZN2at6native13im2col_kernelIN3c104HalfEEEvlPKT_llllllllllllPS4__param_12+0": {
+        "type": "u64",
+        "literal": "32"
+      },
+      "_ZN2at6native13im2col_kernelIN3c104HalfEEEvlPKT_llllllllllllPS4__param_13+0": {
+        "type": "u64",
+        "literal": "32"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global3:out",
+    "right_allocation": "6:global3:out",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      144,
+      1024
+    ],
+    "left_strides_bytes": [
+      2048,
+      2
+    ],
+    "right_strides_bytes": [
+      2048,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "x",
+        "allocation": "6:global1:x",
+        "dtype": "float16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/pytorch__aten_Im2Col__im2col_fp16__sm_100a.ptx",
+    "optimized_input": "examples/pytorch__aten_Im2Col__im2col_fp16__sm_100a/input.json",
+    "optimized_input_sha256": "b1d07b2edd3d636cbfce5f9a577f6906c8f111fd1a4fcd682254076d81e8096a",
+    "ptx_sha256": "4975a10ea7beef9b627dbc299270dba8a5b57af80a71b3948987f015017f9470",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "im2col_kernel<Half> (im2col.cuh L13-L53), im2col L55-L104",
+    "upstream": [
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/im2col.cuh#L13-L104",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/Im2Col.cu"
+    ],
+    "scope": "unfold(x, 3, padding 1) batch item 0, x fp16 [16, 32, 32]; out fp16 [144, 1024]; grid 16, block 1024."
+  }
+}

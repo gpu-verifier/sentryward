@@ -1,0 +1,175 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:A": "A",
+      "6:global1:B": "B"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          16384
+        ],
+        "source_strides_bytes": [
+          32768,
+          2
+        ],
+        "target_strides_bytes": [
+          32768,
+          2
+        ]
+      },
+      "6:global1:B": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          24,
+          16384
+        ],
+        "source_strides_bytes": [
+          65536,
+          4
+        ],
+        "target_strides_bytes": [
+          65536,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:A": "A",
+      "6:global1:B": "B"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          16384
+        ],
+        "source_strides_bytes": [
+          32768,
+          2
+        ],
+        "target_strides_bytes": [
+          32768,
+          2
+        ]
+      },
+      "6:global1:B": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          24,
+          16384
+        ],
+        "source_strides_bytes": [
+          65536,
+          4
+        ],
+        "target_strides_bytes": [
+          65536,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "sm100_tf32_hc_prenorm_gemm_kernel_param_4+0": {
+        "type": "u32",
+        "literal": "128"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global1:D",
+        "right_allocation": "6:global1:D",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          64,
+          128,
+          24
+        ],
+        "left_strides_bytes": [
+          12288,
+          96,
+          4
+        ],
+        "right_strides_bytes": [
+          12288,
+          96,
+          4
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global7:sqr_sum",
+        "right_allocation": "6:global7:sqr_sum",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          64,
+          128
+        ],
+        "left_strides_bytes": [
+          512,
+          4
+        ],
+        "right_strides_bytes": [
+          512,
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "A",
+        "allocation": "6:global1:A",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "B",
+        "allocation": "6:global1:B",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tirx__deepgemm_sm100_tf32_hc_prenorm_gemm__m128_n24_k16384_s64__sm_100a.ptx",
+    "optimized_input": "examples/tirx__deepgemm_sm100_tf32_hc_prenorm_gemm__m128_n24_k16384_s64__sm_100a/input.json",
+    "optimized_input_sha256": "24cf99b28eeed31f3e8f1f1a27382ffedc3e405c148011f33b75256d4b3bc9ae",
+    "ptx_sha256": "35ee20b8756cff88b70407a72e9c503ec69f1399a750b18f231ed2425c6bd7a0",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "tirx_kernels/ported/deepgemm/tf32_hc_prenorm_gemm.py (TIRx port of DeepGEMM sm100_tf32_hc_prenorm_gemm, split-K)",
+    "upstream": [
+      "https://github.com/mlc-ai/TIRx-kernels/blob/16f05fc1dd50d4646b8790f3365f251216a1047a/tirx_kernels/ported/deepgemm/tf32_hc_prenorm_gemm.py#L276-L335",
+      "https://github.com/mlc-ai/TIRx-kernels/blob/16f05fc1dd50d4646b8790f3365f251216a1047a/tirx_kernels/ported/deepgemm/tf32_hc_prenorm_gemm.py#L898-L972",
+      "https://github.com/mlc-ai/TIRx-kernels/blob/16f05fc1dd50d4646b8790f3365f251216a1047a/tirx_kernels/ported/deepgemm/tf32_hc_prenorm_gemm.py#L1050-L1054",
+      "https://github.com/deepseek-ai/DeepGEMM/blob/559d79fb6994a58b8a15b4b93bf13ccc16edf247/tests/test_hyperconnection.py"
+    ],
+    "scope": "config m128_n24_k16384_s64: A [128, 16384] bf16, B [24, 16384] f32 (TF32 tensor map, CU dtype 11), D f32 [64, 128, 24] and sqr_sum f32 [64, 128] per split (split s covers K blocks [4s, 4s + 4) of 64); grid 128 = 64 splits x 2 m-blocks, block 256, smem 205196, shape_m 128. Tensor maps from _build_tirx_tensor_maps: A (16384, 128) box (64, 64), B (16384, 24) box (32, 32), D (24, 128, 64) box (32, 64, 1), all 128B swizzle.",
+    "notes": "per split s: D[s] = A[:, Ks] @ B[:, Ks]^T, sqr_sum[s] = sum_{k in Ks} A^2; the caller sums over splits (_final_outputs)."
+  }
+}

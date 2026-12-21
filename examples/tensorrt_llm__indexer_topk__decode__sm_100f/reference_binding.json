@@ -1,0 +1,167 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global6:logits": "logits",
+      "6:global8:seq_lens": "seq_lens"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:logits": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4,
+          3072
+        ],
+        "source_strides_bytes": [
+          12288,
+          4
+        ],
+        "target_strides_bytes": [
+          12288,
+          4
+        ]
+      },
+      "6:global8:seq_lens": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global6:logits": "logits",
+      "6:global8:seq_lens": "seq_lens"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:logits": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4,
+          3072
+        ],
+        "source_strides_bytes": [
+          12288,
+          4
+        ],
+        "target_strides_bytes": [
+          12288,
+          4
+        ]
+      },
+      "6:global8:seq_lens": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN12tensorrt_llm3_v17kernels16topKPerRowDecodeILi512ELb0ELb0ELb0EfLb0EEEvPKT3_PKiPiiiiiiiPfiS7_S7__param_3+0": {
+        "type": "u32",
+        "literal": "3072"
+      },
+      "_ZN12tensorrt_llm3_v17kernels16topKPerRowDecodeILi512ELb0ELb0ELb0EfLb0EEEvPKT3_PKiPiiiiiiiPfiS7_S7__param_4+0": {
+        "type": "u32",
+        "literal": "1"
+      },
+      "_ZN12tensorrt_llm3_v17kernels16topKPerRowDecodeILi512ELb0ELb0ELb0EfLb0EEEvPKT3_PKiPiiiiiiiPfiS7_S7__param_5+0": {
+        "type": "u32",
+        "literal": "3072"
+      },
+      "_ZN12tensorrt_llm3_v17kernels16topKPerRowDecodeILi512ELb0ELb0ELb0EfLb0EEEvPKT3_PKiPiiiiiiiPfiS7_S7__param_6+0": {
+        "type": "u32",
+        "literal": "2048"
+      },
+      "_ZN12tensorrt_llm3_v17kernels16topKPerRowDecodeILi512ELb0ELb0ELb0EfLb0EEEvPKT3_PKiPiiiiiiiPfiS7_S7__param_7+0": {
+        "type": "u32",
+        "literal": "1"
+      },
+      "_ZN12tensorrt_llm3_v17kernels16topKPerRowDecodeILi512ELb0ELb0ELb0EfLb0EEEvPKT3_PKiPiiiiiiiPfiS7_S7__param_8+0": {
+        "type": "u32",
+        "literal": "1"
+      },
+      "_ZN12tensorrt_llm3_v17kernels16topKPerRowDecodeILi512ELb0ELb0ELb0EfLb0EEEvPKT3_PKiPiiiiiiiPfiS7_S7__param_10+0": {
+        "type": "u32",
+        "literal": "0"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global7:indices",
+    "right_allocation": "6:global7:indices",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      4,
+      2048
+    ],
+    "left_strides_bytes": [
+      8192,
+      4
+    ],
+    "right_strides_bytes": [
+      8192,
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "logits",
+        "allocation": "6:global6:logits",
+        "dtype": "float32"
+      },
+      {
+        "name": "seq_lens",
+        "allocation": "6:global8:seq_lens",
+        "dtype": "int32"
+      },
+      {
+        "name": "top_k",
+        "value": 2048
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tensorrt_llm__indexer_topk__decode__sm_100f.ptx",
+    "optimized_input": "examples/tensorrt_llm__indexer_topk__decode__sm_100f/input.json",
+    "optimized_input_sha256": "f213f2d7367d6bf8a5d2e72cb431b3d0f3c4aeed2cbb63294ed971b705c516ec",
+    "ptx_sha256": "e060462194d87bf92b51039d288fd447943a5e93c6659a696c965b48ad2c2551",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "topKPerRowDecode<512, false, false, false, float, false> (cpp/tensorrt_llm/kernels/indexerTopK.cu)",
+    "upstream": [
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/indexerTopK.cu#L389-L866",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/thop/IndexerTopKOp.cpp#L60-L150"
+    ],
+    "scope": "DeepSeek-V3.2 sparse-attention indexer decode: 4 requests x next_n 1, 3072 cached tokens each (seq_lens declared as exactly 3072, the scenario's producer value), fp32 logits [4, 3072], index_topk 2048, insertion-sort path; grid 4, block 512, dynamic smem 8192.",
+    "notes": "indices[r] = the 2048 column indices of the largest logits[r, :seq_len] (a set: the kernel emits them in atomic-counter order, so only the set is defined; the reference fixes descending order)."
+  }
+}

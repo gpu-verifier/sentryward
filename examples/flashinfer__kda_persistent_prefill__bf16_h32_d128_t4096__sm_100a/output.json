@@ -1,0 +1,66 @@
+{
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "not_run"
+  },
+  "diagnostics": [
+    {
+      "code": "process_memory_budget_exceeded",
+      "details": {
+        "cta_progress": 1,
+        "internal_stage": "value_view_construction",
+        "peak_rss_mib": 85295.1171875,
+        "resource": {
+          "kind": "memory",
+          "limit": 85274.0,
+          "origin": "configured_budget",
+          "unit": "MiB"
+        },
+        "rss_limit_mib": 85274
+      },
+      "stage": "equivalence"
+    }
+  ],
+  "elapsed_seconds": 277.196023865,
+  "internal": {
+    "active_stage": "semantic_ir.cta1",
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "cta_progress": 1,
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "not_run"
+            },
+            "prerequisite_result": "memory_budget_exceeded",
+            "prerequisite_status": "memory_limit_exceeded"
+          },
+          "stage": "value_view_construction"
+        }
+      ],
+      "prerequisite_status": "memory_limit_exceeded",
+      "stage": "semantic_ir.cta1"
+    },
+    "implementation": "cpp",
+    "memory_analysis_complete": false,
+    "peak_footprint_mib": 85295.1171875
+  },
+  "peak_rss_mib": 85295.1171875,
+  "resource": {
+    "kind": "memory",
+    "limit": 85274.0,
+    "origin": "configured_budget",
+    "unit": "MiB"
+  },
+  "result": "memory_budget_exceeded",
+  "rss_limit_mib": 85274,
+  "schema": "spverify.native-ptx-run/v1",
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "timeout_scope": "whole_pipeline",
+  "warnings_complete": false
+}

@@ -1,0 +1,87 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "kernel_cutlass_kernel___main__SGemm_object_at__tensorptrf32gmemalign16o256641256_tensorptrf32gmemalign16odiv64i64div641_tensorptrf32gmemalign16odiv256i64div2561_TiledCopy_TilerMN128181_TV_0",
+  "launch": {
+    "grid_dim": [
+      2,
+      2,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 24944
+  },
+  "arguments": [
+    {
+      "parameter": 1,
+      "type": "u32",
+      "value": 256,
+      "offset": 8
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "value": 64,
+      "offset": 12
+    },
+    {
+      "parameter": 1,
+      "type": "u64",
+      "value": 64,
+      "offset": 16
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "value": 256,
+      "offset": 8
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "value": 256,
+      "offset": 12
+    },
+    {
+      "parameter": 2,
+      "type": "u64",
+      "value": 256,
+      "offset": 16
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "pointer",
+      "object": "A",
+      "name": "A.ptr@0+0"
+    },
+    {
+      "parameter": 1,
+      "offset": 0,
+      "type": "pointer",
+      "object": "B",
+      "name": "B.ptr@1+0"
+    },
+    {
+      "parameter": 2,
+      "offset": 0,
+      "type": "pointer",
+      "object": "C",
+      "name": "C.ptr@2+0"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

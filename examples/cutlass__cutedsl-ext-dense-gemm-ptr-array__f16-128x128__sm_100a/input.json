@@ -1,0 +1,130 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "kernel_cutlass_kernel___main__DenseGemmPtrArrayKernel_object_at__tensorptri64gmemalign16o11_tensorptri64gmemalign16o11_tensorptri64gmemalign16o11_0",
+  "launch": {
+    "grid_dim": [
+      2,
+      2,
+      1
+    ],
+    "block_dim": [
+      192,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 99328
+  },
+  "arguments": [],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "pointer",
+      "object": "A_ptrs",
+      "name": "A_ptrs"
+    },
+    {
+      "parameter": 1,
+      "offset": 0,
+      "type": "pointer",
+      "object": "B_ptrs",
+      "name": "B_ptrs"
+    },
+    {
+      "parameter": 2,
+      "offset": 0,
+      "type": "pointer",
+      "object": "D_ptrs",
+      "name": "D_ptrs"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "object": "tma_workspace",
+      "name": "tma_workspace"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 3,
+      "element_type": "f16",
+      "global_shape": [
+        512,
+        256
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        1024
+      ],
+      "box_shape": [
+        64,
+        128
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 4,
+      "element_type": "f16",
+      "global_shape": [
+        256,
+        256
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        512
+      ],
+      "box_shape": [
+        32,
+        128
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "64B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "pointer_arrays": [
+    {
+      "parameter": 0,
+      "entries": [
+        {
+          "object": "A0"
+        }
+      ]
+    },
+    {
+      "parameter": 1,
+      "entries": [
+        {
+          "object": "B0"
+        }
+      ]
+    },
+    {
+      "parameter": 2,
+      "entries": [
+        {
+          "object": "D0"
+        }
+      ]
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

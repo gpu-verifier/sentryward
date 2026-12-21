@@ -1,0 +1,190 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "flashattn_gqa_decode_no_split_kernel",
+  "launch": {
+    "grid_dim": [
+      1,
+      8,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 83968
+  },
+  "arguments": [],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "K"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "Output",
+      "name": "Output"
+    },
+    {
+      "parameter": 2,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "Q"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "S",
+      "name": "S"
+    },
+    {
+      "parameter": 4,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "V"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "cu_seqlens_k",
+      "name": "cu_seqlens_k"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "s_aux",
+      "name": "s_aux"
+    }
+  ],
+  "shape_arrays": [
+    {
+      "parameter": 5,
+      "offset": 0,
+      "element_type": "s32",
+      "shapes": [
+        [
+          0
+        ],
+        [
+          576
+        ]
+      ]
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "cu_seqlens_k",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "cu_seqlens_k",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 576
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 0,
+      "object": "K",
+      "element_type": "f16",
+      "global_shape": [
+        128,
+        576,
+        8
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        2048,
+        256
+      ],
+      "box_shape": [
+        64,
+        128,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 2,
+      "object": "Q",
+      "element_type": "f16",
+      "global_shape": [
+        128,
+        32,
+        1
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        256,
+        8192
+      ],
+      "box_shape": [
+        64,
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 4,
+      "object": "V",
+      "element_type": "f16",
+      "global_shape": [
+        128,
+        576,
+        8
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        2048,
+        256
+      ],
+      "box_shape": [
+        64,
+        128,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

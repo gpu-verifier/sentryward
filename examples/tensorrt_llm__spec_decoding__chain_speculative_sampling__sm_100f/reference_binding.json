@@ -1,0 +1,299 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global10:draftProbs": "draftProbs",
+      "6:global13:draftTokenIds": "draftTokenIds",
+      "6:global11:targetProbs": "targetProbs",
+      "6:global4:seed": "seed",
+      "6:global6:offset": "offset"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global10:draftProbs": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4,
+          4,
+          32000
+        ],
+        "source_strides_bytes": [
+          512000,
+          128000,
+          4
+        ],
+        "target_strides_bytes": [
+          512000,
+          128000,
+          4
+        ]
+      },
+      "6:global13:draftTokenIds": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4,
+          4
+        ],
+        "source_strides_bytes": [
+          16,
+          4
+        ],
+        "target_strides_bytes": [
+          16,
+          4
+        ]
+      },
+      "6:global11:targetProbs": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4,
+          5,
+          32000
+        ],
+        "source_strides_bytes": [
+          640000,
+          128000,
+          4
+        ],
+        "target_strides_bytes": [
+          640000,
+          128000,
+          4
+        ]
+      },
+      "6:global4:seed": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          4
+        ],
+        "source_strides_bytes": [
+          8
+        ],
+        "target_strides_bytes": [
+          8
+        ]
+      },
+      "6:global6:offset": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          4
+        ],
+        "source_strides_bytes": [
+          8
+        ],
+        "target_strides_bytes": [
+          8
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global10:draftProbs": "draftProbs",
+      "6:global13:draftTokenIds": "draftTokenIds",
+      "6:global11:targetProbs": "targetProbs",
+      "6:global4:seed": "seed",
+      "6:global6:offset": "offset"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global10:draftProbs": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4,
+          4,
+          32000
+        ],
+        "source_strides_bytes": [
+          512000,
+          128000,
+          4
+        ],
+        "target_strides_bytes": [
+          512000,
+          128000,
+          4
+        ]
+      },
+      "6:global13:draftTokenIds": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4,
+          4
+        ],
+        "source_strides_bytes": [
+          16,
+          4
+        ],
+        "target_strides_bytes": [
+          16,
+          4
+        ]
+      },
+      "6:global11:targetProbs": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4,
+          5,
+          32000
+        ],
+        "source_strides_bytes": [
+          640000,
+          128000,
+          4
+        ],
+        "target_strides_bytes": [
+          640000,
+          128000,
+          4
+        ]
+      },
+      "6:global4:seed": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          4
+        ],
+        "source_strides_bytes": [
+          8
+        ],
+        "target_strides_bytes": [
+          8
+        ]
+      },
+      "6:global6:offset": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          4
+        ],
+        "source_strides_bytes": [
+          8
+        ],
+        "target_strides_bytes": [
+          8
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN12tensorrt_llm3_v17kernels20speculative_decoding67_GLOBAL__N__030c021a_34_chainSpeculativeSamplingKernels_cu_3fac69be30chainSpeculativeSamplingKernelILi1024ELi4EEEvNS2_30ChainSpeculativeSamplingParamsE_param_0+56": {
+        "type": "s32",
+        "literal": "4"
+      },
+      "_ZN12tensorrt_llm3_v17kernels20speculative_decoding67_GLOBAL__N__030c021a_34_chainSpeculativeSamplingKernels_cu_3fac69be30chainSpeculativeSamplingKernelILi1024ELi4EEEvNS2_30ChainSpeculativeSamplingParamsE_param_0+60": {
+        "type": "s32",
+        "literal": "4"
+      },
+      "_ZN12tensorrt_llm3_v17kernels20speculative_decoding67_GLOBAL__N__030c021a_34_chainSpeculativeSamplingKernels_cu_3fac69be30chainSpeculativeSamplingKernelILi1024ELi4EEEvNS2_30ChainSpeculativeSamplingParamsE_param_0+64": {
+        "type": "s32",
+        "literal": "32000"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global14:outputTokenIds",
+        "right_allocation": "6:global14:outputTokenIds",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4,
+          5
+        ],
+        "left_strides_bytes": [
+          20,
+          4
+        ],
+        "right_strides_bytes": [
+          20,
+          4
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global15:outputNumTokens",
+        "right_allocation": "6:global15:outputNumTokens",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4
+        ],
+        "left_strides_bytes": [
+          4
+        ],
+        "right_strides_bytes": [
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "draftProbs",
+        "allocation": "6:global10:draftProbs",
+        "dtype": "float32"
+      },
+      {
+        "name": "draftTokenIds",
+        "allocation": "6:global13:draftTokenIds",
+        "dtype": "int32"
+      },
+      {
+        "name": "targetProbs",
+        "allocation": "6:global11:targetProbs",
+        "dtype": "float32"
+      },
+      {
+        "name": "seed",
+        "allocation": "6:global4:seed",
+        "dtype": "int64"
+      },
+      {
+        "name": "offset",
+        "allocation": "6:global6:offset",
+        "dtype": "int64"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tensorrt_llm__spec_decoding__chain_speculative_sampling__sm_100f.ptx",
+    "optimized_input": "examples/tensorrt_llm__spec_decoding__chain_speculative_sampling__sm_100f/input.json",
+    "optimized_input_sha256": "f8781e09264f86fe9d4e598c5bfca8d54762717bdaca23553256759b4bd63f76",
+    "ptx_sha256": "dfb1e7b5dfcf93c841009f50c5e3aad7744a178e7597acf693b3fde8a3cc699a",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "chainSpeculativeSamplingKernel<1024, 4> (speculativeDecoding/chainSpeculativeSamplingKernels.cu), invokeChainSpeculativeSampling; torch op trtllm::chain_speculative_sampling",
+    "upstream": [
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/speculativeDecoding/chainSpeculativeSamplingKernels.h#L30-L60",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/speculativeDecoding/chainSpeculativeSamplingKernels.cu#L97-L251",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/fusedSampling/fusedSamplingKernels.h#L29-L33"
+    ],
+    "scope": "batch 4, 4 draft tokens, vocab 32000, f32 probabilities; per-request int64 seed / offset tensors.",
+    "notes": "Reference = the contract's chain verification with the request's Philox stream curand_init(seed, 2^63 | offset, 0): accept tests on draws 0..pos, resample with 1 - u of the next draw by inverse CDF of the residual (or the target)."
+  }
+}

@@ -1,0 +1,191 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "chunk_scan_fwd_kernel",
+  "launch": {
+    "grid_dim": [
+      8,
+      4,
+      4
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 67840
+  },
+  "arguments": [],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "C",
+      "name": "C"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "D",
+      "name": "D"
+    },
+    {
+      "parameter": 2,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "Output"
+    },
+    {
+      "parameter": 3,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "cb"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "dA_cumsum",
+      "name": "dA_cumsum"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "dt",
+      "name": "dt"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "prev_states",
+      "name": "prev_states"
+    },
+    {
+      "parameter": 7,
+      "type": "pointer",
+      "space": "global",
+      "object": "x",
+      "name": "x"
+    },
+    {
+      "parameter": 8,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "x"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 2,
+      "object": "Output",
+      "element_type": "f16",
+      "global_shape": [
+        64,
+        1024,
+        8,
+        1
+      ],
+      "box_shape": [
+        64,
+        64,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero",
+      "coordinate_strides_bytes": [
+        2,
+        1024,
+        128,
+        1048576
+      ]
+    },
+    {
+      "parameter": 3,
+      "object": "cb",
+      "element_type": "f16",
+      "global_shape": [
+        256,
+        256,
+        1,
+        4,
+        1
+      ],
+      "box_shape": [
+        64,
+        64,
+        1,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero",
+      "coordinate_strides_bytes": [
+        2,
+        512,
+        131072,
+        131072,
+        524288
+      ]
+    },
+    {
+      "parameter": 8,
+      "object": "x",
+      "element_type": "f16",
+      "global_shape": [
+        64,
+        1024,
+        8,
+        1
+      ],
+      "box_shape": [
+        64,
+        64,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero",
+      "coordinate_strides_bytes": [
+        2,
+        1024,
+        128,
+        1048576
+      ]
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

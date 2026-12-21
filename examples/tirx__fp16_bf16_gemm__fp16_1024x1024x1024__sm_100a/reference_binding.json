@@ -1,0 +1,140 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:a": "a",
+      "6:global1:b": "b"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:a": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      },
+      "6:global1:b": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:a": "a",
+      "6:global1:b": "b"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:a": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      },
+      "6:global1:b": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global1:d",
+    "right_allocation": "6:global1:d",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      1024,
+      1024
+    ],
+    "left_strides_bytes": [
+      2048,
+      2
+    ],
+    "right_strides_bytes": [
+      2048,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "a",
+        "allocation": "6:global1:a",
+        "dtype": "float16"
+      },
+      {
+        "name": "b",
+        "allocation": "6:global1:b",
+        "dtype": "float16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tirx__fp16_bf16_gemm__fp16_1024x1024x1024__sm_100a.ptx",
+    "optimized_input": "examples/tirx__fp16_bf16_gemm__fp16_1024x1024x1024__sm_100a/input.json",
+    "optimized_input_sha256": "c76edb2aaeba32d9eb2a038becc19bad4f38844b1d5543f543640449472ca470",
+    "ptx_sha256": "50388b08d40a1f164c0341aadb859c239f8ff5cd83b7d02d70b74ee6961d4f7d",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "TIRx-kernels tirx_kernels/gemm/fp16_bf16_gemm.py (persistent 2-CTA tcgen05 GEMM with CLC scheduler)",
+    "upstream": [
+      "https://github.com/mlc-ai/TIRx-kernels/blob/16f05fc1dd50d4646b8790f3365f251216a1047a/tirx_kernels/gemm/fp16_bf16_gemm.py#L16-L28",
+      "https://github.com/mlc-ai/TIRx-kernels/blob/16f05fc1dd50d4646b8790f3365f251216a1047a/tirx_kernels/gemm/fp16_bf16_gemm.py#L849-L861"
+    ],
+    "scope": "config fp16_1024x1024x1024 (bench_suite small row): A [1024,1024] fp16, B [1024,1024] fp16 ([N,K], K-major), D [1024,1024] fp16; grid 128, block 256, cluster 2x1, smem 222208 B; tensor maps (A/B 3-D {64-elem K chunk, row, K/64}, swizzle 128B; D 2-D box 32x128, swizzle 64B).",
+    "notes": "D = A @ B^T (run_test: C_ref = torch.matmul(A, B.T)); f32 accumulation in TMEM, one rounding to fp16."
+  }
+}

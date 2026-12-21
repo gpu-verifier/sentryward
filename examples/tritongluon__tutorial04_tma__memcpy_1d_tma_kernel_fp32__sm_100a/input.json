@@ -1,0 +1,140 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "memcpy_1d_tma_kernel",
+  "launch": {
+    "grid_dim": [
+      8,
+      1,
+      1
+    ],
+    "block_dim": [
+      32,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 264
+  },
+  "arguments": [
+    {
+      "parameter": 1,
+      "type": "b32",
+      "value": 500
+    },
+    {
+      "parameter": 2,
+      "type": "b64",
+      "value": 1
+    },
+    {
+      "parameter": 4,
+      "type": "b32",
+      "value": 500
+    },
+    {
+      "parameter": 5,
+      "type": "b64",
+      "value": 1
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 7,
+      "type": "pointer",
+      "value": null
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 1,
+      "type": "b32",
+      "name": "in_desc.shape[0]"
+    },
+    {
+      "parameter": 2,
+      "type": "b64",
+      "name": "in_desc.strides[0]"
+    },
+    {
+      "parameter": 3,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 4,
+      "type": "b32",
+      "name": "out_desc.shape[0]"
+    },
+    {
+      "parameter": 5,
+      "type": "b64",
+      "name": "out_desc.strides[0]"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "name": "global_scratch"
+    },
+    {
+      "parameter": 7,
+      "type": "pointer",
+      "name": "profile_scratch"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 0,
+      "object": "in_desc",
+      "element_type": "f32",
+      "global_shape": [
+        500
+      ],
+      "coordinate_strides_bytes": [
+        4
+      ],
+      "box_shape": [
+        64
+      ],
+      "element_strides": [
+        1
+      ],
+      "swizzle": "none",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 3,
+      "object": "out_desc",
+      "element_type": "f32",
+      "global_shape": [
+        500
+      ],
+      "coordinate_strides_bytes": [
+        4
+      ],
+      "box_shape": [
+        64
+      ],
+      "element_strides": [
+        1
+      ],
+      "swizzle": "none",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

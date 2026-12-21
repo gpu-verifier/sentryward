@@ -1,0 +1,202 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "grouped_matmul_kernel",
+  "launch": {
+    "grid_dim": [
+      148,
+      1,
+      1
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 98320
+  },
+  "arguments": [
+    {
+      "parameter": 5,
+      "type": "b32",
+      "value": 4
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 7,
+      "type": "pointer",
+      "value": null
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "group_a_ptrs",
+      "name": "group_a_ptrs"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "group_b_ptrs",
+      "name": "group_b_ptrs"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "group_c_ptrs",
+      "name": "group_c_ptrs"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "group_gemm_sizes",
+      "name": "group_gemm_sizes"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "g_lds",
+      "name": "g_lds"
+    },
+    {
+      "parameter": 5,
+      "type": "b32",
+      "name": "group_size"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "name": "global_scratch"
+    },
+    {
+      "parameter": 7,
+      "type": "pointer",
+      "name": "profile_scratch"
+    }
+  ],
+  "pointer_arrays": [
+    {
+      "parameter": 0,
+      "entries": [
+        {
+          "object": "A0"
+        },
+        {
+          "object": "A1"
+        },
+        {
+          "object": "A2"
+        },
+        {
+          "object": "A3"
+        }
+      ]
+    },
+    {
+      "parameter": 1,
+      "entries": [
+        {
+          "object": "B0"
+        },
+        {
+          "object": "B1"
+        },
+        {
+          "object": "B2"
+        },
+        {
+          "object": "B3"
+        }
+      ]
+    },
+    {
+      "parameter": 2,
+      "entries": [
+        {
+          "object": "C0"
+        },
+        {
+          "object": "C1"
+        },
+        {
+          "object": "C2"
+        },
+        {
+          "object": "C3"
+        }
+      ]
+    }
+  ],
+  "shape_arrays": [
+    {
+      "parameter": 3,
+      "element_type": "s32",
+      "shapes": [
+        [
+          1024,
+          1024,
+          1024
+        ],
+        [
+          512,
+          512,
+          512
+        ],
+        [
+          256,
+          256,
+          256
+        ],
+        [
+          128,
+          128,
+          128
+        ]
+      ]
+    },
+    {
+      "parameter": 4,
+      "element_type": "s32",
+      "shapes": [
+        [
+          1024,
+          1024,
+          1024
+        ],
+        [
+          512,
+          512,
+          512
+        ],
+        [
+          256,
+          256,
+          256
+        ],
+        [
+          128,
+          128,
+          128
+        ]
+      ]
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

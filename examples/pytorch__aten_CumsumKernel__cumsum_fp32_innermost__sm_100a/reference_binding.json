@@ -1,0 +1,116 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:x": "x"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          64,
+          1000
+        ],
+        "source_strides_bytes": [
+          4000,
+          4
+        ],
+        "target_strides_bytes": [
+          4000,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:x": "x"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          64,
+          1000
+        ],
+        "source_strides_bytes": [
+          4000,
+          4
+        ],
+        "target_strides_bytes": [
+          4000,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN2at6native32tensor_kernel_scan_innermost_dimIfSt4plusIfEEEvPT_PKS4_jjjS4_T0__param_2+0": {
+        "type": "u32",
+        "literal": "64"
+      },
+      "_ZN2at6native32tensor_kernel_scan_innermost_dimIfSt4plusIfEEEvPT_PKS4_jjjS4_T0__param_3+0": {
+        "type": "u32",
+        "literal": "1000"
+      },
+      "_ZN2at6native32tensor_kernel_scan_innermost_dimIfSt4plusIfEEEvPT_PKS4_jjjS4_T0__param_4+0": {
+        "type": "u32",
+        "literal": "6"
+      },
+      "_ZN2at6native32tensor_kernel_scan_innermost_dimIfSt4plusIfEEEvPT_PKS4_jjjS4_T0__param_5+0": {
+        "type": "f32",
+        "literal": "0.0"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global3:out",
+    "right_allocation": "6:global3:out",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      64,
+      1000
+    ],
+    "left_strides_bytes": [
+      4000,
+      4
+    ],
+    "right_strides_bytes": [
+      4000,
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "x",
+        "allocation": "6:global1:x",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/pytorch__aten_CumsumKernel__cumsum_fp32_innermost__sm_100a.ptx",
+    "optimized_input": "examples/pytorch__aten_CumsumKernel__cumsum_fp32_innermost__sm_100a/input.json",
+    "optimized_input_sha256": "1fe0d0364a0418434977ebb3cbbb0f309474202a21ccc6f35a36e72e9c38bcfe",
+    "ptx_sha256": "f649903cfaa3fdb0aa18d687abfc7349476ec359eea7552a5011b0141b593362",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "tensor_kernel_scan_innermost_dim<float, std::plus<float>> (ScanUtils.cuh), launched by scan_innermost_dim L424-L447 from cumsum_cuda_kernel (CumsumKernel.cu)",
+    "upstream": [
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/ScanUtils.cuh#L18-L38",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/ScanUtils.cuh#L424-L447",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/CumsumKernel.cu"
+    ],
+    "scope": "torch.cumsum(x, -1), x fp32 [64, 1000] contiguous; grid 8, block (64, 8), smem 4096; param 6 (std::plus, empty) unused."
+  }
+}

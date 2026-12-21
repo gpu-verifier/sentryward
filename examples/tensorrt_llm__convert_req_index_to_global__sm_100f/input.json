@@ -1,0 +1,206 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN12tensorrt_llm3_v17kernels29convertReqIndexToGlobalKernelEPKiS3_S3_Piiiiiillllll",
+  "launch": {
+    "grid_dim": [
+      4,
+      8,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 2048
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "value": 64
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "value": 64
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "value": 64
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "value": 0
+    },
+    {
+      "parameter": 9,
+      "type": "u64",
+      "value": 64
+    },
+    {
+      "parameter": 10,
+      "type": "u64",
+      "value": 1
+    },
+    {
+      "parameter": 11,
+      "type": "u64",
+      "value": 2048
+    },
+    {
+      "parameter": 12,
+      "type": "u64",
+      "value": 1
+    },
+    {
+      "parameter": 13,
+      "type": "u64",
+      "value": 2048
+    },
+    {
+      "parameter": 14,
+      "type": "u64",
+      "value": 1
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "req_idx",
+      "name": "req_idx"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "block_table",
+      "name": "block_table"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "topk_indices",
+      "name": "topk_indices"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "global_indices",
+      "name": "global_indices"
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "numTopkTokens"
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "name": "maxNumBlocksPerReq"
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "name": "blockSize"
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "name": "strideFactor"
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "name": "layerId"
+    },
+    {
+      "parameter": 9,
+      "type": "u64",
+      "name": "btStride0"
+    },
+    {
+      "parameter": 10,
+      "type": "u64",
+      "name": "btStride1"
+    },
+    {
+      "parameter": 11,
+      "type": "u64",
+      "name": "tiStride0"
+    },
+    {
+      "parameter": 12,
+      "type": "u64",
+      "name": "tiStride1"
+    },
+    {
+      "parameter": 13,
+      "type": "u64",
+      "name": "outStride0"
+    },
+    {
+      "parameter": 14,
+      "type": "u64",
+      "name": "outStride1"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "req_idx",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "req_idx",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 3
+    },
+    {
+      "object": "block_table",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "block_table",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 255
+    },
+    {
+      "object": "topk_indices",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "topk_indices",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 4095
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

@@ -1,0 +1,249 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "sparse_flashmla_prefill_head64_phase1_kernel",
+  "launch": {
+    "grid_dim": [
+      128,
+      1,
+      1
+    ],
+    "block_dim": [
+      384,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 230636
+  },
+  "arguments": [],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "attn_sink",
+      "name": "attn_sink"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "indices",
+      "name": "indices"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "lse",
+      "name": "lse"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "max_logits",
+      "name": "max_logits"
+    },
+    {
+      "parameter": 4,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 5,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 6,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 7,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 8,
+      "offset": 0,
+      "type": "tensor_map"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 4,
+      "object": "Q",
+      "element_type": "bf16",
+      "global_shape": [
+        64,
+        64,
+        8,
+        128
+      ],
+      "global_strides_bytes": [
+        1024,
+        128,
+        65536
+      ],
+      "box_shape": [
+        64,
+        64,
+        8,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 5,
+      "object": "O",
+      "element_type": "bf16",
+      "global_shape": [
+        512,
+        8192
+      ],
+      "global_strides_bytes": [
+        1024
+      ],
+      "box_shape": [
+        64,
+        64
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 6,
+      "object": "O",
+      "element_type": "bf16",
+      "global_shape": [
+        512,
+        8192
+      ],
+      "global_strides_bytes": [
+        1024
+      ],
+      "box_shape": [
+        64,
+        64
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 7,
+      "object": "KV",
+      "element_type": "bf16",
+      "global_shape": [
+        256,
+        8192
+      ],
+      "global_strides_bytes": [
+        1024
+      ],
+      "box_shape": [
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 8,
+      "object": "KV",
+      "element_type": "bf16",
+      "global_shape": [
+        256,
+        8192
+      ],
+      "global_strides_bytes": [
+        1024
+      ],
+      "box_shape": [
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero",
+      "base_byte_offset": 512
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "indices",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "indices",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 8191
+    }
+  ],
+  "branch_decisions": [
+    {
+      "line": 2550,
+      "taken": false,
+      "note": "Always take the O-rescale path at the rescale warp vote (any lane's row max grew by more than the threshold). Analysis scope: pattern-based scenario; conclusions are conditional on this branch choice."
+    },
+    {
+      "line": 3915,
+      "taken": true,
+      "note": "Take the have-valid-indices side of the epilogue warp vote (any lane's softmax row sum is nonzero, sparse_prefill_head64_phase1.py L980-L990): the benchmark draws every top-k index with torch.randint(0, s_kv) and does not inject invalid indices or a top-k length (sparse_prefill_head64_phase1.py L142-L153), so each row has valid tokens. Analysis scope: pattern-based scenario; conclusions are conditional on this branch choice."
+    },
+    {
+      "line": 4493,
+      "taken": false,
+      "note": "Take the have-valid-indices side of the epilogue warp vote (any lane's softmax row sum is nonzero, sparse_prefill_head64_phase1.py L980-L990): the benchmark draws every top-k index with torch.randint(0, s_kv) and does not inject invalid indices or a top-k length (sparse_prefill_head64_phase1.py L142-L153), so each row has valid tokens. Analysis scope: pattern-based scenario; conclusions are conditional on this branch choice."
+    },
+    {
+      "line": 4976,
+      "taken": false,
+      "note": "Take the have-valid-indices side of the epilogue warp vote (any lane's softmax row sum is nonzero, sparse_prefill_head64_phase1.py L980-L990): the benchmark draws every top-k index with torch.randint(0, s_kv) and does not inject invalid indices or a top-k length (sparse_prefill_head64_phase1.py L142-L153), so each row has valid tokens. Analysis scope: pattern-based scenario; conclusions are conditional on this branch choice."
+    },
+    {
+      "line": 5459,
+      "taken": false,
+      "note": "Take the have-valid-indices side of the epilogue warp vote (any lane's softmax row sum is nonzero, sparse_prefill_head64_phase1.py L980-L990): the benchmark draws every top-k index with torch.randint(0, s_kv) and does not inject invalid indices or a top-k length (sparse_prefill_head64_phase1.py L142-L153), so each row has valid tokens. Analysis scope: pattern-based scenario; conclusions are conditional on this branch choice."
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

@@ -1,0 +1,174 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:x": "x",
+      "6:global6:target": "target"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          32,
+          64
+        ],
+        "source_strides_bytes": [
+          256,
+          4
+        ],
+        "target_strides_bytes": [
+          256,
+          4
+        ]
+      },
+      "6:global6:target": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          32,
+          64
+        ],
+        "source_strides_bytes": [
+          512,
+          8
+        ],
+        "target_strides_bytes": [
+          512,
+          8
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:x": "x",
+      "6:global6:target": "target"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          32,
+          64
+        ],
+        "source_strides_bytes": [
+          256,
+          4
+        ],
+        "target_strides_bytes": [
+          256,
+          4
+        ]
+      },
+      "6:global6:target": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          32,
+          64
+        ],
+        "source_strides_bytes": [
+          512,
+          8
+        ],
+        "target_strides_bytes": [
+          512,
+          8
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN2at6native61_GLOBAL__N__f3b7c9e9_28_MultiLabelMarginCriterion_cu_26f6785b37multilabel_margin_loss_forward_kernelIffEEvPT_PKS3_PKlS4_iib_param_4+0": {
+        "type": "u32",
+        "literal": "32"
+      },
+      "_ZN2at6native61_GLOBAL__N__f3b7c9e9_28_MultiLabelMarginCriterion_cu_26f6785b37multilabel_margin_loss_forward_kernelIffEEvPT_PKS3_PKlS4_iib_param_5+0": {
+        "type": "u32",
+        "literal": "64"
+      },
+      "_ZN2at6native61_GLOBAL__N__f3b7c9e9_28_MultiLabelMarginCriterion_cu_26f6785b37multilabel_margin_loss_forward_kernelIffEEvPT_PKS3_PKlS4_iib_param_6+0": {
+        "type": "u8",
+        "literal": "1"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global10:output_tmp",
+        "right_allocation": "6:global10:output_tmp",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          32
+        ],
+        "left_strides_bytes": [
+          4
+        ],
+        "right_strides_bytes": [
+          4
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global9:is_target",
+        "right_allocation": "6:global9:is_target",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          32,
+          64
+        ],
+        "left_strides_bytes": [
+          256,
+          4
+        ],
+        "right_strides_bytes": [
+          256,
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "x",
+        "allocation": "6:global1:x",
+        "dtype": "float32"
+      },
+      {
+        "name": "target",
+        "allocation": "6:global6:target",
+        "dtype": "int64"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/pytorch__aten_MultiLabelMarginCriterion__multilabel_margin_fwd_fp32__sm_100a.ptx",
+    "optimized_input": "examples/pytorch__aten_MultiLabelMarginCriterion__multilabel_margin_fwd_fp32__sm_100a/input.json",
+    "optimized_input_sha256": "27d005ed4efa7c1ab122373e21b07d5e0e4d980bc2d59945daca62d0ff58fc48",
+    "ptx_sha256": "5b72caf9cf33bf28efd607104bae49703accb5fe23c29ae94f1d7334122afe73",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "multilabel_margin_loss_forward_kernel<float, float> (MultiLabelMarginCriterion.cu L57-L126), launcher L250-L300",
+    "upstream": [
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/MultiLabelMarginCriterion.cu#L57-L126",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/MultiLabelMarginCriterion.cu#L200-L300"
+    ],
+    "scope": "multilabel_margin_loss(x, y) per-sample kernel, x fp32 [32, 64], y int64 [32, 64] with values in [0, 63] (scenario: no -1 terminator), outputs output_tmp fp32 [32] (already divided by dim and nframe) and is_target fp32 [32, 64]; grid 32, block 128."
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "kernel_cutlass_kernel_flash_attncutecu_blocks_kernelCuBlocksToBatchKernel_object_at__tensorptri32gmemo1_tensorptri32gmemo1_0",
+  "launch": {
+    "grid_dim": [
+      1,
+      1,
+      1
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 9,
+      "offset": 8
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "value": 64,
+      "offset": 8
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "cu_total_blocks",
+      "name": "cu_total_blocks"
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "p0.8.shape_leaf_0",
+      "offset": 8
+    },
+    {
+      "parameter": 1,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "blocks_to_batch",
+      "name": "blocks_to_batch"
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "name": "p1.8.shape_leaf_0",
+      "offset": 8
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "cu_total_blocks",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "cu_total_blocks",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 64
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

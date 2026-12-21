@@ -1,0 +1,159 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "main_kernel",
+  "launch": {
+    "grid_dim": [
+      4,
+      2,
+      4
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 24576
+  },
+  "arguments": [],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "BlockSparseMask",
+      "name": "BlockSparseMask"
+    },
+    {
+      "parameter": 1,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "K"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "Output",
+      "name": "Output"
+    },
+    {
+      "parameter": 3,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "Q"
+    },
+    {
+      "parameter": 4,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "V"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 1,
+      "object": "K",
+      "element_type": "f16",
+      "global_shape": [
+        64,
+        256,
+        2,
+        4
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        128,
+        32768,
+        65536
+      ],
+      "box_shape": [
+        64,
+        64,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 3,
+      "object": "Q",
+      "element_type": "f16",
+      "global_shape": [
+        64,
+        256,
+        2,
+        4
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        128,
+        32768,
+        65536
+      ],
+      "box_shape": [
+        64,
+        64,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 4,
+      "object": "V",
+      "element_type": "f16",
+      "global_shape": [
+        64,
+        256,
+        2,
+        4
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        128,
+        32768,
+        65536
+      ],
+      "box_shape": [
+        64,
+        64,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

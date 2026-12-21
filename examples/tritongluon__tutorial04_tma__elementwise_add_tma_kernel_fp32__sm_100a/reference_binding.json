@@ -1,0 +1,196 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global6:a_desc": "a_desc",
+      "6:global6:b_desc": "b_desc"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:a_desc": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1000,
+          2000
+        ],
+        "source_strides_bytes": [
+          8000,
+          4
+        ],
+        "target_strides_bytes": [
+          8000,
+          4
+        ]
+      },
+      "6:global6:b_desc": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1000,
+          2000
+        ],
+        "source_strides_bytes": [
+          8000,
+          4
+        ],
+        "target_strides_bytes": [
+          8000,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global6:a_desc": "a_desc",
+      "6:global6:b_desc": "b_desc"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:a_desc": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1000,
+          2000
+        ],
+        "source_strides_bytes": [
+          8000,
+          4
+        ],
+        "target_strides_bytes": [
+          8000,
+          4
+        ]
+      },
+      "6:global6:b_desc": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1000,
+          2000
+        ],
+        "source_strides_bytes": [
+          8000,
+          4
+        ],
+        "target_strides_bytes": [
+          8000,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "elementwise_add_tma_kernel_param_1+0": {
+        "type": "b32",
+        "literal": "1000"
+      },
+      "elementwise_add_tma_kernel_param_2+0": {
+        "type": "b32",
+        "literal": "2000"
+      },
+      "elementwise_add_tma_kernel_param_3+0": {
+        "type": "b64",
+        "literal": "2000"
+      },
+      "elementwise_add_tma_kernel_param_4+0": {
+        "type": "b64",
+        "literal": "1"
+      },
+      "elementwise_add_tma_kernel_param_6+0": {
+        "type": "b32",
+        "literal": "1000"
+      },
+      "elementwise_add_tma_kernel_param_7+0": {
+        "type": "b32",
+        "literal": "2000"
+      },
+      "elementwise_add_tma_kernel_param_8+0": {
+        "type": "b64",
+        "literal": "2000"
+      },
+      "elementwise_add_tma_kernel_param_9+0": {
+        "type": "b64",
+        "literal": "1"
+      },
+      "elementwise_add_tma_kernel_param_11+0": {
+        "type": "b32",
+        "literal": "1000"
+      },
+      "elementwise_add_tma_kernel_param_12+0": {
+        "type": "b32",
+        "literal": "2000"
+      },
+      "elementwise_add_tma_kernel_param_13+0": {
+        "type": "b64",
+        "literal": "2000"
+      },
+      "elementwise_add_tma_kernel_param_14+0": {
+        "type": "b64",
+        "literal": "1"
+      },
+      "elementwise_add_tma_kernel_param_15+0": {
+        "type": "b32",
+        "literal": "1000"
+      },
+      "elementwise_add_tma_kernel_param_16+0": {
+        "type": "b32",
+        "literal": "2000"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global6:c_desc",
+    "right_allocation": "6:global6:c_desc",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      1000,
+      2000
+    ],
+    "left_strides_bytes": [
+      8000,
+      4
+    ],
+    "right_strides_bytes": [
+      8000,
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "A",
+        "allocation": "6:global6:a_desc",
+        "dtype": "float32"
+      },
+      {
+        "name": "B",
+        "allocation": "6:global6:b_desc",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tritongluon__tutorial04_tma__elementwise_add_tma_kernel_fp32__sm_100a.ptx",
+    "optimized_input": "examples/tritongluon__tutorial04_tma__elementwise_add_tma_kernel_fp32__sm_100a/input.json",
+    "optimized_input_sha256": "62865cf38fdc737415ce90e392d49a95834bb85087c1d0a2d4c6fbb334f988e8",
+    "ptx_sha256": "77e6a534f7a097e28c4d67c98b9e56e57b87ba0916e0024af7e5f9890bb46c34",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "python/tutorials/gluon/04-tma.py elementwise_add_tma_kernel (Triton 3.9.0+git59231e10, ptxas 13.5, PTX ISA 9.5); instantiation: fp32 [1000,2000] XBLOCK=32 YBLOCK=64 num_buffers=2",
+    "upstream": [
+      "https://github.com/triton-lang/triton/blob/59231e1093a6a66fed065821231d488cc881b123/python/tutorials/gluon/04-tma.py"
+    ],
+    "scope": "fp32 [1000, 2000] row-major A, B, C through TMA descriptors (host block [32, 64]), num_buffers=2 (upstream test point). Launch from the compiler record: grid [32, 1, 1], block [128, 1, 1], cluster [1, 1, 1], dynamic smem 40976; TMA boxes/swizzle from tensordesc_meta; scratch pointers null (sizes 0).",
+    "notes": "C = A + B."
+  }
+}

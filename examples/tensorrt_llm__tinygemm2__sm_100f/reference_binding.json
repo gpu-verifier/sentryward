@@ -1,0 +1,188 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global3:act": "act",
+      "6:global6:weight": "weight",
+      "6:global4:bias": "bias"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global3:act": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8,
+          2880
+        ],
+        "source_strides_bytes": [
+          5760,
+          2
+        ],
+        "target_strides_bytes": [
+          5760,
+          2
+        ]
+      },
+      "6:global6:weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          2880
+        ],
+        "source_strides_bytes": [
+          5760,
+          2
+        ],
+        "target_strides_bytes": [
+          5760,
+          2
+        ]
+      },
+      "6:global4:bias": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global3:act": "act",
+      "6:global6:weight": "weight",
+      "6:global4:bias": "bias"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global3:act": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8,
+          2880
+        ],
+        "source_strides_bytes": [
+          5760,
+          2
+        ],
+        "target_strides_bytes": [
+          5760,
+          2
+        ]
+      },
+      "6:global6:weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          2880
+        ],
+        "source_strides_bytes": [
+          5760,
+          2
+        ],
+        "target_strides_bytes": [
+          5760,
+          2
+        ]
+      },
+      "6:global4:bias": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_Z15tinygemm_kernelILi16ELi16ELi8ELi64ELi16ELi4ELb0EEvP13__nv_bfloat16S1_S1_S1_iii14CUtensorMap_stS2_P7Profile_param_4+0": {
+        "type": "u32",
+        "literal": "128"
+      },
+      "_Z15tinygemm_kernelILi16ELi16ELi8ELi64ELi16ELi4ELb0EEvP13__nv_bfloat16S1_S1_S1_iii14CUtensorMap_stS2_P7Profile_param_5+0": {
+        "type": "u32",
+        "literal": "8"
+      },
+      "_Z15tinygemm_kernelILi16ELi16ELi8ELi64ELi16ELi4ELb0EEvP13__nv_bfloat16S1_S1_S1_iii14CUtensorMap_stS2_P7Profile_param_6+0": {
+        "type": "u32",
+        "literal": "2880"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global3:out",
+    "right_allocation": "6:global3:out",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      8,
+      128
+    ],
+    "left_strides_bytes": [
+      256,
+      2
+    ],
+    "right_strides_bytes": [
+      256,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "act",
+        "allocation": "6:global3:act",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "weight",
+        "allocation": "6:global6:weight",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "bias",
+        "allocation": "6:global4:bias",
+        "dtype": "bfloat16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tensorrt_llm__tinygemm2__sm_100f.ptx",
+    "optimized_input": "examples/tensorrt_llm__tinygemm2__sm_100f/input.json",
+    "optimized_input_sha256": "1e0fe006c5f8d4e11f28491fd9f78aec3a4c42ee6466510fe406ac1078a2b0b9",
+    "ptx_sha256": "3e7c4ce3c769183f49f84087301c52e0a0d4217d4c3322f7d2048d0616f11f72",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "tinygemm_kernel<16, 16, 8, 64, 16 stages, unroll 4, PROFILE false> (cpp/tensorrt_llm/kernels/tinygemm2/tinygemm2_kernel.cuh L175-L470), launcher launch_tinygemm2 (tinygemm2_cuda.cu L25-L88)",
+    "upstream": [
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/tinygemm2/tinygemm2_cuda.cu",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/tinygemm2/tinygemm2_kernel.cuh"
+    ],
+    "scope": "GPT-OSS-120B MoE router, 8 decode tokens: act bf16 [8, 2880], weight bf16 [128, 2880], bias bf16 [128], out bf16 [8, 128]; tensor maps as cuTensorMapEncodeTiled in the launcher (dims {2880, rows}, row stride 5760 B, boxes {64, 16} / {64, 8}, SWIZZLE_128B, OOB fill NONE = zero fill: K loop covers 3072 > 2880 columns); grid (8, 1), block 384, dynamic smem 196608; profile nullptr.",
+    "notes": "out[n, m] = bf16(sum_k act[n,k] W[m,k] + bias[m]), fp32 accumulation."
+  }
+}

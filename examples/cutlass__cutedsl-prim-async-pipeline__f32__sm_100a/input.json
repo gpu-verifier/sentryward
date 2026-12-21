@@ -1,0 +1,49 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "kernel_cutlass_kernel_tensorptrf32gmemoi64div1281_tensorptrf32gmemoi64div1281__64_128_2_0",
+  "launch": {
+    "grid_dim": [
+      1,
+      1,
+      1
+    ],
+    "block_dim": [
+      64,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 1056
+  },
+  "arguments": [
+    {
+      "parameter": 2,
+      "type": "u32",
+      "value": 8
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "pointer",
+      "object": "src",
+      "name": "src.ptr@0+0"
+    },
+    {
+      "parameter": 1,
+      "offset": 0,
+      "type": "pointer",
+      "object": "dst",
+      "name": "dst.ptr@1+0"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

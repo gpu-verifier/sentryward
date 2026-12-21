@@ -1,0 +1,173 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global6:logits": "logits",
+      "6:global23:e_score_correction_bias": "e_score_correction_bias"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:logits": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16,
+          256
+        ],
+        "source_strides_bytes": [
+          1024,
+          4
+        ],
+        "target_strides_bytes": [
+          1024,
+          4
+        ]
+      },
+      "6:global23:e_score_correction_bias": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          256
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global6:logits": "logits",
+      "6:global23:e_score_correction_bias": "e_score_correction_bias"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:logits": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16,
+          256
+        ],
+        "source_strides_bytes": [
+          1024,
+          4
+        ],
+        "target_strides_bytes": [
+          1024,
+          4
+        ]
+      },
+      "6:global23:e_score_correction_bias": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          256
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN12tensorrt_llm3_v17kernels19gate_forward_kernelILi256ELi6ELb0EEEvPKfS4_PKiS6_PfPiifPKbS4__param_6+0": {
+        "type": "u32",
+        "literal": "16"
+      },
+      "_ZN12tensorrt_llm3_v17kernels19gate_forward_kernelILi256ELi6ELb0EEEvPKfS4_PKiS6_PfPiifPKbS4__param_7+0": {
+        "type": "f32",
+        "literal": "2.5"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global11:out_weights",
+        "right_allocation": "6:global11:out_weights",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16,
+          6
+        ],
+        "left_strides_bytes": [
+          24,
+          4
+        ],
+        "right_strides_bytes": [
+          24,
+          4
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global11:out_indices",
+        "right_allocation": "6:global11:out_indices",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16,
+          6
+        ],
+        "left_strides_bytes": [
+          24,
+          4
+        ],
+        "right_strides_bytes": [
+          24,
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "logits",
+        "allocation": "6:global6:logits",
+        "dtype": "float32"
+      },
+      {
+        "name": "e_score_correction_bias",
+        "allocation": "6:global23:e_score_correction_bias",
+        "dtype": "float32"
+      },
+      {
+        "name": "route_scale",
+        "parameter": 7
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tensorrt_llm__custom_moe_routing__gate_forward__sm_100f.ptx",
+    "optimized_input": "examples/tensorrt_llm__custom_moe_routing__gate_forward__sm_100f/input.json",
+    "optimized_input_sha256": "6b0269ff87c13d8d4cf025cc9929a59f2c4de7a9d194a322cd00c13efff4f117",
+    "ptx_sha256": "c3d3b806a0732a4d8d8506bc358d81da14d68aaa7d58698742521a391380d8a4",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "cpp/tensorrt_llm/kernels/moe/routing/customMoeRoutingKernels.cu gate_forward_kernel<256, 6, false>",
+    "upstream": [
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/tensorrt_llm/_torch/moe/fused_moe/routing.py#L764-L785",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/tests/unittest/_torch/moe/kernels/serial/test_moe_gate.py#L29-L133",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/moe/routing/customMoeRoutingKernels.cu#L313-L490"
+    ],
+    "scope": "16 tokens, 256 experts, top-6, text only (image_mask/vision_bias null), route_scale 2.5.",
+    "notes": "Reference = upstream _apply_pytorch (non-hash): sqrt(softplus) + bias top-6 (descending biased score, ties lowest index first, unspecified upstream), unbiased weights / (sum + 1e-20) * route_scale."
+  }
+}

@@ -1,0 +1,218 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN2at6native20bitonicSortKVInPlaceILi2ELin1ELi16ELi16EN3c104HalfElNS0_4LTOpIS3_Lb1EEEjEEvNS_4cuda6detail10TensorInfoIT3_T6_EESA_SA_SA_NS8_IT4_SA_EESA_T5_",
+  "launch": {
+    "grid_dim": [
+      256,
+      1,
+      1
+    ],
+    "block_dim": [
+      16,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 256,
+      "offset": 8
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 32,
+      "offset": 108
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 1,
+      "offset": 12
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 1,
+      "offset": 112
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 2,
+      "offset": 208
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "value": 256
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "value": 32
+    },
+    {
+      "parameter": 3,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 256,
+      "offset": 8
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 32,
+      "offset": 108
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 1,
+      "offset": 12
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 1,
+      "offset": 112
+    },
+    {
+      "parameter": 4,
+      "type": "s32",
+      "value": 2,
+      "offset": 208
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "value": 1
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "keys",
+      "name": "keys.data",
+      "offset": 0
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "keys.sizes[0]",
+      "offset": 8
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "keys.strides[0]",
+      "offset": 108
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "keys.sizes[1]",
+      "offset": 12
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "keys.strides[1]",
+      "offset": 112
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "keys.dims",
+      "offset": 208
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "name": "keySlices"
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "name": "keySliceSize"
+    },
+    {
+      "parameter": 3,
+      "type": "u32",
+      "name": "keySliceStride"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "values",
+      "name": "values.data",
+      "offset": 0
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "values.sizes[0]",
+      "offset": 8
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "values.strides[0]",
+      "offset": 108
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "values.sizes[1]",
+      "offset": 12
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "values.strides[1]",
+      "offset": 112
+    },
+    {
+      "parameter": 4,
+      "type": "s32",
+      "name": "values.dims",
+      "offset": 208
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "name": "valueSliceStride"
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "keys",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "values",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

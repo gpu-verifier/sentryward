@@ -1,0 +1,225 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_chunk_cumsum_fwd_kernel",
+  "launch": {
+    "grid_dim": [
+      2,
+      16,
+      16
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 2048
+  },
+  "arguments": [
+    {
+      "parameter": 5,
+      "type": "u32",
+      "value": 2
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "value": 4096
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "value": 128
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "value": 256
+    },
+    {
+      "parameter": 9,
+      "type": "f32",
+      "value": 0.0
+    },
+    {
+      "parameter": 10,
+      "type": "f32",
+      "value": 3.4028234663852886e+38
+    },
+    {
+      "parameter": 11,
+      "type": "u32",
+      "value": 524288
+    },
+    {
+      "parameter": 12,
+      "type": "u32",
+      "value": 128
+    },
+    {
+      "parameter": 13,
+      "type": "u32",
+      "value": 524288
+    },
+    {
+      "parameter": 14,
+      "type": "u32",
+      "value": 256
+    },
+    {
+      "parameter": 15,
+      "type": "u32",
+      "value": 4096
+    },
+    {
+      "parameter": 16,
+      "type": "u32",
+      "value": 524288
+    },
+    {
+      "parameter": 17,
+      "type": "u32",
+      "value": 256
+    },
+    {
+      "parameter": 18,
+      "type": "u32",
+      "value": 4096
+    },
+    {
+      "parameter": 19,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 20,
+      "type": "pointer",
+      "value": null
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "dt",
+      "name": "dt"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "A",
+      "name": "A"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "dt_bias",
+      "name": "dt_bias"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "dt_out",
+      "name": "dt_out"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "dA_cumsum",
+      "name": "dA_cumsum"
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "name": "batch"
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "name": "seqlen"
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "name": "nheads"
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "name": "chunk_size"
+    },
+    {
+      "parameter": 9,
+      "type": "f32",
+      "name": "dt_min"
+    },
+    {
+      "parameter": 10,
+      "type": "f32",
+      "name": "dt_max"
+    },
+    {
+      "parameter": 11,
+      "type": "u32",
+      "name": "stride_dt_batch"
+    },
+    {
+      "parameter": 12,
+      "type": "u32",
+      "name": "stride_dt_seqlen"
+    },
+    {
+      "parameter": 13,
+      "type": "u32",
+      "name": "stride_dt_out_batch"
+    },
+    {
+      "parameter": 14,
+      "type": "u32",
+      "name": "stride_dt_out_chunk"
+    },
+    {
+      "parameter": 15,
+      "type": "u32",
+      "name": "stride_dt_out_head"
+    },
+    {
+      "parameter": 16,
+      "type": "u32",
+      "name": "stride_dA_cs_batch"
+    },
+    {
+      "parameter": 17,
+      "type": "u32",
+      "name": "stride_dA_cs_chunk"
+    },
+    {
+      "parameter": 18,
+      "type": "u32",
+      "name": "stride_dA_cs_head"
+    },
+    {
+      "parameter": 19,
+      "type": "pointer",
+      "name": "global_scratch"
+    },
+    {
+      "parameter": 20,
+      "type": "pointer",
+      "name": "profile_scratch"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

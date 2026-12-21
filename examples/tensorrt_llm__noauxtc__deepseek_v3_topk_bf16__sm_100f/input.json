@@ -1,0 +1,128 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN12tensorrt_llm3_v17kernels23deepseek_v3_topk_kernelIfffiLi256ELb1ELi8ELi4ELb1EEEvPT_PT1_PT2_PT0_lllllld",
+  "launch": {
+    "grid_dim": [
+      16,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 4,
+      "type": "u64",
+      "value": 16
+    },
+    {
+      "parameter": 5,
+      "type": "u64",
+      "value": 8
+    },
+    {
+      "parameter": 6,
+      "type": "u64",
+      "value": 4
+    },
+    {
+      "parameter": 7,
+      "type": "u64",
+      "value": 8
+    },
+    {
+      "parameter": 8,
+      "type": "u64",
+      "value": 256
+    },
+    {
+      "parameter": 9,
+      "type": "u64",
+      "value": 32
+    },
+    {
+      "parameter": 10,
+      "type": "f64",
+      "value": 2.5
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "scores",
+      "name": "scores"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "topk_values",
+      "name": "topk_values"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "topk_indices",
+      "name": "topk_indices"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "e_score_correction_bias",
+      "name": "e_score_correction_bias"
+    },
+    {
+      "parameter": 4,
+      "type": "u64",
+      "name": "numTokens"
+    },
+    {
+      "parameter": 5,
+      "type": "u64",
+      "name": "numGroup"
+    },
+    {
+      "parameter": 6,
+      "type": "u64",
+      "name": "topkGroup"
+    },
+    {
+      "parameter": 7,
+      "type": "u64",
+      "name": "topk"
+    },
+    {
+      "parameter": 8,
+      "type": "u64",
+      "name": "numExperts"
+    },
+    {
+      "parameter": 9,
+      "type": "u64",
+      "name": "numExpertsPerGroup"
+    },
+    {
+      "parameter": 10,
+      "type": "f64",
+      "name": "routedScalingFactor"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

@@ -1,0 +1,187 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN12tensorrt_llm3_v17kernels29mtpPrepareDrafterInputsKernelI13__nv_bfloat16EEviiiPKiS5_PPT_PPiS7_S5_S5_S9_S7_",
+  "launch": {
+    "grid_dim": [
+      4,
+      1,
+      1
+    ],
+    "block_dim": [
+      512,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 3
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "value": 0
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "value": 7168
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "numMTPModules"
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "name": "numContextRequest"
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "name": "hiddenSize"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "input_ids",
+      "name": "input_ids"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "seq_lens",
+      "name": "seq_lens"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "mtp_past_hidden_states_ptrs",
+      "name": "mtp_past_hidden_states_ptrs"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "mtp_past_tokens_ptrs",
+      "name": "mtp_past_tokens_ptrs"
+    },
+    {
+      "parameter": 7,
+      "type": "pointer",
+      "space": "global",
+      "object": "hidden_states",
+      "name": "hidden_states"
+    },
+    {
+      "parameter": 8,
+      "type": "pointer",
+      "space": "global",
+      "object": "accepted_tokens",
+      "name": "accepted_tokens"
+    },
+    {
+      "parameter": 9,
+      "type": "pointer",
+      "space": "global",
+      "object": "num_accepted_tokens",
+      "name": "num_accepted_tokens"
+    },
+    {
+      "parameter": 10,
+      "type": "pointer",
+      "space": "global",
+      "object": "return_input_ids",
+      "name": "return_input_ids"
+    },
+    {
+      "parameter": 11,
+      "type": "pointer",
+      "space": "global",
+      "object": "return_hidden_states",
+      "name": "return_hidden_states"
+    }
+  ],
+  "pointer_arrays": [
+    {
+      "parameter": 5,
+      "offset": 0,
+      "entries": [
+        {
+          "object": "past_hidden.r0"
+        },
+        {
+          "object": "past_hidden.r1"
+        },
+        {
+          "object": "past_hidden.r2"
+        },
+        {
+          "object": "past_hidden.r3"
+        }
+      ]
+    },
+    {
+      "parameter": 6,
+      "offset": 0,
+      "entries": [
+        {
+          "object": "past_tokens.r0"
+        },
+        {
+          "object": "past_tokens.r1"
+        },
+        {
+          "object": "past_tokens.r2"
+        },
+        {
+          "object": "past_tokens.r3"
+        }
+      ]
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "seq_lens",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 4
+    },
+    {
+      "object": "seq_lens",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 4
+    },
+    {
+      "object": "num_accepted_tokens",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 1
+    },
+    {
+      "object": "num_accepted_tokens",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 4
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

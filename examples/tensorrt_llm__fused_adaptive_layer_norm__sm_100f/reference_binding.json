@@ -1,0 +1,203 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:x": "x",
+      "6:global9:scale_msa": "scale_msa",
+      "6:global9:shift_msa": "shift_msa"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256,
+          5120
+        ],
+        "source_strides_bytes": [
+          10240,
+          2
+        ],
+        "target_strides_bytes": [
+          10240,
+          2
+        ]
+      },
+      "6:global9:scale_msa": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1,
+          5120
+        ],
+        "source_strides_bytes": [
+          20480,
+          4
+        ],
+        "target_strides_bytes": [
+          20480,
+          4
+        ]
+      },
+      "6:global9:shift_msa": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1,
+          5120
+        ],
+        "source_strides_bytes": [
+          20480,
+          4
+        ],
+        "target_strides_bytes": [
+          20480,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:x": "x",
+      "6:global9:scale_msa": "scale_msa",
+      "6:global9:shift_msa": "shift_msa"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256,
+          5120
+        ],
+        "source_strides_bytes": [
+          10240,
+          2
+        ],
+        "target_strides_bytes": [
+          10240,
+          2
+        ]
+      },
+      "6:global9:scale_msa": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1,
+          5120
+        ],
+        "source_strides_bytes": [
+          20480,
+          4
+        ],
+        "target_strides_bytes": [
+          20480,
+          4
+        ]
+      },
+      "6:global9:shift_msa": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1,
+          5120
+        ],
+        "source_strides_bytes": [
+          20480,
+          4
+        ],
+        "target_strides_bytes": [
+          20480,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN12tensorrt_llm3_v17kernels28fusedAdaptiveLayerNormKernelILi5120ELi128ELb0ELb1ELb0EEEvNS1_23AdaptiveLayerNormParamsE_param_0+72": {
+        "type": "s32",
+        "literal": "256"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28fusedAdaptiveLayerNormKernelILi5120ELi128ELb0ELb1ELb0EEEvNS1_23AdaptiveLayerNormParamsE_param_0+76": {
+        "type": "s32",
+        "literal": "5120"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28fusedAdaptiveLayerNormKernelILi5120ELi128ELb0ELb1ELb0EEEvNS1_23AdaptiveLayerNormParamsE_param_0+80": {
+        "type": "s32",
+        "literal": "256"
+      },
+      "_ZN12tensorrt_llm3_v17kernels28fusedAdaptiveLayerNormKernelILi5120ELi128ELb0ELb1ELb0EEEvNS1_23AdaptiveLayerNormParamsE_param_0+84": {
+        "type": "f32",
+        "literal": "1e-06"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global3:out",
+    "right_allocation": "6:global3:out",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      256,
+      5120
+    ],
+    "left_strides_bytes": [
+      10240,
+      2
+    ],
+    "right_strides_bytes": [
+      10240,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "x",
+        "allocation": "6:global1:x",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "scale_msa",
+        "allocation": "6:global9:scale_msa",
+        "dtype": "float32"
+      },
+      {
+        "name": "shift_msa",
+        "allocation": "6:global9:shift_msa",
+        "dtype": "float32"
+      },
+      {
+        "name": "eps",
+        "value": 1e-06
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tensorrt_llm__fused_adaptive_layer_norm__sm_100f.ptx",
+    "optimized_input": "examples/tensorrt_llm__fused_adaptive_layer_norm__sm_100f/input.json",
+    "optimized_input_sha256": "8fc2c5df67675f63101adb40c2f1c746bddfc0981999dcaca6acc6d6bc2241c2",
+    "ptx_sha256": "f9e8f825f6f4c52487c57176967f6fd359a6096bb75f89ac0ceb11449a6c9914",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "fusedAdaptiveLayerNormKernel<5120, 128, no affine, modulation, no quant> (cpp/tensorrt_llm/kernels/fusedAdaptiveLayerNormKernel.cu)",
+    "upstream": [
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/fusedAdaptiveLayerNormKernel.cu#L60-L470",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/fusedAdaptiveLayerNormKernel.h#L46-L77",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/thop/fusedAdaptiveLayerNormOp.cpp#L29-L130"
+    ],
+    "scope": "WAN 2.x 14B norm1 AdaLN: batch 1, 256 tokens, D 5120, fp32 scale_msa/shift_msa [1, 5120], bf16 out, eps 1e-6; grid 256, block 128, dynamic smem 10240. allocation_alignments 256 B (fresh PyTorch tensors; the kernel uses 16-byte cp.async and float4 loads).",
+    "notes": "out = bf16(((x - mean) * rsqrt(E[x^2] - mean^2 + eps)) * (1 + scale_msa[b]) + shift_msa[b]), fp32 math, b = row // seq_len."
+  }
+}

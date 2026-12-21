@@ -1,0 +1,156 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN2at6native39_GLOBAL__N__e3f758ef_7_Loss_cu_5b0651e138nll_loss_forward_reduce_cuda_kernel_2dIfflEEvPT_S4_PKS3_PKT1_S6_bllll",
+  "launch": {
+    "grid_dim": [
+      1,
+      1,
+      1
+    ],
+    "block_dim": [
+      32,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 256
+  },
+  "arguments": [
+    {
+      "parameter": 5,
+      "type": "u8",
+      "value": 1
+    },
+    {
+      "parameter": 6,
+      "type": "u64",
+      "value": 256
+    },
+    {
+      "parameter": 7,
+      "type": "u64",
+      "value": 100
+    },
+    {
+      "parameter": 8,
+      "type": "u64",
+      "value": 100
+    },
+    {
+      "parameter": 9,
+      "type": "u64",
+      "value": 18446744073709551516
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "output",
+      "name": "output"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "total_weight",
+      "name": "total_weight"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "logp",
+      "name": "logp"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "target",
+      "name": "target"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "weight",
+      "name": "weight"
+    },
+    {
+      "parameter": 5,
+      "type": "u8",
+      "name": "size_average"
+    },
+    {
+      "parameter": 6,
+      "type": "u64",
+      "name": "nframe"
+    },
+    {
+      "parameter": 7,
+      "type": "u64",
+      "name": "ndim"
+    },
+    {
+      "parameter": 8,
+      "type": "u64",
+      "name": "n_classes"
+    },
+    {
+      "parameter": 9,
+      "type": "u64",
+      "name": "ignore_index"
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "output",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "total_weight",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "logp",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "target",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "weight",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "target",
+      "element_type": "s64",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "target",
+      "element_type": "s64",
+      "property": "upper_bound",
+      "value": 99
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

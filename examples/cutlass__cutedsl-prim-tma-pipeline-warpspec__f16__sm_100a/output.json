@@ -1,0 +1,625 @@
+{
+  "assumption_dependent": true,
+  "assumption_reporting": "triggered=null means applicability was not measured or analysis was not reached",
+  "assumptions": [
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": true
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "failed"
+  },
+  "diagnostics": [
+    {
+      "code": "missing_successful_wait_handoff",
+      "details": {
+        "barrier": 1,
+        "event": 9851,
+        "internal_stage": "synchronization_check",
+        "state": 1627
+      },
+      "message": "next-phase arrival occurred before a successful prior-phase wait",
+      "stage": "synchronization"
+    }
+  ],
+  "evidence": {
+    "counterexample": {
+      "candidate_order": {
+        "events": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          5646,
+          5762,
+          5878,
+          5994,
+          6110,
+          6226,
+          6342,
+          6458,
+          6574,
+          6690,
+          6806,
+          6922,
+          7038,
+          7154,
+          7270,
+          7386,
+          7502,
+          7618,
+          7734,
+          7850,
+          7966,
+          8082,
+          8198,
+          8314,
+          8430
+        ],
+        "total": 24483,
+        "truncated": true
+      },
+      "candidate_order_preserved": true,
+      "executed_prefix": {
+        "events": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          5646,
+          5762,
+          5878,
+          5994,
+          6110,
+          6226,
+          6342,
+          6458,
+          6574,
+          6690,
+          6806,
+          6922,
+          7038,
+          7154,
+          7270,
+          7386,
+          7502,
+          7618,
+          7734,
+          7850,
+          7966,
+          8082,
+          8198,
+          8314,
+          8430
+        ],
+        "total": 24482,
+        "truncated": true
+      },
+      "replayed_candidate_order": {
+        "events": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          5646,
+          5762,
+          5878,
+          5994,
+          6110,
+          6226,
+          6342,
+          6458,
+          6574,
+          6690,
+          6806,
+          6922,
+          7038,
+          7154,
+          7270,
+          7386,
+          7502,
+          7618,
+          7734,
+          7850,
+          7966,
+          8082,
+          8198,
+          8314,
+          8430
+        ],
+        "total": 24483,
+        "truncated": true
+      },
+      "stop": {
+        "barrier": 1,
+        "code": "missing_successful_wait_handoff",
+        "event": 9851,
+        "message": "next-phase arrival occurred before a successful prior-phase wait",
+        "state": 1627
+      },
+      "unexecuted_candidate": {
+        "events": [
+          9851
+        ],
+        "total": 1,
+        "truncated": false
+      }
+    },
+    "provenance_events_total": 85298,
+    "rejection": {
+      "barrier": 1,
+      "code": "missing_successful_wait_handoff",
+      "event": 9851,
+      "message": "next-phase arrival occurred before a successful prior-phase wait",
+      "state": 1627
+    },
+    "rejection_kind": "semantic_violation",
+    "source_event_scope": "reported_witness_events",
+    "source_events": [
+      {
+        "column": 2,
+        "event": 0,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 0,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 1,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 0,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 2,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 0,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 3,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 0,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 4,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 1,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 5,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 1,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 6,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 2,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 5646,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 55,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 5762,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 96,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 5878,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 137,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 5994,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 178,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 6110,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 219,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 6226,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 260,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 6342,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 301,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 6458,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 342,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 6574,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 383,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 6690,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 424,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 6806,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 465,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 6922,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 506,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 7038,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 547,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 7154,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 588,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 7270,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 629,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 7386,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 670,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 7502,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 711,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 7618,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 752,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 7734,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 793,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 7850,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 834,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 7966,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 875,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 8082,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 916,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 8198,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 957,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 8314,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 998,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 8430,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 1039,
+        "line": 33
+      },
+      {
+        "column": 2,
+        "event": 9851,
+        "file": "corpus/cutlass__cutedsl-prim-tma-pipeline-warpspec__f16__sm_100a.ptx",
+        "instruction": 1627,
+        "line": 619
+      }
+    ],
+    "synthetic_events": [],
+    "unmapped_witness_events": [],
+    "witness_event_list_limit": 32,
+    "witness_event_lists_truncated": true
+  },
+  "frontend_assumptions": {
+    "assertion_failure_forms": [
+      "trap",
+      "__assertfail"
+    ],
+    "assertion_uses": 0,
+    "atomic_uses": 0,
+    "bounded_loop_uses": 0,
+    "clc_failure": true,
+    "clc_uses": 0,
+    "data_branch_decisions": [],
+    "election_policy": {
+      "fallback": "lowest_member",
+      "preferred_lane": 0,
+      "strategy": "preferred_member"
+    },
+    "election_uses": 448,
+    "fixed_election": true,
+    "isolated_launch": true,
+    "noalias_unbounded": false,
+    "opaque_compute_regions": [],
+    "pointer_contract": {
+      "aliasing": "distinct_objects_noalias",
+      "extent_bytes": "unbounded"
+    },
+    "representative_branch_uses": 0,
+    "trap_only_equality_assertions_hold": true
+  },
+  "internal": {
+    "address_model": {
+      "address_invariants": [],
+      "kind": "symbolic",
+      "layers": [
+        0,
+        2
+      ],
+      "solver": "z3",
+      "solver_rlimit": 100000
+    },
+    "counts": {
+      "edges": 101794,
+      "events": 85298,
+      "instructions": 39090,
+      "threads": 64
+    },
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "failed"
+            },
+            "prerequisite_result": "not_wellsynced"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "frontend": {
+      "cluster_completion_joins": 0,
+      "cta_count": 1,
+      "diagnostic_sample_count": 0,
+      "executed_records": 65819,
+      "implementation": "cpp",
+      "lowered_instruction_count": 39090,
+      "thread_count": 64
+    },
+    "implementation": "cpp",
+    "memory_analysis_complete": false,
+    "mma_operand_ordering": {},
+    "mode": "verify",
+    "peak_footprint_mib": 105.19921875,
+    "required_order_domains": 0,
+    "required_orders": 0,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "binding_diagnostic_count": 0,
+      "binding_diagnostics": [],
+      "execution_cohorts": 7,
+      "mapping_complete": true,
+      "memory_binding_stored_rows": 54656,
+      "memory_binding_templates": 1,
+      "memory_bindings": 54656,
+      "memory_linking_templates_used": true,
+      "synchronization_groups": 2146,
+      "synchronization_groups_materialized": true,
+      "synthetic_synchronization_nodes": 0,
+      "thread_prefix_groups": 33459,
+      "value_diagnostic_count": 0,
+      "value_diagnostics": []
+    },
+    "source_violations": [],
+    "stage": "synchronization_check",
+    "synchronization_input": {
+      "compute_access_binding": "after_happens_before",
+      "kind": "ordering_endpoints",
+      "memory_address_payloads": false
+    },
+    "template_execution": {
+      "completed_ctas": 1,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 66313,
+      "path_entries": 4139,
+      "record_bindings": 3327,
+      "record_nodes": 3601,
+      "splits": 3,
+      "template_steps": 3642,
+      "thread_memberships": 64,
+      "value_nodes": 312
+    },
+    "thread_record_compression": {
+      "completed_ctas": 1,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 65819,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "failed"
+            },
+            "prerequisite_result": "not_wellsynced",
+            "prerequisite_status": "not_wellsynced"
+          },
+          "stage": "pipeline"
+        }
+      ],
+      "equivalence_check": "blocked",
+      "prerequisite_status": "not_wellsynced"
+    },
+    "value_ir_instance_count": 302706,
+    "value_ir_node_count": 29316,
+    "value_view_complete": true
+  },
+  "peak_rss_mib": 118.9296875,
+  "pipeline_elapsed_seconds": 0.172093363,
+  "result": "not_wellsynced",
+  "rss_limit_mib": 85274,
+  "schema": "spverify.native-result/v1",
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "verification_limitations": [],
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.58
+}

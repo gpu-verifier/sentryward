@@ -1,0 +1,395 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN9deep_gemm19sm100_mega_mhc_implILj4096ELj64ELj148ELb0ELb1ELb0ELj0EEEv14CUtensorMap_stS1_S1_S1_S1_S1_S1_S1_NS_6layout8mega_mhc7MixArgsENS3_8NormArgsEPvPm",
+  "launch": {
+    "grid_dim": [
+      148,
+      1,
+      1
+    ],
+    "block_dim": [
+      768,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 227328
+  },
+  "arguments": [
+    {
+      "parameter": 8,
+      "type": "pointer",
+      "value": null,
+      "offset": 16
+    },
+    {
+      "parameter": 8,
+      "type": "f32",
+      "value": 2e-05,
+      "offset": 40
+    },
+    {
+      "parameter": 8,
+      "type": "f32",
+      "value": 0.0003,
+      "offset": 44
+    },
+    {
+      "parameter": 8,
+      "type": "f32",
+      "value": 1.25,
+      "offset": 48
+    },
+    {
+      "parameter": 8,
+      "type": "f32",
+      "value": 2e-06,
+      "offset": 52
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "value": 10,
+      "offset": 56
+    },
+    {
+      "parameter": 9,
+      "type": "u32",
+      "value": 64
+    },
+    {
+      "parameter": 9,
+      "type": "f32",
+      "value": 7e-06,
+      "offset": 24
+    },
+    {
+      "parameter": 9,
+      "type": "f32",
+      "value": 1.25,
+      "offset": 28
+    },
+    {
+      "parameter": 9,
+      "type": "pointer",
+      "value": null,
+      "offset": 40
+    },
+    {
+      "parameter": 9,
+      "type": "pointer",
+      "value": null,
+      "offset": 48
+    },
+    {
+      "parameter": 9,
+      "type": "s64",
+      "value": 0,
+      "offset": 56
+    },
+    {
+      "parameter": 9,
+      "type": "s64",
+      "value": 0,
+      "offset": 64
+    },
+    {
+      "parameter": 9,
+      "type": "pointer",
+      "value": null,
+      "offset": 72
+    },
+    {
+      "parameter": 9,
+      "type": "s64",
+      "value": 0,
+      "offset": 80
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 8,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "mix_scales",
+      "name": "mix_scales"
+    },
+    {
+      "parameter": 8,
+      "offset": 8,
+      "type": "pointer",
+      "space": "global",
+      "object": "mix_bases",
+      "name": "mix_bases"
+    },
+    {
+      "parameter": 8,
+      "offset": 24,
+      "type": "pointer",
+      "space": "global",
+      "object": "new_post_mix",
+      "name": "new_post_mix"
+    },
+    {
+      "parameter": 8,
+      "offset": 32,
+      "type": "pointer",
+      "space": "global",
+      "object": "new_comb_res_mix",
+      "name": "new_comb_res_mix"
+    },
+    {
+      "parameter": 9,
+      "offset": 8,
+      "type": "pointer",
+      "space": "global",
+      "object": "rmsnorm_weight",
+      "name": "rmsnorm_weight"
+    },
+    {
+      "parameter": 9,
+      "offset": 16,
+      "type": "pointer",
+      "space": "global",
+      "object": "new_residual",
+      "name": "new_residual"
+    },
+    {
+      "parameter": 9,
+      "offset": 32,
+      "type": "pointer",
+      "space": "global",
+      "object": "y_bf16",
+      "name": "y_bf16"
+    },
+    {
+      "parameter": 10,
+      "type": "pointer",
+      "space": "global",
+      "object": "scratch",
+      "name": "scratch"
+    },
+    {
+      "parameter": 11,
+      "type": "pointer",
+      "space": "global",
+      "object": "split_barriers",
+      "name": "split_barriers"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 0,
+      "object": "residual",
+      "element_type": "bf16",
+      "global_shape": [
+        4096,
+        64,
+        4
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        32768,
+        8192
+      ],
+      "box_shape": [
+        64,
+        64,
+        4
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 1,
+      "object": "x",
+      "element_type": "bf16",
+      "global_shape": [
+        4096,
+        64
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        8192
+      ],
+      "box_shape": [
+        64,
+        64
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 2,
+      "object": "fn",
+      "element_type": "tf32",
+      "global_shape": [
+        4096,
+        24,
+        4
+      ],
+      "coordinate_strides_bytes": [
+        4,
+        65536,
+        16384
+      ],
+      "box_shape": [
+        32,
+        24,
+        4
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 3,
+      "object": "post_mix",
+      "element_type": "f32",
+      "global_shape": [
+        4,
+        64
+      ],
+      "coordinate_strides_bytes": [
+        4,
+        16
+      ],
+      "box_shape": [
+        4,
+        64
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "none",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 4,
+      "object": "comb_res_mix",
+      "element_type": "f32",
+      "global_shape": [
+        16,
+        64
+      ],
+      "coordinate_strides_bytes": [
+        4,
+        64
+      ],
+      "box_shape": [
+        16,
+        64
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "64B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 5,
+      "object": "post_mix",
+      "element_type": "f32",
+      "global_shape": [
+        4,
+        64
+      ],
+      "coordinate_strides_bytes": [
+        4,
+        16
+      ],
+      "box_shape": [
+        4,
+        64
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "none",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 6,
+      "object": "new_residual",
+      "element_type": "bf16",
+      "global_shape": [
+        4096,
+        64,
+        4
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        32768,
+        8192
+      ],
+      "box_shape": [
+        64,
+        64,
+        4
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 7,
+      "object": "x",
+      "element_type": "bf16",
+      "global_shape": [
+        4096,
+        64
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        8192
+      ],
+      "box_shape": [
+        64,
+        64
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

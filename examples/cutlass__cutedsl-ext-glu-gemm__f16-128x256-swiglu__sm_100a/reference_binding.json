@@ -1,0 +1,189 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:A": "A",
+      "6:global2:B0": "B0",
+      "6:global2:B1": "B1"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      },
+      "6:global2:B0": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      },
+      "6:global2:B1": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:A": "A",
+      "6:global2:B0": "B0",
+      "6:global2:B1": "B1"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      },
+      "6:global2:B0": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      },
+      "6:global2:B1": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "kernel_cutlass_kernel___main__GatedLinearUnitGemmKernel_object_at__tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16o_0_param_0+8": {
+        "type": "u32",
+        "literal": "1024"
+      },
+      "kernel_cutlass_kernel___main__GatedLinearUnitGemmKernel_object_at__tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16o_0_param_0+12": {
+        "type": "u32",
+        "literal": "1024"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global1:D",
+    "right_allocation": "6:global1:D",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      1024,
+      1024
+    ],
+    "left_strides_bytes": [
+      2048,
+      2
+    ],
+    "right_strides_bytes": [
+      2048,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "A",
+        "allocation": "6:global1:A",
+        "dtype": "float16"
+      },
+      {
+        "name": "B0",
+        "allocation": "6:global2:B0",
+        "dtype": "float16"
+      },
+      {
+        "name": "B1",
+        "allocation": "6:global2:B1",
+        "dtype": "float16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/cutlass__cutedsl-ext-glu-gemm__f16-128x256-swiglu__sm_100a.ptx",
+    "optimized_input": "examples/cutlass__cutedsl-ext-glu-gemm__f16-128x256-swiglu__sm_100a/input.json",
+    "optimized_input_sha256": "007f63b544132307d38e4b1427316999fbca5acdf4d5876996eee5f50d69f6f7",
+    "ptx_sha256": "e63622f0dc229cf5f80b396f0244ebae4ebcd076b370c7e78083bb119b749f48",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "CuTeDSL cute_ext GatedLinearUnitGemmKernel, gate swiglu (nvidia-cutlass-dsl 4.9.0.dev1, PTX ISA 9.4)",
+    "upstream": [
+      "https://github.com/NVIDIA/cutlass/blob/af951046cd9cac9301d8e3e90863fd8d7edc9fa9/examples/python/CuTeDSL/cute_ext/blackwell/dense_gemm/glu_gemm.py"
+    ],
+    "scope": "mnkl 1024,1024,1024,1 (command-line values; argparse default 4096,2048,7168), f16 A/B0/B1/D, f32 acc, K-major A/B, N-major D, mma 128x256 (default), gate swiglu (default); grid (8,4,1), block 192, smem 197632. the PTX reads only param 0's shape words (2 fields).",
+    "notes": "D = f16(f16(A@B0^T) * f16(x1 / (1 + exp2(-log2(e) x1)))), x1 = f16(A@B1^T) (kernel epilogue L375-L378 and the swiglu entry of GLU_GATE_ACTIVATIONS L423-L428)."
+  }
+}

@@ -1,0 +1,305 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global1:K": "K",
+      "6:global1:V": "V",
+      "6:global12:block_tables": "block_tables"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2044,
+          10,
+          128
+        ],
+        "source_strides_bytes": [
+          2560,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          2560,
+          256,
+          2
+        ]
+      },
+      "6:global1:K": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256,
+          2,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          16384,
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256,
+          2,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          16384,
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global12:block_tables": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4,
+          64
+        ],
+        "source_strides_bytes": [
+          256,
+          4
+        ],
+        "target_strides_bytes": [
+          256,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global1:K": "K",
+      "6:global1:V": "V",
+      "6:global12:block_tables": "block_tables"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2044,
+          10,
+          128
+        ],
+        "source_strides_bytes": [
+          2560,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          2560,
+          256,
+          2
+        ]
+      },
+      "6:global1:K": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256,
+          2,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          16384,
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256,
+          2,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          16384,
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global12:block_tables": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4,
+          64
+        ],
+        "source_strides_bytes": [
+          256,
+          4
+        ],
+        "target_strides_bytes": [
+          256,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "kernel_cake_fmha_context_bf16_4621c524ebfd2b2bb926_param_11+0": {
+        "type": "f32",
+        "literal": "0.12751743082459868"
+      },
+      "kernel_cake_fmha_context_bf16_4621c524ebfd2b2bb926_param_12+0": {
+        "type": "u32",
+        "literal": "8"
+      },
+      "kernel_cake_fmha_context_bf16_4621c524ebfd2b2bb926_param_13+0": {
+        "type": "u32",
+        "literal": "64"
+      },
+      "kernel_cake_fmha_context_bf16_4621c524ebfd2b2bb926_param_14+0": {
+        "type": "u32",
+        "literal": "88"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global1:O",
+    "right_allocation": "6:global1:O",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      2044,
+      10,
+      128
+    ],
+    "left_strides_bytes": [
+      2560,
+      256,
+      2
+    ],
+    "right_strides_bytes": [
+      2560,
+      256,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "Q",
+        "allocation": "6:global1:Q",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "K",
+        "allocation": "6:global1:K",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "V",
+        "allocation": "6:global1:V",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "block_tables",
+        "allocation": "6:global12:block_tables",
+        "dtype": "int32"
+      },
+      {
+        "name": "softmax_scale_log2",
+        "parameter": 11
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/flashinfer__cake_fmha_context_bf16__hd128_causal_q511_onetile_cake_4621c524__sm_100a.ptx",
+    "optimized_input": "examples/flashinfer__cake_fmha_context_bf16__hd128_causal_q511_onetile_cake_4621c524__sm_100a/input.json",
+    "optimized_input_sha256": "a7fc5ae1c739bcbce0eaacd22bb43722890ac4e6a560b20e1405f0f50ae01448",
+    "ptx_sha256": "603fdba946a07484e97291785bef58c551b974d42e03e15bcfa36fcc491b913b",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [
+      {
+        "parameter": 9,
+        "offset": 0,
+        "element_type": "s32",
+        "shapes": [
+          [
+            2047,
+            2047,
+            2047,
+            2047
+          ]
+        ]
+      },
+      {
+        "parameter": 10,
+        "offset": 0,
+        "element_type": "s32",
+        "shapes": [
+          [
+            0,
+            511,
+            1022,
+            1533,
+            2044
+          ]
+        ]
+      }
+    ],
+    "source": "Cake program Q511_SM100A = cake_fmha_context_bf16_4621c524 (one-tile, 11 m-blocks, pack 5, page 32), _kernel.cu TU",
+    "upstream": [
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/csrc/cake_fmha_context_bf16/cake_fmha_context_bf16_4621c524ebfd2b2bb926_kernel.cu",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/csrc/cake_fmha_context_bf16/cake_fmha_context_bf16_4621c524ebfd2b2bb926_binding.cu",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/flashinfer/cake_fmha.py"
+    ],
+    "scope": "the q511 route key: batch 4, q_len 511 (uniform cum_seq_lens_q), kv_len 2047 (seq_lens), 10 q / 2 kv heads (pack 5), head_dim 128, HND paged KV with page 32 (64 pages per request, pool 256, shared K/V block table [4, 64] bounded [0, 255]), causal (bottom-right), no LSE/sink, bmm1_scale 1/sqrt(128) (softmax_scale_log2 = scale * log2e), bmm2 1; grid 88, block 512, smem 168448. LSE, sink, seq_lens_q and dynamic_counter pointers are not read (cake_fmha.py docstring).",
+    "notes": "O[b*511+t, h] = softmax_{k <= t + 1536}(scale * Q.K[k, h // 5]) V[k, h // 5], K/V row k of request b = cache[block_tables[b, k // 32], h // 5, k % 32]."
+  }
+}

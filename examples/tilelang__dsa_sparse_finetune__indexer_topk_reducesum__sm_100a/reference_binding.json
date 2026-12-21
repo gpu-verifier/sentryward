@@ -1,0 +1,498 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global6:IndexQ": "IndexQ",
+      "6:global7:Weights": "Weights",
+      "6:global6:IndexK": "IndexK"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:IndexQ": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          64,
+          128
+        ],
+        "source_strides_bytes": [
+          16384,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          256,
+          2
+        ]
+      },
+      "6:global7:Weights": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          64
+        ],
+        "source_strides_bytes": [
+          128,
+          2
+        ],
+        "target_strides_bytes": [
+          128,
+          2
+        ]
+      },
+      "6:global6:IndexK": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          128
+        ],
+        "source_strides_bytes": [
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          256,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global6:IndexQ": "IndexQ",
+      "6:global7:Weights": "Weights",
+      "6:global6:IndexK": "IndexK"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:IndexQ": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          64,
+          128
+        ],
+        "source_strides_bytes": [
+          16384,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          256,
+          2
+        ]
+      },
+      "6:global7:Weights": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          64
+        ],
+        "source_strides_bytes": [
+          128,
+          2
+        ],
+        "target_strides_bytes": [
+          128,
+          2
+        ]
+      },
+      "6:global6:IndexK": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          128
+        ],
+        "source_strides_bytes": [
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          256,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "tl_indexer_topk_reducesum_kernel_kernel_param_7+0": {
+        "type": "u32",
+        "literal": "2"
+      },
+      "tl_indexer_topk_reducesum_kernel_kernel_param_8+0": {
+        "type": "u32",
+        "literal": "128"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global11:TopkIndices",
+        "right_allocation": "6:global11:TopkIndices",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128,
+          64
+        ],
+        "left_strides_bytes": [
+          256,
+          4
+        ],
+        "right_strides_bytes": [
+          256,
+          4
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global9:ReduceSum",
+        "right_allocation": "6:global9:ReduceSum",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128,
+          64
+        ],
+        "left_strides_bytes": [
+          256,
+          4
+        ],
+        "right_strides_bytes": [
+          256,
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "IndexQ",
+        "allocation": "6:global6:IndexQ",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "Weights",
+        "allocation": "6:global7:Weights",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "IndexK",
+        "allocation": "6:global6:IndexK",
+        "dtype": "bfloat16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tilelang__dsa_sparse_finetune__indexer_topk_reducesum__sm_100a.ptx",
+    "optimized_input": "examples/tilelang__dsa_sparse_finetune__indexer_topk_reducesum__sm_100a/input.json",
+    "optimized_input_sha256": "fc970abe669487922073fcaac4a09b99818289d51ef9cd399467a19e6a18273c",
+    "ptx_sha256": "df422846a2c9898e33bac328e95f4a9df9c4f2b1860f59ee23f3658287ecf752",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [
+      {
+        "parameter": 2,
+        "offset": 0,
+        "element_type": "s32",
+        "shapes": [
+          [
+            0,
+            128
+          ]
+        ]
+      },
+      {
+        "parameter": 4,
+        "offset": 0,
+        "element_type": "s32",
+        "shapes": [
+          [
+            0,
+            0,
+            0,
+            1,
+            0,
+            2,
+            0,
+            3,
+            0,
+            4,
+            0,
+            5,
+            0,
+            6,
+            0,
+            7,
+            0,
+            8,
+            0,
+            9,
+            0,
+            10,
+            0,
+            11,
+            0,
+            12,
+            0,
+            13,
+            0,
+            14,
+            0,
+            15,
+            0,
+            16,
+            0,
+            17,
+            0,
+            18,
+            0,
+            19,
+            0,
+            20,
+            0,
+            21,
+            0,
+            22,
+            0,
+            23,
+            0,
+            24,
+            0,
+            25,
+            0,
+            26,
+            0,
+            27,
+            0,
+            28,
+            0,
+            29,
+            0,
+            30,
+            0,
+            31,
+            0,
+            32,
+            0,
+            33,
+            0,
+            34,
+            0,
+            35,
+            0,
+            36,
+            0,
+            37,
+            0,
+            38,
+            0,
+            39,
+            0,
+            40,
+            0,
+            41,
+            0,
+            42,
+            0,
+            43,
+            0,
+            44,
+            0,
+            45,
+            0,
+            46,
+            0,
+            47,
+            0,
+            48,
+            0,
+            49,
+            0,
+            50,
+            0,
+            51,
+            0,
+            52,
+            0,
+            53,
+            0,
+            54,
+            0,
+            55,
+            0,
+            56,
+            0,
+            57,
+            0,
+            58,
+            0,
+            59,
+            0,
+            60,
+            0,
+            61,
+            0,
+            62,
+            0,
+            63,
+            0,
+            64,
+            0,
+            65,
+            0,
+            66,
+            0,
+            67,
+            0,
+            68,
+            0,
+            69,
+            0,
+            70,
+            0,
+            71,
+            0,
+            72,
+            0,
+            73,
+            0,
+            74,
+            0,
+            75,
+            0,
+            76,
+            0,
+            77,
+            0,
+            78,
+            0,
+            79,
+            0,
+            80,
+            0,
+            81,
+            0,
+            82,
+            0,
+            83,
+            0,
+            84,
+            0,
+            85,
+            0,
+            86,
+            0,
+            87,
+            0,
+            88,
+            0,
+            89,
+            0,
+            90,
+            0,
+            91,
+            0,
+            92,
+            0,
+            93,
+            0,
+            94,
+            0,
+            95,
+            0,
+            96,
+            0,
+            97,
+            0,
+            98,
+            0,
+            99,
+            0,
+            100,
+            0,
+            101,
+            0,
+            102,
+            0,
+            103,
+            0,
+            104,
+            0,
+            105,
+            0,
+            106,
+            0,
+            107,
+            0,
+            108,
+            0,
+            109,
+            0,
+            110,
+            0,
+            111,
+            0,
+            112,
+            0,
+            113,
+            0,
+            114,
+            0,
+            115,
+            0,
+            116,
+            0,
+            117,
+            0,
+            118,
+            0,
+            119,
+            0,
+            120,
+            0,
+            121,
+            0,
+            122,
+            0,
+            123,
+            0,
+            124,
+            0,
+            125,
+            0,
+            126,
+            0,
+            127
+          ]
+        ]
+      }
+    ],
+    "source": "examples/dsa_sparse_finetune/indexer_topk_reducesum.py tl_indexer_topk_reducesum_kernel (B1 S128 H64 D128 topk64)",
+    "upstream": [
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/dsa_sparse_finetune/indexer_topk_reducesum.py#L180-L265",
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/dsa_sparse_finetune/index.py#L69-L82"
+    ],
+    "scope": "one sequence: Offsets = [0, 128], TokenIndices[t] = (0, t) (upstream test_kernel / prepare_token_indices), pinned with shape_arrays in this case's input.json.",
+    "notes": "Reference = upstream ref_index_score (causal ReLU-weighted indexer logits, top-64 descending, softmax); slots past the causal keys: index -1 (kernel interface L180-L183), score 0; ties lowest index first (unspecified upstream)."
+  }
+}

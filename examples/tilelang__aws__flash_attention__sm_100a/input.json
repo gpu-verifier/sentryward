@@ -1,0 +1,190 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "flash_attention_kernel",
+  "launch": {
+    "grid_dim": [
+      148,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 132096
+  },
+  "arguments": [],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "K"
+    },
+    {
+      "parameter": 1,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "Output"
+    },
+    {
+      "parameter": 2,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "Q"
+    },
+    {
+      "parameter": 3,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "V"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 0,
+      "object": "K",
+      "element_type": "bf16",
+      "global_shape": [
+        128,
+        2048,
+        16,
+        1
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        4096,
+        256,
+        8388608
+      ],
+      "box_shape": [
+        64,
+        128,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 1,
+      "object": "Output",
+      "element_type": "bf16",
+      "global_shape": [
+        128,
+        2048,
+        16,
+        1
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        4096,
+        256,
+        8388608
+      ],
+      "box_shape": [
+        64,
+        128,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 2,
+      "object": "Q",
+      "element_type": "bf16",
+      "global_shape": [
+        128,
+        2048,
+        16,
+        1
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        4096,
+        256,
+        8388608
+      ],
+      "box_shape": [
+        64,
+        128,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 3,
+      "object": "V",
+      "element_type": "bf16",
+      "global_shape": [
+        128,
+        2048,
+        16,
+        1
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        4096,
+        256,
+        8388608
+      ],
+      "box_shape": [
+        64,
+        128,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  },
+  "branch_decisions": [
+    {
+      "line": 650,
+      "taken": false,
+      "note": "Always take the O-rescale path at the should_rescale warp vote (T.any_sync(scale < 1), flash_attention.py L118-L126). Analysis scope: pattern-based scenario; conclusions are conditional on this branch choice."
+    }
+  ]
+}

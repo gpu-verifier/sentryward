@@ -1,0 +1,190 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:x": "x",
+      "6:global2:t1": "t1",
+      "6:global2:t2": "t2"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          64,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      },
+      "6:global2:t1": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          64,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      },
+      "6:global2:t2": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          64,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:x": "x",
+      "6:global2:t1": "t1",
+      "6:global2:t2": "t2"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          64,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      },
+      "6:global2:t1": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          64,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      },
+      "6:global2:t2": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          64,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN2at6native29vectorized_elementwise_kernelILi8EZZZNS0_19addcmul_cuda_kernelERNS_18TensorIteratorBaseERKN3c106ScalarEENKUlvE0_clEvENKUlvE6_clEvEUlNS4_4HalfESA_SA_E_St5arrayIPcLm4EELb0EEEviT0_T1__param_0+0": {
+        "type": "u32",
+        "literal": "65536"
+      },
+      "_ZN2at6native29vectorized_elementwise_kernelILi8EZZZNS0_19addcmul_cuda_kernelERNS_18TensorIteratorBaseERKN3c106ScalarEENKUlvE0_clEvENKUlvE6_clEvEUlNS4_4HalfESA_SA_E_St5arrayIPcLm4EELb0EEEviT0_T1__param_1+0": {
+        "type": "f32",
+        "literal": "0.5"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global3:out",
+    "right_allocation": "6:global3:out",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      64,
+      1024
+    ],
+    "left_strides_bytes": [
+      2048,
+      2
+    ],
+    "right_strides_bytes": [
+      2048,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "x",
+        "allocation": "6:global1:x",
+        "dtype": "float16"
+      },
+      {
+        "name": "t1",
+        "allocation": "6:global2:t1",
+        "dtype": "float16"
+      },
+      {
+        "name": "t2",
+        "allocation": "6:global2:t2",
+        "dtype": "float16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/pytorch__aten_PointwiseOpsKernel__addcmul_fp16_vec8__sm_100a.ptx",
+    "optimized_input": "examples/pytorch__aten_PointwiseOpsKernel__addcmul_fp16_vec8__sm_100a/input.json",
+    "optimized_input_sha256": "94be511133fb926ca930bfec0205f6176c4a361fa949190af73c34712a70e9ab",
+    "ptx_sha256": "1f900b7c4026b6af714daec990d9b4b49e4a84fc629ee4781e404062e4d27dbf",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "vectorized_elementwise_kernel (CUDALoops.cuh) with the cuda/PointwiseOpsKernel.cu#L76-L92 functor",
+    "upstream": [
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/PointwiseOpsKernel.cu#L76-L92",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/CUDALoops.cuh#L372-L473"
+    ],
+    "scope": "torch.addcmul(x, t1, t2, value=0.5), all fp16 [64, 1024] contiguous; grid 64, block 128, vec 8.",
+    "notes": "allocation_alignments: 256-byte bases of fresh PyTorch tensors (host can_vectorize_up_to check passes for them)."
+  }
+}

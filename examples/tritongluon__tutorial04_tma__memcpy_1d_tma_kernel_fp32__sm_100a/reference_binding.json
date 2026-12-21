@@ -1,0 +1,106 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global7:in_desc": "in_desc"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global7:in_desc": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          500
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global7:in_desc": "in_desc"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global7:in_desc": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          500
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "memcpy_1d_tma_kernel_param_1+0": {
+        "type": "b32",
+        "literal": "500"
+      },
+      "memcpy_1d_tma_kernel_param_2+0": {
+        "type": "b64",
+        "literal": "1"
+      },
+      "memcpy_1d_tma_kernel_param_4+0": {
+        "type": "b32",
+        "literal": "500"
+      },
+      "memcpy_1d_tma_kernel_param_5+0": {
+        "type": "b64",
+        "literal": "1"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global8:out_desc",
+    "right_allocation": "6:global8:out_desc",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      500
+    ],
+    "left_strides_bytes": [
+      4
+    ],
+    "right_strides_bytes": [
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "X",
+        "allocation": "6:global7:in_desc",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tritongluon__tutorial04_tma__memcpy_1d_tma_kernel_fp32__sm_100a.ptx",
+    "optimized_input": "examples/tritongluon__tutorial04_tma__memcpy_1d_tma_kernel_fp32__sm_100a/input.json",
+    "optimized_input_sha256": "81ccf8c2258dfea21c74e8654922877ea5609ffa064c3c69738ec9132c30feda",
+    "ptx_sha256": "aee52f50ee0516c25279353525604d9789c2badb8b1c49e7187367fff4515f85",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "python/tutorials/gluon/04-tma.py memcpy_1d_tma_kernel (Triton 3.9.0+git59231e10, ptxas 13.5, PTX ISA 9.5); instantiation: fp32 xnumel=500 XBLOCK=64, TMA descriptors",
+    "upstream": [
+      "https://github.com/triton-lang/triton/blob/59231e1093a6a66fed065821231d488cc881b123/python/tutorials/gluon/04-tma.py"
+    ],
+    "scope": "fp32 xnumel=500, XBLOCK=64 through 1-D TMA descriptors (upstream test point). Launch from the compiler record: grid [8, 1, 1], block [32, 1, 1], cluster [1, 1, 1], dynamic smem 264; TMA boxes/swizzle from tensordesc_meta; scratch pointers null (sizes 0).",
+    "notes": "out = in."
+  }
+}

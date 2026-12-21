@@ -1,0 +1,197 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:A": "A",
+      "6:global2:B0": "B0",
+      "6:global2:B1": "B1"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          2048
+        ],
+        "source_strides_bytes": [
+          4096,
+          2
+        ],
+        "target_strides_bytes": [
+          4096,
+          2
+        ]
+      },
+      "6:global2:B0": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          2048
+        ],
+        "source_strides_bytes": [
+          4096,
+          2
+        ],
+        "target_strides_bytes": [
+          4096,
+          2
+        ]
+      },
+      "6:global2:B1": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          512,
+          128
+        ],
+        "source_strides_bytes": [
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          256,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:A": "A",
+      "6:global2:B0": "B0",
+      "6:global2:B1": "B1"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          2048
+        ],
+        "source_strides_bytes": [
+          4096,
+          2
+        ],
+        "target_strides_bytes": [
+          4096,
+          2
+        ]
+      },
+      "6:global2:B0": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          2048
+        ],
+        "source_strides_bytes": [
+          4096,
+          2
+        ],
+        "target_strides_bytes": [
+          4096,
+          2
+        ]
+      },
+      "6:global2:B1": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          512,
+          128
+        ],
+        "source_strides_bytes": [
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          256,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "kernel_cutlass_kernel___main__B2BGemmKernel_object_at__tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi641i64_0_param_0+8": {
+        "type": "u32",
+        "literal": "1024"
+      },
+      "kernel_cutlass_kernel___main__B2BGemmKernel_object_at__tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi641i64_0_param_0+12": {
+        "type": "u32",
+        "literal": "2048"
+      },
+      "kernel_cutlass_kernel___main__B2BGemmKernel_object_at__tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi641i64_0_param_1+8": {
+        "type": "u32",
+        "literal": "512"
+      },
+      "kernel_cutlass_kernel___main__B2BGemmKernel_object_at__tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi641i64_0_param_1+12": {
+        "type": "u32",
+        "literal": "128"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global1:D",
+    "right_allocation": "6:global1:D",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      1024,
+      512
+    ],
+    "left_strides_bytes": [
+      1024,
+      2
+    ],
+    "right_strides_bytes": [
+      1024,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "A",
+        "allocation": "6:global1:A",
+        "dtype": "float16"
+      },
+      {
+        "name": "B0",
+        "allocation": "6:global2:B0",
+        "dtype": "float16"
+      },
+      {
+        "name": "B1",
+        "allocation": "6:global2:B1",
+        "dtype": "float16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/cutlass__cutedsl-ext-b2b-gemm__f16-128x128__sm_100a.ptx",
+    "optimized_input": "examples/cutlass__cutedsl-ext-b2b-gemm__f16-128x128__sm_100a/input.json",
+    "optimized_input_sha256": "e4c23f4671124a61b87f9678db0bd31eb1be8af6888d299cb58540dab93bcfdc",
+    "ptx_sha256": "42109e71b1ce9945bf3b21ebb94de2ef5f1c9dd389e8080be30b2b88c85bc270",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "CuTeDSL cute_ext B2BGemmKernel (nvidia-cutlass-dsl 4.9.0.dev1, PTX ISA 9.4), upstream argparse defaults",
+    "upstream": [
+      "https://github.com/NVIDIA/cutlass/blob/af951046cd9cac9301d8e3e90863fd8d7edc9fa9/examples/python/CuTeDSL/cute_ext/blackwell/dense_gemm/b2b_gemm.py"
+    ],
+    "scope": "mnkl 1024,512,2048,1, intermediate 128, f16 A/B0/B1/D, f32 acc, all K-major, D N-major, mma 128x128; grid (8,4,1), block 384, smem 58368. the pointer words of params 0/1 are not read.",
+    "notes": "D = f16(f16(A @ B0^T) @ B1^T), f32 accumulation; the intermediate is converted to the operand dtype f16 before the second MMA (kernel: bufferRAcc.load().to(ab_dtype), mma1_transform identity)."
+  }
+}

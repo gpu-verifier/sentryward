@@ -1,0 +1,308 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN12tensorrt_llm3_v17kernels17blockCausalLayout53_GLOBAL__N__cab38e09_20_blockCausalLayout_cu_d6b5626423blockCausalLayoutKernelENS2_23BlockCausalLayoutParamsE",
+  "launch": {
+    "grid_dim": [
+      4,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "s64",
+      "value": 16,
+      "offset": 16
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "value": 4,
+      "offset": 24
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "value": 4,
+      "offset": 32
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "value": 32,
+      "offset": 40
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "value": 32,
+      "offset": 48
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "value": 200,
+      "offset": 64
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "value": 40,
+      "offset": 72
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "value": 100,
+      "offset": 80
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "value": 0,
+      "offset": 88
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "value": 2,
+      "offset": 96
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "value": 1,
+      "offset": 104
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "value": 512,
+      "offset": 112
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "value": 32,
+      "offset": 128
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "value": 0,
+      "offset": 200
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 5,
+      "offset": 56
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 192
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 208
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 216
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "table",
+      "name": "table"
+    },
+    {
+      "parameter": 0,
+      "offset": 8,
+      "type": "pointer",
+      "space": "global",
+      "object": "private_pages",
+      "name": "private_pages"
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "name": "numPages",
+      "offset": 16
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "name": "numPrivatePages",
+      "offset": 24
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "name": "numCausalBlocks",
+      "offset": 32
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "name": "causalBlockSize",
+      "offset": 40
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "name": "tokensPerPage",
+      "offset": 48
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "name": "past",
+      "offset": 64
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "name": "fixedTokens",
+      "offset": 72
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "name": "windowTokens",
+      "offset": 80
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "name": "dropPages",
+      "offset": 88
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "name": "kvFactor",
+      "offset": 96
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "name": "kvOffset",
+      "offset": 104
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "name": "rowsPerPage",
+      "offset": 112
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "name": "maxPages",
+      "offset": 128
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "name": "numStaged",
+      "offset": 200
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "pageShift",
+      "offset": 56
+    },
+    {
+      "parameter": 0,
+      "offset": 120,
+      "type": "pointer",
+      "space": "global",
+      "object": "causal_block_pages",
+      "name": "causal_block_pages"
+    },
+    {
+      "parameter": 0,
+      "offset": 136,
+      "type": "pointer",
+      "space": "global",
+      "object": "causal_block_offsets",
+      "name": "causal_block_offsets"
+    },
+    {
+      "parameter": 0,
+      "offset": 144,
+      "type": "pointer",
+      "space": "global",
+      "object": "seq_len_kv",
+      "name": "seq_len_kv"
+    },
+    {
+      "parameter": 0,
+      "offset": 152,
+      "type": "pointer",
+      "space": "global",
+      "object": "own_slots",
+      "name": "own_slots"
+    },
+    {
+      "parameter": 0,
+      "offset": 160,
+      "type": "pointer",
+      "space": "global",
+      "object": "current_private_src",
+      "name": "current_private_src"
+    },
+    {
+      "parameter": 0,
+      "offset": 168,
+      "type": "pointer",
+      "space": "global",
+      "object": "current_private_dst",
+      "name": "current_private_dst"
+    },
+    {
+      "parameter": 0,
+      "offset": 176,
+      "type": "pointer",
+      "space": "global",
+      "object": "committed_private_src",
+      "name": "committed_private_src"
+    },
+    {
+      "parameter": 0,
+      "offset": 184,
+      "type": "pointer",
+      "space": "global",
+      "object": "committed_private_dst",
+      "name": "committed_private_dst"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

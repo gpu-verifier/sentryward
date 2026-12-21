@@ -1,0 +1,171 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global2:dy": "dy",
+      "6:global1:x": "x"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global2:dy": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          16,
+          16,
+          128
+        ],
+        "source_strides_bytes": [
+          65536,
+          4096,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          65536,
+          4096,
+          256,
+          2
+        ]
+      },
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          16,
+          16,
+          64
+        ],
+        "source_strides_bytes": [
+          32768,
+          2048,
+          128,
+          2
+        ],
+        "target_strides_bytes": [
+          32768,
+          2048,
+          128,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global2:dy": "dy",
+      "6:global1:x": "x"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global2:dy": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          16,
+          16,
+          128
+        ],
+        "source_strides_bytes": [
+          65536,
+          4096,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          65536,
+          4096,
+          256,
+          2
+        ]
+      },
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          16,
+          16,
+          64
+        ],
+        "source_strides_bytes": [
+          32768,
+          2048,
+          128,
+          2
+        ],
+        "target_strides_bytes": [
+          32768,
+          2048,
+          128,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global2:dw",
+    "right_allocation": "6:global2:dw",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      128,
+      3,
+      3,
+      64
+    ],
+    "left_strides_bytes": [
+      1152,
+      384,
+      128,
+      2
+    ],
+    "right_strides_bytes": [
+      1152,
+      384,
+      128,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "dy",
+        "allocation": "6:global2:dy",
+        "dtype": "float16"
+      },
+      {
+        "name": "x",
+        "allocation": "6:global1:x",
+        "dtype": "float16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/cutlass__conv2d-wgrad-f16__sm_100a.ptx",
+    "optimized_input": "examples/cutlass__conv2d-wgrad-f16__sm_100a/input.json",
+    "optimized_input_sha256": "a343753f9354f7b686d79bcd1baec9b6ad92dd6a0f1b4d482cfa6ba1e1ffc8b6",
+    "ptx_sha256": "178743cade022c6648d5f9a9831ec610f3009526ed056d1975783a62a3ea5b52",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "cutlass3x_sm100_tensorop_wgrad_f16nhwc_f16nhwc_f32_f16_f16kcsr_128x128x64_1x1x1_0_align8_1sm (generator.py SM100 conv2d wgrad)",
+    "upstream": [
+      "https://github.com/NVIDIA/cutlass/blob/af951046cd9cac9301d8e3e90863fd8d7edc9fa9/include/cutlass/conv/kernel/sm100_implicit_gemm_tma_warpspecialized.hpp",
+      "https://github.com/NVIDIA/cutlass/blob/af951046cd9cac9301d8e3e90863fd8d7edc9fa9/include/cutlass/conv/collective/sm100_implicit_gemm_umma_warpspecialized.hpp",
+      "https://github.com/NVIDIA/cutlass/blob/af951046cd9cac9301d8e3e90863fd8d7edc9fa9/python/cutlass_library/generator.py"
+    ],
+    "scope": "N=2 H=W=16 C=64 K=128 R=S=3 pad 1 stride 1 dilation 1, alpha=1 beta=0 (C not read); grid [1,9,1], block 256, smem 230400. im2col maps: partial records only (no input form).",
+    "notes": "wgrad over NHWC/KRSC tensors, f32 accumulate, ideal-real reference (cutlass::reference::host::Conv2dwgrad form)."
+  }
+}

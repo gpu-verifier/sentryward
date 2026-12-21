@@ -1,0 +1,255 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global6:A_real": "A_real",
+      "6:global6:A_imag": "A_imag",
+      "6:global6:B_real": "B_real",
+      "6:global6:B_imag": "B_imag"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:A_real": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          512,
+          512
+        ],
+        "source_strides_bytes": [
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          2
+        ]
+      },
+      "6:global6:A_imag": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          512,
+          512
+        ],
+        "source_strides_bytes": [
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          2
+        ]
+      },
+      "6:global6:B_real": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          512,
+          512
+        ],
+        "source_strides_bytes": [
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          2
+        ]
+      },
+      "6:global6:B_imag": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          512,
+          512
+        ],
+        "source_strides_bytes": [
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global6:A_real": "A_real",
+      "6:global6:A_imag": "A_imag",
+      "6:global6:B_real": "B_real",
+      "6:global6:B_imag": "B_imag"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:A_real": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          512,
+          512
+        ],
+        "source_strides_bytes": [
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          2
+        ]
+      },
+      "6:global6:A_imag": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          512,
+          512
+        ],
+        "source_strides_bytes": [
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          2
+        ]
+      },
+      "6:global6:B_real": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          512,
+          512
+        ],
+        "source_strides_bytes": [
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          2
+        ]
+      },
+      "6:global6:B_imag": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          512,
+          512
+        ],
+        "source_strides_bytes": [
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "kernel_cutlass_kernel___main__PlanarComplexGemmKernel_object_at__tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi6_0_param_0+8": {
+        "type": "u32",
+        "literal": "512"
+      },
+      "kernel_cutlass_kernel___main__PlanarComplexGemmKernel_object_at__tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi6_0_param_0+12": {
+        "type": "u32",
+        "literal": "512"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global6:D_real",
+        "right_allocation": "6:global6:D_real",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          512,
+          512
+        ],
+        "left_strides_bytes": [
+          1024,
+          2
+        ],
+        "right_strides_bytes": [
+          1024,
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global6:D_imag",
+        "right_allocation": "6:global6:D_imag",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          512,
+          512
+        ],
+        "left_strides_bytes": [
+          1024,
+          2
+        ],
+        "right_strides_bytes": [
+          1024,
+          2
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "A_real",
+        "allocation": "6:global6:A_real",
+        "dtype": "float16"
+      },
+      {
+        "name": "A_imag",
+        "allocation": "6:global6:A_imag",
+        "dtype": "float16"
+      },
+      {
+        "name": "B_real",
+        "allocation": "6:global6:B_real",
+        "dtype": "float16"
+      },
+      {
+        "name": "B_imag",
+        "allocation": "6:global6:B_imag",
+        "dtype": "float16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/cutlass__cutedsl-ext-planar-complex-gemm__f16-128x128__sm_100a.ptx",
+    "optimized_input": "examples/cutlass__cutedsl-ext-planar-complex-gemm__f16-128x128__sm_100a/input.json",
+    "optimized_input_sha256": "cf91682273071cc05b62eeac56776e8789d2d14e2f52808a87a51bc9c0e3c724",
+    "ptx_sha256": "18c05422cc2491f4dd80bead81ad2f39f43f14ba10e3244cedc129a976e5dca5",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "CuTeDSL cute_ext PlanarComplexGemmKernel (nvidia-cutlass-dsl 4.9.0.dev1, PTX ISA 9.4)",
+    "upstream": [
+      "https://github.com/NVIDIA/cutlass/blob/af951046cd9cac9301d8e3e90863fd8d7edc9fa9/examples/python/CuTeDSL/cute_ext/blackwell/dense_gemm/planar_complex_gemm.py"
+    ],
+    "scope": "mnkl 512,512,512,1, f16 planar A/B/D, f32 acc, K-major A/B, N-major D, mma 128x128; grid (4,4,1), block 192, smem 197632. the PTX reads only param 0's shape words (2 fields).",
+    "notes": "D_real = f16(Ar@Br^T - Ai@Bi^T), D_imag = f16(Ar@Bi^T + Ai@Br^T), one f32 accumulator each (4 MMAs per k-tile, NEGATE_A for the subtraction)."
+  }
+}

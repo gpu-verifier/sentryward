@@ -1,0 +1,280 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global7:Q_unpad": "Q_unpad",
+      "6:global7:K_unpad": "K_unpad",
+      "6:global7:V_unpad": "V_unpad",
+      "6:global12:cu_seqlens_q": "cu_seqlens_q",
+      "6:global12:cu_seqlens_k": "cu_seqlens_k"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global7:Q_unpad": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1002,
+          4,
+          128
+        ],
+        "source_strides_bytes": [
+          1024,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          256,
+          2
+        ]
+      },
+      "6:global7:K_unpad": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1004,
+          4,
+          128
+        ],
+        "source_strides_bytes": [
+          1024,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          256,
+          2
+        ]
+      },
+      "6:global7:V_unpad": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1004,
+          4,
+          128
+        ],
+        "source_strides_bytes": [
+          1024,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          256,
+          2
+        ]
+      },
+      "6:global12:cu_seqlens_q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          3
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global12:cu_seqlens_k": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          3
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global7:Q_unpad": "Q_unpad",
+      "6:global7:K_unpad": "K_unpad",
+      "6:global7:V_unpad": "V_unpad",
+      "6:global12:cu_seqlens_q": "cu_seqlens_q",
+      "6:global12:cu_seqlens_k": "cu_seqlens_k"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global7:Q_unpad": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1002,
+          4,
+          128
+        ],
+        "source_strides_bytes": [
+          1024,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          256,
+          2
+        ]
+      },
+      "6:global7:K_unpad": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1004,
+          4,
+          128
+        ],
+        "source_strides_bytes": [
+          1024,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          256,
+          2
+        ]
+      },
+      "6:global7:V_unpad": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1004,
+          4,
+          128
+        ],
+        "source_strides_bytes": [
+          1024,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          256,
+          2
+        ]
+      },
+      "6:global12:cu_seqlens_q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          3
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global12:cu_seqlens_k": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          3
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "main_kernel_param_6+0": {
+        "type": "u32",
+        "literal": "508"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global12:Output_unpad",
+    "right_allocation": "6:global12:Output_unpad",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      1002,
+      4,
+      128
+    ],
+    "left_strides_bytes": [
+      1024,
+      256,
+      2
+    ],
+    "right_strides_bytes": [
+      1024,
+      256,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "Q_unpad",
+        "allocation": "6:global7:Q_unpad",
+        "dtype": "float16"
+      },
+      {
+        "name": "K_unpad",
+        "allocation": "6:global7:K_unpad",
+        "dtype": "float16"
+      },
+      {
+        "name": "V_unpad",
+        "allocation": "6:global7:V_unpad",
+        "dtype": "float16"
+      },
+      {
+        "name": "cu_seqlens_q",
+        "allocation": "6:global12:cu_seqlens_q",
+        "dtype": "int32"
+      },
+      {
+        "name": "cu_seqlens_k",
+        "allocation": "6:global12:cu_seqlens_k",
+        "dtype": "int32"
+      },
+      {
+        "name": "scale_log2",
+        "value": 0.127517431974411
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tilelang__flash_attention__example_mha_fwd_varlen__sm_100a.ptx",
+    "optimized_input": "examples/tilelang__flash_attention__example_mha_fwd_varlen__sm_100a/input.json",
+    "optimized_input_sha256": "9dab5da569df1a96a7a39baab46ce424facf1a7fa02f225eab30925938c4a5aa",
+    "ptx_sha256": "3d53676c7579839d435f5b134fd2b0a0279a76d775c5b2ed119f7fd1268d0759",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "examples/flash_attention/example_mha_fwd_varlen.py flashattn (block_M 64, block_N 64, num_stages 1, threads 128), non-causal; argv --batch 2 --heads 4 --seq_len 512",
+    "upstream": [
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/flash_attention/example_mha_fwd_varlen.py#L27-L200"
+    ],
+    "scope": "Shape from the example call: Q_unpad/Output_unpad fp16 [1002, 4, 128], K/V_unpad fp16 [1004, 4, 128], cu_seqlens_q/k int32 [3] (random padding masks), max_seqlen_q 508; grid 8x4x2, block 256, smem 49152. cu_seqlens are data (no values supplied).",
+    "notes": "loop bounds and tile starts come from cu_seqlens (data-dependent control)"
+  }
+}

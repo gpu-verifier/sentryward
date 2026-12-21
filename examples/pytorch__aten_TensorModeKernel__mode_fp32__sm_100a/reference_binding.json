@@ -1,0 +1,167 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:x": "x"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          32,
+          1000
+        ],
+        "source_strides_bytes": [
+          4000,
+          4
+        ],
+        "target_strides_bytes": [
+          4000,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:x": "x"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          32,
+          1000
+        ],
+        "source_strides_bytes": [
+          4000,
+          4
+        ],
+        "target_strides_bytes": [
+          4000,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN2at6native12compute_modeIfLj1024EEEvPKT_NS_4cuda6detail10TensorInfoIS2_jEENS7_IljEEll_param_1+8": {
+        "type": "u32",
+        "literal": "32"
+      },
+      "_ZN2at6native12compute_modeIfLj1024EEEvPKT_NS_4cuda6detail10TensorInfoIS2_jEENS7_IljEEll_param_1+108": {
+        "type": "u32",
+        "literal": "1"
+      },
+      "_ZN2at6native12compute_modeIfLj1024EEEvPKT_NS_4cuda6detail10TensorInfoIS2_jEENS7_IljEEll_param_1+12": {
+        "type": "u32",
+        "literal": "1"
+      },
+      "_ZN2at6native12compute_modeIfLj1024EEEvPKT_NS_4cuda6detail10TensorInfoIS2_jEENS7_IljEEll_param_1+112": {
+        "type": "u32",
+        "literal": "1"
+      },
+      "_ZN2at6native12compute_modeIfLj1024EEEvPKT_NS_4cuda6detail10TensorInfoIS2_jEENS7_IljEEll_param_1+208": {
+        "type": "s32",
+        "literal": "2"
+      },
+      "_ZN2at6native12compute_modeIfLj1024EEEvPKT_NS_4cuda6detail10TensorInfoIS2_jEENS7_IljEEll_param_2+8": {
+        "type": "u32",
+        "literal": "32"
+      },
+      "_ZN2at6native12compute_modeIfLj1024EEEvPKT_NS_4cuda6detail10TensorInfoIS2_jEENS7_IljEEll_param_2+108": {
+        "type": "u32",
+        "literal": "1"
+      },
+      "_ZN2at6native12compute_modeIfLj1024EEEvPKT_NS_4cuda6detail10TensorInfoIS2_jEENS7_IljEEll_param_2+12": {
+        "type": "u32",
+        "literal": "1"
+      },
+      "_ZN2at6native12compute_modeIfLj1024EEEvPKT_NS_4cuda6detail10TensorInfoIS2_jEENS7_IljEEll_param_2+112": {
+        "type": "u32",
+        "literal": "1"
+      },
+      "_ZN2at6native12compute_modeIfLj1024EEEvPKT_NS_4cuda6detail10TensorInfoIS2_jEENS7_IljEEll_param_2+208": {
+        "type": "s32",
+        "literal": "2"
+      },
+      "_ZN2at6native12compute_modeIfLj1024EEEvPKT_NS_4cuda6detail10TensorInfoIS2_jEENS7_IljEEll_param_3+0": {
+        "type": "u64",
+        "literal": "1000"
+      },
+      "_ZN2at6native12compute_modeIfLj1024EEEvPKT_NS_4cuda6detail10TensorInfoIS2_jEENS7_IljEEll_param_4+0": {
+        "type": "u64",
+        "literal": "32"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global6:values",
+        "right_allocation": "6:global6:values",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          32
+        ],
+        "left_strides_bytes": [
+          4
+        ],
+        "right_strides_bytes": [
+          4
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global7:indices",
+        "right_allocation": "6:global7:indices",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          32
+        ],
+        "left_strides_bytes": [
+          8
+        ],
+        "right_strides_bytes": [
+          8
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "x",
+        "allocation": "6:global1:x",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/pytorch__aten_TensorModeKernel__mode_fp32__sm_100a.ptx",
+    "optimized_input": "examples/pytorch__aten_TensorModeKernel__mode_fp32__sm_100a/input.json",
+    "optimized_input_sha256": "6b67306d71c03bd1332d51540783994fffc92959783a9ae811f91ba95b7a8418",
+    "ptx_sha256": "0d6f28aab86f3e580edefe6a982b2fa5cf14fe988fa6eed165a21d1f9a1dd5e1",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "compute_mode<float, 1024> (TensorModeKernel.cuh L196-L430), handle_fused_mode / fused_mode (TensorModeKernel.cu L200-L262)",
+    "upstream": [
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/TensorModeKernel.cuh#L196-L430",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/TensorModeKernel.cu#L200-L280",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/TensorModeKernel.cpp#L30-L90"
+    ],
+    "scope": "mode(x, dim=-1), x fp32 [32, 1000]; values fp32 / indices int64 [32]; grid 32, block 512, smem 12288."
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN10flashinfer4norm13RMSNormKernelILj8E13__nv_bfloat16EEvPT0_S4_S4_jjjff",
+  "launch": {
+    "grid_dim": [
+      19,
+      1,
+      1
+    ],
+    "block_dim": [
+      32,
+      16,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 64
+  },
+  "arguments": [
+    {
+      "parameter": 3,
+      "type": "u32",
+      "value": 4096
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 4096
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "value": 4096
+    },
+    {
+      "parameter": 6,
+      "type": "f32",
+      "value": 0.0
+    },
+    {
+      "parameter": 7,
+      "type": "f32",
+      "value": 1e-06
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "input",
+      "name": "input"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "weight",
+      "name": "weight"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "output",
+      "name": "output"
+    },
+    {
+      "parameter": 3,
+      "type": "u32",
+      "name": "d"
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "stride_input"
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "name": "stride_output"
+    },
+    {
+      "parameter": 6,
+      "type": "f32",
+      "name": "weight_bias"
+    },
+    {
+      "parameter": 7,
+      "type": "f32",
+      "name": "eps"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

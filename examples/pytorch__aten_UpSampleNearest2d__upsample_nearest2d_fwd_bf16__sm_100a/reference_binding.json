@@ -1,0 +1,146 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:x": "x"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          8,
+          32,
+          32
+        ],
+        "source_strides_bytes": [
+          16384,
+          2048,
+          64,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          2048,
+          64,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:x": "x"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          8,
+          32,
+          32
+        ],
+        "source_strides_bytes": [
+          16384,
+          2048,
+          64,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          2048,
+          64,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN2at6native53_GLOBAL__N__618a6fe9_20_UpSampleNearest2d_cu_198c5ce228upsample_nearest2d_out_frameIN3c108BFloat16EXadL_ZNS0_37nearest_neighbor_compute_source_indexEfiiEEEEvPKT_PS5_mmmmmff_param_2+0": {
+        "type": "u64",
+        "literal": "16"
+      },
+      "_ZN2at6native53_GLOBAL__N__618a6fe9_20_UpSampleNearest2d_cu_198c5ce228upsample_nearest2d_out_frameIN3c108BFloat16EXadL_ZNS0_37nearest_neighbor_compute_source_indexEfiiEEEEvPKT_PS5_mmmmmff_param_3+0": {
+        "type": "u64",
+        "literal": "32"
+      },
+      "_ZN2at6native53_GLOBAL__N__618a6fe9_20_UpSampleNearest2d_cu_198c5ce228upsample_nearest2d_out_frameIN3c108BFloat16EXadL_ZNS0_37nearest_neighbor_compute_source_indexEfiiEEEEvPKT_PS5_mmmmmff_param_4+0": {
+        "type": "u64",
+        "literal": "32"
+      },
+      "_ZN2at6native53_GLOBAL__N__618a6fe9_20_UpSampleNearest2d_cu_198c5ce228upsample_nearest2d_out_frameIN3c108BFloat16EXadL_ZNS0_37nearest_neighbor_compute_source_indexEfiiEEEEvPKT_PS5_mmmmmff_param_5+0": {
+        "type": "u64",
+        "literal": "64"
+      },
+      "_ZN2at6native53_GLOBAL__N__618a6fe9_20_UpSampleNearest2d_cu_198c5ce228upsample_nearest2d_out_frameIN3c108BFloat16EXadL_ZNS0_37nearest_neighbor_compute_source_indexEfiiEEEEvPKT_PS5_mmmmmff_param_6+0": {
+        "type": "u64",
+        "literal": "64"
+      },
+      "_ZN2at6native53_GLOBAL__N__618a6fe9_20_UpSampleNearest2d_cu_198c5ce228upsample_nearest2d_out_frameIN3c108BFloat16EXadL_ZNS0_37nearest_neighbor_compute_source_indexEfiiEEEEvPKT_PS5_mmmmmff_param_7+0": {
+        "type": "f32",
+        "literal": "0.5"
+      },
+      "_ZN2at6native53_GLOBAL__N__618a6fe9_20_UpSampleNearest2d_cu_198c5ce228upsample_nearest2d_out_frameIN3c108BFloat16EXadL_ZNS0_37nearest_neighbor_compute_source_indexEfiiEEEEvPKT_PS5_mmmmmff_param_8+0": {
+        "type": "f32",
+        "literal": "0.5"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global3:out",
+    "right_allocation": "6:global3:out",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      2,
+      8,
+      64,
+      64
+    ],
+    "left_strides_bytes": [
+      65536,
+      8192,
+      128,
+      2
+    ],
+    "right_strides_bytes": [
+      65536,
+      8192,
+      128,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "x",
+        "allocation": "6:global1:x",
+        "dtype": "bfloat16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/pytorch__aten_UpSampleNearest2d__upsample_nearest2d_fwd_bf16__sm_100a.ptx",
+    "optimized_input": "examples/pytorch__aten_UpSampleNearest2d__upsample_nearest2d_fwd_bf16__sm_100a/input.json",
+    "optimized_input_sha256": "93f338859c2e530c799fc4101f2631f764d7d51c259966b4d43833cc7ca088b9",
+    "ptx_sha256": "2bb0c6a76045dd12421904d201696929f415e36b74bf6ae74ec8a7033d73cf3d",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "upsample_nearest2d_out_frame<bf16, nearest_neighbor_compute_source_index> (UpSampleNearest2d.cu L39-L80), launcher L336-L390",
+    "upstream": [
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/UpSampleNearest2d.cu#L39-L80",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/UpSampleNearest2d.cu#L336-L390",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/UpSample.cuh#L74-L144"
+    ],
+    "scope": "upsample_nearest2d(x, scale 2), x bf16 [2, 8, 32, 32] NCHW; out bf16 [2, 8, 64, 64]; grid (1, 8, 4), block (64, 8, 1)."
+  }
+}

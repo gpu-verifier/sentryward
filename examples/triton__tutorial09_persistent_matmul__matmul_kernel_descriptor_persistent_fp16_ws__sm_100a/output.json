@@ -1,0 +1,2277 @@
+{
+  "assumption_dependent": true,
+  "assumption_reporting": "triggered=null means applicability was not measured or analysis was not reached",
+  "assumptions": [
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": true
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "failed"
+  },
+  "diagnostics": [
+    {
+      "code": "barrier_completion_before_invalidation_not_proven",
+      "details": {
+        "constraint": "mbarrier_final_invalidation",
+        "count": 192,
+        "internal_stage": "lifecycle_check",
+        "witnesses": [
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39543,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 6,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 295,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 800,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39553,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 7,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 299,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 803,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39533,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 5,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 303,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 806,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39543,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 6,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 295,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 800,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39553,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 7,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 299,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 803,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39533,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 5,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 303,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 806,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39543,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 6,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 295,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 800,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39553,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 7,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 299,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 803,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39533,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 5,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 303,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 806,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39543,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 6,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 295,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 800,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39553,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 7,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 299,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 803,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39533,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 5,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 303,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 806,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39543,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 6,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 295,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 800,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39553,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 7,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 299,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 803,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39533,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 5,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 303,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 806,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39543,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 6,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 295,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 800,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39553,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 7,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 299,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 803,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39533,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 5,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 303,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 806,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39543,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 6,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 295,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 800,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39553,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 7,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 299,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 803,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39533,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 5,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 303,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 806,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39543,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 6,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 295,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 800,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39553,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 7,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 299,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 803,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39533,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 5,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 303,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 806,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39543,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 6,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 295,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 800,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39553,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 7,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 299,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 803,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39533,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 5,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 303,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 806,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39543,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 6,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 295,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 800,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39553,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 7,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 299,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 803,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39533,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 5,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 303,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 806,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39543,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 6,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 295,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 800,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 39553,
+            "from_site": {
+              "location": {
+                "column": 27,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 377,
+                "occurrence": 7,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 299,
+            "to_site": {
+              "location": {
+                "column": 37,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+                "line": 656
+              },
+              "ptx": {
+                "instruction_index": 803,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          }
+        ],
+        "witnesses_truncated": true
+      },
+      "message": "Every operation on the mbarrier must finish before its final invalidation.",
+      "stage": "synchronization"
+    }
+  ],
+  "evidence": {
+    "failed_required_orders": [
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39543,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 6,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 295,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 800,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39553,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 7,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 299,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 803,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39533,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 5,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 303,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 806,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39543,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 6,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 295,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 800,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39553,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 7,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 299,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 803,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39533,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 5,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 303,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 806,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39543,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 6,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 295,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 800,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39553,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 7,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 299,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 803,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39533,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 5,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 303,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 806,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39543,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 6,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 295,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 800,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39553,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 7,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 299,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 803,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39533,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 5,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 303,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 806,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39543,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 6,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 295,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 800,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39553,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 7,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 299,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 803,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39533,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 5,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 303,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 806,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39543,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 6,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 295,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 800,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39553,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 7,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 299,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 803,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39533,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 5,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 303,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 806,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39543,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 6,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 295,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 800,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39553,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 7,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 299,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 803,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39533,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 5,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 303,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 806,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39543,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 6,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 295,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 800,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39553,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 7,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 299,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 803,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39533,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 5,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 303,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 806,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39543,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 6,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 295,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 800,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39553,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 7,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 299,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 803,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39533,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 5,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 303,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 806,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39543,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 6,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 295,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 800,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39553,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 7,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 299,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 803,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39533,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 5,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 303,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 806,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39543,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 6,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 295,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 800,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 39553,
+        "from_site": {
+          "location": {
+            "column": 27,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 377,
+            "occurrence": 7,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 299,
+        "to_site": {
+          "location": {
+            "column": 37,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/09-persistent-matmul.py",
+            "line": 656
+          },
+          "ptx": {
+            "instruction_index": 803,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      }
+    ],
+    "failed_required_orders_count": 192,
+    "failed_required_orders_sample_limit": 32,
+    "failed_required_orders_truncated": true
+  },
+  "frontend_assumptions": {
+    "assertion_failure_forms": [
+      "trap",
+      "__assertfail"
+    ],
+    "assertion_uses": 0,
+    "atomic_uses": 0,
+    "bounded_loop_uses": 0,
+    "clc_failure": true,
+    "clc_uses": 0,
+    "data_branch_decisions": [],
+    "election_policy": {
+      "fallback": "lowest_member",
+      "preferred_lane": 0,
+      "strategy": "preferred_member"
+    },
+    "election_uses": 258048,
+    "fixed_election": true,
+    "isolated_launch": true,
+    "noalias_unbounded": false,
+    "opaque_compute_regions": [],
+    "pointer_contract": {
+      "aliasing": "distinct_objects_noalias",
+      "extent_bytes": "unbounded"
+    },
+    "representative_branch_uses": 0,
+    "trap_only_equality_assertions_hold": true
+  },
+  "internal": {
+    "address_model": {
+      "address_invariants": [],
+      "kind": "symbolic",
+      "layers": [
+        0,
+        2
+      ],
+      "solver": "z3",
+      "solver_rlimit": 100000
+    },
+    "counts": {
+      "edges": 566020,
+      "events": 217062,
+      "instructions": 42044,
+      "threads": 256
+    },
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "incomplete"
+            },
+            "prerequisite_result": "invalid_lifecycle"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "error": {
+      "code": "barrier_completion_before_invalidation_not_proven",
+      "message": "Every operation on the mbarrier must finish before its final invalidation."
+    },
+    "frontend": {
+      "cluster_completion_joins": 0,
+      "cta_count": 64,
+      "diagnostic_sample_count": 0,
+      "executed_records": 6483008,
+      "implementation": "cpp",
+      "lowered_instruction_count": 42044,
+      "thread_count": 16384
+    },
+    "frontend_value_validation": {
+      "required_orders": 704,
+      "status": "pending"
+    },
+    "hb_queries": {
+      "required_orders": {
+        "algorithm": "member-relations",
+        "batches": 1,
+        "edge_visits": 957915,
+        "member_enumerations": 0,
+        "request_construction": {
+          "concrete_pair_materializations": 0,
+          "endpoint_reads": 5927,
+          "family_requests": 895,
+          "logical_orders": 10132,
+          "owner_bindings": 3020,
+          "stored_orders": 2305
+        }
+      }
+    },
+    "implementation": "cpp",
+    "memory_analysis_complete": false,
+    "mma_operand_ordering": {},
+    "mode": "verify",
+    "peak_footprint_mib": 303.28515625,
+    "required_order_domains": 2305,
+    "required_orders": 10132,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "binding_diagnostic_count": 1,
+      "binding_diagnostics": [
+        {
+          "code": "incomplete_value_semantics",
+          "message": "unsupported_tensormap: Unsupported tensormap.replace form"
+        }
+      ],
+      "execution_cohorts": 19,
+      "mapping_complete": false,
+      "memory_binding_stored_rows": 0,
+      "memory_binding_templates": 0,
+      "memory_bindings": 0,
+      "memory_linking_templates_used": false,
+      "synchronization_groups": 1299,
+      "synchronization_groups_materialized": true,
+      "synthetic_synchronization_nodes": 12,
+      "thread_prefix_groups": 1283,
+      "value_diagnostic_count": 1,
+      "value_diagnostics": [
+        {
+          "code": "unsupported_tensormap",
+          "line": 126,
+          "message": "Unsupported tensormap.replace form"
+        }
+      ]
+    },
+    "source_violations": [],
+    "stage": "lifecycle_check",
+    "synchronization_input": {
+      "compute_access_binding": "after_happens_before",
+      "kind": "ordering_endpoints",
+      "memory_address_payloads": false
+    },
+    "template_execution": {
+      "completed_ctas": 64,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 7148800,
+      "path_entries": 272576,
+      "record_bindings": 355136,
+      "record_nodes": 206720,
+      "splits": 576,
+      "template_steps": 221824,
+      "thread_memberships": 16384,
+      "value_nodes": 148877
+    },
+    "tensor_map_validation": {
+      "required_orders": 96,
+      "status": "pending"
+    },
+    "thread_record_compression": {
+      "completed_ctas": 64,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 6483008,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "incomplete"
+            },
+            "prerequisite_result": "invalid_lifecycle",
+            "prerequisite_status": "unsafe_lifecycle"
+          },
+          "stage": "pipeline"
+        }
+      ],
+      "equivalence_check": "blocked",
+      "prerequisite_status": "unsafe_lifecycle"
+    },
+    "value_ir_instance_count": 14772,
+    "value_ir_node_count": 696,
+    "value_view_complete": false
+  },
+  "peak_rss_mib": 310.03125,
+  "pipeline_elapsed_seconds": 1.723197423,
+  "result": "invalid_lifecycle",
+  "rss_limit_mib": 85274,
+  "schema": "spverify.native-result/v1",
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "verification_limitations": [],
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.54
+}

@@ -1,0 +1,185 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global6:logits": "logits",
+      "6:global7:bitmask": "bitmask",
+      "6:global10:token_mask": "token_mask"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:logits": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8,
+          128256
+        ],
+        "source_strides_bytes": [
+          256512,
+          2
+        ],
+        "target_strides_bytes": [
+          256512,
+          2
+        ]
+      },
+      "6:global7:bitmask": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          8,
+          4008
+        ],
+        "source_strides_bytes": [
+          16032,
+          4
+        ],
+        "target_strides_bytes": [
+          16032,
+          4
+        ]
+      },
+      "6:global10:token_mask": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          8
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global6:logits": "logits",
+      "6:global7:bitmask": "bitmask",
+      "6:global10:token_mask": "token_mask"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:logits": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8,
+          128256
+        ],
+        "source_strides_bytes": [
+          256512,
+          2
+        ],
+        "target_strides_bytes": [
+          256512,
+          2
+        ]
+      },
+      "6:global7:bitmask": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          8,
+          4008
+        ],
+        "source_strides_bytes": [
+          16032,
+          4
+        ],
+        "target_strides_bytes": [
+          16032,
+          4
+        ]
+      },
+      "6:global10:token_mask": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          8
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN12tensorrt_llm3_v17kernels29contiguousLogitsBitmaskKernelI13__nv_bfloat166float4Li8EEEvPT_PKjPKiSA_ii_param_4+0": {
+        "type": "u32",
+        "literal": "128256"
+      },
+      "_ZN12tensorrt_llm3_v17kernels29contiguousLogitsBitmaskKernelI13__nv_bfloat166float4Li8EEEvPT_PKjPKiSA_ii_param_5+0": {
+        "type": "u32",
+        "literal": "4008"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global6:logits",
+    "right_allocation": "6:global6:logits",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      8,
+      128256
+    ],
+    "left_strides_bytes": [
+      256512,
+      2
+    ],
+    "right_strides_bytes": [
+      256512,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "logits",
+        "allocation": "6:global6:logits",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "bitmask",
+        "allocation": "6:global7:bitmask",
+        "dtype": "int32"
+      },
+      {
+        "name": "token_mask",
+        "allocation": "6:global10:token_mask",
+        "dtype": "int32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tensorrt_llm__logits_bitmask_bf16__sm_100f.ptx",
+    "optimized_input": "examples/tensorrt_llm__logits_bitmask_bf16__sm_100f/input.json",
+    "optimized_input_sha256": "00d12c09f20165e749042097147cb7c986705d59992ce1db88d5afe8345a64c5",
+    "ptx_sha256": "f61869c775e25c5da68de15781492d6bd935801d5c4f7221240797498dce8f2a",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "contiguousLogitsBitmaskKernel<bf16, float4, kBitsPerThread 8> (cpp/tensorrt_llm/kernels/logitsBitmask.cu), launcher invokeContiguousLogitsBitmask L257-L326",
+    "upstream": [
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/logitsBitmask.cu",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/thop/logitsBitmaskOp.cpp",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/tests/unittest/_torch/kernels/parallel_hw_agnostic/test_logits_bitmask_op.py"
+    ],
+    "scope": "8 guided-decoding requests, Llama-3.1 vocab 128256, bf16 logits in place, int32 bitmask [8, 4008] (1 = allowed), int32 token_mask [8], d2t null (no EAGLE3); grid (63, 8), block 256.",
+    "notes": "logits[b, v] <- -inf where token_mask[b] != 0 and bit v of bitmask[b] is 0; otherwise unchanged."
+  }
+}

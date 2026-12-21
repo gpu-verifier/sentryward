@@ -1,0 +1,120 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global5:input": "input"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:input": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4,
+          65536
+        ],
+        "source_strides_bytes": [
+          262144,
+          4
+        ],
+        "target_strides_bytes": [
+          262144,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global5:input": "input"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:input": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4,
+          65536
+        ],
+        "source_strides_bytes": [
+          262144,
+          4
+        ],
+        "target_strides_bytes": [
+          262144,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN4vllm35muse_spark_mul_tanh_soft_cap_kernelIfEEvPfPKT_iff_param_2+0": {
+        "type": "u32",
+        "literal": "65536"
+      },
+      "_ZN4vllm35muse_spark_mul_tanh_soft_cap_kernelIfEEvPfPKT_iff_param_3+0": {
+        "type": "f32",
+        "literal": "1.0"
+      },
+      "_ZN4vllm35muse_spark_mul_tanh_soft_cap_kernelIfEEvPfPKT_iff_param_4+0": {
+        "type": "f32",
+        "literal": "30.0"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global3:out",
+    "right_allocation": "6:global3:out",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      4,
+      65536
+    ],
+    "left_strides_bytes": [
+      262144,
+      4
+    ],
+    "right_strides_bytes": [
+      262144,
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "input",
+        "allocation": "6:global5:input",
+        "dtype": "float32"
+      },
+      {
+        "name": "multiplier",
+        "parameter": 3
+      },
+      {
+        "name": "soft_cap_temp",
+        "parameter": 4
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/vllm__muse_spark_mul_tanh_soft_cap__f32__sm_100a.ptx",
+    "optimized_input": "examples/vllm__muse_spark_mul_tanh_soft_cap__f32__sm_100a/input.json",
+    "optimized_input_sha256": "d57da64706a2ce871940fa99c10e23b906fcf6bd3ba8af44544d476351fc72ca",
+    "ptx_sha256": "54c2e2c78732a7e6bd78d5c0f28a42ea4ff7056da19a17c6bcace8712bad9aff",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "muse_spark_mul_tanh_soft_cap_kernel<float> (csrc/muse_spark_mul_tanh_soft_cap_kernel.cu L24-L43, launcher L48-L100)",
+    "upstream": [
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/csrc/muse_spark_mul_tanh_soft_cap_kernel.cu",
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/vllm/models/muse_spark/common/layers.py"
+    ],
+    "scope": "4 rows x vocab 65536 fp32 (vocab illustrative), grid (4, clamp(32768/4, 1, ceil(16384/128)) = 128), block 128. multiplier 1.0 and soft_cap_temp 30.0 are illustrative: the Muse Spark config values are not in the repository.",
+    "notes": "out = soft_cap * tanh(x * multiplier / soft_cap) (MulTanhSoftCap.forward). allocation_alignments: input/out are fresh contiguous PyTorch tensors (x.float() and the op's output allocation)."
+  }
+}

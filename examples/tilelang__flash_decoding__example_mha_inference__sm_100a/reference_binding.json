@@ -1,0 +1,260 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global1:K": "K",
+      "6:global1:V": "V"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          128,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          1048576,
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          1048576,
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global1:K": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          2048,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          16777216,
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          16777216,
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          2048,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          16777216,
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          16777216,
+          8192,
+          256,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global1:K": "K",
+      "6:global1:V": "V"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          128,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          1048576,
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          1048576,
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global1:K": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          2048,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          16777216,
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          16777216,
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          2048,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          16777216,
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          16777216,
+          8192,
+          256,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global14:Output_partial",
+        "right_allocation": "6:global14:Output_partial",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          128,
+          32,
+          4,
+          128
+        ],
+        "left_strides_bytes": [
+          4194304,
+          32768,
+          1024,
+          256,
+          2
+        ],
+        "right_strides_bytes": [
+          4194304,
+          32768,
+          1024,
+          256,
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global4:glse",
+        "right_allocation": "6:global4:glse",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          32,
+          4,
+          128
+        ],
+        "left_strides_bytes": [
+          32768,
+          1024,
+          256,
+          2
+        ],
+        "right_strides_bytes": [
+          32768,
+          1024,
+          256,
+          2
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "Q",
+        "allocation": "6:global1:Q",
+        "dtype": "float16"
+      },
+      {
+        "name": "K",
+        "allocation": "6:global1:K",
+        "dtype": "float16"
+      },
+      {
+        "name": "V",
+        "allocation": "6:global1:V",
+        "dtype": "float16"
+      },
+      {
+        "name": "scale_log2",
+        "value": 0.127517431974411
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tilelang__flash_decoding__example_mha_inference__sm_100a.ptx",
+    "optimized_input": "examples/tilelang__flash_decoding__example_mha_inference__sm_100a/input.json",
+    "optimized_input_sha256": "aede94bb7ec45d2cef264e63f61518b4bca070ce8a66e1e9336275f7e69d302f",
+    "ptx_sha256": "6f46af29b25a8a1ef46fa4c2efe40f60ab57b075a9c6b0193e60fa15b681967d",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "examples/flash_decoding/example_mha_inference.py flashattn split kernel (num_split 4, block_M 128, block_N 64?), main(KV_CTX=2048)",
+    "upstream": [
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/flash_decoding/example_mha_inference.py#L9-L110"
+    ],
+    "scope": "Shape: Q fp16 [1, 128, 32, 128], K/V fp16 [1, 2048, 32, 128], workspaces Output_partial fp16 [1, 128, 32, 4, 128] and glse fp16 [1, 32, 4, 128] (T.alloc_global); grid 1x32x4, block 256, smem 98304. Only the split kernel is analysed.",
+    "notes": "non-causal (main default)"
+  }
+}

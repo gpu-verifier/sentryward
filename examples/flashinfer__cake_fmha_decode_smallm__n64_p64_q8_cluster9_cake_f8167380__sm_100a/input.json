@@ -1,0 +1,255 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "kernel_cake_fmha_decode_smallm_f8167380e9cf9cf665b5",
+  "launch": {
+    "grid_dim": [
+      9,
+      1,
+      1
+    ],
+    "block_dim": [
+      512,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      9,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 224512
+  },
+  "arguments": [
+    {
+      "parameter": 10,
+      "type": "u32",
+      "value": 18
+    },
+    {
+      "parameter": 11,
+      "type": "f32",
+      "value": 0.09016844005556021
+    },
+    {
+      "parameter": 12,
+      "type": "u32",
+      "value": 8
+    },
+    {
+      "parameter": 13,
+      "type": "u32",
+      "value": 1
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "partial_O_ws",
+      "name": "partial_O_ws"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "partial_LSE_ws",
+      "name": "partial_LSE_ws"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "O",
+      "name": "O"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "LSE_ws",
+      "name": "LSE_ws",
+      "compare": false
+    },
+    {
+      "parameter": 7,
+      "type": "pointer",
+      "space": "global",
+      "object": "counters_ws",
+      "name": "counters_ws"
+    },
+    {
+      "parameter": 8,
+      "type": "pointer",
+      "space": "global",
+      "object": "block_tables",
+      "name": "block_tables"
+    },
+    {
+      "parameter": 9,
+      "type": "pointer",
+      "space": "global",
+      "object": "seq_lens",
+      "name": "seq_lens"
+    },
+    {
+      "parameter": 10,
+      "type": "u32",
+      "name": "max_pages_per_seq"
+    },
+    {
+      "parameter": 11,
+      "type": "f32",
+      "name": "softmax_scale_log2"
+    },
+    {
+      "parameter": 12,
+      "type": "u32",
+      "name": "num_q_heads"
+    },
+    {
+      "parameter": 13,
+      "type": "u32",
+      "name": "num_kv_heads"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "object": "Q",
+      "element_type": "bf16",
+      "global_shape": [
+        64,
+        8,
+        8,
+        4
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        512,
+        4096,
+        128
+      ],
+      "box_shape": [
+        64,
+        8,
+        8,
+        2
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 1,
+      "offset": 0,
+      "object": "K",
+      "element_type": "bf16",
+      "global_shape": [
+        64,
+        64,
+        4,
+        1,
+        18
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        512,
+        128,
+        32768,
+        32768
+      ],
+      "box_shape": [
+        64,
+        64,
+        1,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 2,
+      "offset": 0,
+      "object": "V",
+      "element_type": "bf16",
+      "global_shape": [
+        64,
+        64,
+        4,
+        1,
+        18
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        512,
+        128,
+        32768,
+        32768
+      ],
+      "box_shape": [
+        64,
+        64,
+        1,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "shape_arrays": [
+    {
+      "parameter": 9,
+      "offset": 0,
+      "element_type": "s32",
+      "shapes": [
+        [
+          1100
+        ]
+      ]
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "block_tables",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "block_tables",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 17
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global10:cu_seqlens": "cu_seqlens"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global10:cu_seqlens": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          9
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global10:cu_seqlens": "cu_seqlens"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global10:cu_seqlens": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          9
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "kernel_cutlass_kernel_flash_attncutecu_blocks_kernelCuSeqlensToBlocksKernel_object_at__tensorptri32gmemo1_None_tensorptri32_gmem_o_1_None_None_None_cutlasscutecorestruct_object_at__0_param_0+8": {
+        "type": "s32",
+        "literal": "9"
+      },
+      "kernel_cutlass_kernel_flash_attncutecu_blocks_kernelCuSeqlensToBlocksKernel_object_at__tensorptri32gmemo1_None_tensorptri32_gmem_o_1_None_None_None_cutlasscutecorestruct_object_at__0_param_1+8": {
+        "type": "s32",
+        "literal": "9"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global9:cu_blocks",
+    "right_allocation": "6:global9:cu_blocks",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      9
+    ],
+    "left_strides_bytes": [
+      4
+    ],
+    "right_strides_bytes": [
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "cu_seqlens",
+        "allocation": "6:global10:cu_seqlens",
+        "dtype": "int32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/flash_attention__cu_seqlens_to_blocks__sm_100a.ptx",
+    "optimized_input": "examples/flash_attention__cu_seqlens_to_blocks__sm_100a/input.json",
+    "optimized_input_sha256": "850326052c9f598d7f8b6fc917fe36a12d120e8abf8eef7bd8c40df6701905de",
+    "ptx_sha256": "bad70f466267b653bb10755678dffcc0acc098aae314d97744a1afb613b31898",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "CuSeqlensToBlocksKernel (flash_attn/cute/cu_blocks_kernel.py) via interface._compute_tile_cumsum",
+    "upstream": [
+      "https://github.com/Dao-AILab/flash-attention/blob/cc7b69d4b67145f3822bd75344e3877eccd3c34e/flash_attn/cute/cu_blocks_kernel.py#L12-L150",
+      "https://github.com/Dao-AILab/flash-attention/blob/cc7b69d4b67145f3822bd75344e3877eccd3c34e/flash_attn/cute/interface.py#L336-L407"
+    ],
+    "scope": "batch 8, cu_seqlens int32 (9,), tile 128 (launch: grid 1, block 1024, smem 256). cu_seqlens values bounded to [0, 8 * max_seqlen_q 1024] (offsets into the packed q of the varlen test shape).",
+    "notes": "cu_blocks[0] = 0, cu_blocks[b+1] = sum_{j<=b} floor((cu_seqlens[j+1]-cu_seqlens[j]+127)/128) in int32 (floor division as in the PTX)."
+  }
+}

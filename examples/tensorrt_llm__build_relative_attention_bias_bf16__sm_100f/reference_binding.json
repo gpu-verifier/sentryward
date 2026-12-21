@@ -1,0 +1,135 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global29:relative_attention_bias_table": "relative_attention_bias_table"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global29:relative_attention_bias_table": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          12,
+          32
+        ],
+        "source_strides_bytes": [
+          64,
+          2
+        ],
+        "target_strides_bytes": [
+          64,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global29:relative_attention_bias_table": "relative_attention_bias_table"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global29:relative_attention_bias_table": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          12,
+          32
+        ],
+        "source_strides_bytes": [
+          64,
+          2
+        ],
+        "target_strides_bytes": [
+          64,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN12tensorrt_llm3_v17kernels26buildRelativeAttentionBiasI13__nv_bfloat16EEvPT_PKS4_iiibi_param_2+0": {
+        "type": "u32",
+        "literal": "12"
+      },
+      "_ZN12tensorrt_llm3_v17kernels26buildRelativeAttentionBiasI13__nv_bfloat16EEvPT_PKS4_iiibi_param_3+0": {
+        "type": "u32",
+        "literal": "64"
+      },
+      "_ZN12tensorrt_llm3_v17kernels26buildRelativeAttentionBiasI13__nv_bfloat16EEvPT_PKS4_iiibi_param_4+0": {
+        "type": "u32",
+        "literal": "32"
+      },
+      "_ZN12tensorrt_llm3_v17kernels26buildRelativeAttentionBiasI13__nv_bfloat16EEvPT_PKS4_iiibi_param_5+0": {
+        "type": "u8",
+        "literal": "1"
+      },
+      "_ZN12tensorrt_llm3_v17kernels26buildRelativeAttentionBiasI13__nv_bfloat16EEvPT_PKS4_iiibi_param_6+0": {
+        "type": "u32",
+        "literal": "128"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global23:relative_attention_bias",
+    "right_allocation": "6:global23:relative_attention_bias",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      12,
+      64,
+      64
+    ],
+    "left_strides_bytes": [
+      8192,
+      128,
+      2
+    ],
+    "right_strides_bytes": [
+      8192,
+      128,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "relative_attention_bias_table",
+        "allocation": "6:global29:relative_attention_bias_table",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "seq_len",
+        "value": 64
+      },
+      {
+        "name": "num_bucket",
+        "value": 32
+      },
+      {
+        "name": "max_distance",
+        "value": 128
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tensorrt_llm__build_relative_attention_bias_bf16__sm_100f.ptx",
+    "optimized_input": "examples/tensorrt_llm__build_relative_attention_bias_bf16__sm_100f/input.json",
+    "optimized_input_sha256": "55db6486b416abbfeb72e88825b5bc68ceb25df76c492b479859a1e740cebcd7",
+    "ptx_sha256": "53c03a4d6ca5e06dd864270cacae84fc9c8484d2506d3a1e1bd76dea9f99fe41",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "buildRelativeAttentionBias<bf16> (cpp/tensorrt_llm/kernels/buildRelativeAttentionBiasKernel.cu)",
+    "upstream": [
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/buildRelativeAttentionBiasKernel.cu#L26-L85",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/thop/relativeAttentionBiasOp.cpp#L28-L66"
+    ],
+    "scope": "T5-base encoder config: 12 heads, 32 buckets, max_distance 128, bidirectional, max_seq_len 63 (seq_len 64); grid head_num, block 256 (invokeBuildRelativeAttentionBias).",
+    "notes": "out[h, i, j] = table[h, bucket(j - i)] with the T5 bidirectional log-bucket formula, as in the kernel (fp32 logs, truncation toward zero, min with num_buckets/2 - 1)."
+  }
+}

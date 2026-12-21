@@ -1,0 +1,118 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "cudnn_sm100_bsa_forward_combine_blk64_kernel",
+  "launch": {
+    "grid_dim": [
+      32,
+      2,
+      1
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 17024
+  },
+  "arguments": [
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 4
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "value": 2
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "value": 0
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "value": 6
+    },
+    {
+      "parameter": 9,
+      "type": "u32",
+      "value": 128
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "lse",
+      "name": "lse"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "lse_partial",
+      "name": "lse_partial"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "o_partial",
+      "name": "o_partial"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "out",
+      "name": "out"
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "num_heads"
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "name": "num_splits"
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "name": "seqlen_div_mul"
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "name": "seqlen_div_s1"
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "name": "seqlen_div_s2"
+    },
+    {
+      "parameter": 9,
+      "type": "u32",
+      "name": "seqlen_q"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

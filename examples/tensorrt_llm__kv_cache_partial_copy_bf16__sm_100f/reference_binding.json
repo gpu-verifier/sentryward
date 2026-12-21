@@ -1,0 +1,141 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global3:src": "src"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global3:src": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8,
+          8,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          65536,
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          65536,
+          8192,
+          256,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global3:src": "src"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global3:src": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8,
+          8,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          65536,
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          65536,
+          8192,
+          256,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN12tensorrt_llm3_v17kernels54_GLOBAL__N__664137dd_21_kvCachePartialCopy_cu_f1d2405025cuKVCacheBlockPartialCopyI13__nv_bfloat16EEvPT_PKS5_jjjjj_param_2+0": {
+        "type": "u32",
+        "literal": "8"
+      },
+      "_ZN12tensorrt_llm3_v17kernels54_GLOBAL__N__664137dd_21_kvCachePartialCopy_cu_f1d2405025cuKVCacheBlockPartialCopyI13__nv_bfloat16EEvPT_PKS5_jjjjj_param_3+0": {
+        "type": "u32",
+        "literal": "8"
+      },
+      "_ZN12tensorrt_llm3_v17kernels54_GLOBAL__N__664137dd_21_kvCachePartialCopy_cu_f1d2405025cuKVCacheBlockPartialCopyI13__nv_bfloat16EEvPT_PKS5_jjjjj_param_4+0": {
+        "type": "u32",
+        "literal": "32"
+      },
+      "_ZN12tensorrt_llm3_v17kernels54_GLOBAL__N__664137dd_21_kvCachePartialCopy_cu_f1d2405025cuKVCacheBlockPartialCopyI13__nv_bfloat16EEvPT_PKS5_jjjjj_param_5+0": {
+        "type": "u32",
+        "literal": "128"
+      },
+      "_ZN12tensorrt_llm3_v17kernels54_GLOBAL__N__664137dd_21_kvCachePartialCopy_cu_f1d2405025cuKVCacheBlockPartialCopyI13__nv_bfloat16EEvPT_PKS5_jjjjj_param_6+0": {
+        "type": "u32",
+        "literal": "16"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global3:dst",
+    "right_allocation": "6:global3:dst",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      8,
+      8,
+      16,
+      128
+    ],
+    "left_strides_bytes": [
+      32768,
+      4096,
+      256,
+      2
+    ],
+    "right_strides_bytes": [
+      65536,
+      8192,
+      256,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "src",
+        "allocation": "6:global3:src",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "num_tokens",
+        "parameter": 6
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tensorrt_llm__kv_cache_partial_copy_bf16__sm_100f.ptx",
+    "optimized_input": "examples/tensorrt_llm__kv_cache_partial_copy_bf16__sm_100f/input.json",
+    "optimized_input_sha256": "29368b576362abcefc5b076eb8422f149ff0ffb154de0b519891b61229b97303",
+    "ptx_sha256": "32b87b7dbfb34742a450540b20622579baa36d083ca939cd15d31add3b48ab62",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "cuKVCacheBlockPartialCopy<bf16> (cpp/tensorrt_llm/kernels/kvCachePartialCopy.cu)",
+    "upstream": [
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/kvCachePartialCopy.cu#L28-L95"
+    ],
+    "scope": "one KV block of a 4-layer pool (kvFactor 2 -> 8 layer planes), 8 KV heads x 32 tokens x 128, 16 tokens reused (launch: grid (4,4,8), block (32,4,1)). dst and src are distinct pool blocks.",
+    "notes": "dst[l, h, t, d] = src[l, h, t, d] for t < numTokensToCopy; other dst tokens are not written and not compared."
+  }
+}

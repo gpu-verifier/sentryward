@@ -1,0 +1,183 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global5:input": "input"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:input": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          128
+        ],
+        "source_strides_bytes": [
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          256,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global5:input": "input"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:input": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          128
+        ],
+        "source_strides_bytes": [
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          256,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN2at6native34sparse_semi_structured_tile_kernelINS0_11KernelTypesIN7cutlass10bfloat16_tEEENS0_15MetadataCutlassENS0_19LargestValuesGreedyINS0_10IdentityOpEEEEEvNT_6ParamsET0_T1__param_0+8": {
+        "type": "s64",
+        "literal": "128"
+      },
+      "_ZN2at6native34sparse_semi_structured_tile_kernelINS0_11KernelTypesIN7cutlass10bfloat16_tEEENS0_15MetadataCutlassENS0_19LargestValuesGreedyINS0_10IdentityOpEEEEEvNT_6ParamsET0_T1__param_0+16": {
+        "type": "s64",
+        "literal": "128"
+      },
+      "_ZN2at6native34sparse_semi_structured_tile_kernelINS0_11KernelTypesIN7cutlass10bfloat16_tEEENS0_15MetadataCutlassENS0_19LargestValuesGreedyINS0_10IdentityOpEEEEEvNT_6ParamsET0_T1__param_0+24": {
+        "type": "s64",
+        "literal": "128"
+      },
+      "_ZN2at6native34sparse_semi_structured_tile_kernelINS0_11KernelTypesIN7cutlass10bfloat16_tEEENS0_15MetadataCutlassENS0_19LargestValuesGreedyINS0_10IdentityOpEEEEEvNT_6ParamsET0_T1__param_0+40": {
+        "type": "s64",
+        "literal": "64"
+      },
+      "_ZN2at6native34sparse_semi_structured_tile_kernelINS0_11KernelTypesIN7cutlass10bfloat16_tEEENS0_15MetadataCutlassENS0_19LargestValuesGreedyINS0_10IdentityOpEEEEEvNT_6ParamsET0_T1__param_0+56": {
+        "type": "s64",
+        "literal": "64"
+      },
+      "_ZN2at6native34sparse_semi_structured_tile_kernelINS0_11KernelTypesIN7cutlass10bfloat16_tEEENS0_15MetadataCutlassENS0_19LargestValuesGreedyINS0_10IdentityOpEEEEEvNT_6ParamsET0_T1__param_1+16": {
+        "type": "s64",
+        "literal": "256"
+      },
+      "_ZN2at6native34sparse_semi_structured_tile_kernelINS0_11KernelTypesIN7cutlass10bfloat16_tEEENS0_15MetadataCutlassENS0_19LargestValuesGreedyINS0_10IdentityOpEEEEEvNT_6ParamsET0_T1__param_1+24": {
+        "type": "s64",
+        "literal": "256"
+      },
+      "_ZN2at6native34sparse_semi_structured_tile_kernelINS0_11KernelTypesIN7cutlass10bfloat16_tEEENS0_15MetadataCutlassENS0_19LargestValuesGreedyINS0_10IdentityOpEEEEEvNT_6ParamsET0_T1__param_2+0": {
+        "type": "u8",
+        "literal": "0"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global6:packed",
+        "right_allocation": "6:global6:packed",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          64
+        ],
+        "left_strides_bytes": [
+          128,
+          2
+        ],
+        "right_strides_bytes": [
+          128,
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global12:packed_trans",
+        "right_allocation": "6:global12:packed_trans",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          64
+        ],
+        "left_strides_bytes": [
+          128,
+          2
+        ],
+        "right_strides_bytes": [
+          128,
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global13:threads_masks",
+        "right_allocation": "6:global13:threads_masks",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 1,
+        "shape": [
+          16,
+          16,
+          8
+        ],
+        "left_strides_bytes": [
+          128,
+          8,
+          1
+        ],
+        "right_strides_bytes": [
+          128,
+          8,
+          1
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "input",
+        "allocation": "6:global5:input",
+        "dtype": "bfloat16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/pytorch__aten_sparse_SparseSemiStructuredTile__sparse24_tile_bf16__sm_100a.ptx",
+    "optimized_input": "examples/pytorch__aten_sparse_SparseSemiStructuredTile__sparse24_tile_bf16__sm_100a/input.json",
+    "optimized_input_sha256": "ae2a9c98ca3e415a9c0a74a7921d0ffa3ce6a2394552925b6ea5cb89a8440072",
+    "ptx_sha256": "88a16db7d62a052e4be78f65e2fd3f815377f98474cc0aa319a4cc690767811d",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "sparse_semi_structured_tile_kernel<KernelTypes<bfloat16_t>, MetadataCutlass, LargestValuesGreedy<IdentityOp>> (_sparse_semi_structured_tile default algorithm, use_cutlass)",
+    "upstream": [
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/sparse/cuda/ComputeSparseTile.h#L48-L113",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/sparse/cuda/SparseSemiStructuredPack.h#L192-L255",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/sparse/cuda/SparseSemiStructuredTile.cu#L208-L278",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/torch/sparse/_semi_structured_conversions.py#L287-L358",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/test/test_sparse_semi_structured.py#L928-L963"
+    ],
+    "scope": "x bf16 [128, 128]; compared outputs packed, packed_trans, threads_masks; packed_meta / packed_trans_meta not bound (kernel leaves the metadata of a lone kept value uninitialized).",
+    "notes": "Ties: upstream PyTorch reference order (stable descending sort, lower row-major tile index first); the CUDA tie order (Bose-Nelson network) is documented by upstream as different."
+  }
+}

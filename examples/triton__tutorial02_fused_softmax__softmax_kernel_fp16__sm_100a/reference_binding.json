@@ -1,0 +1,116 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global9:input_ptr": "input_ptr"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global9:input_ptr": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1823,
+          781
+        ],
+        "source_strides_bytes": [
+          1562,
+          2
+        ],
+        "target_strides_bytes": [
+          1562,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global9:input_ptr": "input_ptr"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global9:input_ptr": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1823,
+          781
+        ],
+        "source_strides_bytes": [
+          1562,
+          2
+        ],
+        "target_strides_bytes": [
+          1562,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "softmax_kernel_param_2+0": {
+        "type": "b32",
+        "literal": "781"
+      },
+      "softmax_kernel_param_3+0": {
+        "type": "b32",
+        "literal": "781"
+      },
+      "softmax_kernel_param_4+0": {
+        "type": "b32",
+        "literal": "1823"
+      },
+      "softmax_kernel_param_5+0": {
+        "type": "b32",
+        "literal": "781"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global10:output_ptr",
+    "right_allocation": "6:global10:output_ptr",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      1823,
+      781
+    ],
+    "left_strides_bytes": [
+      1562,
+      2
+    ],
+    "right_strides_bytes": [
+      1562,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "input",
+        "allocation": "6:global9:input_ptr",
+        "dtype": "float16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/triton__tutorial02_fused_softmax__softmax_kernel_fp16__sm_100a.ptx",
+    "optimized_input": "examples/triton__tutorial02_fused_softmax__softmax_kernel_fp16__sm_100a/input.json",
+    "optimized_input_sha256": "b27b0e6bc6b296bc835b08ac759112b38cae143589120e268a56ea3d53b09ff8",
+    "ptx_sha256": "1ef313c3e50effbc6e710bbfd911e1ef35149d791c1cc8a5e2c491a30f3c7dbc",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "python/tutorials/02-fused-softmax.py softmax_kernel (Triton 59231e10, PTX ISA 9.5), BLOCK_SIZE=1024, num_warps=8, num_stages=4",
+    "upstream": [
+      "https://github.com/triton-lang/triton/blob/59231e1093a6a66fed065821231d488cc881b123/python/tutorials/02-fused-softmax.py#L84-L110",
+      "https://github.com/triton-lang/triton/blob/59231e1093a6a66fed065821231d488cc881b123/python/tutorials/02-fused-softmax.py#L124-L175"
+    ],
+    "scope": "fp16 [1823, 781] contiguous (tutorial example x = randn(1823, 781)); grid = min(NUM_SM * occupancy, n_rows) = min(148*13, 1823) = 1823 (occupancy from n_regs 19); block 256 (num_warps 8); smem 32 B (compile metadata); scratch pointers null.",
+    "notes": "y = softmax(x) per row (max-subtracted exp / sum), stored as fp16 (tutorial check torch.softmax(x, axis=1))."
+  }
+}

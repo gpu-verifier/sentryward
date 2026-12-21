@@ -1,0 +1,206 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN10flashinfer56BatchQKApplyRotaryPosIdsCosSinCacheHeadParallelismKernelILb0ELj128ELj8ELj16E13__nv_bfloat16iEEvPT3_S3_S3_S3_PfPT4_jjjjmmmmmmmm",
+  "launch": {
+    "grid_dim": [
+      8,
+      6,
+      1
+    ],
+    "block_dim": [
+      16,
+      8,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 6,
+      "type": "u32",
+      "value": 64
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "value": 4
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "value": 2
+    },
+    {
+      "parameter": 9,
+      "type": "u32",
+      "value": 128
+    },
+    {
+      "parameter": 10,
+      "type": "u64",
+      "value": 512
+    },
+    {
+      "parameter": 11,
+      "type": "u64",
+      "value": 128
+    },
+    {
+      "parameter": 12,
+      "type": "u64",
+      "value": 256
+    },
+    {
+      "parameter": 13,
+      "type": "u64",
+      "value": 128
+    },
+    {
+      "parameter": 14,
+      "type": "u64",
+      "value": 512
+    },
+    {
+      "parameter": 15,
+      "type": "u64",
+      "value": 128
+    },
+    {
+      "parameter": 16,
+      "type": "u64",
+      "value": 256
+    },
+    {
+      "parameter": 17,
+      "type": "u64",
+      "value": 128
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "q",
+      "name": "q"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "k",
+      "name": "k"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "q_rope",
+      "name": "q_rope"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "k_rope",
+      "name": "k_rope"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "cos_sin_cache",
+      "name": "cos_sin_cache"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "pos_ids",
+      "name": "pos_ids"
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "name": "nnz"
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "name": "num_qo_heads"
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "name": "num_kv_heads"
+    },
+    {
+      "parameter": 9,
+      "type": "u32",
+      "name": "rotary_dim"
+    },
+    {
+      "parameter": 10,
+      "type": "u64",
+      "name": "q_stride_n"
+    },
+    {
+      "parameter": 11,
+      "type": "u64",
+      "name": "q_stride_h"
+    },
+    {
+      "parameter": 12,
+      "type": "u64",
+      "name": "k_stride_n"
+    },
+    {
+      "parameter": 13,
+      "type": "u64",
+      "name": "k_stride_h"
+    },
+    {
+      "parameter": 14,
+      "type": "u64",
+      "name": "q_rope_stride_n"
+    },
+    {
+      "parameter": 15,
+      "type": "u64",
+      "name": "q_rope_stride_h"
+    },
+    {
+      "parameter": 16,
+      "type": "u64",
+      "name": "k_rope_stride_n"
+    },
+    {
+      "parameter": 17,
+      "type": "u64",
+      "name": "k_rope_stride_h"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "pos_ids",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "pos_ids",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 4095
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

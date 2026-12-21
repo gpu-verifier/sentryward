@@ -1,0 +1,612 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global5:state": "state",
+      "6:global1:x": "x",
+      "6:global2:dt": "dt",
+      "6:global7:dt_bias": "dt_bias",
+      "6:global1:A": "A",
+      "6:global2:Bm": "Bm",
+      "6:global2:Cm": "Cm",
+      "6:global1:D": "D",
+      "6:global19:state_batch_indices": "state_batch_indices"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:state": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          32,
+          16,
+          64,
+          128
+        ],
+        "source_strides_bytes": [
+          262144,
+          16384,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          262144,
+          16384,
+          256,
+          2
+        ]
+      },
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          32,
+          4,
+          16,
+          64
+        ],
+        "source_strides_bytes": [
+          8192,
+          2048,
+          128,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2048,
+          128,
+          2
+        ]
+      },
+      "6:global2:dt": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          32,
+          4,
+          16
+        ],
+        "source_strides_bytes": [
+          128,
+          32,
+          2
+        ],
+        "target_strides_bytes": [
+          128,
+          32,
+          2
+        ]
+      },
+      "6:global7:dt_bias": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      },
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global2:Bm": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          32,
+          4,
+          1,
+          128
+        ],
+        "source_strides_bytes": [
+          1024,
+          256,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          256,
+          256,
+          2
+        ]
+      },
+      "6:global2:Cm": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          32,
+          4,
+          1,
+          128
+        ],
+        "source_strides_bytes": [
+          1024,
+          256,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          256,
+          256,
+          2
+        ]
+      },
+      "6:global1:D": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      },
+      "6:global19:state_batch_indices": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          32
+        ],
+        "source_strides_bytes": [
+          8
+        ],
+        "target_strides_bytes": [
+          8
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global5:state": "state",
+      "6:global1:x": "x",
+      "6:global2:dt": "dt",
+      "6:global7:dt_bias": "dt_bias",
+      "6:global1:A": "A",
+      "6:global2:Bm": "Bm",
+      "6:global2:Cm": "Cm",
+      "6:global1:D": "D",
+      "6:global19:state_batch_indices": "state_batch_indices"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:state": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          32,
+          16,
+          64,
+          128
+        ],
+        "source_strides_bytes": [
+          262144,
+          16384,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          262144,
+          16384,
+          256,
+          2
+        ]
+      },
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          32,
+          4,
+          16,
+          64
+        ],
+        "source_strides_bytes": [
+          8192,
+          2048,
+          128,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2048,
+          128,
+          2
+        ]
+      },
+      "6:global2:dt": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          32,
+          4,
+          16
+        ],
+        "source_strides_bytes": [
+          128,
+          32,
+          2
+        ],
+        "target_strides_bytes": [
+          128,
+          32,
+          2
+        ]
+      },
+      "6:global7:dt_bias": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      },
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global2:Bm": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          32,
+          4,
+          1,
+          128
+        ],
+        "source_strides_bytes": [
+          1024,
+          256,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          256,
+          256,
+          2
+        ]
+      },
+      "6:global2:Cm": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          32,
+          4,
+          1,
+          128
+        ],
+        "source_strides_bytes": [
+          1024,
+          256,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          256,
+          256,
+          2
+        ]
+      },
+      "6:global1:D": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      },
+      "6:global19:state_batch_indices": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          32
+        ],
+        "source_strides_bytes": [
+          8
+        ],
+        "target_strides_bytes": [
+          8
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+0": {
+        "type": "s32",
+        "literal": "32"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+4": {
+        "type": "s32",
+        "literal": "16"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+8": {
+        "type": "s32",
+        "literal": "64"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+12": {
+        "type": "s32",
+        "literal": "128"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+16": {
+        "type": "s32",
+        "literal": "1"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+20": {
+        "type": "s32",
+        "literal": "32"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+24": {
+        "type": "s32",
+        "literal": "-1"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+32": {
+        "type": "s64",
+        "literal": "4096"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+40": {
+        "type": "s64",
+        "literal": "64"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+48": {
+        "type": "s64",
+        "literal": "512"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+56": {
+        "type": "s64",
+        "literal": "512"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+64": {
+        "type": "s64",
+        "literal": "4096"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+72": {
+        "type": "s64",
+        "literal": "0"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+80": {
+        "type": "s64",
+        "literal": "131072"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+88": {
+        "type": "s64",
+        "literal": "0"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+200": {
+        "type": "s64",
+        "literal": "1"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+208": {
+        "type": "s64",
+        "literal": "0"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+216": {
+        "type": "s64",
+        "literal": "0"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+224": {
+        "type": "s64",
+        "literal": "0"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+248": {
+        "type": "s32",
+        "literal": "4"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+256": {
+        "type": "s64",
+        "literal": "0"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+264": {
+        "type": "s64",
+        "literal": "1024"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+272": {
+        "type": "s64",
+        "literal": "16"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+280": {
+        "type": "s64",
+        "literal": "128"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+288": {
+        "type": "s64",
+        "literal": "128"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+296": {
+        "type": "s64",
+        "literal": "1024"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+304": {
+        "type": "s64",
+        "literal": "0"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+312": {
+        "type": "s64",
+        "literal": "0"
+      },
+      "_ZN10flashinfer5mamba3mtp44selective_state_update_kernel_horizontal_mtpI13__nv_bfloat16S3_fS3_lLi4ELi64ELi128ELi16ELi0ELi2ELi32ELi1EEEvNS1_23SelectiveStateMTPParamsE14CUtensorMap_stS5_S5_S5__param_0+320": {
+        "type": "s64",
+        "literal": "0"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global6:output",
+        "right_allocation": "6:global6:output",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          32,
+          4,
+          16,
+          64
+        ],
+        "left_strides_bytes": [
+          8192,
+          2048,
+          128,
+          2
+        ],
+        "right_strides_bytes": [
+          8192,
+          2048,
+          128,
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global5:state",
+        "right_allocation": "6:global5:state",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          32,
+          16,
+          64,
+          128
+        ],
+        "left_strides_bytes": [
+          262144,
+          16384,
+          256,
+          2
+        ],
+        "right_strides_bytes": [
+          262144,
+          16384,
+          256,
+          2
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "state",
+        "allocation": "6:global5:state",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "x",
+        "allocation": "6:global1:x",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "dt",
+        "allocation": "6:global2:dt",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "dt_bias",
+        "allocation": "6:global7:dt_bias",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "A",
+        "allocation": "6:global1:A",
+        "dtype": "float32"
+      },
+      {
+        "name": "Bm",
+        "allocation": "6:global2:Bm",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "Cm",
+        "allocation": "6:global2:Cm",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "D",
+        "allocation": "6:global1:D",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "state_batch_indices",
+        "allocation": "6:global19:state_batch_indices",
+        "dtype": "int64"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/flashinfer__selective_state_update_mtp__horizontal_bf16_d64_ds128_nt4_hpg16__sm_100a.ptx",
+    "optimized_input": "examples/flashinfer__selective_state_update_mtp__horizontal_bf16_d64_ds128_nt4_hpg16__sm_100a/input.json",
+    "optimized_input_sha256": "d666c8e08b193c4676d9ffd8903dd373c19341325a7156f9c3db881df1e2e6d1",
+    "ptx_sha256": "527cb428cd70cee54f904a48925047402f2d7cfd03e219d8c965e90210f7ae92",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "selective_state_update_kernel_horizontal_mtp<bf16,bf16,f32,bf16,i64,NTOKENS 4,DIM 64,DSTATE 128,HPG 16,0,2,32,1> (include/flashinfer/mamba/kernel_selective_state_update_mtp_horizontal.cuh), launcher invoke_selective_state_update_mtp.cuh L193-L262",
+    "upstream": [
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/include/flashinfer/mamba/invoke_selective_state_update_mtp.cuh#L78-L262",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/include/flashinfer/mamba/kernel_selective_state_update_mtp_horizontal.cuh",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/flashinfer/jit/mamba/selective_state_update.py"
+    ],
+    "scope": "Replacement for the vertical-algorithm row (reached only with algorithm='vertical'): same module and dtypes/dims, algorithm 'auto' at batch 32 -> kHorizontal. ntokens 4, nheads 16, ngroups 1, dt tied over dim, dt_softplus, update_state, no z, no state scale, no intermediates; state slots 0..31 (indices bounded, injective).",
+    "notes": "Per batch b and head h: s = state[idx[b], h]; for t: dt' = softplus_thr(dt + dt_bias); s = exp(A dt') s + dt' x_t B_t^T; y_t = s C_t + D x_t; final s stored (bf16) to slot idx[b]."
+  }
+}

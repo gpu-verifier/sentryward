@@ -1,0 +1,230 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN2at6native48_GLOBAL__N__5e43f8d3_15_EmbeddingBag_cu_c8847c2f40EmbeddingBag_updateOutputKernel_sum_meanIN3c104HalfElEEvPKT0_S7_PKT_PS8_PS5_llllliSC_SA_lS5_l",
+  "launch": {
+    "grid_dim": [
+      1024,
+      1,
+      1
+    ],
+    "block_dim": [
+      32,
+      8,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 5,
+      "type": "u64",
+      "value": 256
+    },
+    {
+      "parameter": 6,
+      "type": "u64",
+      "value": 32
+    },
+    {
+      "parameter": 7,
+      "type": "u64",
+      "value": 128
+    },
+    {
+      "parameter": 8,
+      "type": "u64",
+      "value": 128
+    },
+    {
+      "parameter": 9,
+      "type": "u64",
+      "value": 1
+    },
+    {
+      "parameter": 10,
+      "type": "u32",
+      "value": 0
+    },
+    {
+      "parameter": 12,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 13,
+      "type": "u64",
+      "value": 0
+    },
+    {
+      "parameter": 14,
+      "type": "u64",
+      "value": 18446744073709551615
+    },
+    {
+      "parameter": 15,
+      "type": "u64",
+      "value": 1000
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "idx",
+      "name": "idx"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "offsets",
+      "name": "offsets"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "weight",
+      "name": "weight"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "out",
+      "name": "out"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "offset2bag",
+      "name": "offset2bag"
+    },
+    {
+      "parameter": 5,
+      "type": "u64",
+      "name": "numIndices"
+    },
+    {
+      "parameter": 6,
+      "type": "u64",
+      "name": "numBags"
+    },
+    {
+      "parameter": 7,
+      "type": "u64",
+      "name": "featureSize"
+    },
+    {
+      "parameter": 8,
+      "type": "u64",
+      "name": "weight_stride0"
+    },
+    {
+      "parameter": 9,
+      "type": "u64",
+      "name": "weight_stride1"
+    },
+    {
+      "parameter": 10,
+      "type": "u32",
+      "name": "mode"
+    },
+    {
+      "parameter": 11,
+      "type": "pointer",
+      "space": "global",
+      "object": "bag_size",
+      "name": "bag_size"
+    },
+    {
+      "parameter": 12,
+      "type": "pointer",
+      "name": "per_sample_weights"
+    },
+    {
+      "parameter": 13,
+      "type": "u64",
+      "name": "per_sample_weights_stride"
+    },
+    {
+      "parameter": 14,
+      "type": "u64",
+      "name": "padding_idx"
+    },
+    {
+      "parameter": 15,
+      "type": "u64",
+      "name": "numRows"
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "idx",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "offsets",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "weight",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "out",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "offset2bag",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "bag_size",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "idx",
+      "element_type": "s64",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "idx",
+      "element_type": "s64",
+      "property": "upper_bound",
+      "value": 999
+    },
+    {
+      "object": "offsets",
+      "element_type": "s64",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "offsets",
+      "element_type": "s64",
+      "property": "upper_bound",
+      "value": 256
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

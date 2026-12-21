@@ -1,0 +1,140 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global6:hidden": "hidden",
+      "6:global6:weight": "weight"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:hidden": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          7168
+        ],
+        "source_strides_bytes": [
+          14336,
+          2
+        ],
+        "target_strides_bytes": [
+          14336,
+          2
+        ]
+      },
+      "6:global6:weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256,
+          7168
+        ],
+        "source_strides_bytes": [
+          14336,
+          2
+        ],
+        "target_strides_bytes": [
+          14336,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global6:hidden": "hidden",
+      "6:global6:weight": "weight"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:hidden": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          7168
+        ],
+        "source_strides_bytes": [
+          14336,
+          2
+        ],
+        "target_strides_bytes": [
+          14336,
+          2
+        ]
+      },
+      "6:global6:weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256,
+          7168
+        ],
+        "source_strides_bytes": [
+          14336,
+          2
+        ],
+        "target_strides_bytes": [
+          14336,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global3:out",
+    "right_allocation": "6:global3:out",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      4,
+      256
+    ],
+    "left_strides_bytes": [
+      1024,
+      4
+    ],
+    "right_strides_bytes": [
+      1024,
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "hidden",
+        "allocation": "6:global6:hidden",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "weight",
+        "allocation": "6:global6:weight",
+        "dtype": "bfloat16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tensorrt_llm__dsv3_router_gemm__sm_100f.ptx",
+    "optimized_input": "examples/tensorrt_llm__dsv3_router_gemm__sm_100f/input.json",
+    "optimized_input_sha256": "bc53512917d32a11a46658eadcb6dfc766e3435e6ee679e9f5188c878ffaeeec",
+    "ptx_sha256": "4855caca0c0684804458cdf2fc5a854c8cd895e102835eabc3aa1092b84ef3c5",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "router_gemm_kernel<bf16, 128, VPT 8, 4 tokens, 256 experts, 7168> (cpp/tensorrt_llm/kernels/dsv3MinLatencyKernels/dsv3RouterGemm.cu L51-L177), launcher invokeRouterGemm L179-L196",
+    "upstream": [
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/dsv3MinLatencyKernels/dsv3RouterGemm.cu",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/thop/dsv3RouterGemmOp.cpp"
+    ],
+    "scope": "DeepSeek-V3 router at decode batch 4: hidden bf16 [4, 7168], router weight bf16 [256, 7168] row-major (op: column-major [7168, 256]), f32 logits [4, 256]; grid 256, block 128.",
+    "notes": "out = hidden @ W^T in fp32."
+  }
+}

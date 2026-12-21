@@ -1,0 +1,434 @@
+{
+  "assumption_dependent": true,
+  "assumption_reporting": "triggered=null means applicability was not measured or analysis was not reached",
+  "assumptions": [
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "incomplete",
+    "synchronization": "passed"
+  },
+  "diagnostics": [
+    {
+      "code": "process_memory_budget_exceeded",
+      "details": {
+        "internal_stage": "equivalence.object_comparison",
+        "peak_rss_mib": 85277.4921875,
+        "resource": {
+          "kind": "memory",
+          "limit": 85274.0,
+          "origin": "configured_budget",
+          "unit": "MiB"
+        },
+        "rss_limit_mib": 85274
+      },
+      "stage": "equivalence"
+    }
+  ],
+  "elapsed_seconds": 2697.986046565,
+  "evidence": {
+    "race_count": 0,
+    "race_samples_truncated": false,
+    "races": []
+  },
+  "frontend_assumptions": {
+    "assertion_failure_forms": [
+      "trap",
+      "__assertfail"
+    ],
+    "assertion_uses": 0,
+    "atomic_uses": 0,
+    "bounded_loop_uses": 0,
+    "clc_failure": true,
+    "clc_uses": 0,
+    "data_branch_decisions": [],
+    "election_policy": {
+      "fallback": "lowest_member",
+      "preferred_lane": 0,
+      "strategy": "preferred_member"
+    },
+    "election_uses": 0,
+    "fixed_election": true,
+    "isolated_launch": true,
+    "noalias_unbounded": false,
+    "opaque_compute_regions": [
+      {
+        "lanes": 8192,
+        "line": 647
+      },
+      {
+        "lanes": 8192,
+        "line": 702
+      },
+      {
+        "lanes": 8192,
+        "line": 757
+      },
+      {
+        "lanes": 8192,
+        "line": 812
+      },
+      {
+        "lanes": 8192,
+        "line": 867
+      },
+      {
+        "lanes": 8192,
+        "line": 922
+      },
+      {
+        "lanes": 8192,
+        "line": 977
+      },
+      {
+        "lanes": 8192,
+        "line": 1032
+      },
+      {
+        "lanes": 8192,
+        "line": 1087
+      },
+      {
+        "lanes": 8192,
+        "line": 1142
+      },
+      {
+        "lanes": 8192,
+        "line": 1197
+      },
+      {
+        "lanes": 8192,
+        "line": 1252
+      },
+      {
+        "lanes": 8192,
+        "line": 1307
+      },
+      {
+        "lanes": 8192,
+        "line": 1362
+      },
+      {
+        "lanes": 8192,
+        "line": 1417
+      },
+      {
+        "lanes": 8192,
+        "line": 1472
+      }
+    ],
+    "pointer_contract": {
+      "aliasing": "distinct_objects_noalias",
+      "extent_bytes": "unbounded"
+    },
+    "representative_branch_uses": 0,
+    "shape_input_contract": {
+      "kind": "fixed_read_only",
+      "origin": "shape_arrays",
+      "regions": [
+        {
+          "allocation": "query_start_loc",
+          "byte_offset": 0,
+          "bytes": 12,
+          "resource": "input.arg0.328"
+        },
+        {
+          "allocation": "has_initial_state",
+          "byte_offset": 0,
+          "bytes": 4,
+          "resource": "input.arg0.344"
+        }
+      ],
+      "text": "Configured shape bytes retain their supplied values and are not written during the analyzed execution."
+    },
+    "tensor_properties": {
+      "kind": "fixed_read_only",
+      "origin": "tensor_properties",
+      "properties": [
+        {
+          "element_type": "s32",
+          "object": "cache_indices",
+          "property": "lower_bound",
+          "value": 1
+        },
+        {
+          "element_type": "s32",
+          "object": "cache_indices",
+          "property": "upper_bound",
+          "value": 2
+        },
+        {
+          "element_type": "s32",
+          "object": "cache_indices",
+          "property": "injective"
+        }
+      ],
+      "regions": [
+        {
+          "allocation": "cache_indices",
+          "byte_offset": 0,
+          "bytes": "whole_object",
+          "resource": "input.arg0.336"
+        }
+      ],
+      "text": "Elements of these objects satisfy the stated bounds and injectivity (trusted, not checked); the objects are not written during the analyzed execution."
+    },
+    "tensor_property_decisions": [
+      {
+        "lines": [
+          82
+        ],
+        "object": "cache_indices"
+      }
+    ],
+    "trap_only_equality_assertions_hold": true
+  },
+  "internal": {
+    "active_stage": "equivalence.object_comparison",
+    "address_model": {
+      "address_invariants": [],
+      "kind": "symbolic",
+      "layers": [
+        0,
+        2
+      ],
+      "solver": "z3",
+      "solver_rlimit": 100000
+    },
+    "counts": {
+      "edges": 73933824,
+      "events": 53250304,
+      "instructions": 21090816,
+      "memory_accesses": 20460032,
+      "threads": 8192
+    },
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "process_memory_budget_exceeded",
+          "stage": "equivalence.object_comparison"
+        }
+      ],
+      "stage": "equivalence.object_comparison"
+    },
+    "equivalence_route_bound_rounds": {
+      "representation": "member_families",
+      "route_bound_rounds": {
+        "factor": 4,
+        "per_round": [
+          {
+            "end": "open",
+            "families": 133120,
+            "hit_sites": {
+              "checker_body_matching.hpp:24": 139564,
+              "checker_body_matching.hpp:602": 846,
+              "checker_body_matching.hpp:609": 13536,
+              "exponential_polynomial.hpp:165": 1808,
+              "exponential_polynomial.hpp:175": 16063,
+              "exponential_polynomial.hpp:208": 7641,
+              "exponential_polynomial.hpp:632": 97,
+              "exponential_polynomial.hpp:683": 6885,
+              "finite_bilinear_projection.hpp:45": 40,
+              "finite_bilinear_projection.hpp:48": 896,
+              "linear_reduction_pattern.hpp:101": 3586,
+              "linear_reduction_targets.hpp:360": 2910
+            },
+            "not_proven_final": 0,
+            "proved": 248,
+            "queued": 726,
+            "round": 1,
+            "route_bound_hits": 193874,
+            "scale": 1,
+            "seconds": 1074.739904474,
+            "stack_limit_hits": 0
+          }
+        ],
+        "rounds": 1
+      }
+    },
+    "frontend": {
+      "cluster_completion_joins": 0,
+      "cta_count": 256,
+      "diagnostic_sample_count": 0,
+      "executed_records": 69541888,
+      "implementation": "cpp",
+      "lowered_instruction_count": 21090816,
+      "thread_count": 8192
+    },
+    "frontend_source_violations": [],
+    "frontend_value_validation": {
+      "required_orders": 143360,
+      "status": "validated"
+    },
+    "hb_queries": {
+      "memory": {
+        "algorithm": "event-family-relations",
+        "batches": 2437,
+        "cache_hits": 0,
+        "dfs_queries": 0,
+        "edge_visits": 1503789561,
+        "filtered_queries": 10397440,
+        "queries": 159705344,
+        "shared_peak_index_bytes": 16777216
+      },
+      "required_orders": {
+        "algorithm": "member-relations",
+        "batches": 18,
+        "edge_visits": 18944,
+        "member_enumerations": 0,
+        "request_construction": {
+          "concrete_pair_materializations": 0,
+          "endpoint_reads": 286720,
+          "family_requests": 143360,
+          "logical_orders": 143360,
+          "owner_bindings": 143360,
+          "stored_orders": 143360
+        }
+      },
+      "shared_constant_interference": {
+        "algorithm": "event-family-relations",
+        "batches": 76,
+        "cache_hits": 0,
+        "dfs_queries": 0,
+        "edge_visits": 6381706,
+        "filtered_queries": 2183424,
+        "queries": 3405824,
+        "shared_peak_index_bytes": 16777216
+      }
+    },
+    "implementation": "cpp",
+    "memory_analysis": {
+      "address_candidates": 159705344,
+      "address_model": {
+        "cache_hits": 1,
+        "congruence_disjoint": 4192256,
+        "ground_disjoint": 4161536,
+        "ground_overlap": 0,
+        "injective_disjoint": 2048,
+        "layer0_disjoint": 0,
+        "refined_pairs": 8355841,
+        "solver_queries": 0,
+        "solver_sat": 0,
+        "solver_unknown": 0,
+        "solver_unsat": 0
+      },
+      "candidate_generation_fallback": false,
+      "exhaustive": false,
+      "hb_algorithm": "event-family-relations",
+      "hb_batches": 2437,
+      "hb_cache_hits": 0,
+      "hb_dfs_queries": 0,
+      "hb_edge_visits": 1503789561,
+      "hb_filtered_queries": 10397440,
+      "hb_peak_index_bytes": 16777216,
+      "hb_queries": 159705344,
+      "hb_query_seconds": 329.52910879400054,
+      "overlap_queries": 8355840,
+      "strategy": "conflict-first",
+      "unordered_candidates_examined": 8355840
+    },
+    "memory_analysis_complete": true,
+    "memory_analysis_entered": true,
+    "mma_operand_ordering": {},
+    "mode": "verify",
+    "peak_footprint_mib": 85277.4921875,
+    "required_order_domains": 143360,
+    "required_orders": 143360,
+    "search_complete": true,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "source_violations": [],
+    "synchronization_input": {
+      "compute_access_binding": "after_happens_before",
+      "kind": "ordering_endpoints",
+      "memory_address_payloads": false
+    },
+    "unresolved_count": 0,
+    "value_analysis": {
+      "serialization_complete": true
+    },
+    "verification_elapsed_seconds": 674.821660889,
+    "verification_result": "race_free"
+  },
+  "peak_rss_mib": 85277.4921875,
+  "resource": {
+    "kind": "memory",
+    "limit": 85274.0,
+    "origin": "configured_budget",
+    "unit": "MiB"
+  },
+  "result": "memory_budget_exceeded",
+  "rss_limit_mib": 85274,
+  "schema": "spverify.native-ptx-run/v1",
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "timeout_scope": "whole_pipeline",
+  "verification_limitations": [],
+  "warning_count": 0,
+  "warning_samples_truncated": false,
+  "warnings": [],
+  "warnings_complete": true
+}

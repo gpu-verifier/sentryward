@@ -1,0 +1,575 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN10flashinfer33BatchDecodeWithPagedKVCacheKernelILNS_15PosEncodingModeE0ELj2ELj1ELj8ELj16ELj8ELj1ENS_16DefaultAttentionILb0ELb0ELb0ELb0EEE6ParamsEEvT7_",
+  "launch": {
+    "grid_dim": [
+      12,
+      4,
+      1
+    ],
+    "block_dim": [
+      16,
+      8,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 9216
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 16,
+      "offset": 8
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 0,
+      "offset": 12
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 0,
+      "offset": 16
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 16,
+      "offset": 24
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 4,
+      "offset": 28
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 128,
+      "offset": 32
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 12,
+      "offset": 36
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 8192,
+      "offset": 40
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 512,
+      "offset": 44
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 128,
+      "offset": 48
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 8192,
+      "offset": 52
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 512,
+      "offset": 56
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 128,
+      "offset": 60
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 4,
+      "offset": 20
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 104
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 120
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 128
+    },
+    {
+      "parameter": 0,
+      "type": "f64",
+      "value": 0.0,
+      "offset": 136
+    },
+    {
+      "parameter": 0,
+      "type": "f64",
+      "value": 0.08838834764831843,
+      "offset": 144
+    },
+    {
+      "parameter": 0,
+      "type": "f64",
+      "value": 1.0,
+      "offset": 152
+    },
+    {
+      "parameter": 0,
+      "type": "f64",
+      "value": 0.0001,
+      "offset": 160
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 12,
+      "offset": 168
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 32,
+      "offset": 172
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 4096,
+      "offset": 176
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 128,
+      "offset": 180
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": -1,
+      "offset": 184
+    },
+    {
+      "parameter": 0,
+      "type": "u8",
+      "value": 0,
+      "offset": 188
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 224
+    },
+    {
+      "parameter": 0,
+      "type": "u8",
+      "value": 0,
+      "offset": 232
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "q",
+      "name": "q"
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "page_size.divisor",
+      "offset": 8
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "page_size.multiplier",
+      "offset": 12
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "page_size.add",
+      "offset": 16
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "page_size.d",
+      "offset": 24
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "num_heads",
+      "offset": 28
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "head_dim",
+      "offset": 32
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "batch_size",
+      "offset": 36
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "stride_page",
+      "offset": 40
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "stride_n",
+      "offset": 44
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "stride_h",
+      "offset": 48
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "v_stride_page",
+      "offset": 52
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "v_stride_n",
+      "offset": 56
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "v_stride_h",
+      "offset": 60
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "page_size.shift",
+      "offset": 20
+    },
+    {
+      "parameter": 0,
+      "offset": 64,
+      "type": "pointer",
+      "space": "global",
+      "object": "k_cache",
+      "name": "k_cache"
+    },
+    {
+      "parameter": 0,
+      "offset": 72,
+      "type": "pointer",
+      "space": "global",
+      "object": "v_cache",
+      "name": "v_cache"
+    },
+    {
+      "parameter": 0,
+      "offset": 80,
+      "type": "pointer",
+      "space": "global",
+      "object": "kv_indices",
+      "name": "kv_indices"
+    },
+    {
+      "parameter": 0,
+      "offset": 88,
+      "type": "pointer",
+      "space": "global",
+      "object": "kv_indptr",
+      "name": "kv_indptr"
+    },
+    {
+      "parameter": 0,
+      "offset": 96,
+      "type": "pointer",
+      "space": "global",
+      "object": "kv_last_page_len",
+      "name": "kv_last_page_len"
+    },
+    {
+      "parameter": 0,
+      "offset": 112,
+      "type": "pointer",
+      "space": "global",
+      "object": "o",
+      "name": "o"
+    },
+    {
+      "parameter": 0,
+      "type": "f64",
+      "name": "logits_soft_cap",
+      "offset": 136
+    },
+    {
+      "parameter": 0,
+      "type": "f64",
+      "name": "sm_scale",
+      "offset": 144
+    },
+    {
+      "parameter": 0,
+      "type": "f64",
+      "name": "rope_rcp_scale",
+      "offset": 152
+    },
+    {
+      "parameter": 0,
+      "type": "f64",
+      "name": "rope_rcp_theta",
+      "offset": 160
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "padded_batch_size",
+      "offset": 168
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "num_qo_heads",
+      "offset": 172
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "q_stride_n",
+      "offset": 176
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "q_stride_h",
+      "offset": 180
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "window_left",
+      "offset": 184
+    },
+    {
+      "parameter": 0,
+      "type": "u8",
+      "name": "enable_pdl",
+      "offset": 188
+    },
+    {
+      "parameter": 0,
+      "offset": 192,
+      "type": "pointer",
+      "space": "global",
+      "object": "request_indices",
+      "name": "request_indices"
+    },
+    {
+      "parameter": 0,
+      "offset": 200,
+      "type": "pointer",
+      "space": "global",
+      "object": "kv_tile_indices",
+      "name": "kv_tile_indices"
+    },
+    {
+      "parameter": 0,
+      "offset": 208,
+      "type": "pointer",
+      "space": "global",
+      "object": "o_indptr",
+      "name": "o_indptr"
+    },
+    {
+      "parameter": 0,
+      "offset": 216,
+      "type": "pointer",
+      "space": "global",
+      "object": "kv_chunk_size_ptr",
+      "name": "kv_chunk_size_ptr"
+    },
+    {
+      "parameter": 0,
+      "type": "u8",
+      "name": "partition_kv",
+      "offset": 232
+    }
+  ],
+  "shape_arrays": [
+    {
+      "parameter": 0,
+      "offset": 88,
+      "element_type": "s32",
+      "shapes": [
+        [
+          0,
+          7,
+          14,
+          21,
+          28,
+          35,
+          42,
+          49,
+          56,
+          63,
+          70,
+          77,
+          84
+        ]
+      ]
+    },
+    {
+      "parameter": 0,
+      "offset": 96,
+      "element_type": "s32",
+      "shapes": [
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "parameter": 0,
+      "offset": 192,
+      "element_type": "s32",
+      "shapes": [
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ]
+      ]
+    },
+    {
+      "parameter": 0,
+      "offset": 200,
+      "element_type": "s32",
+      "shapes": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "parameter": 0,
+      "offset": 208,
+      "element_type": "s32",
+      "shapes": [
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ]
+      ]
+    },
+    {
+      "parameter": 0,
+      "offset": 216,
+      "element_type": "s32",
+      "shapes": [
+        [
+          128
+        ]
+      ]
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "kv_indices",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "kv_indices",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 83
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

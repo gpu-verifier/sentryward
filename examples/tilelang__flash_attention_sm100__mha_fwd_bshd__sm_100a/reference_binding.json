@@ -1,0 +1,226 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global1:K": "K",
+      "6:global1:V": "V"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          1024,
+          16,
+          128
+        ],
+        "source_strides_bytes": [
+          4194304,
+          4096,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          4194304,
+          4096,
+          256,
+          2
+        ]
+      },
+      "6:global1:K": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          1024,
+          16,
+          128
+        ],
+        "source_strides_bytes": [
+          4194304,
+          4096,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          4194304,
+          4096,
+          256,
+          2
+        ]
+      },
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          1024,
+          16,
+          128
+        ],
+        "source_strides_bytes": [
+          4194304,
+          4096,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          4194304,
+          4096,
+          256,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global1:K": "K",
+      "6:global1:V": "V"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          1024,
+          16,
+          128
+        ],
+        "source_strides_bytes": [
+          4194304,
+          4096,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          4194304,
+          4096,
+          256,
+          2
+        ]
+      },
+      "6:global1:K": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          1024,
+          16,
+          128
+        ],
+        "source_strides_bytes": [
+          4194304,
+          4096,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          4194304,
+          4096,
+          256,
+          2
+        ]
+      },
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          1024,
+          16,
+          128
+        ],
+        "source_strides_bytes": [
+          4194304,
+          4096,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          4194304,
+          4096,
+          256,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global6:Output",
+    "right_allocation": "6:global6:Output",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      1,
+      1024,
+      16,
+      128
+    ],
+    "left_strides_bytes": [
+      4194304,
+      4096,
+      256,
+      2
+    ],
+    "right_strides_bytes": [
+      4194304,
+      4096,
+      256,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "Q",
+        "allocation": "6:global1:Q",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "K",
+        "allocation": "6:global1:K",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "V",
+        "allocation": "6:global1:V",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "scale_log2",
+        "value": 0.127517431974411
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tilelang__flash_attention_sm100__mha_fwd_bshd__sm_100a.ptx",
+    "optimized_input": "examples/tilelang__flash_attention_sm100__mha_fwd_bshd__sm_100a/input.json",
+    "optimized_input_sha256": "573f993e0edbf5187e7d23d8a4f2bdf964b63173073dec619793666c8a8c27aa",
+    "ptx_sha256": "46178883ff85f10f491d4da4bb658aea628af28828d3149c4f68c472b6c6c112",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "examples/flash_attention_sm100/mha_fwd_bshd.py flashattn_wasp (argparse default variant 'wasp'), non-causal",
+    "upstream": [
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/flash_attention_sm100/mha_fwd_bshd.py#L177-L362"
+    ],
+    "scope": "Shape (argv --seq_len 1024): Q/K/V/Output bf16 [1, 1024, 16, 128]; grid 8x16, block 256, smem 196608; K/Q/V by pointer, Output by tensor map.",
+    "notes": "O = bf16(softmax(QK^T/sqrt(128)) V)"
+  }
+}

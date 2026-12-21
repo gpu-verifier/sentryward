@@ -1,0 +1,94 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN12tensorrt_llm3_v17kernels54_GLOBAL__N__664137dd_21_kvCachePartialCopy_cu_f1d2405025cuKVCacheBlockPartialCopyI13__nv_bfloat16EEvPT_PKS5_jjjjj",
+  "launch": {
+    "grid_dim": [
+      4,
+      4,
+      8
+    ],
+    "block_dim": [
+      32,
+      4,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 2,
+      "type": "u32",
+      "value": 8
+    },
+    {
+      "parameter": 3,
+      "type": "u32",
+      "value": 8
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 32
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "value": 128
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "value": 16
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "dst",
+      "name": "dst"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "src",
+      "name": "src"
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "name": "numLayers"
+    },
+    {
+      "parameter": 3,
+      "type": "u32",
+      "name": "numHeads"
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "tokensPerBlock"
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "name": "numHidden"
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "name": "numTokensToCopy"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

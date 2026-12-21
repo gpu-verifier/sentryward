@@ -1,0 +1,168 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global2:DW": "DW",
+      "6:global2:DB": "DB"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global2:DW": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          96,
+          8192
+        ],
+        "source_strides_bytes": [
+          16384,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          2
+        ]
+      },
+      "6:global2:DB": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          96,
+          8192
+        ],
+        "source_strides_bytes": [
+          16384,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global2:DW": "DW",
+      "6:global2:DB": "DB"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global2:DW": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          96,
+          8192
+        ],
+        "source_strides_bytes": [
+          16384,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          2
+        ]
+      },
+      "6:global2:DB": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          96,
+          8192
+        ],
+        "source_strides_bytes": [
+          16384,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_layer_norm_bwd_dwdb_param_4+0": {
+        "type": "b32",
+        "literal": "96"
+      },
+      "_layer_norm_bwd_dwdb_param_5+0": {
+        "type": "b32",
+        "literal": "8192"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global8:FINAL_DW",
+        "right_allocation": "6:global8:FINAL_DW",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8192
+        ],
+        "left_strides_bytes": [
+          2
+        ],
+        "right_strides_bytes": [
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global8:FINAL_DB",
+        "right_allocation": "6:global8:FINAL_DB",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          8192
+        ],
+        "left_strides_bytes": [
+          2
+        ],
+        "right_strides_bytes": [
+          2
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "DW",
+        "allocation": "6:global2:DW",
+        "dtype": "float16"
+      },
+      {
+        "name": "DB",
+        "allocation": "6:global2:DB",
+        "dtype": "float16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/triton__tutorial05_layer_norm__layer_norm_bwd_dwdb_fp16__sm_100a.ptx",
+    "optimized_input": "examples/triton__tutorial05_layer_norm__layer_norm_bwd_dwdb_fp16__sm_100a/input.json",
+    "optimized_input_sha256": "8ff75f42e2fb328159a92aa44f044ba6509f3767861bcadbf8d3c708a4a03feb",
+    "ptx_sha256": "4fad5597a0067fd96b6cdff1aee83ea247b16627f1a704af05a0e89cf32a20a0",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "python/tutorials/05-layer-norm.py _layer_norm_bwd_dwdb (Triton 59231e10, PTX ISA 9.5), BLOCK_SIZE_M=32, BLOCK_SIZE_N=128",
+    "upstream": [
+      "https://github.com/triton-lang/triton/blob/59231e1093a6a66fed065821231d488cc881b123/python/tutorials/05-layer-norm.py#L197-L222",
+      "https://github.com/triton-lang/triton/blob/59231e1093a6a66fed065821231d488cc881b123/python/tutorials/05-layer-norm.py#L261-L294"
+    ],
+    "scope": "test_layer_norm(1151, 8192): N = 8192 -> GROUP_SIZE_M = 96, M = min(96, 1151) = 96; fp16 partial sums _dw/_db [96, 8192], dw/db [8192]; grid cdiv(8192, 128) = 64, block 128 (num_warps 4), smem 1024 (compile metadata); scratch pointers null.",
+    "notes": "FINAL_DW = fp16(sum over rows of DW), FINAL_DB = fp16(sum over rows of DB), f32 accumulation."
+  }
+}

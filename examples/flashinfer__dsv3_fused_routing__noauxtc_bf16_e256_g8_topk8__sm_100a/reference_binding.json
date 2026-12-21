@@ -1,0 +1,194 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global6:scores": "scores",
+      "6:global4:bias": "bias"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:scores": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16,
+          256
+        ],
+        "source_strides_bytes": [
+          512,
+          2
+        ],
+        "target_strides_bytes": [
+          512,
+          2
+        ]
+      },
+      "6:global4:bias": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global6:scores": "scores",
+      "6:global4:bias": "bias"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:scores": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16,
+          256
+        ],
+        "source_strides_bytes": [
+          512,
+          2
+        ],
+        "target_strides_bytes": [
+          512,
+          2
+        ]
+      },
+      "6:global4:bias": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN12tensorrt_llm7kernels23deepseek_v3_topk_kernelI13__nv_bfloat16S2_S2_iLi256ELb1EEEvPT_PT1_PT2_PT0_lllllldPs_param_4+0": {
+        "type": "u64",
+        "literal": "16"
+      },
+      "_ZN12tensorrt_llm7kernels23deepseek_v3_topk_kernelI13__nv_bfloat16S2_S2_iLi256ELb1EEEvPT_PT1_PT2_PT0_lllllldPs_param_5+0": {
+        "type": "u64",
+        "literal": "8"
+      },
+      "_ZN12tensorrt_llm7kernels23deepseek_v3_topk_kernelI13__nv_bfloat16S2_S2_iLi256ELb1EEEvPT_PT1_PT2_PT0_lllllldPs_param_6+0": {
+        "type": "u64",
+        "literal": "4"
+      },
+      "_ZN12tensorrt_llm7kernels23deepseek_v3_topk_kernelI13__nv_bfloat16S2_S2_iLi256ELb1EEEvPT_PT1_PT2_PT0_lllllldPs_param_7+0": {
+        "type": "u64",
+        "literal": "8"
+      },
+      "_ZN12tensorrt_llm7kernels23deepseek_v3_topk_kernelI13__nv_bfloat16S2_S2_iLi256ELb1EEEvPT_PT1_PT2_PT0_lllllldPs_param_8+0": {
+        "type": "u64",
+        "literal": "256"
+      },
+      "_ZN12tensorrt_llm7kernels23deepseek_v3_topk_kernelI13__nv_bfloat16S2_S2_iLi256ELb1EEEvPT_PT1_PT2_PT0_lllllldPs_param_9+0": {
+        "type": "u64",
+        "literal": "32"
+      },
+      "_ZN12tensorrt_llm7kernels23deepseek_v3_topk_kernelI13__nv_bfloat16S2_S2_iLi256ELb1EEEvPT_PT1_PT2_PT0_lllllldPs_param_10+0": {
+        "type": "f64",
+        "literal": "2.5"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global11:topk_values",
+        "right_allocation": "6:global11:topk_values",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16,
+          8
+        ],
+        "left_strides_bytes": [
+          16,
+          2
+        ],
+        "right_strides_bytes": [
+          16,
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global12:topk_indices",
+        "right_allocation": "6:global12:topk_indices",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16,
+          8
+        ],
+        "left_strides_bytes": [
+          32,
+          4
+        ],
+        "right_strides_bytes": [
+          32,
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "scores",
+        "allocation": "6:global6:scores",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "bias",
+        "allocation": "6:global4:bias",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "routed_scaling_factor",
+        "parameter": 10
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/flashinfer__dsv3_fused_routing__noauxtc_bf16_e256_g8_topk8__sm_100a.ptx",
+    "optimized_input": "examples/flashinfer__dsv3_fused_routing__noauxtc_bf16_e256_g8_topk8__sm_100a/input.json",
+    "optimized_input_sha256": "8b63c29c7515712a3fa74810b710c3b1971600d34ad9cea57e208fb3b80bc134",
+    "ptx_sha256": "37fe2db270f073727d38f1b482361a811142346db66accf2bb4a869cca959d66",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "deepseek_v3_topk_kernel<bf16, bf16, bf16, int32, 256, UseGroups=true> (csrc/fused_moe/noAuxTcKernels.cu), default backend",
+    "upstream": [
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/csrc/fused_moe/noAuxTcKernels.cu",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/csrc/fused_moe/moeTopKFuncs.cuh",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/flashinfer/fused_moe/fused_routing_dsv3.py",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/tests/model_optimizations/test_dsv3_fused_routing.py"
+    ],
+    "scope": "16 tokens, 256 experts in 8 groups of 32, top-4 groups, top-8 experts, routed_scaling_factor 2.5 (DeepSeek-V3), bf16 scores/bias/values, int32 indices, routing replay off, PDL off; grid 16, block 256.",
+    "notes": "Test ground truth (DSv3RoutingGroundTruth): sigmoid + bias, group score = sum of the top-2 biased scores, top-4 groups, top-8 biased experts in those groups, values = sigmoid / (sum + 1e-20) * scale. Output order = descending biased score, ties to the smaller expert index (reduceTopK key = value bits << 16 | 65535 - idx)."
+  }
+}

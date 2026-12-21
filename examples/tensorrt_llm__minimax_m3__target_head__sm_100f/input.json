@@ -1,0 +1,226 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN12tensorrt_llm3_v17kernels9minimaxM310targetHead46_GLOBAL__N__78fdcaf2_13_targetHead_cu_32f55dac12coded_kernelILi16ELi3EEEvNS4_4ArgsE",
+  "launch": {
+    "grid_dim": [
+      148,
+      1,
+      1
+    ],
+    "block_dim": [
+      512,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 172032
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "s64",
+      "value": 6144,
+      "offset": 16
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "value": 50016,
+      "offset": 32
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 120,
+      "offset": 80
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 4,
+      "offset": 84
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 50016,
+      "offset": 88
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 3126,
+      "offset": 96
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 384,
+      "offset": 100
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "value": 300096,
+      "offset": 104
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "w_coded",
+      "name": "a.p.w_coded"
+    },
+    {
+      "parameter": 0,
+      "offset": 8,
+      "type": "pointer",
+      "space": "global",
+      "object": "x",
+      "name": "a.p.x"
+    },
+    {
+      "parameter": 0,
+      "offset": 24,
+      "type": "pointer",
+      "space": "global",
+      "object": "out",
+      "name": "a.p.out"
+    },
+    {
+      "parameter": 0,
+      "offset": 40,
+      "type": "pointer",
+      "space": "global",
+      "object": "part",
+      "name": "a.p.part"
+    },
+    {
+      "parameter": 0,
+      "offset": 48,
+      "type": "pointer",
+      "space": "global",
+      "object": "counter",
+      "name": "a.p.counter"
+    },
+    {
+      "parameter": 0,
+      "offset": 56,
+      "type": "pointer",
+      "space": "global",
+      "object": "exc_off",
+      "name": "a.p.exc_off"
+    },
+    {
+      "parameter": 0,
+      "offset": 64,
+      "type": "pointer",
+      "space": "global",
+      "object": "exc_pos",
+      "name": "a.p.exc_pos"
+    },
+    {
+      "parameter": 0,
+      "offset": 72,
+      "type": "pointer",
+      "space": "global",
+      "object": "exc_w",
+      "name": "a.p.exc_w"
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "name": "a.p.x_stride",
+      "offset": 16
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "name": "a.p.out_stride",
+      "offset": 32
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "a.p.exp_base",
+      "offset": 80
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "a.p.M",
+      "offset": 84
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "a.p.N",
+      "offset": 88
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "a.tiles",
+      "offset": 96
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "a.ks",
+      "offset": 100
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "name": "a.units",
+      "offset": 104
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "exc_off",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "exc_off",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 4096
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "w_coded",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensors"
+    },
+    {
+      "object": "x",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensors"
+    },
+    {
+      "object": "out",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensors"
+    },
+    {
+      "object": "part",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensors"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

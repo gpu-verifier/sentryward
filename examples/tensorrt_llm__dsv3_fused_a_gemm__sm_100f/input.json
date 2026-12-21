@@ -1,0 +1,61 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN12tensorrt_llm3_v17kernels21dsv3MinLatencyKernels19fused_a_gemm_kernelILi1ELi2112ELi7168ELi16ELi8ELi256ELi16EEEvP13__nv_bfloat16PKS4_S7_i",
+  "launch": {
+    "grid_dim": [
+      132,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 197632
+  },
+  "arguments": [
+    {
+      "parameter": 3,
+      "type": "u32",
+      "value": 4
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "output",
+      "name": "output"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "weight",
+      "name": "weight"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "act",
+      "name": "act"
+    },
+    {
+      "parameter": 3,
+      "type": "u32",
+      "name": "gemm_n"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

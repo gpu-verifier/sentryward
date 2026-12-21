@@ -1,0 +1,136 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global12:context_lens": "context_lens",
+      "6:global7:indices": "indices"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global12:context_lens": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          224
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global7:indices": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          224
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global12:context_lens": "context_lens",
+      "6:global7:indices": "indices"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global12:context_lens": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          224
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global7:indices": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          224
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN9deep_gemm5sched31sm100_paged_mqa_logits_metadataILj384ELj148ELj4ELj256EEEvjPKjS3_Pj_param_0+0": {
+        "type": "u32",
+        "literal": "224"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global13:schedule_meta",
+    "right_allocation": "6:global13:schedule_meta",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      149,
+      2
+    ],
+    "left_strides_bytes": [
+      8,
+      4
+    ],
+    "right_strides_bytes": [
+      8,
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "context_lens",
+        "allocation": "6:global12:context_lens",
+        "dtype": "int32"
+      },
+      {
+        "name": "indices",
+        "allocation": "6:global7:indices",
+        "dtype": "int32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/deepgemm__sm100_paged_mqa_logits_metadata__q224_threads256__sm_100f.ptx",
+    "optimized_input": "examples/deepgemm__sm100_paged_mqa_logits_metadata__q224_threads256__sm_100f/input.json",
+    "optimized_input_sha256": "0b357d8e4d8dae19ea0fdf1dc1da6952bbac32ef69074f7edaedf58201343edd",
+    "ptx_sha256": "12700541afdb2ccf5b5e7ad30fd3d70a5ada33f7ff00df9e32655f0fd41220ea",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "DeepGEMM sched::sm100_paged_mqa_logits_metadata<384, 148, 4, 256>",
+    "upstream": [
+      "https://github.com/deepseek-ai/DeepGEMM/blob/5081f8513af57e61696de4f4f04b0e707ffb503e/deep_gemm/include/deep_gemm/scheduler/sm100_paged_mqa_logits.cuh#L11-L158",
+      "https://github.com/deepseek-ai/DeepGEMM/blob/5081f8513af57e61696de4f4f04b0e707ffb503e/deep_gemm/include/deep_gemm/scheduler/sm100_mqa_logits.cuh#L81-L93",
+      "https://github.com/deepseek-ai/DeepGEMM/blob/5081f8513af57e61696de4f4f04b0e707ffb503e/csrc/jit_kernels/impls/sm100_mqa_logits.hpp#L11-L61",
+      "https://github.com/deepseek-ai/DeepGEMM/blob/5081f8513af57e61696de4f4f04b0e707ffb503e/csrc/apis/attention.hpp#L136-L171",
+      "https://github.com/deepseek-ai/DeepGEMM/blob/5081f8513af57e61696de4f4f04b0e707ffb503e/tests/test_attention.py#L300-L330"
+    ],
+    "scope": "224 q tokens, context_lens int32 [224] in [0, 65536], indices int32 [224] in [0, 223]; output schedule_meta int32 [149, 2].",
+    "notes": "Reference = upstream's scheduler formula over requests (runs of equal indices), int64; overflow fallback unreachable."
+  }
+}

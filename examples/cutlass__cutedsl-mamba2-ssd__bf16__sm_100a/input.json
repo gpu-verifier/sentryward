@@ -1,0 +1,315 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "kernel_cutlass_kernel___main__SSDKernel_object_at__CopyAtom_ThrID10_TVLayoutSrc1409601_TVLayoutDst1409601_Valuetypebf16_tensor00000o641281110121314_CopyAtom_ThrID10_TVLayoutSrc1819201_TVL_0",
+  "launch": {
+    "grid_dim": [
+      148,
+      1,
+      1
+    ],
+    "block_dim": [
+      512,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 232448
+  },
+  "arguments": [
+    {
+      "parameter": 1,
+      "type": "u32",
+      "value": 32
+    },
+    {
+      "parameter": 16,
+      "type": "u32",
+      "value": 320
+    },
+    {
+      "parameter": 17,
+      "type": "u32",
+      "value": 80
+    },
+    {
+      "parameter": 18,
+      "type": "u32",
+      "value": 40
+    }
+  ],
+  "declarations": [],
+  "tma_descriptors": [
+    {
+      "parameter": 0,
+      "object": "x",
+      "element_type": "bf16",
+      "global_shape": [
+        128,
+        64,
+        32,
+        80,
+        4
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        8192,
+        256,
+        524288,
+        41943040
+      ],
+      "box_shape": [
+        64,
+        64,
+        1,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 2,
+      "object": "Bm",
+      "element_type": "bf16",
+      "global_shape": [
+        128,
+        128,
+        32,
+        2,
+        4
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        8192,
+        256,
+        1048576,
+        2097152
+      ],
+      "box_shape": [
+        64,
+        128,
+        1,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 4,
+      "object": "Cm",
+      "element_type": "bf16",
+      "global_shape": [
+        128,
+        128,
+        32,
+        2,
+        4
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        8192,
+        256,
+        1048576,
+        2097152
+      ],
+      "box_shape": [
+        64,
+        128,
+        1,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 6,
+      "object": "fstate",
+      "element_type": "bf16",
+      "global_shape": [
+        128,
+        64,
+        80,
+        4
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        256,
+        16384,
+        1310720
+      ],
+      "box_shape": [
+        64,
+        64,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 8,
+      "object": "y",
+      "element_type": "bf16",
+      "global_shape": [
+        128,
+        64,
+        32,
+        80,
+        4
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        8192,
+        256,
+        524288,
+        41943040
+      ],
+      "box_shape": [
+        64,
+        32,
+        1,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 10,
+      "object": "delta",
+      "element_type": "bf16",
+      "global_shape": [
+        128,
+        32,
+        80,
+        4
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        256,
+        8192,
+        655360
+      ],
+      "box_shape": [
+        128,
+        1,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "none",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 12,
+      "object": "cumsum_delta",
+      "element_type": "f32",
+      "global_shape": [
+        128,
+        32,
+        80,
+        4
+      ],
+      "coordinate_strides_bytes": [
+        4,
+        512,
+        16384,
+        1310720
+      ],
+      "box_shape": [
+        128,
+        1,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "none",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 14,
+      "object": "d",
+      "element_type": "bf16",
+      "global_shape": [
+        64,
+        80
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        128
+      ],
+      "box_shape": [
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "none",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

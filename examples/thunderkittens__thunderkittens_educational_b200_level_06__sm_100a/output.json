@@ -1,0 +1,981 @@
+{
+  "assumption_dependent": true,
+  "assumption_reporting": "triggered=null means applicability was not measured or analysis was not reached",
+  "assumptions": [
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "failed"
+  },
+  "diagnostics": [
+    {
+      "code": "not_wellsynced",
+      "details": {
+        "internal_stage": "synchronization_check"
+      },
+      "message": "The reference execution cannot advance; events remain blocked.",
+      "stage": "synchronization"
+    }
+  ],
+  "evidence": {
+    "counterexample": {
+      "candidate_order": {
+        "events": [
+          0,
+          1,
+          2,
+          3,
+          64227,
+          65156,
+          66085,
+          67014,
+          67943,
+          68872,
+          69801,
+          70730,
+          71659,
+          72588,
+          73517,
+          74446,
+          75375,
+          76304,
+          77233,
+          78162,
+          79091,
+          80020,
+          80949,
+          81878,
+          82807,
+          83736,
+          84665,
+          85594,
+          86523,
+          87452,
+          88381,
+          89310
+        ],
+        "total": 62462,
+        "truncated": true
+      },
+      "candidate_order_preserved": true,
+      "executed_prefix": {
+        "events": [
+          0,
+          1,
+          2,
+          3,
+          64227,
+          65156,
+          66085,
+          67014,
+          67943,
+          68872,
+          69801,
+          70730,
+          71659,
+          72588,
+          73517,
+          74446,
+          75375,
+          76304,
+          77233,
+          78162,
+          79091,
+          80020,
+          80949,
+          81878,
+          82807,
+          83736,
+          84665,
+          85594,
+          86523,
+          87452,
+          88381,
+          89310
+        ],
+        "total": 62462,
+        "truncated": true
+      },
+      "replayed_candidate_order": {
+        "events": [
+          0,
+          1,
+          2,
+          3,
+          64227,
+          65156,
+          66085,
+          67014,
+          67943,
+          68872,
+          69801,
+          70730,
+          71659,
+          72588,
+          73517,
+          74446,
+          75375,
+          76304,
+          77233,
+          78162,
+          79091,
+          80020,
+          80949,
+          81878,
+          82807,
+          83736,
+          84665,
+          85594,
+          86523,
+          87452,
+          88381,
+          89310
+        ],
+        "total": 62462,
+        "truncated": true
+      },
+      "stop": {
+        "blocked": {
+          "events": [
+            60591,
+            60592,
+            60593,
+            60594,
+            60595,
+            60596,
+            60597,
+            60598,
+            60599,
+            60600,
+            60601,
+            60602,
+            60603,
+            60604,
+            60605,
+            60606,
+            60607,
+            60608,
+            60609,
+            60610,
+            60611,
+            60612,
+            60613,
+            60614,
+            60615,
+            60616,
+            60617,
+            60618,
+            60619,
+            60620,
+            60621,
+            60622
+          ],
+          "total": 119046,
+          "truncated": true
+        },
+        "executed": {
+          "events": [
+            0,
+            1,
+            2,
+            3,
+            64227,
+            65156,
+            66085,
+            67014,
+            67943,
+            68872,
+            69801,
+            70730,
+            71659,
+            72588,
+            73517,
+            74446,
+            75375,
+            76304,
+            77233,
+            78162,
+            79091,
+            80020,
+            80949,
+            81878,
+            82807,
+            83736,
+            84665,
+            85594,
+            86523,
+            87452,
+            88381,
+            89310
+          ],
+          "total": 62462,
+          "truncated": true
+        },
+        "message": "The reference execution cannot advance; events remain blocked."
+      },
+      "unexecuted_candidate": {
+        "events": [],
+        "total": 0,
+        "truncated": false
+      }
+    },
+    "provenance_events_total": 181508,
+    "rejection": {
+      "blocked": {
+        "events": [
+          60591,
+          60592,
+          60593,
+          60594,
+          60595,
+          60596,
+          60597,
+          60598,
+          60599,
+          60600,
+          60601,
+          60602,
+          60603,
+          60604,
+          60605,
+          60606,
+          60607,
+          60608,
+          60609,
+          60610,
+          60611,
+          60612,
+          60613,
+          60614,
+          60615,
+          60616,
+          60617,
+          60618,
+          60619,
+          60620,
+          60621,
+          60622
+        ],
+        "total": 119046,
+        "truncated": true
+      },
+      "executed": {
+        "events": [
+          0,
+          1,
+          2,
+          3,
+          64227,
+          65156,
+          66085,
+          67014,
+          67943,
+          68872,
+          69801,
+          70730,
+          71659,
+          72588,
+          73517,
+          74446,
+          75375,
+          76304,
+          77233,
+          78162,
+          79091,
+          80020,
+          80949,
+          81878,
+          82807,
+          83736,
+          84665,
+          85594,
+          86523,
+          87452,
+          88381,
+          89310
+        ],
+        "total": 62462,
+        "truncated": true
+      },
+      "message": "The reference execution cannot advance; events remain blocked."
+    },
+    "rejection_kind": "reference_deadlock",
+    "source_event_scope": "reported_witness_events",
+    "source_events": [
+      {
+        "column": 16,
+        "event": 0,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../util/sync.cuh",
+        "instruction": 0,
+        "line": 43
+      },
+      {
+        "column": 16,
+        "event": 1,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../util/sync.cuh",
+        "instruction": 1,
+        "line": 43
+      },
+      {
+        "column": 16,
+        "event": 2,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../util/sync.cuh",
+        "instruction": 2,
+        "line": 43
+      },
+      {
+        "column": 5,
+        "event": 3,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 3,
+        "line": 53
+      },
+      {
+        "column": 39,
+        "event": 60591,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60592,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60593,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60594,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60595,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60596,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60597,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60598,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60599,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60600,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60601,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60602,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60603,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60604,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60605,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60606,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60607,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60608,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60609,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60610,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60611,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60612,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60613,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60614,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60615,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60616,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60617,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60618,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60619,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60620,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60621,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 39,
+        "event": 60622,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+        "instruction": 190,
+        "line": 160
+      },
+      {
+        "column": 5,
+        "event": 64227,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 366,
+        "line": 53
+      },
+      {
+        "column": 5,
+        "event": 65156,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 564,
+        "line": 53
+      },
+      {
+        "column": 5,
+        "event": 66085,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 762,
+        "line": 53
+      },
+      {
+        "column": 5,
+        "event": 67014,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 960,
+        "line": 53
+      },
+      {
+        "column": 5,
+        "event": 67943,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 1158,
+        "line": 53
+      },
+      {
+        "column": 5,
+        "event": 68872,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 1356,
+        "line": 53
+      },
+      {
+        "column": 5,
+        "event": 69801,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 1554,
+        "line": 53
+      },
+      {
+        "column": 5,
+        "event": 70730,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 1752,
+        "line": 53
+      },
+      {
+        "column": 5,
+        "event": 71659,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 1950,
+        "line": 53
+      },
+      {
+        "column": 5,
+        "event": 72588,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 2148,
+        "line": 53
+      },
+      {
+        "column": 5,
+        "event": 73517,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 2346,
+        "line": 53
+      },
+      {
+        "column": 5,
+        "event": 74446,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 2544,
+        "line": 53
+      },
+      {
+        "column": 5,
+        "event": 75375,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 2742,
+        "line": 53
+      },
+      {
+        "column": 5,
+        "event": 76304,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 2940,
+        "line": 53
+      },
+      {
+        "column": 5,
+        "event": 77233,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 3138,
+        "line": 53
+      },
+      {
+        "column": 5,
+        "event": 78162,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 3336,
+        "line": 53
+      },
+      {
+        "column": 5,
+        "event": 79091,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 3534,
+        "line": 53
+      },
+      {
+        "column": 5,
+        "event": 80020,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 3732,
+        "line": 53
+      },
+      {
+        "column": 5,
+        "event": 80949,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 3930,
+        "line": 53
+      },
+      {
+        "column": 5,
+        "event": 81878,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 4128,
+        "line": 53
+      },
+      {
+        "column": 5,
+        "event": 82807,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 4326,
+        "line": 53
+      },
+      {
+        "column": 5,
+        "event": 83736,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 4524,
+        "line": 53
+      },
+      {
+        "column": 5,
+        "event": 84665,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 4722,
+        "line": 53
+      },
+      {
+        "column": 5,
+        "event": 85594,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 4920,
+        "line": 53
+      },
+      {
+        "column": 5,
+        "event": 86523,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 5118,
+        "line": 53
+      },
+      {
+        "column": 5,
+        "event": 87452,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 5316,
+        "line": 53
+      },
+      {
+        "column": 5,
+        "event": 88381,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 5514,
+        "line": 53
+      },
+      {
+        "column": 5,
+        "event": 89310,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_06.cu",
+        "instruction": 5712,
+        "line": 53
+      }
+    ],
+    "synthetic_events": [],
+    "unmapped_witness_events": [],
+    "witness_event_list_limit": 32,
+    "witness_event_lists_truncated": true
+  },
+  "frontend_assumptions": {
+    "assertion_failure_forms": [
+      "trap",
+      "__assertfail"
+    ],
+    "assertion_uses": 0,
+    "atomic_uses": 0,
+    "bounded_loop_uses": 0,
+    "clc_failure": true,
+    "clc_uses": 0,
+    "data_branch_decisions": [],
+    "election_policy": {
+      "fallback": "lowest_member",
+      "preferred_lane": 0,
+      "strategy": "preferred_member"
+    },
+    "election_uses": 0,
+    "fixed_election": true,
+    "isolated_launch": true,
+    "noalias_unbounded": false,
+    "opaque_compute_regions": [],
+    "pointer_contract": {
+      "aliasing": "distinct_objects_noalias",
+      "extent_bytes": "unbounded"
+    },
+    "representative_branch_uses": 0,
+    "trap_only_equality_assertions_hold": true
+  },
+  "internal": {
+    "address_model": {
+      "address_invariants": [],
+      "kind": "symbolic",
+      "layers": [
+        0,
+        2
+      ],
+      "solver": "z3",
+      "solver_rlimit": 100000
+    },
+    "counts": {
+      "edges": 524042,
+      "events": 181508,
+      "instructions": 25209,
+      "threads": 128
+    },
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "failed"
+            },
+            "prerequisite_result": "not_wellsynced"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "frontend": {
+      "cluster_completion_joins": 0,
+      "cta_count": 64,
+      "diagnostic_sample_count": 0,
+      "executed_records": 3232256,
+      "implementation": "cpp",
+      "lowered_instruction_count": 25209,
+      "thread_count": 8192
+    },
+    "implementation": "cpp",
+    "memory_analysis_complete": false,
+    "mma_operand_ordering": {},
+    "mode": "verify",
+    "peak_footprint_mib": 295.60546875,
+    "required_order_domains": 463,
+    "required_orders": 14816,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "binding_diagnostic_count": 0,
+      "binding_diagnostics": [],
+      "execution_cohorts": 5,
+      "mapping_complete": true,
+      "memory_binding_stored_rows": 112210,
+      "memory_binding_templates": 20450,
+      "memory_bindings": 231105,
+      "memory_linking_templates_used": true,
+      "synchronization_groups": 757,
+      "synchronization_groups_materialized": true,
+      "synthetic_synchronization_nodes": 81,
+      "thread_prefix_groups": 104138,
+      "value_diagnostic_count": 0,
+      "value_diagnostics": []
+    },
+    "source_violations": [],
+    "stage": "synchronization_check",
+    "synchronization_input": {
+      "compute_access_binding": "after_happens_before",
+      "kind": "ordering_endpoints",
+      "memory_address_payloads": false
+    },
+    "template_execution": {
+      "completed_ctas": 64,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 3271424,
+      "path_entries": 96576,
+      "record_bindings": 133632,
+      "record_nodes": 92160,
+      "splits": 128,
+      "template_steps": 95360,
+      "thread_memberships": 8192,
+      "value_nodes": 60673
+    },
+    "thread_record_compression": {
+      "completed_ctas": 64,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 3232256,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "failed"
+            },
+            "prerequisite_result": "not_wellsynced",
+            "prerequisite_status": "not_wellsynced"
+          },
+          "stage": "pipeline"
+        }
+      ],
+      "equivalence_check": "blocked",
+      "prerequisite_status": "not_wellsynced"
+    },
+    "value_ir_instance_count": 313608,
+    "value_ir_node_count": 102477,
+    "value_view_complete": true
+  },
+  "peak_rss_mib": 300.98828125,
+  "pipeline_elapsed_seconds": 1.114927362,
+  "result": "not_wellsynced",
+  "rss_limit_mib": 85274,
+  "schema": "spverify.native-result/v1",
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "verification_limitations": [],
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.58
+}

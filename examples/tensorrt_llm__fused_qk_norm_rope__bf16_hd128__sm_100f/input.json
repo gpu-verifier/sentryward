@@ -1,0 +1,269 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN12tensorrt_llm3_v17kernels21fusedQKNormRopeKernelILi128ELb0E13__nv_bfloat16EEvPKS3_PT1_iiibifS5_S5_fPKiiffffbbbiiii",
+  "launch": {
+    "grid_dim": [
+      320,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 2,
+      "type": "u32",
+      "value": 32
+    },
+    {
+      "parameter": 3,
+      "type": "u32",
+      "value": 8
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 8
+    },
+    {
+      "parameter": 5,
+      "type": "u8",
+      "value": 0
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "value": 128
+    },
+    {
+      "parameter": 7,
+      "type": "f32",
+      "value": 1e-06
+    },
+    {
+      "parameter": 10,
+      "type": "f32",
+      "value": 1000000.0
+    },
+    {
+      "parameter": 12,
+      "type": "u32",
+      "value": 64
+    },
+    {
+      "parameter": 13,
+      "type": "f32",
+      "value": 1.0
+    },
+    {
+      "parameter": 14,
+      "type": "f32",
+      "value": 1.0
+    },
+    {
+      "parameter": 15,
+      "type": "f32",
+      "value": 1.0
+    },
+    {
+      "parameter": 16,
+      "type": "f32",
+      "value": 1.0
+    },
+    {
+      "parameter": 17,
+      "type": "u8",
+      "value": 1
+    },
+    {
+      "parameter": 18,
+      "type": "u8",
+      "value": 0
+    },
+    {
+      "parameter": 19,
+      "type": "u8",
+      "value": 0
+    },
+    {
+      "parameter": 20,
+      "type": "u32",
+      "value": 0
+    },
+    {
+      "parameter": 21,
+      "type": "u32",
+      "value": 0
+    },
+    {
+      "parameter": 22,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 23,
+      "type": "u32",
+      "value": 40
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "qkv",
+      "name": "qkv"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "qkv",
+      "name": "qkv_out"
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "name": "num_heads_q"
+    },
+    {
+      "parameter": 3,
+      "type": "u32",
+      "name": "num_heads_k"
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "num_heads_v"
+    },
+    {
+      "parameter": 5,
+      "type": "u8",
+      "name": "process_v"
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "name": "rotary_dim"
+    },
+    {
+      "parameter": 7,
+      "type": "f32",
+      "name": "eps"
+    },
+    {
+      "parameter": 8,
+      "type": "pointer",
+      "space": "global",
+      "object": "q_weight",
+      "name": "q_weight"
+    },
+    {
+      "parameter": 9,
+      "type": "pointer",
+      "space": "global",
+      "object": "k_weight",
+      "name": "k_weight"
+    },
+    {
+      "parameter": 10,
+      "type": "f32",
+      "name": "base"
+    },
+    {
+      "parameter": 11,
+      "type": "pointer",
+      "space": "global",
+      "object": "position_ids",
+      "name": "position_ids"
+    },
+    {
+      "parameter": 12,
+      "type": "u32",
+      "name": "num_tokens"
+    },
+    {
+      "parameter": 13,
+      "type": "f32",
+      "name": "factor"
+    },
+    {
+      "parameter": 14,
+      "type": "f32",
+      "name": "low"
+    },
+    {
+      "parameter": 15,
+      "type": "f32",
+      "name": "high"
+    },
+    {
+      "parameter": 16,
+      "type": "f32",
+      "name": "attention_factor"
+    },
+    {
+      "parameter": 17,
+      "type": "u8",
+      "name": "is_qk_norm"
+    },
+    {
+      "parameter": 18,
+      "type": "u8",
+      "name": "use_gemma"
+    },
+    {
+      "parameter": 19,
+      "type": "u8",
+      "name": "use_mrope"
+    },
+    {
+      "parameter": 20,
+      "type": "u32",
+      "name": "mrope_section1"
+    },
+    {
+      "parameter": 21,
+      "type": "u32",
+      "name": "mrope_section2"
+    },
+    {
+      "parameter": 22,
+      "type": "u32",
+      "name": "heads_per_warp"
+    },
+    {
+      "parameter": 23,
+      "type": "u32",
+      "name": "warps_per_token"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "position_ids",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "position_ids",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 40959
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

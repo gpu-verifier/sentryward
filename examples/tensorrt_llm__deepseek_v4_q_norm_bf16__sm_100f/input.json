@@ -1,0 +1,64 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN12tensorrt_llm3_v17kernels57_GLOBAL__N__35a00864_24_deepseekV4QNormKernel_cu_56bbbbe721deepseekV4QNormKernelI13__nv_bfloat16Li512EEEvPKT_PS5_if",
+  "launch": {
+    "grid_dim": [
+      64,
+      1,
+      1
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 2,
+      "type": "u32",
+      "value": 256
+    },
+    {
+      "parameter": 3,
+      "type": "f32",
+      "value": 1e-06
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "q",
+      "name": "q"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "q_normed",
+      "name": "q_normed"
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "name": "totalRows"
+    },
+    {
+      "parameter": 3,
+      "type": "f32",
+      "name": "eps"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

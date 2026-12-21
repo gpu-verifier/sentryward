@@ -1,0 +1,157 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN12tensorrt_llm3_v17kernels16topKPerRowDecodeILi512ELb0ELb0ELb0EfLb0EEEvPKT3_PKiPiiiiiiiPfiS7_S7_",
+  "launch": {
+    "grid_dim": [
+      4,
+      1,
+      1
+    ],
+    "block_dim": [
+      512,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 8192
+  },
+  "arguments": [
+    {
+      "parameter": 3,
+      "type": "u32",
+      "value": 3072
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "value": 3072
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "value": 2048
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 9,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 10,
+      "type": "u32",
+      "value": 0
+    },
+    {
+      "parameter": 11,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 12,
+      "type": "pointer",
+      "value": null
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "logits",
+      "name": "logits"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "seq_lens",
+      "name": "seq_lens"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "indices",
+      "name": "indices"
+    },
+    {
+      "parameter": 3,
+      "type": "u32",
+      "name": "stride0"
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "stride1"
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "name": "numColumns"
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "name": "topK"
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "name": "next_n"
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "name": "compressRatio"
+    },
+    {
+      "parameter": 10,
+      "type": "u32",
+      "name": "numBlocksToMerge"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "seq_lens",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 3072
+    },
+    {
+      "object": "seq_lens",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 3072
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "logits",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensor (caching allocator, 512-byte block bases); upstream test builds logits with torch.rand and pads stride0 to a multiple of 8 elements (tests/unittest/_torch/kernels/parallel/test_indexer_topk.py L75-L84)"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

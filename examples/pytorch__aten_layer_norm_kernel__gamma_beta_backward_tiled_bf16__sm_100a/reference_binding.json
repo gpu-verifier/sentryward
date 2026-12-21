@@ -1,0 +1,237 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global2:dY": "dY",
+      "6:global1:X": "X",
+      "6:global4:mean": "mean",
+      "6:global4:rstd": "rstd"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global2:dY": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      },
+      "6:global1:X": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      },
+      "6:global4:mean": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global4:rstd": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global2:dY": "dY",
+      "6:global1:X": "X",
+      "6:global4:mean": "mean",
+      "6:global4:rstd": "rstd"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global2:dY": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      },
+      "6:global1:X": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      },
+      "6:global4:mean": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global4:rstd": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN2at6native53_GLOBAL__N__62d25321_20_layer_norm_kernel_cu_9c5ada8a35GammaBetaBackwardCUDAKernelTemplateIN3c108BFloat16EfS4_Lj32ELj16ELj128ELb0ELb1ELb0EEEvllPKT_S7_PKT0_SA_PT1_SC__param_0+0": {
+        "type": "u64",
+        "literal": "128"
+      },
+      "_ZN2at6native53_GLOBAL__N__62d25321_20_layer_norm_kernel_cu_9c5ada8a35GammaBetaBackwardCUDAKernelTemplateIN3c108BFloat16EfS4_Lj32ELj16ELj128ELb0ELb1ELb0EEEvllPKT_S7_PKT0_SA_PT1_SC__param_1+0": {
+        "type": "u64",
+        "literal": "1024"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global6:dgamma",
+        "right_allocation": "6:global6:dgamma",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024
+        ],
+        "left_strides_bytes": [
+          2
+        ],
+        "right_strides_bytes": [
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global5:dbeta",
+        "right_allocation": "6:global5:dbeta",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024
+        ],
+        "left_strides_bytes": [
+          2
+        ],
+        "right_strides_bytes": [
+          2
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "dY",
+        "allocation": "6:global2:dY",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "X",
+        "allocation": "6:global1:X",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "mean",
+        "allocation": "6:global4:mean",
+        "dtype": "float32"
+      },
+      {
+        "name": "rstd",
+        "allocation": "6:global4:rstd",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/pytorch__aten_layer_norm_kernel__gamma_beta_backward_tiled_bf16__sm_100a.ptx",
+    "optimized_input": "examples/pytorch__aten_layer_norm_kernel__gamma_beta_backward_tiled_bf16__sm_100a/input.json",
+    "optimized_input_sha256": "1aa9535cad70f75e82d9561a32ed8cee56d7bfd2893499034cddbe9c908d3d80",
+    "ptx_sha256": "a76c513193ffc3e55cd7a3ac6007cf9a3041c4bc0a0ffc399776dd64fcdd9a49",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "GammaBetaBackwardCUDAKernelTemplate<bf16, float, bf16, 32, 16, 128, false, true, false> (layer_norm_kernel.cu L788-L905)",
+    "upstream": [
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/layer_norm_kernel.cu#L640-L905",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/layer_norm_kernel.cu#L966-L1072"
+    ],
+    "scope": "layer_norm backward gamma/beta gradients, M = 128 rows, N = 1024; grid 32, block (32, 16), smem 4224, aligned grid."
+  }
+}

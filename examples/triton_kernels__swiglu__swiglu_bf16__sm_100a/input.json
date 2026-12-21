@@ -1,0 +1,134 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_swiglu_bf16xbf16_16x128",
+  "launch": {
+    "grid_dim": [
+      1184,
+      1,
+      1
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 8192
+  },
+  "arguments": [
+    {
+      "parameter": 2,
+      "type": "f32",
+      "value": 0.5
+    },
+    {
+      "parameter": 3,
+      "type": "b32",
+      "value": 1311
+    },
+    {
+      "parameter": 4,
+      "type": "b32",
+      "value": 2176
+    },
+    {
+      "parameter": 5,
+      "type": "b32",
+      "value": 4352
+    },
+    {
+      "parameter": 6,
+      "type": "b32",
+      "value": 2176
+    },
+    {
+      "parameter": 7,
+      "type": "b32",
+      "value": 82
+    },
+    {
+      "parameter": 8,
+      "type": "b32",
+      "value": 17
+    },
+    {
+      "parameter": 9,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 10,
+      "type": "pointer",
+      "value": null
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "Out",
+      "name": "Out"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "A",
+      "name": "A"
+    },
+    {
+      "parameter": 2,
+      "type": "f32",
+      "name": "alpha"
+    },
+    {
+      "parameter": 3,
+      "type": "b32",
+      "name": "M"
+    },
+    {
+      "parameter": 4,
+      "type": "b32",
+      "name": "N"
+    },
+    {
+      "parameter": 5,
+      "type": "b32",
+      "name": "stride_am"
+    },
+    {
+      "parameter": 6,
+      "type": "b32",
+      "name": "stride_outm"
+    },
+    {
+      "parameter": 7,
+      "type": "b32",
+      "name": "M_BLOCKS"
+    },
+    {
+      "parameter": 8,
+      "type": "b32",
+      "name": "N_BLOCKS"
+    },
+    {
+      "parameter": 9,
+      "type": "pointer",
+      "name": "global_scratch"
+    },
+    {
+      "parameter": 10,
+      "type": "pointer",
+      "name": "profile_scratch"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

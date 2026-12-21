@@ -1,0 +1,295 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global1:K": "K",
+      "6:global1:V": "V",
+      "6:global4:mask": "mask"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global1:K": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          2048,
+          8,
+          128
+        ],
+        "source_strides_bytes": [
+          4194304,
+          2048,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          4194304,
+          2048,
+          256,
+          2
+        ]
+      },
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          2048,
+          8,
+          128
+        ],
+        "source_strides_bytes": [
+          4194304,
+          2048,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          4194304,
+          2048,
+          256,
+          2
+        ]
+      },
+      "6:global4:mask": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 1,
+        "shape": [
+          1,
+          2048,
+          8
+        ],
+        "source_strides_bytes": [
+          16384,
+          8,
+          1
+        ],
+        "target_strides_bytes": [
+          16384,
+          8,
+          1
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global1:K": "K",
+      "6:global1:V": "V",
+      "6:global4:mask": "mask"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global1:K": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          2048,
+          8,
+          128
+        ],
+        "source_strides_bytes": [
+          4194304,
+          2048,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          4194304,
+          2048,
+          256,
+          2
+        ]
+      },
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          2048,
+          8,
+          128
+        ],
+        "source_strides_bytes": [
+          4194304,
+          2048,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          4194304,
+          2048,
+          256,
+          2
+        ]
+      },
+      "6:global4:mask": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 1,
+        "shape": [
+          1,
+          2048,
+          8
+        ],
+        "source_strides_bytes": [
+          16384,
+          8,
+          1
+        ],
+        "target_strides_bytes": [
+          16384,
+          8,
+          1
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global14:Output_partial",
+        "right_allocation": "6:global14:Output_partial",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          32,
+          8,
+          128
+        ],
+        "left_strides_bytes": [
+          65536,
+          2048,
+          256,
+          2
+        ],
+        "right_strides_bytes": [
+          65536,
+          2048,
+          256,
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global4:glse",
+        "right_allocation": "6:global4:glse",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          32,
+          8
+        ],
+        "left_strides_bytes": [
+          512,
+          16,
+          2
+        ],
+        "right_strides_bytes": [
+          512,
+          16,
+          2
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "Q",
+        "allocation": "6:global1:Q",
+        "dtype": "float16"
+      },
+      {
+        "name": "K",
+        "allocation": "6:global1:K",
+        "dtype": "float16"
+      },
+      {
+        "name": "V",
+        "allocation": "6:global1:V",
+        "dtype": "float16"
+      },
+      {
+        "name": "mask",
+        "allocation": "6:global4:mask",
+        "dtype": "uint8"
+      },
+      {
+        "name": "scale_log2",
+        "value": 0.127517431974411
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tilelang__flash_decoding__example_gqa_decode__sm_100a.ptx",
+    "optimized_input": "examples/tilelang__flash_decoding__example_gqa_decode__sm_100a/input.json",
+    "optimized_input_sha256": "c960c39b5aeccd214bceb0ef8a87f588fccd8963fc623574fdbc328117174489",
+    "ptx_sha256": "6b1301a6cf7773568a473bc8593b24d5d58df3666172ff44d92047af38260ad8",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "examples/flash_decoding/example_gqa_decode.py flashattn split kernel, heuristic config (block_N 128, block_H 64, num_split 8, num_stages 2, threads 128); argv --kv_seqlen 2048",
+    "upstream": [
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/flash_decoding/example_gqa_decode.py#L28-L165"
+    ],
+    "scope": "Shape: Q fp16 [1, 32, 128], K/V fp16 [1, 2048, 8, 128], mask uint8 [1, 2048, 8], workspaces Output_partial fp16 [1, 32, 8, 128] (TileLang T.alloc_global, written by TMA) and glse fp16 [1, 32, 8]; grid 1x8x8, block 128, smem 147456. Only the split kernel (main entry) is analysed.",
+    "notes": "Output_partial compared; glse mapped as ln/ln2"
+  }
+}

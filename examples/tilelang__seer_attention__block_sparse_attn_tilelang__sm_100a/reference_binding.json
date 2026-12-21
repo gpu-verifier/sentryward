@@ -1,0 +1,279 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global1:K": "K",
+      "6:global1:V": "V",
+      "6:global15:BlockSparseMask": "BlockSparseMask"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          2,
+          256,
+          64
+        ],
+        "source_strides_bytes": [
+          65536,
+          32768,
+          128,
+          2
+        ],
+        "target_strides_bytes": [
+          65536,
+          32768,
+          128,
+          2
+        ]
+      },
+      "6:global1:K": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          2,
+          256,
+          64
+        ],
+        "source_strides_bytes": [
+          65536,
+          32768,
+          128,
+          2
+        ],
+        "target_strides_bytes": [
+          65536,
+          32768,
+          128,
+          2
+        ]
+      },
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          2,
+          256,
+          64
+        ],
+        "source_strides_bytes": [
+          65536,
+          32768,
+          128,
+          2
+        ],
+        "target_strides_bytes": [
+          65536,
+          32768,
+          128,
+          2
+        ]
+      },
+      "6:global15:BlockSparseMask": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 1,
+        "shape": [
+          4,
+          2,
+          4,
+          4
+        ],
+        "source_strides_bytes": [
+          32,
+          16,
+          4,
+          1
+        ],
+        "target_strides_bytes": [
+          32,
+          16,
+          4,
+          1
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global1:K": "K",
+      "6:global1:V": "V",
+      "6:global15:BlockSparseMask": "BlockSparseMask"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          2,
+          256,
+          64
+        ],
+        "source_strides_bytes": [
+          65536,
+          32768,
+          128,
+          2
+        ],
+        "target_strides_bytes": [
+          65536,
+          32768,
+          128,
+          2
+        ]
+      },
+      "6:global1:K": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          2,
+          256,
+          64
+        ],
+        "source_strides_bytes": [
+          65536,
+          32768,
+          128,
+          2
+        ],
+        "target_strides_bytes": [
+          65536,
+          32768,
+          128,
+          2
+        ]
+      },
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          2,
+          256,
+          64
+        ],
+        "source_strides_bytes": [
+          65536,
+          32768,
+          128,
+          2
+        ],
+        "target_strides_bytes": [
+          65536,
+          32768,
+          128,
+          2
+        ]
+      },
+      "6:global15:BlockSparseMask": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 1,
+        "shape": [
+          4,
+          2,
+          4,
+          4
+        ],
+        "source_strides_bytes": [
+          32,
+          16,
+          4,
+          1
+        ],
+        "target_strides_bytes": [
+          32,
+          16,
+          4,
+          1
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global6:Output",
+    "right_allocation": "6:global6:Output",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      4,
+      2,
+      256,
+      64
+    ],
+    "left_strides_bytes": [
+      65536,
+      32768,
+      128,
+      2
+    ],
+    "right_strides_bytes": [
+      65536,
+      32768,
+      128,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "Q",
+        "allocation": "6:global1:Q",
+        "dtype": "float16"
+      },
+      {
+        "name": "K",
+        "allocation": "6:global1:K",
+        "dtype": "float16"
+      },
+      {
+        "name": "V",
+        "allocation": "6:global1:V",
+        "dtype": "float16"
+      },
+      {
+        "name": "BlockSparseMask",
+        "allocation": "6:global15:BlockSparseMask",
+        "dtype": "uint8"
+      },
+      {
+        "name": "scale_log2",
+        "value": 0.1803368777036667
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tilelang__seer_attention__block_sparse_attn_tilelang__sm_100a.ptx",
+    "optimized_input": "examples/tilelang__seer_attention__block_sparse_attn_tilelang__sm_100a/input.json",
+    "optimized_input_sha256": "164c769b1fed3d4170f0db19c635f36779874d0d8ec4689ff7f8a3cd80f1d34a",
+    "ptx_sha256": "295fad3436aaee5ab3a8f92d55579aa07c9508fc415e62b22aab57c368a4cdd1",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "upstream": [
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/seer_attention/block_sparse_attn_tilelang.py"
+    ],
+    "source": "examples/seer_attention/block_sparse_attn_tilelang.py blocksparse_flashattn (is_causal True, block_M = block_N = 64)",
+    "scope": "upstream test config: BATCH 4, N_HEADS 2, SEQ_LEN 256, D_HEAD 64, BLOCK 64 (downsample_len 4); grid 4x2x4, block 256, smem 24576; 3 tensor maps.",
+    "notes": "BlockSparseMask is int8 data (top-k mask); no element bounds can be declared for 8-bit tensors. The reference reads the 0/1 mask bytes as uint8."
+  }
+}

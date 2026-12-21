@@ -1,0 +1,193 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global6:scores": "scores",
+      "6:global23:e_score_correction_bias": "e_score_correction_bias"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:scores": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16,
+          256
+        ],
+        "source_strides_bytes": [
+          1024,
+          4
+        ],
+        "target_strides_bytes": [
+          1024,
+          4
+        ]
+      },
+      "6:global23:e_score_correction_bias": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          256
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global6:scores": "scores",
+      "6:global23:e_score_correction_bias": "e_score_correction_bias"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:scores": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16,
+          256
+        ],
+        "source_strides_bytes": [
+          1024,
+          4
+        ],
+        "target_strides_bytes": [
+          1024,
+          4
+        ]
+      },
+      "6:global23:e_score_correction_bias": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          256
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN12tensorrt_llm3_v17kernels23deepseek_v3_topk_kernelIfffiLi256ELb1ELi8ELi4ELb1EEEvPT_PT1_PT2_PT0_lllllld_param_4+0": {
+        "type": "u64",
+        "literal": "16"
+      },
+      "_ZN12tensorrt_llm3_v17kernels23deepseek_v3_topk_kernelIfffiLi256ELb1ELi8ELi4ELb1EEEvPT_PT1_PT2_PT0_lllllld_param_5+0": {
+        "type": "u64",
+        "literal": "8"
+      },
+      "_ZN12tensorrt_llm3_v17kernels23deepseek_v3_topk_kernelIfffiLi256ELb1ELi8ELi4ELb1EEEvPT_PT1_PT2_PT0_lllllld_param_6+0": {
+        "type": "u64",
+        "literal": "4"
+      },
+      "_ZN12tensorrt_llm3_v17kernels23deepseek_v3_topk_kernelIfffiLi256ELb1ELi8ELi4ELb1EEEvPT_PT1_PT2_PT0_lllllld_param_7+0": {
+        "type": "u64",
+        "literal": "8"
+      },
+      "_ZN12tensorrt_llm3_v17kernels23deepseek_v3_topk_kernelIfffiLi256ELb1ELi8ELi4ELb1EEEvPT_PT1_PT2_PT0_lllllld_param_8+0": {
+        "type": "u64",
+        "literal": "256"
+      },
+      "_ZN12tensorrt_llm3_v17kernels23deepseek_v3_topk_kernelIfffiLi256ELb1ELi8ELi4ELb1EEEvPT_PT1_PT2_PT0_lllllld_param_9+0": {
+        "type": "u64",
+        "literal": "32"
+      },
+      "_ZN12tensorrt_llm3_v17kernels23deepseek_v3_topk_kernelIfffiLi256ELb1ELi8ELi4ELb1EEEvPT_PT1_PT2_PT0_lllllld_param_10+0": {
+        "type": "f64",
+        "literal": "2.5"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global11:topk_values",
+        "right_allocation": "6:global11:topk_values",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16,
+          8
+        ],
+        "left_strides_bytes": [
+          32,
+          4
+        ],
+        "right_strides_bytes": [
+          32,
+          4
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global12:topk_indices",
+        "right_allocation": "6:global12:topk_indices",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16,
+          8
+        ],
+        "left_strides_bytes": [
+          32,
+          4
+        ],
+        "right_strides_bytes": [
+          32,
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "logits",
+        "allocation": "6:global6:scores",
+        "dtype": "float32"
+      },
+      {
+        "name": "e_score_correction_bias",
+        "allocation": "6:global23:e_score_correction_bias",
+        "dtype": "float32"
+      },
+      {
+        "name": "routed_scaling_factor",
+        "parameter": 10
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tensorrt_llm__noauxtc__deepseek_v3_topk_bf16__sm_100f.ptx",
+    "optimized_input": "examples/tensorrt_llm__noauxtc__deepseek_v3_topk_bf16__sm_100f/input.json",
+    "optimized_input_sha256": "025d227084f2675485e45e9e234b3344ab8424cfeed46912145a09374bb6d12c",
+    "ptx_sha256": "844dc95a4dd6339fcf09df7c04f6385a2e4e69568b07be92de20c8d13d6eca8b",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "cpp/tensorrt_llm/kernels/noAuxTcKernels.cu deepseek_v3_topk_kernel<float, float, float, int, 256, true, 8, 4, true>",
+    "upstream": [
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/tensorrt_llm/_torch/moe/fused_moe/routing.py#L497-L601",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/tests/unittest/_torch/kernels/parallel_hw_agnostic/test_noaux_tc.py#L22-L82",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/noAuxTcKernels.cu#L99-L187"
+    ],
+    "scope": "16 tokens, 256 experts, n_group 8, topk_group 4, top_k 8, routed_scaling_factor 2.5.",
+    "notes": "Reference = upstream non-fused PyTorch noaux_tc selection; output order = the fused kernel's documented order (descending biased score among the selected experts), ties lowest index first (unspecified upstream). Upstream's reference orders by final weight; the selected set is the same."
+  }
+}

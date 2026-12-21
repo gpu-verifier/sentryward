@@ -1,0 +1,177 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global12:A.compressed": "A.compressed",
+      "6:global10:E.metadata": "E.metadata",
+      "6:global1:B": "B"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global12:A.compressed": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          512,
+          128
+        ],
+        "source_strides_bytes": [
+          512,
+          4
+        ],
+        "target_strides_bytes": [
+          512,
+          4
+        ]
+      },
+      "6:global10:E.metadata": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 1,
+        "shape": [
+          32768
+        ],
+        "source_strides_bytes": [
+          1
+        ],
+        "target_strides_bytes": [
+          1
+        ]
+      },
+      "6:global1:B": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          512,
+          256
+        ],
+        "source_strides_bytes": [
+          1024,
+          4
+        ],
+        "target_strides_bytes": [
+          1024,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global12:A.compressed": "A.compressed",
+      "6:global10:E.metadata": "E.metadata",
+      "6:global1:B": "B"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global12:A.compressed": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          512,
+          128
+        ],
+        "source_strides_bytes": [
+          512,
+          4
+        ],
+        "target_strides_bytes": [
+          512,
+          4
+        ]
+      },
+      "6:global10:E.metadata": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 1,
+        "shape": [
+          32768
+        ],
+        "source_strides_bytes": [
+          1
+        ],
+        "target_strides_bytes": [
+          1
+        ]
+      },
+      "6:global1:B": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          512,
+          256
+        ],
+        "source_strides_bytes": [
+          1024,
+          4
+        ],
+        "target_strides_bytes": [
+          1024,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global1:D",
+    "right_allocation": "6:global1:D",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      512,
+      512
+    ],
+    "left_strides_bytes": [
+      2048,
+      4
+    ],
+    "right_strides_bytes": [
+      2048,
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "A",
+        "allocation": "6:global12:A.compressed",
+        "dtype": "float32"
+      },
+      {
+        "name": "E",
+        "allocation": "6:global10:E.metadata",
+        "dtype": "uint8"
+      },
+      {
+        "name": "B",
+        "allocation": "6:global1:B",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/cutlass__sparse-gemm-tf32__sm_100a.ptx",
+    "optimized_input": "examples/cutlass__sparse-gemm-tf32__sm_100a/input.json",
+    "optimized_input_sha256": "5e9d37881f1a905d19cd5ac9677d2d9820ee23a40029ed2f78ac89ac613767ce",
+    "ptx_sha256": "8023b2487ba4d09b95182f19b4702455770f868b6ff186491d3daf8952504fe8",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "cutlass3x_sm100_sptensorop_tf32spgemm_f32_f32_f32_void_f32_128x128x32_4x4x1_0_tnt_align8_1sm (generator.py structured-sparse UMMA GEMM)",
+    "upstream": [
+      "https://github.com/NVIDIA/cutlass/blob/af951046cd9cac9301d8e3e90863fd8d7edc9fa9/include/cutlass/gemm/kernel/sm100_sparse_gemm_tma_warpspecialized.hpp",
+      "https://github.com/NVIDIA/cutlass/blob/af951046cd9cac9301d8e3e90863fd8d7edc9fa9/include/cutlass/gemm/collective/builders/sm1xx_sparse_config.inl",
+      "https://github.com/NVIDIA/cutlass/blob/af951046cd9cac9301d8e3e90863fd8d7edc9fa9/include/cutlass/transform/kernel/sm90_sparse_gemm_compressor.hpp",
+      "https://github.com/NVIDIA/cutlass/blob/af951046cd9cac9301d8e3e90863fd8d7edc9fa9/python/cutlass_library/generator.py"
+    ],
+    "scope": "M=N=512 K=256 L=1, alpha=1, C void; static cluster 4x4x1, grid 4x4x1 (one cluster), block 256, smem 221184. A contents are arbitrary input values; every 4-bit field of E is one of the two compressor encodings 0b0100 or 0b1110 (tensor property of the input).",
+    "notes": "D = A @ B^T; A 1:2 sparse tf32 (one stored f32 per 2 logical K, metadata nibble per chunk), f32 D row-major."
+  }
+}

@@ -1,0 +1,210 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:K": "K",
+      "6:global4:Beta": "Beta",
+      "6:global1:G": "G"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:K": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          512,
+          8,
+          128
+        ],
+        "source_strides_bytes": [
+          1048576,
+          2048,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          1048576,
+          2048,
+          256,
+          2
+        ]
+      },
+      "6:global4:Beta": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          512,
+          8
+        ],
+        "source_strides_bytes": [
+          8192,
+          16,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          16,
+          2
+        ]
+      },
+      "6:global1:G": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1,
+          512,
+          8
+        ],
+        "source_strides_bytes": [
+          16384,
+          32,
+          4
+        ],
+        "target_strides_bytes": [
+          16384,
+          32,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:K": "K",
+      "6:global4:Beta": "Beta",
+      "6:global1:G": "G"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:K": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          512,
+          8,
+          128
+        ],
+        "source_strides_bytes": [
+          1048576,
+          2048,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          1048576,
+          2048,
+          256,
+          2
+        ]
+      },
+      "6:global4:Beta": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          512,
+          8
+        ],
+        "source_strides_bytes": [
+          8192,
+          16,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          16,
+          2
+        ]
+      },
+      "6:global1:G": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1,
+          512,
+          8
+        ],
+        "source_strides_bytes": [
+          16384,
+          32,
+          4
+        ],
+        "target_strides_bytes": [
+          16384,
+          32,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global1:A",
+    "right_allocation": "6:global1:A",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      1,
+      512,
+      8,
+      64
+    ],
+    "left_strides_bytes": [
+      524288,
+      1024,
+      128,
+      2
+    ],
+    "right_strides_bytes": [
+      524288,
+      1024,
+      128,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "K",
+        "allocation": "6:global1:K",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "Beta",
+        "allocation": "6:global4:Beta",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "G",
+        "allocation": "6:global1:G",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tilelang__gdn__example_chunk_scaled_dot_kkt__sm_100a.ptx",
+    "optimized_input": "examples/tilelang__gdn__example_chunk_scaled_dot_kkt__sm_100a/input.json",
+    "optimized_input_sha256": "cf7f5fee0509b04167b62271c41fbce7fe2db6c0543431daaad34d64cdbd0081",
+    "ptx_sha256": "85e1c7a798220702fec99b751012e2751dc6ee9d119d3ddcc5be40368dbec90a",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "examples/gdn/example_chunk_scaled_dot_kkt.py entry kernel_kernel (TileLang 0.1.15+git439e5cec, sm_100a)",
+    "upstream": [
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/gdn/example_chunk_scaled_dot_kkt.py"
+    ],
+    "scope": "Recompiled shape B=1, S=512, H=8, DK=128, chunk 64, use_g, bf16 in/out, f32 gate. Launch facts (grid, block, cluster, dynamic smem, PTX parameter order, tensor maps) from the TileLang lowering.",
+    "notes": "Beta*K rounded to bf16 before the GEMM as in fla; the G_i - G_j <= 0 guard is the TileLang kernel's."
+  }
+}

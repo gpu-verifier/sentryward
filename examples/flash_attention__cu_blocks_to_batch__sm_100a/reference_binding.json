@@ -1,0 +1,100 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global15:cu_total_blocks": "cu_total_blocks"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global15:cu_total_blocks": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          9
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global15:cu_total_blocks": "cu_total_blocks"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global15:cu_total_blocks": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          9
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "kernel_cutlass_kernel_flash_attncutecu_blocks_kernelCuBlocksToBatchKernel_object_at__tensorptri32gmemo1_tensorptri32gmemo1_0_param_0+8": {
+        "type": "s32",
+        "literal": "9"
+      },
+      "kernel_cutlass_kernel_flash_attncutecu_blocks_kernelCuBlocksToBatchKernel_object_at__tensorptri32gmemo1_tensorptri32gmemo1_0_param_1+8": {
+        "type": "s32",
+        "literal": "64"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global15:blocks_to_batch",
+    "right_allocation": "6:global15:blocks_to_batch",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      64
+    ],
+    "left_strides_bytes": [
+      4
+    ],
+    "right_strides_bytes": [
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "cu_total_blocks",
+        "allocation": "6:global15:cu_total_blocks",
+        "dtype": "int32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/flash_attention__cu_blocks_to_batch__sm_100a.ptx",
+    "optimized_input": "examples/flash_attention__cu_blocks_to_batch__sm_100a/input.json",
+    "optimized_input_sha256": "7d806bb0aaada8059652d7184b2b2e59e5f86323a1777e9a7c5280030d457867",
+    "ptx_sha256": "9d73361d95d544c5c663dd8bdf0ecf8b4668c06880ee695a2c35aa916bc15431",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "CuBlocksToBatchKernel (flash_attn/cute/cu_blocks_kernel.py) via interface._compute_blocks_to_batch",
+    "upstream": [
+      "https://github.com/Dao-AILab/flash-attention/blob/cc7b69d4b67145f3822bd75344e3877eccd3c34e/flash_attn/cute/cu_blocks_kernel.py#L153-L180",
+      "https://github.com/Dao-AILab/flash-attention/blob/cc7b69d4b67145f3822bd75344e3877eccd3c34e/flash_attn/cute/utils.py#L1065-L1078",
+      "https://github.com/Dao-AILab/flash-attention/blob/cc7b69d4b67145f3822bd75344e3877eccd3c34e/flash_attn/cute/interface.py#L419-L440"
+    ],
+    "scope": "batch 8 (cu_total_blocks int32 (9,)), num_blocks 64 (grid 1, block 128). cu_total_blocks bounded to [0, 64] (the producer _compute_tile_cumsum writes cumulative block counts).",
+    "notes": "out[i] = binary search lo over batches: while lo < hi: mid=(lo+hi)//2; lo=mid+1 if cu[mid+1] <= i else hi=mid."
+  }
+}

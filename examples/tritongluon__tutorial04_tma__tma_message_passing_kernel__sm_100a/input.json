@@ -1,0 +1,110 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "tma_message_passing_kernel",
+  "launch": {
+    "grid_dim": [
+      2,
+      1,
+      1
+    ],
+    "block_dim": [
+      32,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 72
+  },
+  "arguments": [
+    {
+      "parameter": 1,
+      "type": "b32",
+      "value": 16
+    },
+    {
+      "parameter": 2,
+      "type": "b64",
+      "value": 1
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "value": null
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 1,
+      "type": "b32",
+      "name": "message_desc.shape[0]"
+    },
+    {
+      "parameter": 2,
+      "type": "b64",
+      "name": "message_desc.strides[0]"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "ready",
+      "name": "ready"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "output",
+      "name": "output"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "name": "global_scratch"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "name": "profile_scratch"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 0,
+      "object": "message",
+      "element_type": "s32",
+      "global_shape": [
+        16
+      ],
+      "coordinate_strides_bytes": [
+        4
+      ],
+      "box_shape": [
+        16
+      ],
+      "element_strides": [
+        1
+      ],
+      "swizzle": "none",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

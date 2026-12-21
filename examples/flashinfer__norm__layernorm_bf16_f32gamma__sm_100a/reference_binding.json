@@ -1,0 +1,199 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global5:input": "input",
+      "6:global5:gamma": "gamma",
+      "6:global4:beta": "beta"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:input": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          19,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      },
+      "6:global5:gamma": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4096
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global4:beta": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4096
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global5:input": "input",
+      "6:global5:gamma": "gamma",
+      "6:global4:beta": "beta"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:input": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          19,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      },
+      "6:global5:gamma": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4096
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global4:beta": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4096
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN10flashinfer4norm16generalLayerNormI14__nv_bfloat1626float2aLb1ELb0EiEEvPKT_PKT0_S9_PS4_fiillPKfSC_PfSD_PT1_b_param_4+0": {
+        "type": "f32",
+        "literal": "1e-06"
+      },
+      "_ZN10flashinfer4norm16generalLayerNormI14__nv_bfloat1626float2aLb1ELb0EiEEvPKT_PKT0_S9_PS4_fiillPKfSC_PfSD_PT1_b_param_5+0": {
+        "type": "u32",
+        "literal": "19"
+      },
+      "_ZN10flashinfer4norm16generalLayerNormI14__nv_bfloat1626float2aLb1ELb0EiEEvPKT_PKT0_S9_PS4_fiillPKfSC_PfSD_PT1_b_param_6+0": {
+        "type": "u32",
+        "literal": "4096"
+      },
+      "_ZN10flashinfer4norm16generalLayerNormI14__nv_bfloat1626float2aLb1ELb0EiEEvPKT_PKT0_S9_PS4_fiillPKfSC_PfSD_PT1_b_param_7+0": {
+        "type": "u64",
+        "literal": "4096"
+      },
+      "_ZN10flashinfer4norm16generalLayerNormI14__nv_bfloat1626float2aLb1ELb0EiEEvPKT_PKT0_S9_PS4_fiillPKfSC_PfSD_PT1_b_param_8+0": {
+        "type": "u64",
+        "literal": "4096"
+      },
+      "_ZN10flashinfer4norm16generalLayerNormI14__nv_bfloat1626float2aLb1ELb0EiEEvPKT_PKT0_S9_PS4_fiillPKfSC_PfSD_PT1_b_param_14+0": {
+        "type": "u8",
+        "literal": "0"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global6:output",
+    "right_allocation": "6:global6:output",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      19,
+      4096
+    ],
+    "left_strides_bytes": [
+      8192,
+      2
+    ],
+    "right_strides_bytes": [
+      8192,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "input",
+        "allocation": "6:global5:input",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "gamma",
+        "allocation": "6:global5:gamma",
+        "dtype": "float32"
+      },
+      {
+        "name": "beta",
+        "allocation": "6:global4:beta",
+        "dtype": "float32"
+      },
+      {
+        "name": "eps",
+        "parameter": 4
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/flashinfer__norm__layernorm_bf16_f32gamma__sm_100a.ptx",
+    "optimized_input": "examples/flashinfer__norm__layernorm_bf16_f32gamma__sm_100a/input.json",
+    "optimized_input_sha256": "47f4e0e36b1ae5488885f9af533e4db120125e698992c1fc42bd8b59f9122905",
+    "ptx_sha256": "4dccde2965a2944875b70fb53fd367c53f832cdea64eace02e45c3b40fc92a0b",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "generalLayerNorm<bf16x2, float2, int8, USE_SHMEM=true, false, int32> (include/flashinfer/norm.cuh L924-L1076), launcher LayerNorm L1157-L1199, csrc/norm.cu layernorm L312-L343",
+    "upstream": [
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/include/flashinfer/norm.cuh#L924-L1206",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/csrc/norm.cu#L312-L343",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/tests/utils/test_norm.py#L1151-L1161"
+    ],
+    "scope": "tokens = grid.x = 19, hidden 4096, contiguous strides 4096, bf16 input/output, f32 gamma/beta, eps 1e-6 (test_layernorm); block 1024, dynamic smem 8192 B (launcher formulas); quant/clamp/sum pointers null and has_fp8_min_scaling false (the non-quant LayerNorm launcher). Reached by flashinfer.layernorm on the CUDA norm path (FLASHINFER_USE_CUDA_NORM=1 or no CuTe DSL; the default on sm_100 is the CuTe-DSL kernel).",
+    "notes": "out = bf16((x - mean) * rsqrt(mean((x - mean)^2) + eps) * gamma + beta), all in f32 (two-pass variance)."
+  }
+}

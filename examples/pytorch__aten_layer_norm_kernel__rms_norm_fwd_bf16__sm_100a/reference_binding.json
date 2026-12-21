@@ -1,0 +1,169 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:X": "X",
+      "6:global5:gamma": "gamma"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:X": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          64,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      },
+      "6:global5:gamma": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:X": "X",
+      "6:global5:gamma": "gamma"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:X": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          64,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      },
+      "6:global5:gamma": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN2at6native53_GLOBAL__N__62d25321_20_layer_norm_kernel_cu_9c5ada8a28vectorized_layer_norm_kernelIN3c108BFloat16EfLb1EEEviT0_PKT_S8_S8_PS5_S9_PS6__param_0+0": {
+        "type": "u32",
+        "literal": "1024"
+      },
+      "_ZN2at6native53_GLOBAL__N__62d25321_20_layer_norm_kernel_cu_9c5ada8a28vectorized_layer_norm_kernelIN3c108BFloat16EfLb1EEEviT0_PKT_S8_S8_PS5_S9_PS6__param_1+0": {
+        "type": "f32",
+        "literal": "1.1920928955078125e-07"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global1:Y",
+        "right_allocation": "6:global1:Y",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          64,
+          1024
+        ],
+        "left_strides_bytes": [
+          2048,
+          2
+        ],
+        "right_strides_bytes": [
+          2048,
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global4:rstd",
+        "right_allocation": "6:global4:rstd",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          64
+        ],
+        "left_strides_bytes": [
+          4
+        ],
+        "right_strides_bytes": [
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "X",
+        "allocation": "6:global1:X",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "gamma",
+        "allocation": "6:global5:gamma",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "eps",
+        "parameter": 1
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/pytorch__aten_layer_norm_kernel__rms_norm_fwd_bf16__sm_100a.ptx",
+    "optimized_input": "examples/pytorch__aten_layer_norm_kernel__rms_norm_fwd_bf16__sm_100a/input.json",
+    "optimized_input_sha256": "1667945f6d0ae668026d2be279e69a8de4cfdc1c6f606711dacd0f39ff9a1846",
+    "ptx_sha256": "63f084d39b31bb7cc0050abe8ff3fd893cab0e7338e3889c629e939bbc4df623",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "vectorized_layer_norm_kernel<bf16, float, true> (layer_norm_kernel.cu L209-L385), launcher L1093-L1132, _fused_rms_norm_cuda L2010-L2045",
+    "upstream": [
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/layer_norm_kernel.cu#L150-L385",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/layer_norm_kernel.cu#L1093-L1200",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/layer_norm_kernel.cu#L2010-L2045"
+    ],
+    "scope": "rms_norm(x, [1024], w), x bf16 [64, 1024], w bf16 [1024], eps = FLT_EPSILON (default); grid 64, block (32, 4), smem 24; beta and mean null. Vectorized path needs 8-byte aligned X/Y/gamma (true for fresh tensors) and N % 4 == 0."
+  }
+}

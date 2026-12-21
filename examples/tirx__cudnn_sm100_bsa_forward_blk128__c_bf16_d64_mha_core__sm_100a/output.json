@@ -1,0 +1,956 @@
+{
+  "assumption_dependent": true,
+  "assumption_reporting": "triggered=null means applicability was not measured or analysis was not reached",
+  "assumptions": [
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": true
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": true
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "failed"
+  },
+  "diagnostics": [
+    {
+      "code": "issue_not_ordered_before_next_phase",
+      "details": {
+        "internal_stage": "synchronization_check",
+        "issue": 544062,
+        "phase": {
+          "barrier": 14,
+          "generation": 0
+        },
+        "required_events": {
+          "events": [
+            480461
+          ],
+          "total": 1,
+          "truncated": false
+        }
+      },
+      "message": "Wait check failed: issue_not_ordered_before_next_phase.",
+      "stage": "synchronization"
+    }
+  ],
+  "evidence": {
+    "counterexample": {
+      "candidate_order": {
+        "events": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          1016,
+          1019,
+          1017,
+          1018,
+          1020,
+          1021,
+          1022,
+          1984,
+          1987,
+          1985,
+          1986,
+          1988,
+          1989,
+          1990,
+          2952,
+          2955,
+          2953,
+          2954,
+          2956,
+          2957,
+          2958,
+          3920,
+          3923,
+          3921,
+          3922
+        ],
+        "total": 1103890,
+        "truncated": true
+      },
+      "candidate_order_preserved": true,
+      "executed_prefix": {
+        "events": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          1016,
+          1019,
+          1017,
+          1018,
+          1020,
+          1021,
+          1022,
+          1984,
+          1987,
+          1985,
+          1986,
+          1988,
+          1989,
+          1990,
+          2952,
+          2955,
+          2953,
+          2954,
+          2956,
+          2957,
+          2958,
+          3920,
+          3923,
+          3921,
+          3922
+        ],
+        "total": 699807,
+        "truncated": true
+      },
+      "first_unexecuted": 544063,
+      "replayed_candidate_order": {
+        "events": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          1016,
+          1019,
+          1017,
+          1018,
+          1020,
+          1021,
+          1022,
+          1984,
+          1987,
+          1985,
+          1986,
+          1988,
+          1989,
+          1990,
+          2952,
+          2955,
+          2953,
+          2954,
+          2956,
+          2957,
+          2958,
+          3920,
+          3923,
+          3921,
+          3922
+        ],
+        "total": 1103482,
+        "truncated": true
+      },
+      "unexecuted_candidate": {
+        "events": [
+          544063,
+          544064,
+          544067,
+          544065,
+          544066,
+          544068,
+          544069,
+          544070,
+          535558,
+          535559,
+          535560,
+          535562,
+          535561,
+          535563,
+          535564,
+          535565,
+          535566,
+          535567,
+          535568,
+          535569,
+          535570,
+          535573,
+          535574,
+          535575,
+          535576,
+          535577,
+          535578,
+          535579,
+          535580,
+          535581,
+          535582,
+          535583
+        ],
+        "total": 403857,
+        "truncated": true
+      }
+    },
+    "provenance_events_total": 1103890,
+    "rejection": {
+      "code": "issue_not_ordered_before_next_phase",
+      "issue": 544062,
+      "message": "Wait check failed: issue_not_ordered_before_next_phase.",
+      "phase": {
+        "barrier": 14,
+        "generation": 0
+      },
+      "required_events": {
+        "events": [
+          480461
+        ],
+        "total": 1,
+        "truncated": false
+      }
+    },
+    "rejection_kind": "wait_condition",
+    "source_event_scope": "reported_witness_events",
+    "source_events": [
+      {
+        "column": 2,
+        "event": 0,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 0,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 1,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 0,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 2,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 0,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 3,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 0,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 4,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 1,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 5,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 1,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 6,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 2,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 1016,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 135,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 1017,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 135,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 1018,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 135,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 1019,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 135,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 1020,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 136,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 1021,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 136,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 1022,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 137,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 1984,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 222,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 1985,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 222,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 1986,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 222,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 1987,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 222,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 1988,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 223,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 1989,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 223,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 1990,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 224,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 2952,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 309,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 2953,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 309,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 2954,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 309,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 2955,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 309,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 2956,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 310,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 2957,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 310,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 2958,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 311,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 3920,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 396,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 3921,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 396,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 3922,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 396,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 3923,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 396,
+        "line": 1139
+      },
+      {
+        "column": 2,
+        "event": 480461,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 70042,
+        "line": 2718
+      },
+      {
+        "column": 6,
+        "event": 535558,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82435,
+        "line": 1769
+      },
+      {
+        "column": 6,
+        "event": 535559,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82436,
+        "line": 1769
+      },
+      {
+        "column": 6,
+        "event": 535560,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82436,
+        "line": 1769
+      },
+      {
+        "column": 6,
+        "event": 535561,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82436,
+        "line": 1769
+      },
+      {
+        "column": 6,
+        "event": 535562,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82436,
+        "line": 1769
+      },
+      {
+        "column": 6,
+        "event": 535563,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82437,
+        "line": 1769
+      },
+      {
+        "column": 6,
+        "event": 535564,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82437,
+        "line": 1769
+      },
+      {
+        "column": 1,
+        "event": 535565,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82438,
+        "line": 1783
+      },
+      {
+        "column": 1,
+        "event": 535566,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82438,
+        "line": 1783
+      },
+      {
+        "column": 43,
+        "event": 535567,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82439,
+        "line": 1794
+      },
+      {
+        "column": 43,
+        "event": 535568,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82439,
+        "line": 1794
+      },
+      {
+        "column": 43,
+        "event": 535569,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82440,
+        "line": 1799
+      },
+      {
+        "column": 43,
+        "event": 535570,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82441,
+        "line": 1808
+      },
+      {
+        "column": 43,
+        "event": 535573,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82441,
+        "line": 1808
+      },
+      {
+        "column": 43,
+        "event": 535574,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82441,
+        "line": 1808
+      },
+      {
+        "column": 43,
+        "event": 535575,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82441,
+        "line": 1808
+      },
+      {
+        "column": 43,
+        "event": 535576,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82441,
+        "line": 1808
+      },
+      {
+        "column": 43,
+        "event": 535577,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82441,
+        "line": 1808
+      },
+      {
+        "column": 43,
+        "event": 535578,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82441,
+        "line": 1808
+      },
+      {
+        "column": 43,
+        "event": 535579,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82441,
+        "line": 1808
+      },
+      {
+        "column": 43,
+        "event": 535580,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82441,
+        "line": 1808
+      },
+      {
+        "column": 43,
+        "event": 535581,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82441,
+        "line": 1808
+      },
+      {
+        "column": 43,
+        "event": 535582,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82441,
+        "line": 1808
+      },
+      {
+        "column": 43,
+        "event": 535583,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82441,
+        "line": 1808
+      },
+      {
+        "column": 1,
+        "event": 544062,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82536,
+        "line": 1730
+      },
+      {
+        "column": 1,
+        "event": 544063,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82536,
+        "line": 1730
+      },
+      {
+        "column": 6,
+        "event": 544064,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82537,
+        "line": 1769
+      },
+      {
+        "column": 6,
+        "event": 544065,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82537,
+        "line": 1769
+      },
+      {
+        "column": 6,
+        "event": 544066,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82537,
+        "line": 1769
+      },
+      {
+        "column": 6,
+        "event": 544067,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82537,
+        "line": 1769
+      },
+      {
+        "column": 6,
+        "event": 544068,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82538,
+        "line": 1769
+      },
+      {
+        "column": 6,
+        "event": 544069,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82538,
+        "line": 1769
+      },
+      {
+        "column": 6,
+        "event": 544070,
+        "file": "corpus/tirx__cudnn_sm100_bsa_forward_blk128__c_bf16_d64_mha_core__sm_100a.ptx",
+        "instruction": 82539,
+        "line": 1769
+      }
+    ],
+    "synthetic_events": [],
+    "unmapped_witness_events": [],
+    "witness_event_list_limit": 32,
+    "witness_event_lists_truncated": true
+  },
+  "frontend_assumptions": {
+    "assertion_failure_forms": [
+      "trap",
+      "__assertfail"
+    ],
+    "assertion_uses": 0,
+    "atomic_uses": 0,
+    "bounded_loop_uses": 0,
+    "clc_failure": true,
+    "clc_uses": 3078,
+    "data_branch_decisions": [],
+    "election_policy": {
+      "fallback": "lowest_member",
+      "preferred_lane": 0,
+      "strategy": "preferred_member"
+    },
+    "election_uses": 16128,
+    "fixed_election": true,
+    "isolated_launch": true,
+    "noalias_unbounded": false,
+    "opaque_compute_regions": [],
+    "pointer_contract": {
+      "aliasing": "distinct_objects_noalias",
+      "extent_bytes": "unbounded"
+    },
+    "representative_branch_uses": 0,
+    "tensor_properties": {
+      "kind": "fixed_read_only",
+      "origin": "tensor_properties",
+      "properties": [
+        {
+          "element_type": "s32",
+          "object": "block_index",
+          "property": "lower_bound",
+          "value": 0
+        },
+        {
+          "element_type": "s32",
+          "object": "block_index",
+          "property": "upper_bound",
+          "value": 7
+        },
+        {
+          "element_type": "s32",
+          "object": "block_sizes",
+          "property": "lower_bound",
+          "value": 0
+        },
+        {
+          "element_type": "s32",
+          "object": "block_sizes",
+          "property": "upper_bound",
+          "value": 128
+        }
+      ],
+      "regions": [
+        {
+          "allocation": "block_index",
+          "byte_offset": 0,
+          "bytes": "whole_object",
+          "resource": "input.arg0.0"
+        },
+        {
+          "allocation": "block_sizes",
+          "byte_offset": 0,
+          "bytes": "whole_object",
+          "resource": "input.arg1.0"
+        }
+      ],
+      "text": "Elements of these objects satisfy the stated bounds and injectivity (trusted, not checked); the objects are not written during the analyzed execution."
+    },
+    "tensor_property_decisions": [],
+    "trap_only_equality_assertions_hold": true
+  },
+  "internal": {
+    "address_model": {
+      "address_invariants": [],
+      "kind": "symbolic",
+      "layers": [
+        0,
+        2
+      ],
+      "solver": "z3",
+      "solver_rlimit": 100000
+    },
+    "counts": {
+      "edges": 3329923,
+      "events": 1103748,
+      "instructions": 171833,
+      "threads": 1024
+    },
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "failed"
+            },
+            "prerequisite_result": "not_wellsynced"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "frontend": {
+      "cluster_completion_joins": 0,
+      "cta_count": 6,
+      "diagnostic_sample_count": 0,
+      "executed_records": 4917030,
+      "implementation": "cpp",
+      "lowered_instruction_count": 171833,
+      "thread_count": 3072
+    },
+    "implementation": "cpp",
+    "memory_analysis_complete": false,
+    "mma_operand_ordering": {},
+    "mode": "verify",
+    "peak_footprint_mib": 465.02734375,
+    "required_order_domains": 14904,
+    "required_orders": 476928,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "binding_diagnostic_count": 1,
+      "binding_diagnostics": [
+        {
+          "code": "incomplete_value_semantics",
+          "message": "tma_data_dependent_coordinate: TMA tile coordinate %r797 is data-dependent (not a constant of the execution) and its range is not proven to keep the tile inside the tensor (0 <= c, c + box <= global), or a fragment is not contiguous in the tensor; the values of its tile region are not modeled"
+        }
+      ],
+      "execution_cohorts": 52,
+      "mapping_complete": false,
+      "memory_binding_stored_rows": 0,
+      "memory_binding_templates": 0,
+      "memory_bindings": 0,
+      "memory_linking_templates_used": false,
+      "synchronization_groups": 3381,
+      "synchronization_groups_materialized": true,
+      "synthetic_synchronization_nodes": 322,
+      "thread_prefix_groups": 4362,
+      "value_diagnostic_count": 1,
+      "value_diagnostics": [
+        {
+          "code": "tma_data_dependent_coordinate",
+          "line": 1665,
+          "message": "TMA tile coordinate %r797 is data-dependent (not a constant of the execution) and its range is not proven to keep the tile inside the tensor (0 <= c, c + box <= global), or a fragment is not contiguous in the tensor; the values of its tile region are not modeled"
+        }
+      ]
+    },
+    "source_violations": [],
+    "stage": "synchronization_check",
+    "synchronization_input": {
+      "compute_access_binding": "after_happens_before",
+      "kind": "ordering_endpoints",
+      "memory_address_payloads": false
+    },
+    "template_execution": {
+      "completed_ctas": 6,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 4966132,
+      "path_entries": 87778,
+      "record_bindings": 40490,
+      "record_nodes": 77162,
+      "splits": 74,
+      "template_steps": 78664,
+      "thread_memberships": 3072,
+      "value_nodes": 21084
+    },
+    "thread_record_compression": {
+      "completed_ctas": 6,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 4917030,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "failed"
+            },
+            "prerequisite_result": "not_wellsynced",
+            "prerequisite_status": "not_wellsynced"
+          },
+          "stage": "pipeline"
+        }
+      ],
+      "equivalence_check": "blocked",
+      "prerequisite_status": "not_wellsynced"
+    },
+    "value_ir_instance_count": 35087,
+    "value_ir_node_count": 3414,
+    "value_view_complete": false
+  },
+  "peak_rss_mib": 473.34765625,
+  "pipeline_elapsed_seconds": 14.854151781,
+  "result": "not_wellsynced",
+  "rss_limit_mib": 85274,
+  "schema": "spverify.native-result/v1",
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "verification_limitations": [],
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.38
+}

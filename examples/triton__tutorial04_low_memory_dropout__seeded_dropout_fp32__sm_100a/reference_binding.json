@@ -1,0 +1,111 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global5:x_ptr": "x_ptr"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:x_ptr": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4096
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global5:x_ptr": "x_ptr"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:x_ptr": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4096
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_seeded_dropout_param_2+0": {
+        "type": "b32",
+        "literal": "4096"
+      },
+      "_seeded_dropout_param_3+0": {
+        "type": "b32",
+        "literal": "1056964608"
+      },
+      "_seeded_dropout_param_4+0": {
+        "type": "b32",
+        "literal": "123"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global10:output_ptr",
+    "right_allocation": "6:global10:output_ptr",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      4096
+    ],
+    "left_strides_bytes": [
+      4
+    ],
+    "right_strides_bytes": [
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "x",
+        "allocation": "6:global5:x_ptr",
+        "dtype": "float32"
+      },
+      {
+        "name": "p",
+        "value": 0.5
+      },
+      {
+        "name": "seed",
+        "value": 123
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/triton__tutorial04_low_memory_dropout__seeded_dropout_fp32__sm_100a.ptx",
+    "optimized_input": "examples/triton__tutorial04_low_memory_dropout__seeded_dropout_fp32__sm_100a/input.json",
+    "optimized_input_sha256": "9c6e006ef9e7114c7bc3de649dd3d0038610773bde2ab1c0e96933168a5581f9",
+    "ptx_sha256": "fd11de1da9675450a0153d4c73f08ea4f6d1a3abe672713214787288cfdccedf",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "python/tutorials/04-low-memory-dropout.py _seeded_dropout (Triton 59231e10, PTX ISA 9.5), BLOCK_SIZE=1024; tl.rand = Philox4x32-10 (python/triton/language/random.py)",
+    "upstream": [
+      "https://github.com/triton-lang/triton/blob/59231e1093a6a66fed065821231d488cc881b123/python/tutorials/04-low-memory-dropout.py#L110-L145",
+      "https://github.com/triton-lang/triton/blob/59231e1093a6a66fed065821231d488cc881b123/python/triton/language/random.py"
+    ],
+    "scope": "f32 x, output [4096], p = 0.5, seed = 123 (tutorial values), grid 4, block 128, smem 0; scratch pointers null.",
+    "notes": "keep[i] = uniform(philox(seed, i)) > p; output = where(keep, x / (1 - p), 0). The keep mask depends only on the seed and the element index, so the reference computes it exactly (Philox in Python integers, f32 rounding of the uniform conversion)."
+  }
+}

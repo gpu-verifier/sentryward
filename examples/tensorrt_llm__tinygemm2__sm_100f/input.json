@@ -1,0 +1,143 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_Z15tinygemm_kernelILi16ELi16ELi8ELi64ELi16ELi4ELb0EEvP13__nv_bfloat16S1_S1_S1_iii14CUtensorMap_stS2_P7Profile",
+  "launch": {
+    "grid_dim": [
+      8,
+      1,
+      1
+    ],
+    "block_dim": [
+      384,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 196608
+  },
+  "arguments": [
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 128
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "value": 8
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "value": 2880
+    },
+    {
+      "parameter": 9,
+      "type": "pointer",
+      "value": null
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "out",
+      "name": "out"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "weight",
+      "name": "weight"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "act",
+      "name": "act"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "bias",
+      "name": "bias"
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "M"
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "name": "N"
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "name": "K"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 7,
+      "object": "weight",
+      "global_shape": [
+        2880,
+        128
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        5760
+      ],
+      "box_shape": [
+        64,
+        16
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "interleave": "none",
+      "oob_fill": "zero",
+      "swizzle": "128B",
+      "element_type": "bf16"
+    },
+    {
+      "parameter": 8,
+      "object": "act",
+      "global_shape": [
+        2880,
+        8
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        5760
+      ],
+      "box_shape": [
+        64,
+        8
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "interleave": "none",
+      "oob_fill": "zero",
+      "swizzle": "128B",
+      "element_type": "bf16"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

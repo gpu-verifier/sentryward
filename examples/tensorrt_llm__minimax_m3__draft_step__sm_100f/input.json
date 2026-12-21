@@ -1,0 +1,350 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN12tensorrt_llm3_v17kernels9minimaxM39draftStep45_GLOBAL__N__f89f0c01_12_draftStep_cu_7424118417draft_step_kernelILi1ELb1EEEvNS3_6ParamsEiii",
+  "launch": {
+    "grid_dim": [
+      148,
+      1,
+      1
+    ],
+    "block_dim": [
+      512,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 12288
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 1,
+      "offset": 16
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 3126,
+      "offset": 32
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 36
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 72
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 4,
+      "offset": 76
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 3,
+      "offset": 96
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 100
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 3,
+      "offset": 152
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 1006648320,
+      "offset": 184
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "value": 96
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "value": 0
+    },
+    {
+      "parameter": 3,
+      "type": "u32",
+      "value": 12288
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "x",
+      "name": "p.x"
+    },
+    {
+      "parameter": 0,
+      "offset": 8,
+      "type": "pointer",
+      "space": "global",
+      "object": "x_rows",
+      "name": "p.x_rows"
+    },
+    {
+      "parameter": 0,
+      "offset": 24,
+      "type": "pointer",
+      "space": "global",
+      "object": "wf_coded",
+      "name": "p.wf_coded"
+    },
+    {
+      "parameter": 0,
+      "offset": 40,
+      "type": "pointer",
+      "space": "global",
+      "object": "keys",
+      "name": "p.keys"
+    },
+    {
+      "parameter": 0,
+      "offset": 48,
+      "type": "pointer",
+      "space": "global",
+      "object": "counters",
+      "name": "p.counters"
+    },
+    {
+      "parameter": 0,
+      "offset": 56,
+      "type": "pointer",
+      "space": "global",
+      "object": "ws_uc",
+      "name": "p.ws_uc"
+    },
+    {
+      "parameter": 0,
+      "offset": 64,
+      "type": "pointer",
+      "space": "global",
+      "object": "ws_mc",
+      "name": "p.ws_mc"
+    },
+    {
+      "parameter": 0,
+      "offset": 80,
+      "type": "pointer",
+      "space": "global",
+      "object": "out_keys",
+      "name": "p.out_keys"
+    },
+    {
+      "parameter": 0,
+      "offset": 88,
+      "type": "pointer",
+      "space": "global",
+      "object": "draft_out",
+      "name": "p.draft_out"
+    },
+    {
+      "parameter": 0,
+      "offset": 104,
+      "type": "pointer",
+      "space": "global",
+      "object": "ids_next",
+      "name": "p.ids_next"
+    },
+    {
+      "parameter": 0,
+      "offset": 112,
+      "type": "pointer",
+      "space": "global",
+      "object": "pos_src",
+      "name": "p.pos_src"
+    },
+    {
+      "parameter": 0,
+      "offset": 120,
+      "type": "pointer",
+      "space": "global",
+      "object": "pos_next",
+      "name": "p.pos_next"
+    },
+    {
+      "parameter": 0,
+      "offset": 128,
+      "type": "pointer",
+      "space": "global",
+      "object": "kv_lens",
+      "name": "p.kv_lens"
+    },
+    {
+      "parameter": 0,
+      "offset": 136,
+      "type": "pointer",
+      "space": "global",
+      "object": "num_acc",
+      "name": "p.num_acc"
+    },
+    {
+      "parameter": 0,
+      "offset": 144,
+      "type": "pointer",
+      "space": "global",
+      "object": "seq_lens",
+      "name": "p.seq_lens"
+    },
+    {
+      "parameter": 0,
+      "offset": 160,
+      "type": "pointer",
+      "space": "global",
+      "object": "exc_off",
+      "name": "p.exc_off"
+    },
+    {
+      "parameter": 0,
+      "offset": 168,
+      "type": "pointer",
+      "space": "global",
+      "object": "exc_pos",
+      "name": "p.exc_pos"
+    },
+    {
+      "parameter": 0,
+      "offset": 176,
+      "type": "pointer",
+      "space": "global",
+      "object": "exc_w",
+      "name": "p.exc_w"
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "p.M",
+      "offset": 16
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "p.n_tiles",
+      "offset": 32
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "p.vocab_offset",
+      "offset": 36
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "p.rank",
+      "offset": 72
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "p.world",
+      "offset": 76
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "p.st.draft_stride",
+      "offset": 96
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "p.st.step",
+      "offset": 100
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "p.st.draft_len",
+      "offset": 152
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "p.cd.base",
+      "offset": 184
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "name": "kchunks"
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "name": "pf_chunks"
+    },
+    {
+      "parameter": 3,
+      "type": "u32",
+      "name": "pf_off"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "exc_off",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "exc_off",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 4096
+    },
+    {
+      "object": "x_rows",
+      "element_type": "s64",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "x_rows",
+      "element_type": "s64",
+      "property": "upper_bound",
+      "value": 3
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "x",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensors"
+    },
+    {
+      "object": "wf_coded",
+      "base_alignment_bytes": 256,
+      "note": "fresh PyTorch CUDA tensors"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

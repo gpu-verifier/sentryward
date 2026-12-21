@@ -1,0 +1,184 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global2:x1": "x1",
+      "6:global2:x2": "x2"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global2:x1": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1,
+          16,
+          64
+        ],
+        "source_strides_bytes": [
+          4096,
+          256,
+          4
+        ],
+        "target_strides_bytes": [
+          4096,
+          256,
+          4
+        ]
+      },
+      "6:global2:x2": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1,
+          16,
+          64
+        ],
+        "source_strides_bytes": [
+          4096,
+          256,
+          4
+        ],
+        "target_strides_bytes": [
+          4096,
+          256,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global2:x1": "x1",
+      "6:global2:x2": "x2"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global2:x1": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1,
+          16,
+          64
+        ],
+        "source_strides_bytes": [
+          4096,
+          256,
+          4
+        ],
+        "target_strides_bytes": [
+          4096,
+          256,
+          4
+        ]
+      },
+      "6:global2:x2": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1,
+          16,
+          64
+        ],
+        "source_strides_bytes": [
+          4096,
+          256,
+          4
+        ],
+        "target_strides_bytes": [
+          4096,
+          256,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN2at6native57_GLOBAL__N__7f178edd_17_DistanceKernel_cu_5e855d66_30993922cdist_kernel_cuda_implIfNS1_5distsIfE3twoEEEvPT_PKS6_S9_S6_llllll_param_3+0": {
+        "type": "f32",
+        "literal": "2.0"
+      },
+      "_ZN2at6native57_GLOBAL__N__7f178edd_17_DistanceKernel_cu_5e855d66_30993922cdist_kernel_cuda_implIfNS1_5distsIfE3twoEEEvPT_PKS6_S9_S6_llllll_param_4+0": {
+        "type": "u64",
+        "literal": "16"
+      },
+      "_ZN2at6native57_GLOBAL__N__7f178edd_17_DistanceKernel_cu_5e855d66_30993922cdist_kernel_cuda_implIfNS1_5distsIfE3twoEEEvPT_PKS6_S9_S6_llllll_param_5+0": {
+        "type": "u64",
+        "literal": "64"
+      },
+      "_ZN2at6native57_GLOBAL__N__7f178edd_17_DistanceKernel_cu_5e855d66_30993922cdist_kernel_cuda_implIfNS1_5distsIfE3twoEEEvPT_PKS6_S9_S6_llllll_param_6+0": {
+        "type": "u64",
+        "literal": "256"
+      },
+      "_ZN2at6native57_GLOBAL__N__7f178edd_17_DistanceKernel_cu_5e855d66_30993922cdist_kernel_cuda_implIfNS1_5distsIfE3twoEEEvPT_PKS6_S9_S6_llllll_param_7+0": {
+        "type": "u64",
+        "literal": "1024"
+      },
+      "_ZN2at6native57_GLOBAL__N__7f178edd_17_DistanceKernel_cu_5e855d66_30993922cdist_kernel_cuda_implIfNS1_5distsIfE3twoEEEvPT_PKS6_S9_S6_llllll_param_8+0": {
+        "type": "u64",
+        "literal": "1024"
+      },
+      "_ZN2at6native57_GLOBAL__N__7f178edd_17_DistanceKernel_cu_5e855d66_30993922cdist_kernel_cuda_implIfNS1_5distsIfE3twoEEEvPT_PKS6_S9_S6_llllll_param_9+0": {
+        "type": "u64",
+        "literal": "256"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global6:result",
+    "right_allocation": "6:global6:result",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      1,
+      16,
+      16
+    ],
+    "left_strides_bytes": [
+      1024,
+      64,
+      4
+    ],
+    "right_strides_bytes": [
+      1024,
+      64,
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "x1",
+        "allocation": "6:global2:x1",
+        "dtype": "float32"
+      },
+      {
+        "name": "x2",
+        "allocation": "6:global2:x2",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/pytorch__aten_DistanceKernel__cdist_p2_fp32__sm_100a.ptx",
+    "optimized_input": "examples/pytorch__aten_DistanceKernel__cdist_p2_fp32__sm_100a/input.json",
+    "optimized_input_sha256": "5813ce3c5d80edd23327a583cbf9e733b1ea1bec2f2f41f9def3dd262aba08c5",
+    "ptx_sha256": "305df0dd294a08d9b8d100fc04760aa63809c58f329182ac08bd22e5b3592816",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "cdist_kernel_cuda_impl<float, dists<float>::two> (DistanceKernel.cu L208-L237), cdist_kernel_impl L239-L262",
+    "upstream": [
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/DistanceKernel.cu#L70-L80",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/DistanceKernel.cu#L208-L262",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/Distance.cpp"
+    ],
+    "scope": "cdist(x1, x2, p=2), x1/x2 fp32 [1, 16, 64]; result fp32 [1, 16, 16]; grid 256, block 256."
+  }
+}

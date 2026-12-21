@@ -1,0 +1,290 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:A": "A",
+      "6:global1:B": "B",
+      "6:global11:batch_sizes": "batch_sizes",
+      "6:global13:batch_offsets": "batch_offsets",
+      "6:global20:batch_padded_offsets": "batch_padded_offsets"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          192,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      },
+      "6:global1:B": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          1024,
+          1024
+        ],
+        "source_strides_bytes": [
+          2097152,
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2097152,
+          2048,
+          2
+        ]
+      },
+      "6:global11:batch_sizes": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          2
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global13:batch_offsets": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          2
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global20:batch_padded_offsets": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          2
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:A": "A",
+      "6:global1:B": "B",
+      "6:global11:batch_sizes": "batch_sizes",
+      "6:global13:batch_offsets": "batch_offsets",
+      "6:global20:batch_padded_offsets": "batch_padded_offsets"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          192,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      },
+      "6:global1:B": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          1024,
+          1024
+        ],
+        "source_strides_bytes": [
+          2097152,
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2097152,
+          2048,
+          2
+        ]
+      },
+      "6:global11:batch_sizes": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          2
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global13:batch_offsets": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          2
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global20:batch_padded_offsets": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          2
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global1:C",
+    "right_allocation": "6:global1:C",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      192,
+      1024
+    ],
+    "left_strides_bytes": [
+      2048,
+      2
+    ],
+    "right_strides_bytes": [
+      2048,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "A",
+        "allocation": "6:global1:A",
+        "dtype": "float16"
+      },
+      {
+        "name": "B",
+        "allocation": "6:global1:B",
+        "dtype": "float16"
+      },
+      {
+        "name": "fixed_batch_sizes",
+        "allocation": "6:global11:batch_sizes",
+        "dtype": "int32"
+      },
+      {
+        "name": "fixed_batch_offsets",
+        "allocation": "6:global13:batch_offsets",
+        "dtype": "int32"
+      },
+      {
+        "name": "fixed_batch_padded_offsets",
+        "allocation": "6:global20:batch_padded_offsets",
+        "dtype": "int32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tilelang__grouped_gemm__example_grouped_gemm_fwd__sm_100a.ptx",
+    "optimized_input": "examples/tilelang__grouped_gemm__example_grouped_gemm_fwd__sm_100a/input.json",
+    "optimized_input_sha256": "65efd2139a85408fc62cf05c22d0818ac7166753466b20559827d0dec16e1056",
+    "ptx_sha256": "6d5dfacbc8e961af6f00e7ec906077916584806668487438e83fa4a5f5dc602b",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [
+      {
+        "parameter": 5,
+        "offset": 0,
+        "element_type": "s32",
+        "shapes": [
+          [
+            64
+          ],
+          [
+            128
+          ]
+        ]
+      },
+      {
+        "parameter": 3,
+        "offset": 0,
+        "element_type": "s32",
+        "shapes": [
+          [
+            0
+          ],
+          [
+            64
+          ]
+        ]
+      },
+      {
+        "parameter": 4,
+        "offset": 0,
+        "element_type": "s32",
+        "shapes": [
+          [
+            0
+          ],
+          [
+            64
+          ]
+        ]
+      }
+    ],
+    "source": "examples/grouped_gemm/example_grouped_gemm_fwd.py entry grouped_gemm_kernel (TileLang 0.1.15+git439e5cec, sm_100a)",
+    "upstream": [
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/grouped_gemm/example_grouped_gemm_fwd.py"
+    ],
+    "scope": "batch sizes [64, 128] (default), K=N=1024 (default 8192), block 64x128x64, 2 stages, 256 threads (384 after warp specialization), grid (3, 8). batch_sizes [64, 128], batch_offsets [0, 64], batch_padded_offsets [0, 64] fixed as read-only shape arrays (construct_inputs). Launch facts (grid, block, cluster, dynamic smem, PTX parameter order, tensor maps) from the TileLang lowering.",
+    "notes": "Grouped GEMM forward, C = fp16(A_g @ B_g)."
+  }
+}

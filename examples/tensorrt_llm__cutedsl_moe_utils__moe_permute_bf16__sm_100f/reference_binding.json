@@ -1,0 +1,198 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:x": "x",
+      "6:global28:permuted_idx_to_expanded_idx": "permuted_idx_to_expanded_idx"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      },
+      "6:global28:permuted_idx_to_expanded_idx": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1152
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:x": "x",
+      "6:global28:permuted_idx_to_expanded_idx": "permuted_idx_to_expanded_idx"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      },
+      "6:global28:permuted_idx_to_expanded_idx": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1152
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN12tensorrt_llm3_v17kernels8cute_dsl16moePermuteKernelI13__nv_bfloat16hLi16ELi256EEEvPKT_PS5_PKT0_PS9_PKiSE_SE_iii_param_7+0": {
+        "type": "u32",
+        "literal": "4096"
+      },
+      "_ZN12tensorrt_llm3_v17kernels8cute_dsl16moePermuteKernelI13__nv_bfloat16hLi16ELi256EEEvPKT_PS5_PKT0_PS9_PKiSE_SE_iii_param_8+0": {
+        "type": "u32",
+        "literal": "2"
+      },
+      "_ZN12tensorrt_llm3_v17kernels8cute_dsl16moePermuteKernelI13__nv_bfloat16hLi16ELi256EEEvPKT_PS5_PKT0_PS9_PKiSE_SE_iii_param_9+0": {
+        "type": "u32",
+        "literal": "128"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global10:permuted_x",
+    "right_allocation": "6:global10:permuted_x",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      256,
+      4096
+    ],
+    "left_strides_bytes": [
+      8192,
+      2
+    ],
+    "right_strides_bytes": [
+      8192,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "x",
+        "allocation": "6:global1:x",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "permuted_idx_to_expanded_idx",
+        "allocation": "6:global28:permuted_idx_to_expanded_idx",
+        "dtype": "int32"
+      },
+      {
+        "name": "top_k",
+        "value": 2
+      },
+      {
+        "name": "rows",
+        "value": 256
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tensorrt_llm__cutedsl_moe_utils__moe_permute_bf16__sm_100f.ptx",
+    "optimized_input": "examples/tensorrt_llm__cutedsl_moe_utils__moe_permute_bf16__sm_100f/input.json",
+    "optimized_input_sha256": "f00f85d9425185d881013a7fba5cdf6563bb05f7ffd9d397b9ad24862bb09212",
+    "ptx_sha256": "a26ef5d467f8fa4aa0a68f7efdf6add42cbc81bfba87d0dc0283bcb14f2e7b9c",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [
+      {
+        "parameter": 4,
+        "element_type": "s32",
+        "shapes": [
+          [
+            128
+          ],
+          [
+            256
+          ],
+          [
+            384
+          ],
+          [
+            512
+          ],
+          [
+            640
+          ],
+          [
+            768
+          ],
+          [
+            896
+          ],
+          [
+            1024
+          ],
+          [
+            1152
+          ]
+        ]
+      },
+      {
+        "parameter": 6,
+        "element_type": "s32",
+        "shapes": [
+          [
+            2
+          ]
+        ]
+      }
+    ],
+    "source": "tensorrt_llm::kernels::cute_dsl::moePermuteKernel<bf16, uint8_t, 16, 256> (cpp/tensorrt_llm/kernels/moe/cuteDsl/moeUtils.cu L59-L113), launcher moePermute L115-L165",
+    "upstream": [
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/moe/cuteDsl/moeUtils.cu#L59-L165",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/tests/unittest/_torch/moe/kernels/parallel/test_cute_dsl_moe.py#L619-L679"
+    ],
+    "scope": "test_moe_permute scenario (bf16): 128 tokens x top-2, tile 128, 256 experts / 32 ranks (8 local), max tiles 9 (1152 rows); tile_idx_to_mn_limit = [128, 256, ..., 1152] and num_non_exiting_tiles = [2] as the test builds them (fixed via shape_arrays); permuted_idx_to_expanded_idx entries in [0, 255] (test: randint(0, num_tokens * top_k)). Rows >= 256 are not written.",
+    "notes": "permuted_x[i] = x[permuted_idx_to_expanded_idx[i] // top_k] for i < num_non_exiting_tiles * tile_size."
+  }
+}

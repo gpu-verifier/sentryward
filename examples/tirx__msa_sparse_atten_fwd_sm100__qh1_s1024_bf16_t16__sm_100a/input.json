@@ -1,0 +1,247 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "msa_sparse_atten_fwd_sm100_kernel",
+  "launch": {
+    "grid_dim": [
+      272,
+      1,
+      1
+    ],
+    "block_dim": [
+      512,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 144660
+  },
+  "arguments": [
+    {
+      "parameter": 12,
+      "type": "u32",
+      "value": 2
+    },
+    {
+      "parameter": 13,
+      "type": "u32",
+      "value": 16384
+    },
+    {
+      "parameter": 14,
+      "type": "u32",
+      "value": 2
+    },
+    {
+      "parameter": 15,
+      "type": "f32",
+      "value": 0.12751743082459868
+    },
+    {
+      "parameter": 16,
+      "type": "u32",
+      "value": 1024
+    },
+    {
+      "parameter": 17,
+      "type": "u32",
+      "value": 8
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "cu_seqlens_k",
+      "name": "cu_seqlens_k"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "cu_seqlens_q",
+      "name": "cu_seqlens_q"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "k2q_q_indices",
+      "name": "k2q_q_indices"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "k2q_qsplit_indices",
+      "name": "k2q_qsplit_indices"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "k2q_row_ptr",
+      "name": "k2q_row_ptr"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "lse_partial",
+      "name": "lse_partial"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "o_partial",
+      "name": "o_partial"
+    },
+    {
+      "parameter": 7,
+      "type": "pointer",
+      "space": "global",
+      "object": "scheduler_metadata",
+      "name": "scheduler_metadata"
+    },
+    {
+      "parameter": 8,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 9,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 10,
+      "offset": 0,
+      "type": "tensor_map"
+    },
+    {
+      "parameter": 11,
+      "type": "pointer",
+      "space": "global",
+      "object": "work_count",
+      "name": "work_count"
+    },
+    {
+      "parameter": 12,
+      "type": "u32",
+      "name": "head_q"
+    },
+    {
+      "parameter": 13,
+      "type": "u32",
+      "name": "nnz"
+    },
+    {
+      "parameter": 14,
+      "type": "u32",
+      "name": "num_heads_kv"
+    },
+    {
+      "parameter": 15,
+      "type": "f32",
+      "name": "softmax_scale_log2"
+    },
+    {
+      "parameter": 16,
+      "type": "u32",
+      "name": "total_q"
+    },
+    {
+      "parameter": 17,
+      "type": "u32",
+      "name": "total_rows"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 8,
+      "object": "q_flat",
+      "element_type": "bf16",
+      "global_shape": [
+        128,
+        2048
+      ],
+      "global_strides_bytes": [
+        256
+      ],
+      "box_shape": [
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 9,
+      "object": "v",
+      "element_type": "bf16",
+      "global_shape": [
+        128,
+        2,
+        1024
+      ],
+      "global_strides_bytes": [
+        256,
+        512
+      ],
+      "box_shape": [
+        64,
+        1,
+        128
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 10,
+      "object": "k",
+      "element_type": "bf16",
+      "global_shape": [
+        128,
+        2,
+        1024
+      ],
+      "global_strides_bytes": [
+        256,
+        512
+      ],
+      "box_shape": [
+        64,
+        1,
+        128
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

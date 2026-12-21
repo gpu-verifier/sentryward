@@ -1,0 +1,176 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global5:input": "input",
+      "6:global6:weight": "weight"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:input": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      },
+      "6:global6:weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4096
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global5:input": "input",
+      "6:global6:weight": "weight"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:input": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      },
+      "6:global6:weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4096
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN4vllm15rms_norm_kernelIN3c108BFloat16ELi8ELi2ELb1EEEvPT_PKS3_lllllS6_lfii_param_2+0": {
+        "type": "u64",
+        "literal": "4096"
+      },
+      "_ZN4vllm15rms_norm_kernelIN3c108BFloat16ELi8ELi2ELb1EEEvPT_PKS3_lllllS6_lfii_param_3+0": {
+        "type": "u64",
+        "literal": "0"
+      },
+      "_ZN4vllm15rms_norm_kernelIN3c108BFloat16ELi8ELi2ELb1EEEvPT_PKS3_lllllS6_lfii_param_4+0": {
+        "type": "u64",
+        "literal": "0"
+      },
+      "_ZN4vllm15rms_norm_kernelIN3c108BFloat16ELi8ELi2ELb1EEEvPT_PKS3_lllllS6_lfii_param_5+0": {
+        "type": "u64",
+        "literal": "0"
+      },
+      "_ZN4vllm15rms_norm_kernelIN3c108BFloat16ELi8ELi2ELb1EEEvPT_PKS3_lllllS6_lfii_param_6+0": {
+        "type": "u64",
+        "literal": "0"
+      },
+      "_ZN4vllm15rms_norm_kernelIN3c108BFloat16ELi8ELi2ELb1EEEvPT_PKS3_lllllS6_lfii_param_8+0": {
+        "type": "u64",
+        "literal": "0"
+      },
+      "_ZN4vllm15rms_norm_kernelIN3c108BFloat16ELi8ELi2ELb1EEEvPT_PKS3_lllllS6_lfii_param_9+0": {
+        "type": "f32",
+        "literal": "1e-06"
+      },
+      "_ZN4vllm15rms_norm_kernelIN3c108BFloat16ELi8ELi2ELb1EEEvPT_PKS3_lllllS6_lfii_param_10+0": {
+        "type": "u32",
+        "literal": "128"
+      },
+      "_ZN4vllm15rms_norm_kernelIN3c108BFloat16ELi8ELi2ELb1EEEvPT_PKS3_lllllS6_lfii_param_11+0": {
+        "type": "u32",
+        "literal": "4096"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global3:out",
+    "right_allocation": "6:global3:out",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      128,
+      4096
+    ],
+    "left_strides_bytes": [
+      8192,
+      2
+    ],
+    "right_strides_bytes": [
+      8192,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "input",
+        "allocation": "6:global5:input",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "weight",
+        "allocation": "6:global6:weight",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "epsilon",
+        "parameter": 9
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/vllm__layernorm__rms_norm_bf16__sm_100a.ptx",
+    "optimized_input": "examples/vllm__layernorm__rms_norm_bf16__sm_100a/input.json",
+    "optimized_input_sha256": "1683c93171f7364481336656fb9e123ea19dacfbddcd5c0b91c56786ae7108dc",
+    "ptx_sha256": "47f7ffe9256c6c5d789fce71a3335aab8877b9b80a9a66fe4594217bdbf13196",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "rms_norm_kernel<c10::BFloat16, 8, 2, true> (csrc/layernorm_kernels.cu L13-L100), launcher rms_norm L215-L290",
+    "upstream": [
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/csrc/layernorm_kernels.cu",
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/csrc/quantization/vectorization_utils.cuh",
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/tests/kernels/core/test_layernorm.py"
+    ],
+    "scope": "128 tokens x hidden 4096, bf16, 1-D weight, eps 1e-6, contiguous; grid 128, block 512 (launcher formulas). allocation_alignments: out/input/weight 256-byte bases (fresh PyTorch tensors), which decides the vectorize_read_with_alignment fast-path test ((addr & 15) == 0).",
+    "notes": "out = bf16(x * rsqrt(mean(x^2) + eps) * w), float arithmetic, one rounding."
+  }
+}

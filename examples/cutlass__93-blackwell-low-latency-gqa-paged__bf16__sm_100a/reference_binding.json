@@ -1,0 +1,247 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:q": "q",
+      "6:global2:kv": "kv",
+      "6:global10:page_table": "page_table",
+      "6:global7:seq_len": "seq_len"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          64,
+          64
+        ],
+        "source_strides_bytes": [
+          128,
+          2
+        ],
+        "target_strides_bytes": [
+          128,
+          2
+        ]
+      },
+      "6:global2:kv": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          64,
+          2,
+          32,
+          8,
+          64
+        ],
+        "source_strides_bytes": [
+          65536,
+          32768,
+          1024,
+          128,
+          2
+        ],
+        "target_strides_bytes": [
+          65536,
+          32768,
+          1024,
+          128,
+          2
+        ]
+      },
+      "6:global10:page_table": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          96
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global7:seq_len": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:q": "q",
+      "6:global2:kv": "kv",
+      "6:global10:page_table": "page_table",
+      "6:global7:seq_len": "seq_len"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          64,
+          64
+        ],
+        "source_strides_bytes": [
+          128,
+          2
+        ],
+        "target_strides_bytes": [
+          128,
+          2
+        ]
+      },
+      "6:global2:kv": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          64,
+          2,
+          32,
+          8,
+          64
+        ],
+        "source_strides_bytes": [
+          65536,
+          32768,
+          1024,
+          128,
+          2
+        ],
+        "target_strides_bytes": [
+          65536,
+          32768,
+          1024,
+          128,
+          2
+        ]
+      },
+      "6:global10:page_table": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          96
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global7:seq_len": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global1:o",
+    "right_allocation": "6:global1:o",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      64,
+      64
+    ],
+    "left_strides_bytes": [
+      128,
+      2
+    ],
+    "right_strides_bytes": [
+      128,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "q",
+        "allocation": "6:global1:q",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "kv",
+        "allocation": "6:global2:kv",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "page_table",
+        "allocation": "6:global10:page_table",
+        "dtype": "int32"
+      },
+      {
+        "name": "seq_len",
+        "allocation": "6:global7:seq_len",
+        "dtype": "int32"
+      },
+      {
+        "name": "scale_log2",
+        "parameter": 12
+      },
+      {
+        "name": "sliding_window_size",
+        "parameter": 13
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/cutlass__93-blackwell-low-latency-gqa-paged__bf16__sm_100a.ptx",
+    "optimized_input": "examples/cutlass__93-blackwell-low-latency-gqa-paged__bf16__sm_100a/input.json",
+    "optimized_input_sha256": "c8a2fba37c6015ad7b6d7d342b7ca336aa9f3ace98626005cb32daaef9cbefd0",
+    "ptx_sha256": "18275d8a2985ea7c5cb8a4aa85c4ba9a4a8f3b0b46752a07197c4c440666cd4e",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [
+      {
+        "parameter": 5,
+        "offset": 8,
+        "element_type": "s32",
+        "shapes": [
+          [
+            2048
+          ]
+        ]
+      }
+    ],
+    "source": "examples/93_blackwell_low_latency_gqa/tgv_gqa.cu --mode 1 -> gqa_paged_host<bf16,bf16,f32,8,1,128,64,32,3,3,2,32,8,8>",
+    "upstream": [
+      "https://github.com/NVIDIA/cutlass/blob/af951046cd9cac9301d8e3e90863fd8d7edc9fa9/examples/93_blackwell_low_latency_gqa/tgv_gqa_paged.cuh",
+      "https://github.com/NVIDIA/cutlass/blob/af951046cd9cac9301d8e3e90863fd8d7edc9fa9/examples/93_blackwell_low_latency_gqa/tgv_gqa.cu"
+    ],
+    "scope": "kvH=8 qHLocal=8 qL=1 kvL=2048 dH=64 BS=1 Page_Size=32 (64 pages), seq_lens[0]=2048 (shape_arrays; the upstream example's non-random setting seq_len=kvL), sliding window 0, no sinks, PDL off. Combined KV cache (num_pages, 2, Page_Size, kvH, dH) contiguous; V descriptor = K base + Page_Size*kvH*dH elements. Page table int32 (kvL/Page_Size, BS) tail-padded by Num_Page_Idx_Per_Stage=32 ints (upstream example allocation); entries are physical page ids in [0, 63] (Fisher-Yates permutation of [0, num_pages_total) plus zero tail; tensor_properties bounds). grid 8x1x8, cluster 1x1x8, block 256, smem 108416.",
+    "notes": "O[h] = softmax(scale * q[h] . K_page^T) V_page over the 2048 cached positions, K/V gathered through the page table."
+  }
+}

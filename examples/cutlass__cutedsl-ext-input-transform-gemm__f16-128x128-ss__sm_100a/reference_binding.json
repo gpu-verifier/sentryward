@@ -1,0 +1,148 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:A": "A",
+      "6:global1:B": "B"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      },
+      "6:global1:B": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2048,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:A": "A",
+      "6:global1:B": "B"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      },
+      "6:global1:B": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2048,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "kernel_cutlass_kernel___main__InputTransformSSGemmKernel_object_at__tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi641i64_0_param_0+8": {
+        "type": "u32",
+        "literal": "1024"
+      },
+      "kernel_cutlass_kernel___main__InputTransformSSGemmKernel_object_at__tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi641i64_tensorptrf16gmemalign16oi641i64_0_param_0+12": {
+        "type": "u32",
+        "literal": "4096"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global1:D",
+    "right_allocation": "6:global1:D",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      1024,
+      2048
+    ],
+    "left_strides_bytes": [
+      4096,
+      2
+    ],
+    "right_strides_bytes": [
+      4096,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "A",
+        "allocation": "6:global1:A",
+        "dtype": "float16"
+      },
+      {
+        "name": "B",
+        "allocation": "6:global1:B",
+        "dtype": "float16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/cutlass__cutedsl-ext-input-transform-gemm__f16-128x128-ss__sm_100a.ptx",
+    "optimized_input": "examples/cutlass__cutedsl-ext-input-transform-gemm__f16-128x128-ss__sm_100a/input.json",
+    "optimized_input_sha256": "fbf70736302c89e7c77c2047902a8b669e6a71e59f371f0fcc46ae57442ff6d6",
+    "ptx_sha256": "d132a0e7f2b28ff300f9d2ba5fb02866ef05a0004ad6376b3be953f83865d1cb",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "CuTeDSL cute_ext InputTransformSSGemmKernel (nvidia-cutlass-dsl 4.9.0.dev1, PTX ISA 9.4), upstream argparse defaults",
+    "upstream": [
+      "https://github.com/NVIDIA/cutlass/blob/af951046cd9cac9301d8e3e90863fd8d7edc9fa9/examples/python/CuTeDSL/cute_ext/blackwell/dense_gemm/input_transform_gemm.py"
+    ],
+    "scope": "mnkl 1024,2048,4096,1, operand source SS, identity input transform and epilogue (run() default), f16 A/B/D, f32 acc, K-major A/B, N-major D, mma 128x128; grid (8,16,1), block 384, smem 123904.",
+    "notes": "D = f16(A @ B^T), f32 accumulation (run() reference L1308: einsum mkl,nkl->mnl)."
+  }
+}

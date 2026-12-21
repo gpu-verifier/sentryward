@@ -1,0 +1,171 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global9:input_ids": "input_ids",
+      "6:global6:weight": "weight"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global9:input_ids": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global6:weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          64128,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global9:input_ids": "input_ids",
+      "6:global6:weight": "weight"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global9:input_ids": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global6:weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          64128,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN4vllm15vocab_embedding31vocab_parallel_embedding_kernelIi5uint4EEvPT0_PKT_PKS3_lllllll_param_3+0": {
+        "type": "u64",
+        "literal": "16"
+      },
+      "_ZN4vllm15vocab_embedding31vocab_parallel_embedding_kernelIi5uint4EEvPT0_PKT_PKS3_lllllll_param_4+0": {
+        "type": "u64",
+        "literal": "512"
+      },
+      "_ZN4vllm15vocab_embedding31vocab_parallel_embedding_kernelIi5uint4EEvPT0_PKT_PKS3_lllllll_param_5+0": {
+        "type": "u64",
+        "literal": "0"
+      },
+      "_ZN4vllm15vocab_embedding31vocab_parallel_embedding_kernelIi5uint4EEvPT0_PKT_PKS3_lllllll_param_6+0": {
+        "type": "u64",
+        "literal": "64128"
+      },
+      "_ZN4vllm15vocab_embedding31vocab_parallel_embedding_kernelIi5uint4EEvPT0_PKT_PKS3_lllllll_param_7+0": {
+        "type": "u64",
+        "literal": "128256"
+      },
+      "_ZN4vllm15vocab_embedding31vocab_parallel_embedding_kernelIi5uint4EEvPT0_PKT_PKS3_lllllll_param_8+0": {
+        "type": "u64",
+        "literal": "128256"
+      },
+      "_ZN4vllm15vocab_embedding31vocab_parallel_embedding_kernelIi5uint4EEvPT0_PKT_PKS3_lllllll_param_9+0": {
+        "type": "u64",
+        "literal": "18446744073709487488"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global3:out",
+    "right_allocation": "6:global3:out",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      16,
+      4096
+    ],
+    "left_strides_bytes": [
+      8192,
+      2
+    ],
+    "right_strides_bytes": [
+      8192,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "input_ids",
+        "allocation": "6:global9:input_ids",
+        "dtype": "int32"
+      },
+      {
+        "name": "weight",
+        "allocation": "6:global6:weight",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "org_vocab_start_index",
+        "parameter": 5
+      },
+      {
+        "name": "org_vocab_end_index",
+        "parameter": 6
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/vllm__vocab_parallel_embedding__int32_uint4__sm_100a.ptx",
+    "optimized_input": "examples/vllm__vocab_parallel_embedding__int32_uint4__sm_100a/input.json",
+    "optimized_input_sha256": "7f695937d73ba62c1fdb1e427a11307b33305eb3b0e44acbfdbec6ef8e8a271e",
+    "ptx_sha256": "5f1d8ef9f90595d863aaae46f90387f49bb76266cc6f2b25398017e2dd1c0ec9",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "vocab_parallel_embedding_kernel<int, uint4> (csrc/vocab_parallel_embedding_kernels.cu L28-L62, launch L64-L90)",
+    "upstream": [
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/csrc/vocab_parallel_embedding_kernels.cu",
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/vllm/model_executor/layers/vocab_parallel_embedding.py"
+    ],
+    "scope": "Llama-3 vocab 128256 over TP 2, rank 0 (rows [0, 64128), no added vocab: empty range [128256, 128256), added_row_offset -64128), hidden 4096 bf16 (512 uint4 per row), 16 tokens; grid (2, 16), block 256.",
+    "notes": "input_ids are token ids of the full vocabulary: declared in [0, 128255]; ids outside rank 0's shard give zero rows."
+  }
+}

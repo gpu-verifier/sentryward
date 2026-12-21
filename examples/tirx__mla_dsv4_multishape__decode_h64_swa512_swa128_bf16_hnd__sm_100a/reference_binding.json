@@ -1,0 +1,345 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:q": "q",
+      "6:global3:swa": "swa",
+      "6:global7:indices": "indices",
+      "6:global4:lens": "lens",
+      "6:global5:sinks": "sinks"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          12,
+          64,
+          512
+        ],
+        "source_strides_bytes": [
+          65536,
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          65536,
+          1024,
+          2
+        ]
+      },
+      "6:global3:swa": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          12,
+          1,
+          256,
+          512
+        ],
+        "source_strides_bytes": [
+          262144,
+          262144,
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          262144,
+          262144,
+          1024,
+          2
+        ]
+      },
+      "6:global7:indices": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          12,
+          128
+        ],
+        "source_strides_bytes": [
+          512,
+          4
+        ],
+        "target_strides_bytes": [
+          512,
+          4
+        ]
+      },
+      "6:global4:lens": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          12
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global5:sinks": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          64
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:q": "q",
+      "6:global3:swa": "swa",
+      "6:global7:indices": "indices",
+      "6:global4:lens": "lens",
+      "6:global5:sinks": "sinks"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          12,
+          64,
+          512
+        ],
+        "source_strides_bytes": [
+          65536,
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          65536,
+          1024,
+          2
+        ]
+      },
+      "6:global3:swa": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          12,
+          1,
+          256,
+          512
+        ],
+        "source_strides_bytes": [
+          262144,
+          262144,
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          262144,
+          262144,
+          1024,
+          2
+        ]
+      },
+      "6:global7:indices": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          12,
+          128
+        ],
+        "source_strides_bytes": [
+          512,
+          4
+        ],
+        "target_strides_bytes": [
+          512,
+          4
+        ]
+      },
+      "6:global4:lens": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          12
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global5:sinks": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          64
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "mla_dsv4_splitk_kernel_param_7+0": {
+        "type": "f32",
+        "literal": "1.0"
+      },
+      "mla_dsv4_splitk_kernel_param_8+0": {
+        "type": "u32",
+        "literal": "0"
+      },
+      "mla_dsv4_splitk_kernel_param_9+0": {
+        "type": "f32",
+        "literal": "0.04667411161350766"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global3:out",
+    "right_allocation": "6:global3:out",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      12,
+      64,
+      512
+    ],
+    "left_strides_bytes": [
+      65536,
+      1024,
+      2
+    ],
+    "right_strides_bytes": [
+      65536,
+      1024,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "query",
+        "allocation": "6:global1:q",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "swa_kv_cache",
+        "allocation": "6:global3:swa",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "sparse_indices",
+        "allocation": "6:global7:indices",
+        "dtype": "int32"
+      },
+      {
+        "name": "sparse_topk_lens",
+        "allocation": "6:global4:lens",
+        "dtype": "int32"
+      },
+      {
+        "name": "sinks",
+        "allocation": "6:global5:sinks",
+        "dtype": "float32"
+      },
+      {
+        "name": "scale_log2",
+        "parameter": 9
+      },
+      {
+        "name": "bmm2_scale",
+        "parameter": 7
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tirx__mla_dsv4_multishape__decode_h64_swa512_swa128_bf16_hnd__sm_100a.ptx",
+    "optimized_input": "examples/tirx__mla_dsv4_multishape__decode_h64_swa512_swa128_bf16_hnd__sm_100a/input.json",
+    "optimized_input_sha256": "cff324dad8e25ef007823b19df514f0a484b46ca44f5ab2485fc0ff3e33a01fa",
+    "ptx_sha256": "589483eaa5dea1580cc88feb1eb0741e5674fe740ddaa77ae45c7c4160d26785",
+    "scope_branch_choices": [
+      {
+        "line": 1682,
+        "taken": false,
+        "note": "Always take the O-rescale path at the lazy-rescale warp vote (need = vote.any(m_blk - m_run > RESCALE_THRESHOLD = 8.0); the rescale runs when k > 0 and need != 0, mla_dsv4_multishape.py L1043-L1049, L1078-L1081 @16f05fc1): every KV block after the first raises some row maximum in the warp by more than the threshold. The first block (k == 0) is statically known and skips the rescale as upstream does. Analysis scope: pattern-based scenario; conclusions are conditional on this branch choice."
+      }
+    ],
+    "scope_shape_arrays": [
+      {
+        "parameter": 2,
+        "offset": 0,
+        "element_type": "s32",
+        "shapes": [
+          [
+            128
+          ],
+          [
+            128
+          ],
+          [
+            128
+          ],
+          [
+            128
+          ],
+          [
+            128
+          ],
+          [
+            128
+          ],
+          [
+            128
+          ],
+          [
+            128
+          ],
+          [
+            128
+          ],
+          [
+            128
+          ],
+          [
+            128
+          ],
+          [
+            128
+          ]
+        ]
+      }
+    ],
+    "source": "TIRx-kernels mla_dsv4_multishape (multishape program mla_dsv4_splitk, splits 1)",
+    "upstream": [
+      "https://github.com/mlc-ai/TIRx-kernels/blob/16f05fc1dd50d4646b8790f3365f251216a1047a/tirx_kernels/mla/mla_dsv4_multishape.py#L5722-L5749",
+      "https://github.com/mlc-ai/TIRx-kernels/blob/16f05fc1dd50d4646b8790f3365f251216a1047a/tirx_kernels/mla/mla_dsv4_multishape.py#L5602-L5702",
+      "https://github.com/mlc-ai/TIRx-kernels/blob/16f05fc1dd50d4646b8790f3365f251216a1047a/tirx_kernels/mla/mla_dsv4_multishape.py#L1668-L1778",
+      "https://github.com/mlc-ai/TIRx-kernels/blob/16f05fc1dd50d4646b8790f3365f251216a1047a/tests/test_mla_numerics.py"
+    ],
+    "scope": "config decode_h64_swa512_swa128_bf16_hnd: 64 heads, 12 query tokens (varlen 3/4/5), SWA pool 12 pages x 256 rows (HND), no compressed pool, sparse_topk 128; lens fixed 128 (shape_arrays); indices bounded [0, 3071] (tensor_properties); branch choice: always rescale O at PTX 1682.",
+    "notes": "Reference: upstream _reference_output (fp32 sparse MLA with the sink logit), written in exp2 units with the kernel's scale_log2 argument; output out only (splits 1: no split-K partials, no LSE output)."
+  }
+}

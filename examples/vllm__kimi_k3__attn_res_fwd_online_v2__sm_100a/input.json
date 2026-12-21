@@ -1,0 +1,139 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN5sm10011fwd_prod_v229attn_res_fwd_online_v2_kernelILi7168ELi1ELi3ELi1ELb0ELb1ELb1EEEvP13__nv_bfloat16S3_PKS2_S5_S5_S3_iiifS5_fi",
+  "launch": {
+    "grid_dim": [
+      148,
+      1,
+      1
+    ],
+    "block_dim": [
+      288,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 129280
+  },
+  "arguments": [
+    {
+      "parameter": 6,
+      "type": "u32",
+      "value": 64
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "value": 57344
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "value": 7168
+    },
+    {
+      "parameter": 9,
+      "type": "f32",
+      "value": 1e-06
+    },
+    {
+      "parameter": 11,
+      "type": "f32",
+      "value": 1e-06
+    },
+    {
+      "parameter": 12,
+      "type": "u32",
+      "value": 4294967295
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "blocks",
+      "name": "blocks"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "prefix",
+      "name": "prefix"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "delta",
+      "name": "delta"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "qk_weight",
+      "name": "qk_weight"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "norm_weight",
+      "name": "norm_weight"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "output",
+      "name": "output"
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "name": "T"
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "name": "block_stride_m"
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "name": "block_stride_r"
+    },
+    {
+      "parameter": 9,
+      "type": "f32",
+      "name": "rms_eps"
+    },
+    {
+      "parameter": 10,
+      "type": "pointer",
+      "space": "global",
+      "object": "output_norm_weight",
+      "name": "output_norm_weight"
+    },
+    {
+      "parameter": 11,
+      "type": "f32",
+      "name": "output_norm_eps"
+    },
+    {
+      "parameter": 12,
+      "type": "u32",
+      "name": "block_write_idx"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

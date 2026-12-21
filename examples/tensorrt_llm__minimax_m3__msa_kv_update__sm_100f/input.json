@@ -1,0 +1,224 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN12tensorrt_llm3_v17kernels47_GLOBAL__N__ab7afae8_14_msaKvUpdate_cu_7762eee120msa_kv_update_kernelEPKiS4_S4_S4_S4_S4_xiiiiPiS5_S5_S5_",
+  "launch": {
+    "grid_dim": [
+      1,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 6,
+      "type": "u64",
+      "value": 64
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "value": 64
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "value": 128
+    },
+    {
+      "parameter": 9,
+      "type": "u32",
+      "value": 8
+    },
+    {
+      "parameter": 10,
+      "type": "u32",
+      "value": 32
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "kv_lens",
+      "name": "kv_lens"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "staged",
+      "name": "staged"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "qo",
+      "name": "qo"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "q_batch_row",
+      "name": "q_batch_row"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "q_intra",
+      "name": "q_intra"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "block_table",
+      "name": "block_table"
+    },
+    {
+      "parameter": 6,
+      "type": "u64",
+      "name": "table_ld"
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "name": "ncols"
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "name": "page"
+    },
+    {
+      "parameter": 9,
+      "type": "u32",
+      "name": "batch"
+    },
+    {
+      "parameter": 10,
+      "type": "u32",
+      "name": "total_q"
+    },
+    {
+      "parameter": 11,
+      "type": "pointer",
+      "space": "global",
+      "object": "seq_lens_out",
+      "name": "seq_lens_out"
+    },
+    {
+      "parameter": 12,
+      "type": "pointer",
+      "space": "global",
+      "object": "cu_kv",
+      "name": "cu_kv"
+    },
+    {
+      "parameter": 13,
+      "type": "pointer",
+      "space": "global",
+      "object": "out_loc",
+      "name": "out_loc"
+    },
+    {
+      "parameter": 14,
+      "type": "pointer",
+      "space": "global",
+      "object": "n_valid",
+      "name": "n_valid"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "kv_lens",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "kv_lens",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 8192
+    },
+    {
+      "object": "staged",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "staged",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 8192
+    },
+    {
+      "object": "qo",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 4
+    },
+    {
+      "object": "qo",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 4
+    },
+    {
+      "object": "q_batch_row",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "q_batch_row",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 7
+    },
+    {
+      "object": "q_intra",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "q_intra",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 3
+    },
+    {
+      "object": "block_table",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "block_table",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 511
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

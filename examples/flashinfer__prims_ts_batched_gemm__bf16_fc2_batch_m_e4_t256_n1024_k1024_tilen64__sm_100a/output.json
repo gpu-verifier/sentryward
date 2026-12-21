@@ -1,0 +1,166 @@
+{
+  "assumptions": [
+    {
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": null
+    },
+    {
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": null
+    },
+    {
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": null
+    },
+    {
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "not_run"
+  },
+  "diagnostics": [
+    {
+      "code": "unsupported_memory_layout",
+      "details": {
+        "internal_stage": "memory_layout"
+      },
+      "message": "TMA global byte interval exceeds u64",
+      "stage": "synchronization"
+    }
+  ],
+  "internal": {
+    "details": {},
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "not_run"
+            },
+            "prerequisite_result": "unsupported"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "failure_stage": "semantic_ir.cta0",
+    "implementation": "cpp",
+    "memory_analysis_complete": false,
+    "peak_footprint_mib": 35.2421875,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "execution_cohorts": 0,
+      "mapping_complete": false,
+      "memory_binding_stored_rows": 0,
+      "memory_binding_templates": 0,
+      "memory_bindings": 0,
+      "memory_linking_templates_used": false,
+      "synchronization_groups": 0,
+      "synchronization_groups_materialized": false,
+      "synthetic_synchronization_nodes": 0,
+      "thread_prefix_groups": 2518
+    },
+    "stage": "memory_layout",
+    "template_execution": {
+      "completed_ctas": 1,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 73599,
+      "path_entries": 3569,
+      "record_bindings": 4659,
+      "record_nodes": 2937,
+      "splits": 10,
+      "template_steps": 3108,
+      "thread_memberships": 256,
+      "value_nodes": 2383
+    },
+    "thread_record_compression": {
+      "completed_ctas": 1,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 70824,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "not_run"
+            },
+            "prerequisite_result": "unsupported",
+            "prerequisite_status": "memory_layout_unsupported"
+          },
+          "stage": "pipeline"
+        }
+      ],
+      "equivalence_check": "blocked",
+      "prerequisite_status": "memory_layout_unsupported"
+    },
+    "value_ir_instance_count": 19177,
+    "value_ir_node_count": 1559,
+    "value_view_complete": false
+  },
+  "peak_rss_mib": 61.3046875,
+  "pipeline_elapsed_seconds": 0.054132167,
+  "result": "unsupported",
+  "rss_limit_mib": 85274,
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "warnings_complete": false,
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.53
+}

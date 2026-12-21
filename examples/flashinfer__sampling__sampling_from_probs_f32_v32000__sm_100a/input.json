@@ -1,0 +1,131 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN10flashinfer8sampling22SamplingFromProbKernelILj1024ELN3cub17_V_300600_SM_100018BlockScanAlgorithmE2ELNS3_20BlockReduceAlgorithmE2ELj4ELb1EfiEEvPT4_PT5_PbS9_jPmmSB_mjj",
+  "launch": {
+    "grid_dim": [
+      4,
+      1,
+      1
+    ],
+    "block_dim": [
+      1024,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 2080
+  },
+  "arguments": [
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 32000
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 6,
+      "type": "u64",
+      "value": 42
+    },
+    {
+      "parameter": 7,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 8,
+      "type": "u64",
+      "value": 0
+    },
+    {
+      "parameter": 9,
+      "type": "u32",
+      "value": 0
+    },
+    {
+      "parameter": 10,
+      "type": "u32",
+      "value": 0
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "probs",
+      "name": "probs"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "samples",
+      "name": "samples"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "valid",
+      "name": "valid"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "name": "indices"
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "d"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "name": "seed_arr"
+    },
+    {
+      "parameter": 6,
+      "type": "u64",
+      "name": "seed_val"
+    },
+    {
+      "parameter": 7,
+      "type": "pointer",
+      "name": "offset_arr"
+    },
+    {
+      "parameter": 8,
+      "type": "u64",
+      "name": "offset_val"
+    },
+    {
+      "parameter": 9,
+      "type": "u32",
+      "name": "seed_stride"
+    },
+    {
+      "parameter": 10,
+      "type": "u32",
+      "name": "offset_stride"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

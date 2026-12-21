@@ -1,0 +1,107 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:G": "G"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:G": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1,
+          512,
+          8
+        ],
+        "source_strides_bytes": [
+          16384,
+          32,
+          4
+        ],
+        "target_strides_bytes": [
+          16384,
+          32,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:G": "G"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:G": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1,
+          512,
+          8
+        ],
+        "source_strides_bytes": [
+          16384,
+          32,
+          4
+        ],
+        "target_strides_bytes": [
+          16384,
+          32,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global5:G_new",
+    "right_allocation": "6:global5:G_new",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      1,
+      512,
+      8
+    ],
+    "left_strides_bytes": [
+      16384,
+      32,
+      4
+    ],
+    "right_strides_bytes": [
+      16384,
+      32,
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "G",
+        "allocation": "6:global1:G",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tilelang__gdn__example_cumsum__sm_100a.ptx",
+    "optimized_input": "examples/tilelang__gdn__example_cumsum__sm_100a/input.json",
+    "optimized_input_sha256": "045e134bfde81fb30281f592d1652171f6667839e603880947f5cf74a63ebcae",
+    "ptx_sha256": "fef668a92b577aacfd4f902b3edd453f7ad6a3ce9feee0b9bda21c09cf19e107",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "examples/gdn/example_cumsum.py entry kernel_kernel (TileLang 0.1.15+git439e5cec, sm_100a)",
+    "upstream": [
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/gdn/example_cumsum.py"
+    ],
+    "scope": "Recompiled shape B=1, S=512, H=8, chunk 64, reverse=True, f32 in/out (example main() dtypes and flags). Launch facts (grid, block, cluster, dynamic smem, PTX parameter order, tensor maps) from the TileLang lowering.",
+    "notes": "Shape reduced at PTX compile time."
+  }
+}

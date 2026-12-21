@@ -1,0 +1,2262 @@
+{
+  "assumption_dependent": true,
+  "assumption_reporting": "triggered=null means applicability was not measured or analysis was not reached",
+  "assumptions": [
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": true
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "failed"
+  },
+  "diagnostics": [
+    {
+      "code": "barrier_completion_before_invalidation_not_proven",
+      "details": {
+        "constraint": "mbarrier_final_invalidation",
+        "count": 150,
+        "internal_stage": "lifecycle_check",
+        "witnesses": [
+          {
+            "failed_target_count": 1,
+            "from_instruction": 109185,
+            "from_site": {
+              "location": {
+                "column": 14,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 71
+              },
+              "ptx": {
+                "instruction_index": 2575,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 598,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 70
+              },
+              "ptx": {
+                "instruction_index": 1714,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 109197,
+            "from_site": {
+              "location": {
+                "column": 14,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 71
+              },
+              "ptx": {
+                "instruction_index": 2626,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 602,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 70
+              },
+              "ptx": {
+                "instruction_index": 1717,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 109212,
+            "from_site": {
+              "location": {
+                "column": 15,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 105
+              },
+              "ptx": {
+                "instruction_index": 2672,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 582,
+            "to_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 98
+              },
+              "ptx": {
+                "instruction_index": 1702,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 109227,
+            "from_site": {
+              "location": {
+                "column": 15,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 105
+              },
+              "ptx": {
+                "instruction_index": 2717,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 586,
+            "to_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 98
+              },
+              "ptx": {
+                "instruction_index": 1705,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 109225,
+            "from_site": {
+              "location": {
+                "column": 15,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 105
+              },
+              "ptx": {
+                "instruction_index": 2714,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 566,
+            "to_site": {
+              "location": {
+                "column": 15,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 101
+              },
+              "ptx": {
+                "instruction_index": 1690,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 266278,
+            "from_site": {
+              "location": {
+                "column": 14,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 71
+              },
+              "ptx": {
+                "instruction_index": 2117,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 112588,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 70
+              },
+              "ptx": {
+                "instruction_index": 1774,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 266290,
+            "from_site": {
+              "location": {
+                "column": 14,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 71
+              },
+              "ptx": {
+                "instruction_index": 2167,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 112592,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 70
+              },
+              "ptx": {
+                "instruction_index": 1777,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 266305,
+            "from_site": {
+              "location": {
+                "column": 15,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 101
+              },
+              "ptx": {
+                "instruction_index": 2255,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 112572,
+            "to_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 98
+              },
+              "ptx": {
+                "instruction_index": 1762,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 266320,
+            "from_site": {
+              "location": {
+                "column": 15,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 101
+              },
+              "ptx": {
+                "instruction_index": 2255,
+                "occurrence": 1,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 112576,
+            "to_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 98
+              },
+              "ptx": {
+                "instruction_index": 1765,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 266318,
+            "from_site": {
+              "location": {
+                "column": 15,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 101
+              },
+              "ptx": {
+                "instruction_index": 2252,
+                "occurrence": 1,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 112556,
+            "to_site": {
+              "location": {
+                "column": 15,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 101
+              },
+              "ptx": {
+                "instruction_index": 1750,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 266341,
+            "from_site": {
+              "location": {
+                "column": 14,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 71
+              },
+              "ptx": {
+                "instruction_index": 2575,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 112508,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 70
+              },
+              "ptx": {
+                "instruction_index": 1714,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 266353,
+            "from_site": {
+              "location": {
+                "column": 14,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 71
+              },
+              "ptx": {
+                "instruction_index": 2626,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 112512,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 70
+              },
+              "ptx": {
+                "instruction_index": 1717,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 266368,
+            "from_site": {
+              "location": {
+                "column": 15,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 105
+              },
+              "ptx": {
+                "instruction_index": 2672,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 112492,
+            "to_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 98
+              },
+              "ptx": {
+                "instruction_index": 1702,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 266383,
+            "from_site": {
+              "location": {
+                "column": 15,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 105
+              },
+              "ptx": {
+                "instruction_index": 2717,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 112496,
+            "to_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 98
+              },
+              "ptx": {
+                "instruction_index": 1705,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 266381,
+            "from_site": {
+              "location": {
+                "column": 15,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 105
+              },
+              "ptx": {
+                "instruction_index": 2714,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 112476,
+            "to_site": {
+              "location": {
+                "column": 15,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 101
+              },
+              "ptx": {
+                "instruction_index": 1690,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 469736,
+            "from_site": {
+              "location": {
+                "column": 14,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 71
+              },
+              "ptx": {
+                "instruction_index": 2288,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 270814,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 70
+              },
+              "ptx": {
+                "instruction_index": 1774,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 469762,
+            "from_site": {
+              "location": {
+                "column": 14,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 71
+              },
+              "ptx": {
+                "instruction_index": 2288,
+                "occurrence": 1,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 270818,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 70
+              },
+              "ptx": {
+                "instruction_index": 1777,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 469777,
+            "from_site": {
+              "location": {
+                "column": 15,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 101
+              },
+              "ptx": {
+                "instruction_index": 2255,
+                "occurrence": 2,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 270798,
+            "to_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 98
+              },
+              "ptx": {
+                "instruction_index": 1762,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 469792,
+            "from_site": {
+              "location": {
+                "column": 15,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 101
+              },
+              "ptx": {
+                "instruction_index": 2255,
+                "occurrence": 3,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 270802,
+            "to_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 98
+              },
+              "ptx": {
+                "instruction_index": 1765,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 469790,
+            "from_site": {
+              "location": {
+                "column": 15,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 101
+              },
+              "ptx": {
+                "instruction_index": 2252,
+                "occurrence": 3,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 270782,
+            "to_site": {
+              "location": {
+                "column": 15,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 101
+              },
+              "ptx": {
+                "instruction_index": 1750,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 469813,
+            "from_site": {
+              "location": {
+                "column": 14,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 71
+              },
+              "ptx": {
+                "instruction_index": 2575,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 270734,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 70
+              },
+              "ptx": {
+                "instruction_index": 1714,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 469825,
+            "from_site": {
+              "location": {
+                "column": 14,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 71
+              },
+              "ptx": {
+                "instruction_index": 2626,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 270738,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 70
+              },
+              "ptx": {
+                "instruction_index": 1717,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 469840,
+            "from_site": {
+              "location": {
+                "column": 15,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 105
+              },
+              "ptx": {
+                "instruction_index": 2672,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 270718,
+            "to_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 98
+              },
+              "ptx": {
+                "instruction_index": 1702,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 469855,
+            "from_site": {
+              "location": {
+                "column": 15,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 105
+              },
+              "ptx": {
+                "instruction_index": 2717,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 270722,
+            "to_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 98
+              },
+              "ptx": {
+                "instruction_index": 1705,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 469853,
+            "from_site": {
+              "location": {
+                "column": 15,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 105
+              },
+              "ptx": {
+                "instruction_index": 2714,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 270702,
+            "to_site": {
+              "location": {
+                "column": 15,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 101
+              },
+              "ptx": {
+                "instruction_index": 1690,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 719524,
+            "from_site": {
+              "location": {
+                "column": 14,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 71
+              },
+              "ptx": {
+                "instruction_index": 2288,
+                "occurrence": 2,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 475356,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 70
+              },
+              "ptx": {
+                "instruction_index": 1774,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 719550,
+            "from_site": {
+              "location": {
+                "column": 14,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 71
+              },
+              "ptx": {
+                "instruction_index": 2288,
+                "occurrence": 3,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 475360,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 70
+              },
+              "ptx": {
+                "instruction_index": 1777,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 719565,
+            "from_site": {
+              "location": {
+                "column": 15,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 101
+              },
+              "ptx": {
+                "instruction_index": 2255,
+                "occurrence": 4,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 475340,
+            "to_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 98
+              },
+              "ptx": {
+                "instruction_index": 1762,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 719580,
+            "from_site": {
+              "location": {
+                "column": 15,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 101
+              },
+              "ptx": {
+                "instruction_index": 2255,
+                "occurrence": 5,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 475344,
+            "to_site": {
+              "location": {
+                "column": 17,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 98
+              },
+              "ptx": {
+                "instruction_index": 1765,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 719578,
+            "from_site": {
+              "location": {
+                "column": 15,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 101
+              },
+              "ptx": {
+                "instruction_index": 2252,
+                "occurrence": 5,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 475324,
+            "to_site": {
+              "location": {
+                "column": 15,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 101
+              },
+              "ptx": {
+                "instruction_index": 1750,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 719601,
+            "from_site": {
+              "location": {
+                "column": 14,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 71
+              },
+              "ptx": {
+                "instruction_index": 2575,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 475276,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 70
+              },
+              "ptx": {
+                "instruction_index": 1714,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_instruction": 719613,
+            "from_site": {
+              "location": {
+                "column": 14,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 71
+              },
+              "ptx": {
+                "instruction_index": 2626,
+                "occurrence": 0,
+                "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+              }
+            },
+            "kind": "mbarrier_final_invalidation",
+            "message": "Every operation on the mbarrier must finish before its final invalidation.",
+            "to_instruction": 475280,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+                "line": 70
+              },
+              "ptx": {
+                "instruction_index": 1717,
+                "occurrence": 0,
+                "opcode": "mbarrier.inval.shared::cta.b64"
+              }
+            }
+          }
+        ],
+        "witnesses_truncated": true
+      },
+      "message": "Every operation on the mbarrier must finish before its final invalidation.",
+      "stage": "synchronization"
+    }
+  ],
+  "evidence": {
+    "failed_required_orders": [
+      {
+        "failed_target_count": 1,
+        "from_instruction": 109185,
+        "from_site": {
+          "location": {
+            "column": 14,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 71
+          },
+          "ptx": {
+            "instruction_index": 2575,
+            "occurrence": 0,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 598,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 70
+          },
+          "ptx": {
+            "instruction_index": 1714,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 109197,
+        "from_site": {
+          "location": {
+            "column": 14,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 71
+          },
+          "ptx": {
+            "instruction_index": 2626,
+            "occurrence": 0,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 602,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 70
+          },
+          "ptx": {
+            "instruction_index": 1717,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 109212,
+        "from_site": {
+          "location": {
+            "column": 15,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 105
+          },
+          "ptx": {
+            "instruction_index": 2672,
+            "occurrence": 0,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 582,
+        "to_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 98
+          },
+          "ptx": {
+            "instruction_index": 1702,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 109227,
+        "from_site": {
+          "location": {
+            "column": 15,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 105
+          },
+          "ptx": {
+            "instruction_index": 2717,
+            "occurrence": 0,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 586,
+        "to_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 98
+          },
+          "ptx": {
+            "instruction_index": 1705,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 109225,
+        "from_site": {
+          "location": {
+            "column": 15,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 105
+          },
+          "ptx": {
+            "instruction_index": 2714,
+            "occurrence": 0,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 566,
+        "to_site": {
+          "location": {
+            "column": 15,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 101
+          },
+          "ptx": {
+            "instruction_index": 1690,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 266278,
+        "from_site": {
+          "location": {
+            "column": 14,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 71
+          },
+          "ptx": {
+            "instruction_index": 2117,
+            "occurrence": 0,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 112588,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 70
+          },
+          "ptx": {
+            "instruction_index": 1774,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 266290,
+        "from_site": {
+          "location": {
+            "column": 14,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 71
+          },
+          "ptx": {
+            "instruction_index": 2167,
+            "occurrence": 0,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 112592,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 70
+          },
+          "ptx": {
+            "instruction_index": 1777,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 266305,
+        "from_site": {
+          "location": {
+            "column": 15,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 101
+          },
+          "ptx": {
+            "instruction_index": 2255,
+            "occurrence": 0,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 112572,
+        "to_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 98
+          },
+          "ptx": {
+            "instruction_index": 1762,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 266320,
+        "from_site": {
+          "location": {
+            "column": 15,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 101
+          },
+          "ptx": {
+            "instruction_index": 2255,
+            "occurrence": 1,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 112576,
+        "to_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 98
+          },
+          "ptx": {
+            "instruction_index": 1765,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 266318,
+        "from_site": {
+          "location": {
+            "column": 15,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 101
+          },
+          "ptx": {
+            "instruction_index": 2252,
+            "occurrence": 1,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 112556,
+        "to_site": {
+          "location": {
+            "column": 15,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 101
+          },
+          "ptx": {
+            "instruction_index": 1750,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 266341,
+        "from_site": {
+          "location": {
+            "column": 14,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 71
+          },
+          "ptx": {
+            "instruction_index": 2575,
+            "occurrence": 0,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 112508,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 70
+          },
+          "ptx": {
+            "instruction_index": 1714,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 266353,
+        "from_site": {
+          "location": {
+            "column": 14,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 71
+          },
+          "ptx": {
+            "instruction_index": 2626,
+            "occurrence": 0,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 112512,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 70
+          },
+          "ptx": {
+            "instruction_index": 1717,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 266368,
+        "from_site": {
+          "location": {
+            "column": 15,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 105
+          },
+          "ptx": {
+            "instruction_index": 2672,
+            "occurrence": 0,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 112492,
+        "to_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 98
+          },
+          "ptx": {
+            "instruction_index": 1702,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 266383,
+        "from_site": {
+          "location": {
+            "column": 15,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 105
+          },
+          "ptx": {
+            "instruction_index": 2717,
+            "occurrence": 0,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 112496,
+        "to_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 98
+          },
+          "ptx": {
+            "instruction_index": 1705,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 266381,
+        "from_site": {
+          "location": {
+            "column": 15,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 105
+          },
+          "ptx": {
+            "instruction_index": 2714,
+            "occurrence": 0,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 112476,
+        "to_site": {
+          "location": {
+            "column": 15,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 101
+          },
+          "ptx": {
+            "instruction_index": 1690,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 469736,
+        "from_site": {
+          "location": {
+            "column": 14,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 71
+          },
+          "ptx": {
+            "instruction_index": 2288,
+            "occurrence": 0,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 270814,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 70
+          },
+          "ptx": {
+            "instruction_index": 1774,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 469762,
+        "from_site": {
+          "location": {
+            "column": 14,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 71
+          },
+          "ptx": {
+            "instruction_index": 2288,
+            "occurrence": 1,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 270818,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 70
+          },
+          "ptx": {
+            "instruction_index": 1777,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 469777,
+        "from_site": {
+          "location": {
+            "column": 15,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 101
+          },
+          "ptx": {
+            "instruction_index": 2255,
+            "occurrence": 2,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 270798,
+        "to_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 98
+          },
+          "ptx": {
+            "instruction_index": 1762,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 469792,
+        "from_site": {
+          "location": {
+            "column": 15,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 101
+          },
+          "ptx": {
+            "instruction_index": 2255,
+            "occurrence": 3,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 270802,
+        "to_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 98
+          },
+          "ptx": {
+            "instruction_index": 1765,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 469790,
+        "from_site": {
+          "location": {
+            "column": 15,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 101
+          },
+          "ptx": {
+            "instruction_index": 2252,
+            "occurrence": 3,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 270782,
+        "to_site": {
+          "location": {
+            "column": 15,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 101
+          },
+          "ptx": {
+            "instruction_index": 1750,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 469813,
+        "from_site": {
+          "location": {
+            "column": 14,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 71
+          },
+          "ptx": {
+            "instruction_index": 2575,
+            "occurrence": 0,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 270734,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 70
+          },
+          "ptx": {
+            "instruction_index": 1714,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 469825,
+        "from_site": {
+          "location": {
+            "column": 14,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 71
+          },
+          "ptx": {
+            "instruction_index": 2626,
+            "occurrence": 0,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 270738,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 70
+          },
+          "ptx": {
+            "instruction_index": 1717,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 469840,
+        "from_site": {
+          "location": {
+            "column": 15,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 105
+          },
+          "ptx": {
+            "instruction_index": 2672,
+            "occurrence": 0,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 270718,
+        "to_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 98
+          },
+          "ptx": {
+            "instruction_index": 1702,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 469855,
+        "from_site": {
+          "location": {
+            "column": 15,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 105
+          },
+          "ptx": {
+            "instruction_index": 2717,
+            "occurrence": 0,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 270722,
+        "to_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 98
+          },
+          "ptx": {
+            "instruction_index": 1705,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 469853,
+        "from_site": {
+          "location": {
+            "column": 15,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 105
+          },
+          "ptx": {
+            "instruction_index": 2714,
+            "occurrence": 0,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 270702,
+        "to_site": {
+          "location": {
+            "column": 15,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 101
+          },
+          "ptx": {
+            "instruction_index": 1690,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 719524,
+        "from_site": {
+          "location": {
+            "column": 14,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 71
+          },
+          "ptx": {
+            "instruction_index": 2288,
+            "occurrence": 2,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 475356,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 70
+          },
+          "ptx": {
+            "instruction_index": 1774,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 719550,
+        "from_site": {
+          "location": {
+            "column": 14,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 71
+          },
+          "ptx": {
+            "instruction_index": 2288,
+            "occurrence": 3,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 475360,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 70
+          },
+          "ptx": {
+            "instruction_index": 1777,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 719565,
+        "from_site": {
+          "location": {
+            "column": 15,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 101
+          },
+          "ptx": {
+            "instruction_index": 2255,
+            "occurrence": 4,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 475340,
+        "to_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 98
+          },
+          "ptx": {
+            "instruction_index": 1762,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 719580,
+        "from_site": {
+          "location": {
+            "column": 15,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 101
+          },
+          "ptx": {
+            "instruction_index": 2255,
+            "occurrence": 5,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 475344,
+        "to_site": {
+          "location": {
+            "column": 17,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 98
+          },
+          "ptx": {
+            "instruction_index": 1765,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 719578,
+        "from_site": {
+          "location": {
+            "column": 15,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 101
+          },
+          "ptx": {
+            "instruction_index": 2252,
+            "occurrence": 5,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 475324,
+        "to_site": {
+          "location": {
+            "column": 15,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 101
+          },
+          "ptx": {
+            "instruction_index": 1750,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 719601,
+        "from_site": {
+          "location": {
+            "column": 14,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 71
+          },
+          "ptx": {
+            "instruction_index": 2575,
+            "occurrence": 0,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 475276,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 70
+          },
+          "ptx": {
+            "instruction_index": 1714,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      },
+      {
+        "failed_target_count": 1,
+        "from_instruction": 719613,
+        "from_site": {
+          "location": {
+            "column": 14,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 71
+          },
+          "ptx": {
+            "instruction_index": 2626,
+            "occurrence": 0,
+            "opcode": "tcgen05.commit.cta_group::1.mbarrier::arrive::one.shared::cluster.b64"
+          }
+        },
+        "kind": "mbarrier_final_invalidation",
+        "message": "Every operation on the mbarrier must finish before its final invalidation.",
+        "to_instruction": 475280,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-pytorchtriton-20261122/src/triton/python/tutorials/06-fused-attention.py",
+            "line": 70
+          },
+          "ptx": {
+            "instruction_index": 1717,
+            "occurrence": 0,
+            "opcode": "mbarrier.inval.shared::cta.b64"
+          }
+        }
+      }
+    ],
+    "failed_required_orders_count": 150,
+    "failed_required_orders_sample_limit": 32,
+    "failed_required_orders_truncated": true
+  },
+  "frontend_assumptions": {
+    "assertion_failure_forms": [
+      "trap",
+      "__assertfail"
+    ],
+    "assertion_uses": 0,
+    "atomic_uses": 0,
+    "bounded_loop_uses": 0,
+    "clc_failure": true,
+    "clc_uses": 0,
+    "data_branch_decisions": [],
+    "election_policy": {
+      "fallback": "lowest_member",
+      "preferred_lane": 0,
+      "strategy": "preferred_member"
+    },
+    "election_uses": 204800,
+    "fixed_election": true,
+    "isolated_launch": true,
+    "noalias_unbounded": false,
+    "opaque_compute_regions": [],
+    "pointer_contract": {
+      "aliasing": "distinct_objects_noalias",
+      "extent_bytes": "unbounded"
+    },
+    "representative_branch_uses": 0,
+    "trap_only_equality_assertions_hold": true
+  },
+  "internal": {
+    "address_model": {
+      "address_invariants": [],
+      "kind": "symbolic",
+      "layers": [
+        0,
+        2
+      ],
+      "solver": "z3",
+      "solver_rlimit": 100000
+    },
+    "counts": {
+      "edges": 30861256,
+      "events": 11235488,
+      "instructions": 2190720,
+      "threads": 3072
+    },
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "incomplete"
+            },
+            "prerequisite_result": "invalid_lifecycle"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "error": {
+      "code": "barrier_completion_before_invalidation_not_proven",
+      "message": "Every operation on the mbarrier must finish before its final invalidation."
+    },
+    "frontend": {
+      "cluster_completion_joins": 0,
+      "cta_count": 16,
+      "diagnostic_sample_count": 0,
+      "executed_records": 12963632,
+      "implementation": "cpp",
+      "lowered_instruction_count": 2190720,
+      "thread_count": 6144
+    },
+    "frontend_value_validation": {
+      "required_orders": 6144,
+      "status": "pending"
+    },
+    "hb_queries": {
+      "required_orders": {
+        "algorithm": "member-relations",
+        "batches": 36,
+        "edge_visits": 29048868,
+        "member_enumerations": 0,
+        "request_construction": {
+          "concrete_pair_materializations": 0,
+          "endpoint_reads": 423408,
+          "family_requests": 23176,
+          "logical_orders": 2228936,
+          "owner_bindings": 236920,
+          "stored_orders": 170536
+        }
+      }
+    },
+    "implementation": "cpp",
+    "memory_analysis_complete": false,
+    "mma_operand_ordering": {},
+    "mode": "verify",
+    "peak_footprint_mib": 5105.42578125,
+    "required_order_domains": 170536,
+    "required_orders": 2228936,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "binding_diagnostic_count": 0,
+      "binding_diagnostics": [],
+      "execution_cohorts": 152,
+      "mapping_complete": true,
+      "memory_binding_stored_rows": 2807624,
+      "memory_binding_templates": 44833,
+      "memory_bindings": 3083856,
+      "memory_linking_templates_used": true,
+      "synchronization_groups": 57552,
+      "synchronization_groups_materialized": true,
+      "synthetic_synchronization_nodes": 3432,
+      "thread_prefix_groups": 1675821,
+      "value_diagnostic_count": 0,
+      "value_diagnostics": []
+    },
+    "source_violations": [],
+    "stage": "lifecycle_check",
+    "synchronization_input": {
+      "compute_access_binding": "after_happens_before",
+      "kind": "ordering_endpoints",
+      "memory_address_payloads": false
+    },
+    "template_execution": {
+      "completed_ctas": 16,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 13451264,
+      "path_entries": 383156,
+      "record_bindings": 931156,
+      "record_nodes": 376248,
+      "splits": 160,
+      "template_steps": 386774,
+      "thread_memberships": 6144,
+      "value_nodes": 431758
+    },
+    "thread_record_compression": {
+      "completed_ctas": 16,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 12963632,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "incomplete"
+            },
+            "prerequisite_result": "invalid_lifecycle",
+            "prerequisite_status": "unsafe_lifecycle"
+          },
+          "stage": "pipeline"
+        }
+      ],
+      "equivalence_check": "blocked",
+      "prerequisite_status": "unsafe_lifecycle"
+    },
+    "value_ir_instance_count": 16674148,
+    "value_ir_node_count": 1281944,
+    "value_view_complete": true
+  },
+  "peak_rss_mib": 5176.953125,
+  "pipeline_elapsed_seconds": 39.423605063,
+  "result": "invalid_lifecycle",
+  "rss_limit_mib": 85274,
+  "schema": "spverify.native-result/v1",
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "verification_limitations": [],
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.51
+}

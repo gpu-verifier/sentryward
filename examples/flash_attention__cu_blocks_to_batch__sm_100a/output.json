@@ -1,0 +1,193 @@
+{
+  "assumption_hints": [
+    {
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "message": "Supply the missing control input for exact analysis. This assumption applies only if CFG classification identifies the corresponding structured control; polling and unclassified loops remain unsupported.",
+      "suggested_value": true
+    },
+    {
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "message": "Supply the missing control input for exact analysis. This assumption applies only if CFG classification identifies the corresponding structured control; polling and unclassified loops remain unsupported.",
+      "suggested_value": true
+    }
+  ],
+  "assumptions": [
+    {
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": null
+    },
+    {
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": null
+    },
+    {
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": null
+    },
+    {
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "not_run"
+  },
+  "diagnostics": [
+    {
+      "code": "control_predicate_not_static",
+      "details": {
+        "internal_stage": "ptx_execution",
+        "location": {
+          "column": 0,
+          "file": "corpus/flash_attention__cu_blocks_to_batch__sm_100a.ptx",
+          "line": 60
+        },
+        "required_parameters": []
+      },
+      "message": "control predicate is not statically determined",
+      "stage": "synchronization"
+    }
+  ],
+  "internal": {
+    "details": {
+      "required_parameters": []
+    },
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "not_run"
+            },
+            "prerequisite_result": "unsupported"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "frontend": {},
+    "implementation": "cpp",
+    "location": {
+      "column": 0,
+      "file": "corpus/flash_attention__cu_blocks_to_batch__sm_100a.ptx",
+      "line": 60
+    },
+    "memory_analysis_complete": false,
+    "peak_footprint_mib": 17.85546875,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "execution_cohorts": 0,
+      "mapping_complete": false,
+      "memory_binding_stored_rows": 0,
+      "memory_binding_templates": 0,
+      "memory_bindings": 0,
+      "memory_linking_templates_used": false,
+      "synchronization_groups": 0,
+      "synchronization_groups_materialized": false,
+      "synthetic_synchronization_nodes": 0,
+      "thread_prefix_groups": 0
+    },
+    "stage": "ptx_execution",
+    "template_execution": {
+      "completed_ctas": 0,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 0,
+      "path_entries": 0,
+      "record_bindings": 0,
+      "record_nodes": 0,
+      "splits": 0,
+      "template_steps": 0,
+      "thread_memberships": 0,
+      "value_nodes": 0
+    },
+    "thread_record_compression": {
+      "completed_ctas": 0,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 0,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "not_run"
+            },
+            "prerequisite_result": "unsupported",
+            "prerequisite_status": "ptx_execution_unsupported"
+          },
+          "stage": "pipeline"
+        }
+      ],
+      "equivalence_check": "blocked",
+      "prerequisite_status": "ptx_execution_unsupported"
+    },
+    "value_ir_instance_count": 0,
+    "value_ir_node_count": 0,
+    "value_view_complete": false
+  },
+  "peak_rss_mib": 23.171875,
+  "pipeline_elapsed_seconds": 0.002951189,
+  "result": "unsupported",
+  "rss_limit_mib": 85274,
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.52
+}

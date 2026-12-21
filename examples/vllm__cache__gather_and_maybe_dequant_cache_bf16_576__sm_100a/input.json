@@ -1,0 +1,190 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN4vllm35gather_and_maybe_dequant_cache_pageI13__nv_bfloat16S1_LNS_18Fp8KVCacheDataTypeE0ELi576EEEvPKT0_PT_PKiS9_iiillllPKfS9_",
+  "launch": {
+    "grid_dim": [
+      12,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 4
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "value": 256
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "value": 64
+    },
+    {
+      "parameter": 7,
+      "type": "u64",
+      "value": 2
+    },
+    {
+      "parameter": 8,
+      "type": "u64",
+      "value": 36864
+    },
+    {
+      "parameter": 9,
+      "type": "u64",
+      "value": 576
+    },
+    {
+      "parameter": 10,
+      "type": "u64",
+      "value": 576
+    },
+    {
+      "parameter": 12,
+      "type": "pointer",
+      "value": null
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "src_cache",
+      "name": "src_cache"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "dst",
+      "name": "dst"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "block_table",
+      "name": "block_table"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "cu_seq_lens",
+      "name": "cu_seq_lens"
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "num_reqs"
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "name": "num_tokens"
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "name": "block_size"
+    },
+    {
+      "parameter": 7,
+      "type": "u64",
+      "name": "block_table_stride"
+    },
+    {
+      "parameter": 8,
+      "type": "u64",
+      "name": "cache_block_stride"
+    },
+    {
+      "parameter": 9,
+      "type": "u64",
+      "name": "cache_entry_stride"
+    },
+    {
+      "parameter": 10,
+      "type": "u64",
+      "name": "dst_entry_stride"
+    },
+    {
+      "parameter": 11,
+      "type": "pointer",
+      "space": "global",
+      "object": "scale",
+      "name": "scale"
+    }
+  ],
+  "shape_arrays": [
+    {
+      "parameter": 3,
+      "offset": 0,
+      "element_type": "s32",
+      "shapes": [
+        [
+          0
+        ],
+        [
+          64
+        ],
+        [
+          128
+        ],
+        [
+          192
+        ],
+        [
+          256
+        ]
+      ]
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "cu_seq_lens",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "cu_seq_lens",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 256
+    },
+    {
+      "object": "block_table",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "block_table",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 7
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

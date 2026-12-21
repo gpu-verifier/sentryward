@@ -1,0 +1,109 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "sparse_mla_fwd_kernel",
+  "launch": {
+    "grid_dim": [
+      128,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 231424
+  },
+  "arguments": [
+    {
+      "parameter": 5,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "value": 64
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "value": 1024
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "Indices",
+      "name": "Indices"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "KV",
+      "name": "KV"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "Lse",
+      "name": "Lse"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "Output",
+      "name": "Output"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "Q",
+      "name": "Q"
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "name": "batch"
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "name": "seq_len"
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "name": "seq_len_kv"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "Indices",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "Indices",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 1024
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

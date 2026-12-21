@@ -1,0 +1,158 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global5:input": "input",
+      "6:global13:x_offsets_ptr": "x_offsets_ptr"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:input": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      },
+      "6:global13:x_offsets_ptr": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global5:input": "input",
+      "6:global13:x_offsets_ptr": "x_offsets_ptr"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:input": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      },
+      "6:global13:x_offsets_ptr": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "async_gather_kernel_param_1+0": {
+        "type": "b32",
+        "literal": "128"
+      },
+      "async_gather_kernel_param_3+0": {
+        "type": "b32",
+        "literal": "1024"
+      },
+      "async_gather_kernel_param_4+0": {
+        "type": "b32",
+        "literal": "1024"
+      },
+      "async_gather_kernel_param_5+0": {
+        "type": "b64",
+        "literal": "1024"
+      },
+      "async_gather_kernel_param_6+0": {
+        "type": "b64",
+        "literal": "1"
+      },
+      "async_gather_kernel_param_8+0": {
+        "type": "b32",
+        "literal": "0"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global7:out_ptr",
+    "right_allocation": "6:global7:out_ptr",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      128,
+      128
+    ],
+    "left_strides_bytes": [
+      256,
+      2
+    ],
+    "right_strides_bytes": [
+      256,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "input",
+        "allocation": "6:global5:input",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "x_offsets",
+        "allocation": "6:global13:x_offsets_ptr",
+        "dtype": "int32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tritongluon__tutorial09_tma_gather_scatter__async_gather_kernel_bf16__sm_100a.ptx",
+    "optimized_input": "examples/tritongluon__tutorial09_tma_gather_scatter__async_gather_kernel_bf16__sm_100a/input.json",
+    "optimized_input_sha256": "0dbf75e8d48fcaa5b76c16fe3d757c616ff9d52f9ff1bd9b07cbcd0aeabdcb2e",
+    "ptx_sha256": "fef89576838d24670cfd5029625a13853f2a26430c4394092f8a69228eb09f7e",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "python/tutorials/gluon/09-tma-gather-scatter.py async_gather_kernel (Triton 3.9.0+git59231e10, ptxas 13.5, PTX ISA 9.5); instantiation: bf16 (the upstream test dtypes are bf16/fp32; no fp16 case), BLOCK_X=128 BLOCK_Y=128 y_offset=0, 1024x1024",
+    "upstream": [
+      "https://github.com/triton-lang/triton/blob/59231e1093a6a66fed065821231d488cc881b123/python/tutorials/gluon/09-tma-gather-scatter.py"
+    ],
+    "scope": "bf16 input [1024, 1024] row-major through a [1, 128]-block TMA descriptor (compiler box [1, 64], 128B swizzle), BLOCK_X=128 BLOCK_Y=128, y_offset=0, out [128, 128] (upstream test_async_gather point). x_offsets: 128 int32 row indices declared in [0, 1023] (valid rows of the gathered tensor; the upstream test also feeds out-of-range rows to exercise TMA zero fill, which this scenario does not cover). Launch from the compiler record: grid [1, 1, 1], block [128, 1, 1], cluster [1, 1, 1], dynamic smem 32776; TMA boxes/swizzle from tensordesc_meta; scratch pointers null (sizes 0).",
+    "notes": "out[i, :] = input[x_offsets[i], 0:128]."
+  }
+}

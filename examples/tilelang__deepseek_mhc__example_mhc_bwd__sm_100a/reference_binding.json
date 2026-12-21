@@ -1,0 +1,159 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global3:out": "out",
+      "6:global4:dout": "dout"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global3:out": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          2048,
+          16,
+          16
+        ],
+        "source_strides_bytes": [
+          1024,
+          64,
+          4
+        ],
+        "target_strides_bytes": [
+          1024,
+          64,
+          4
+        ]
+      },
+      "6:global4:dout": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          2048,
+          16,
+          16
+        ],
+        "source_strides_bytes": [
+          1024,
+          64,
+          4
+        ],
+        "target_strides_bytes": [
+          1024,
+          64,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global3:out": "out",
+      "6:global4:dout": "dout"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global3:out": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          2048,
+          16,
+          16
+        ],
+        "source_strides_bytes": [
+          1024,
+          64,
+          4
+        ],
+        "target_strides_bytes": [
+          1024,
+          64,
+          4
+        ]
+      },
+      "6:global4:dout": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          2048,
+          16,
+          16
+        ],
+        "source_strides_bytes": [
+          1024,
+          64,
+          4
+        ],
+        "target_strides_bytes": [
+          1024,
+          64,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "sinkhorn_bwd_implicit_cg_kernel_param_3+0": {
+        "type": "u32",
+        "literal": "2048"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global3:res",
+    "right_allocation": "6:global3:res",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      2048,
+      16,
+      16
+    ],
+    "left_strides_bytes": [
+      1024,
+      64,
+      4
+    ],
+    "right_strides_bytes": [
+      1024,
+      64,
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "out",
+        "allocation": "6:global3:out",
+        "dtype": "float32"
+      },
+      {
+        "name": "dout",
+        "allocation": "6:global4:dout",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tilelang__deepseek_mhc__example_mhc_bwd__sm_100a.ptx",
+    "optimized_input": "examples/tilelang__deepseek_mhc__example_mhc_bwd__sm_100a/input.json",
+    "optimized_input_sha256": "541a39fb31b205889df5bb637a6b0bff04235908cd23f64841bba01222458b10",
+    "ptx_sha256": "263f41d554adbe1ce3c43814363aa2f17d2dfdc2d872ca9647ebba2dda677f53",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "examples/deepseek_mhc/example_mhc_bwd.py entry sinkhorn_bwd_implicit_cg_kernel (TileLang 0.1.15+git439e5cec, sm_100a)",
+    "upstream": [
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/deepseek_mhc/example_mhc_bwd.py"
+    ],
+    "scope": "seqlen 2048, n_stream 16, tilesize 32, 128 threads.",
+    "notes": "Kernel arguments (out, dout) -> res = dL/dM; reference = exact implicit Sinkhorn gradient (minimum-norm solve of the fixed-point system)."
+  }
+}

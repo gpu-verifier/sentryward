@@ -1,0 +1,125 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global5:probs": "probs"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:probs": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4,
+          32000
+        ],
+        "source_strides_bytes": [
+          128000,
+          4
+        ],
+        "target_strides_bytes": [
+          128000,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global5:probs": "probs"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:probs": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4,
+          32000
+        ],
+        "source_strides_bytes": [
+          128000,
+          4
+        ],
+        "target_strides_bytes": [
+          128000,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN10flashinfer8sampling34RadixTopKRenormProbKernel_MultiCTAILj1024ELj4ELb1ELb0EfiEEvPT3_S3_PT4_jjjPNS0_13RadixRowStateEjj_param_3+0": {
+        "type": "u32",
+        "literal": "50"
+      },
+      "_ZN10flashinfer8sampling34RadixTopKRenormProbKernel_MultiCTAILj1024ELj4ELb1ELb0EfiEEvPT3_S3_PT4_jjjPNS0_13RadixRowStateEjj_param_4+0": {
+        "type": "u32",
+        "literal": "32000"
+      },
+      "_ZN10flashinfer8sampling34RadixTopKRenormProbKernel_MultiCTAILj1024ELj4ELb1ELb0EfiEEvPT3_S3_PT4_jjjPNS0_13RadixRowStateEjj_param_5+0": {
+        "type": "u32",
+        "literal": "4"
+      },
+      "_ZN10flashinfer8sampling34RadixTopKRenormProbKernel_MultiCTAILj1024ELj4ELb1ELb0EfiEEvPT3_S3_PT4_jjjPNS0_13RadixRowStateEjj_param_7+0": {
+        "type": "u32",
+        "literal": "32000"
+      },
+      "_ZN10flashinfer8sampling34RadixTopKRenormProbKernel_MultiCTAILj1024ELj4ELb1ELb0EfiEEvPT3_S3_PT4_jjjPNS0_13RadixRowStateEjj_param_8+0": {
+        "type": "u32",
+        "literal": "1"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global12:renorm_probs",
+    "right_allocation": "6:global12:renorm_probs",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      4,
+      32000
+    ],
+    "left_strides_bytes": [
+      128000,
+      4
+    ],
+    "right_strides_bytes": [
+      128000,
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "probs",
+        "allocation": "6:global5:probs",
+        "dtype": "float32"
+      },
+      {
+        "name": "top_k",
+        "parameter": 3
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/flashinfer__sampling__top_k_renorm_probs_f32_v32000_single_cta__sm_100a.ptx",
+    "optimized_input": "examples/flashinfer__sampling__top_k_renorm_probs_f32_v32000_single_cta__sm_100a/input.json",
+    "optimized_input_sha256": "bf37738eb66f76dfc5bbf350b24175aaa13e387d9d47a08198f6bf3486d130f1",
+    "ptx_sha256": "46a9925def7ae543c9d5e8ed45d4e11de71f206ff5c1adfdf6e6c975d3382998",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "RadixTopKRenormProbKernel_MultiCTA<1024, vec 4, SINGLE_CTA, not deterministic, float, int> (include/flashinfer/topk.cuh), launcher RadixTopKRenormProbMultiCTA; flashinfer.sampling.top_k_renorm_probs",
+    "upstream": [
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/include/flashinfer/topk.cuh#L1608-L1700",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/include/flashinfer/topk.cuh#L1883-L1942",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/csrc/renorm.cu#L61-L86"
+    ],
+    "scope": "probs f32 [4, 32000], scalar top_k 50 (test_sampling style), single-CTA regime (32000 floats fit one CTA), chunk_size 32000, ctas_per_group 1; grid 4, block 1024, dynamic smem 130080; row_states declared but unused.",
+    "notes": "renorm[r, i] = p[r, i] / sum_{j: p_j >= pivot} p[r, j] if p[r, i] >= pivot else 0, pivot = k-th largest of row r."
+  }
+}

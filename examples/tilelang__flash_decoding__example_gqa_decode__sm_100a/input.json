@@ -1,0 +1,104 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "flashattn_gqa_decode_split_kernel",
+  "launch": {
+    "grid_dim": [
+      1,
+      8,
+      8
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 147456
+  },
+  "arguments": [],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "K",
+      "name": "K"
+    },
+    {
+      "parameter": 1,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "Output_partial"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "Q",
+      "name": "Q"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "V",
+      "name": "V"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "glse",
+      "name": "glse"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "mask",
+      "name": "mask"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 1,
+      "object": "Output_partial",
+      "element_type": "f16",
+      "global_shape": [
+        128,
+        32,
+        8,
+        1
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        2048,
+        256,
+        65536
+      ],
+      "box_shape": [
+        128,
+        4,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "none",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

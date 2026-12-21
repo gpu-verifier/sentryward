@@ -1,0 +1,908 @@
+{
+  "assumption_dependent": true,
+  "assumption_reporting": "triggered=null means applicability was not measured or analysis was not reached",
+  "assumptions": [
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": true
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "failed"
+  },
+  "diagnostics": [
+    {
+      "code": "issue_not_ordered_before_next_phase",
+      "details": {
+        "internal_stage": "synchronization_check",
+        "issue": 4234,
+        "phase": {
+          "barrier": 16,
+          "generation": 1
+        },
+        "required_events": {
+          "events": [
+            280063,
+            280780
+          ],
+          "total": 2,
+          "truncated": false
+        }
+      },
+      "message": "Wait check failed: issue_not_ordered_before_next_phase.",
+      "stage": "synchronization"
+    }
+  ],
+  "evidence": {
+    "counterexample": {
+      "candidate_order": {
+        "events": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          3888,
+          3891,
+          3889,
+          3890,
+          3892,
+          3893,
+          3894,
+          7750,
+          7753,
+          7751,
+          7752,
+          7754,
+          7755,
+          7756,
+          11612,
+          11615,
+          11613,
+          11614,
+          11616,
+          11617,
+          11618,
+          15474,
+          15477,
+          15475,
+          15476
+        ],
+        "total": 289739,
+        "truncated": true
+      },
+      "candidate_order_preserved": true,
+      "executed_prefix": {
+        "events": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          3888,
+          3891,
+          3889,
+          3890,
+          3892,
+          3893,
+          3894,
+          7750,
+          7753,
+          7751,
+          7752,
+          7754,
+          7755,
+          7756,
+          11612,
+          11615,
+          11613,
+          11614,
+          11616,
+          11617,
+          11618,
+          15474,
+          15477,
+          15475,
+          15476
+        ],
+        "total": 112649,
+        "truncated": true
+      },
+      "first_unexecuted": 4235,
+      "replayed_candidate_order": {
+        "events": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          3888,
+          3891,
+          3889,
+          3890,
+          3892,
+          3893,
+          3894,
+          7750,
+          7753,
+          7751,
+          7752,
+          7754,
+          7755,
+          7756,
+          11612,
+          11615,
+          11613,
+          11614,
+          11616,
+          11617,
+          11618,
+          15474,
+          15477,
+          15475,
+          15476
+        ],
+        "total": 289540,
+        "truncated": true
+      },
+      "unexecuted_candidate": {
+        "events": [
+          4235,
+          4236,
+          4237,
+          4238,
+          4239,
+          4240,
+          4241,
+          4242,
+          4243,
+          4244,
+          4245,
+          4246,
+          4247,
+          4248,
+          4249,
+          4250,
+          4251,
+          4252,
+          4253,
+          4254,
+          4255,
+          4256,
+          391,
+          392,
+          395,
+          396,
+          397,
+          398,
+          399,
+          400,
+          401,
+          402
+        ],
+        "total": 177027,
+        "truncated": true
+      }
+    },
+    "provenance_events_total": 289739,
+    "rejection": {
+      "code": "issue_not_ordered_before_next_phase",
+      "issue": 4234,
+      "message": "Wait check failed: issue_not_ordered_before_next_phase.",
+      "phase": {
+        "barrier": 16,
+        "generation": 1
+      },
+      "required_events": {
+        "events": [
+          280063,
+          280780
+        ],
+        "total": 2,
+        "truncated": false
+      }
+    },
+    "rejection_kind": "wait_condition",
+    "source_event_scope": "reported_witness_events",
+    "source_events": [
+      {
+        "column": 2,
+        "event": 0,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 0,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 1,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 0,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 2,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 0,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 3,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 0,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 4,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 1,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 5,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 1,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 6,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 2,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 391,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 131,
+        "line": 1125
+      },
+      {
+        "column": 2,
+        "event": 392,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 132,
+        "line": 1130
+      },
+      {
+        "column": 2,
+        "event": 395,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 132,
+        "line": 1130
+      },
+      {
+        "column": 2,
+        "event": 396,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 132,
+        "line": 1130
+      },
+      {
+        "column": 2,
+        "event": 397,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 132,
+        "line": 1130
+      },
+      {
+        "column": 2,
+        "event": 398,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 132,
+        "line": 1130
+      },
+      {
+        "column": 2,
+        "event": 399,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 132,
+        "line": 1130
+      },
+      {
+        "column": 2,
+        "event": 400,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 132,
+        "line": 1130
+      },
+      {
+        "column": 2,
+        "event": 401,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 132,
+        "line": 1130
+      },
+      {
+        "column": 2,
+        "event": 402,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 132,
+        "line": 1130
+      },
+      {
+        "column": 2,
+        "event": 3888,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 317,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 3889,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 317,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 3890,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 317,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 3891,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 317,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 3892,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 318,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 3893,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 318,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 3894,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 319,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 4234,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 416,
+        "line": 923
+      },
+      {
+        "column": 2,
+        "event": 4235,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 416,
+        "line": 923
+      },
+      {
+        "column": 2,
+        "event": 4236,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 417,
+        "line": 931
+      },
+      {
+        "column": 2,
+        "event": 4237,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 417,
+        "line": 931
+      },
+      {
+        "column": 2,
+        "event": 4238,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 418,
+        "line": 933
+      },
+      {
+        "column": 2,
+        "event": 4239,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 418,
+        "line": 933
+      },
+      {
+        "column": 2,
+        "event": 4240,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 419,
+        "line": 935
+      },
+      {
+        "column": 2,
+        "event": 4241,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 419,
+        "line": 935
+      },
+      {
+        "column": 2,
+        "event": 4242,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 420,
+        "line": 937
+      },
+      {
+        "column": 2,
+        "event": 4243,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 420,
+        "line": 937
+      },
+      {
+        "column": 2,
+        "event": 4244,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 421,
+        "line": 938
+      },
+      {
+        "column": 2,
+        "event": 4245,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 421,
+        "line": 938
+      },
+      {
+        "column": 2,
+        "event": 4246,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 422,
+        "line": 1111
+      },
+      {
+        "column": 2,
+        "event": 4247,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 422,
+        "line": 1111
+      },
+      {
+        "column": 2,
+        "event": 4248,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 423,
+        "line": 1115
+      },
+      {
+        "column": 2,
+        "event": 4249,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 423,
+        "line": 1115
+      },
+      {
+        "column": 2,
+        "event": 4250,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 424,
+        "line": 1119
+      },
+      {
+        "column": 2,
+        "event": 4251,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 424,
+        "line": 1119
+      },
+      {
+        "column": 2,
+        "event": 4252,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 425,
+        "line": 1123
+      },
+      {
+        "column": 2,
+        "event": 4253,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 425,
+        "line": 1123
+      },
+      {
+        "column": 2,
+        "event": 4254,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 426,
+        "line": 1124
+      },
+      {
+        "column": 2,
+        "event": 4255,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 426,
+        "line": 1124
+      },
+      {
+        "column": 2,
+        "event": 4256,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 427,
+        "line": 1125
+      },
+      {
+        "column": 2,
+        "event": 7750,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 609,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 7751,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 609,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 7752,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 609,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 7753,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 609,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 7754,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 610,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 7755,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 610,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 7756,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 611,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 11612,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 901,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 11613,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 901,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 11614,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 901,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 11615,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 901,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 11616,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 902,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 11617,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 902,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 11618,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 903,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 15474,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 1193,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 15475,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 1193,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 15476,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 1193,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 15477,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 1193,
+        "line": 76
+      },
+      {
+        "column": 2,
+        "event": 280063,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 44521,
+        "line": 1293
+      },
+      {
+        "column": 2,
+        "event": 280780,
+        "file": "corpus/cutlass__cutedsl-dense-gemm-alpha-beta-persistent__f16-128x128__sm_100a.ptx",
+        "instruction": 44525,
+        "line": 1301
+      }
+    ],
+    "synthetic_events": [],
+    "unmapped_witness_events": [],
+    "witness_event_list_limit": 32,
+    "witness_event_lists_truncated": true
+  },
+  "frontend_assumptions": {
+    "assertion_failure_forms": [
+      "trap",
+      "__assertfail"
+    ],
+    "assertion_uses": 0,
+    "atomic_uses": 0,
+    "bounded_loop_uses": 0,
+    "clc_failure": true,
+    "clc_uses": 0,
+    "data_branch_decisions": [],
+    "election_policy": {
+      "fallback": "lowest_member",
+      "preferred_lane": 0,
+      "strategy": "preferred_member"
+    },
+    "election_uses": 42496,
+    "fixed_election": true,
+    "isolated_launch": true,
+    "noalias_unbounded": false,
+    "opaque_compute_regions": [],
+    "pointer_contract": {
+      "aliasing": "distinct_objects_noalias",
+      "extent_bytes": "unbounded"
+    },
+    "representative_branch_uses": 0,
+    "trap_only_equality_assertions_hold": true
+  },
+  "internal": {
+    "address_model": {
+      "address_invariants": [],
+      "kind": "symbolic",
+      "layers": [
+        0,
+        2
+      ],
+      "solver": "z3",
+      "solver_rlimit": 100000
+    },
+    "counts": {
+      "edges": 717277,
+      "events": 289702,
+      "instructions": 47426,
+      "threads": 224
+    },
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "failed"
+            },
+            "prerequisite_result": "not_wellsynced"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "frontend": {
+      "cluster_completion_joins": 0,
+      "cta_count": 16,
+      "diagnostic_sample_count": 0,
+      "executed_records": 2775728,
+      "implementation": "cpp",
+      "lowered_instruction_count": 47426,
+      "thread_count": 3584
+    },
+    "implementation": "cpp",
+    "memory_analysis_complete": false,
+    "mma_operand_ordering": {},
+    "mode": "verify",
+    "peak_footprint_mib": 357.99609375,
+    "required_order_domains": 592,
+    "required_orders": 17952,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "binding_diagnostic_count": 0,
+      "binding_diagnostics": [],
+      "execution_cohorts": 19,
+      "mapping_complete": true,
+      "memory_binding_stored_rows": 83595,
+      "memory_binding_templates": 2830,
+      "memory_bindings": 168225,
+      "memory_linking_templates_used": true,
+      "synchronization_groups": 1717,
+      "synchronization_groups_materialized": true,
+      "synthetic_synchronization_nodes": 17,
+      "thread_prefix_groups": 84469,
+      "value_diagnostic_count": 0,
+      "value_diagnostics": []
+    },
+    "source_violations": [],
+    "stage": "synchronization_check",
+    "synchronization_input": {
+      "compute_access_binding": "after_happens_before",
+      "kind": "ordering_endpoints",
+      "memory_address_payloads": false
+    },
+    "template_execution": {
+      "completed_ctas": 16,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 2818272,
+      "path_entries": 108656,
+      "record_bindings": 164128,
+      "record_nodes": 96624,
+      "splits": 144,
+      "template_steps": 99472,
+      "thread_memberships": 3584,
+      "value_nodes": 61691
+    },
+    "thread_record_compression": {
+      "completed_ctas": 16,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 2775728,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "failed"
+            },
+            "prerequisite_result": "not_wellsynced",
+            "prerequisite_status": "not_wellsynced"
+          },
+          "stage": "pipeline"
+        }
+      ],
+      "equivalence_check": "blocked",
+      "prerequisite_status": "not_wellsynced"
+    },
+    "value_ir_instance_count": 692150,
+    "value_ir_node_count": 77678,
+    "value_view_complete": true
+  },
+  "peak_rss_mib": 395.80078125,
+  "pipeline_elapsed_seconds": 1.032054423,
+  "result": "not_wellsynced",
+  "rss_limit_mib": 85274,
+  "schema": "spverify.native-result/v1",
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "verification_limitations": [],
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.53
+}

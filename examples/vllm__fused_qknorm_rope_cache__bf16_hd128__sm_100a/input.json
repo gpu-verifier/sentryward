@@ -1,0 +1,345 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN4vllm66_GLOBAL__N__995c960d_33_fused_qknorm_rope_cache_kernel_cu_4486540924qknorm_rope_cache_kernelIN3c108BFloat16EffLi128ELb0ELb0ELb0EEEvPKvPvS6_S6_S5_S5_S5_S5_PKlS8_S6_S6_llllllllliiiiiififPKfSA_f",
+  "launch": {
+    "grid_dim": [
+      96,
+      1,
+      1
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 12,
+      "type": "u64",
+      "value": 6144
+    },
+    {
+      "parameter": 13,
+      "type": "u64",
+      "value": 4096
+    },
+    {
+      "parameter": 14,
+      "type": "u64",
+      "value": 1024
+    },
+    {
+      "parameter": 15,
+      "type": "u64",
+      "value": 1024
+    },
+    {
+      "parameter": 16,
+      "type": "u64",
+      "value": 64
+    },
+    {
+      "parameter": 17,
+      "type": "u64",
+      "value": 64
+    },
+    {
+      "parameter": 18,
+      "type": "u64",
+      "value": 16384
+    },
+    {
+      "parameter": 19,
+      "type": "u64",
+      "value": 1024
+    },
+    {
+      "parameter": 20,
+      "type": "u64",
+      "value": 128
+    },
+    {
+      "parameter": 21,
+      "type": "u32",
+      "value": 16
+    },
+    {
+      "parameter": 22,
+      "type": "u32",
+      "value": 16
+    },
+    {
+      "parameter": 23,
+      "type": "u32",
+      "value": 32
+    },
+    {
+      "parameter": 24,
+      "type": "u32",
+      "value": 8
+    },
+    {
+      "parameter": 25,
+      "type": "u32",
+      "value": 32
+    },
+    {
+      "parameter": 26,
+      "type": "u32",
+      "value": 16
+    },
+    {
+      "parameter": 27,
+      "type": "f32",
+      "value": 1e-06
+    },
+    {
+      "parameter": 28,
+      "type": "u32",
+      "value": 4
+    },
+    {
+      "parameter": 29,
+      "type": "f32",
+      "value": 0.0
+    },
+    {
+      "parameter": 30,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 31,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 32,
+      "type": "f32",
+      "value": 1.0
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "qkv",
+      "name": "qkv"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "q_out",
+      "name": "q_out"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "k_out",
+      "name": "k_out"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "v_out",
+      "name": "v_out"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "q_weight",
+      "name": "q_weight"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "k_weight",
+      "name": "k_weight"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "cos",
+      "name": "cos"
+    },
+    {
+      "parameter": 7,
+      "type": "pointer",
+      "space": "global",
+      "object": "sin",
+      "name": "sin"
+    },
+    {
+      "parameter": 8,
+      "type": "pointer",
+      "space": "global",
+      "object": "positions",
+      "name": "positions"
+    },
+    {
+      "parameter": 9,
+      "type": "pointer",
+      "space": "global",
+      "object": "slot_mapping",
+      "name": "slot_mapping"
+    },
+    {
+      "parameter": 10,
+      "type": "pointer",
+      "space": "global",
+      "object": "k_cache",
+      "name": "k_cache"
+    },
+    {
+      "parameter": 11,
+      "type": "pointer",
+      "space": "global",
+      "object": "v_cache",
+      "name": "v_cache"
+    },
+    {
+      "parameter": 12,
+      "type": "u64",
+      "name": "qkv_token_stride"
+    },
+    {
+      "parameter": 13,
+      "type": "u64",
+      "name": "q_token_stride"
+    },
+    {
+      "parameter": 14,
+      "type": "u64",
+      "name": "k_token_stride"
+    },
+    {
+      "parameter": 15,
+      "type": "u64",
+      "name": "v_token_stride"
+    },
+    {
+      "parameter": 16,
+      "type": "u64",
+      "name": "cos_token_stride"
+    },
+    {
+      "parameter": 17,
+      "type": "u64",
+      "name": "sin_token_stride"
+    },
+    {
+      "parameter": 18,
+      "type": "u64",
+      "name": "cache_block_stride"
+    },
+    {
+      "parameter": 19,
+      "type": "u64",
+      "name": "cache_page_stride"
+    },
+    {
+      "parameter": 20,
+      "type": "u64",
+      "name": "cache_head_stride"
+    },
+    {
+      "parameter": 21,
+      "type": "u32",
+      "name": "num_tokens"
+    },
+    {
+      "parameter": 22,
+      "type": "u32",
+      "name": "num_slots"
+    },
+    {
+      "parameter": 23,
+      "type": "u32",
+      "name": "num_q_heads"
+    },
+    {
+      "parameter": 24,
+      "type": "u32",
+      "name": "num_kv_heads"
+    },
+    {
+      "parameter": 25,
+      "type": "u32",
+      "name": "rotary_pairs"
+    },
+    {
+      "parameter": 26,
+      "type": "u32",
+      "name": "block_size"
+    },
+    {
+      "parameter": 27,
+      "type": "f32",
+      "name": "epsilon"
+    },
+    {
+      "parameter": 28,
+      "type": "u32",
+      "name": "block_size_shift"
+    },
+    {
+      "parameter": 29,
+      "type": "f32",
+      "name": "norm_weight_bias"
+    },
+    {
+      "parameter": 32,
+      "type": "f32",
+      "name": "q_scale"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "positions",
+      "element_type": "s64",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "positions",
+      "element_type": "s64",
+      "property": "upper_bound",
+      "value": 4095
+    },
+    {
+      "object": "slot_mapping",
+      "element_type": "s64",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "slot_mapping",
+      "element_type": "s64",
+      "property": "upper_bound",
+      "value": 31
+    },
+    {
+      "object": "slot_mapping",
+      "element_type": "s64",
+      "property": "injective"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

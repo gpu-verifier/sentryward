@@ -1,0 +1,186 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global6:logits": "logits",
+      "6:global10:row_starts": "row_starts",
+      "6:global8:row_ends": "row_ends"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:logits": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          256,
+          4096
+        ],
+        "source_strides_bytes": [
+          16384,
+          4
+        ],
+        "target_strides_bytes": [
+          16384,
+          4
+        ]
+      },
+      "6:global10:row_starts": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          256
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global8:row_ends": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          256
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global6:logits": "logits",
+      "6:global10:row_starts": "row_starts",
+      "6:global8:row_ends": "row_ends"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:logits": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          256,
+          4096
+        ],
+        "source_strides_bytes": [
+          16384,
+          4
+        ],
+        "target_strides_bytes": [
+          16384,
+          4
+        ]
+      },
+      "6:global10:row_starts": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          256
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global8:row_ends": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          256
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN4vllm17topKPerRowPrefillILi512ELb0EEEvPKfPKiS4_Piiiii_param_4+0": {
+        "type": "u32",
+        "literal": "4096"
+      },
+      "_ZN4vllm17topKPerRowPrefillILi512ELb0EEEvPKfPKiS4_Piiiii_param_5+0": {
+        "type": "u32",
+        "literal": "1"
+      },
+      "_ZN4vllm17topKPerRowPrefillILi512ELb0EEEvPKfPKiS4_Piiiii_param_6+0": {
+        "type": "u32",
+        "literal": "2048"
+      },
+      "_ZN4vllm17topKPerRowPrefillILi512ELb0EEEvPKfPKiS4_Piiiii_param_7+0": {
+        "type": "u32",
+        "literal": "0"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global12:topk_indices",
+    "right_allocation": "6:global12:topk_indices",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      256,
+      2048
+    ],
+    "left_strides_bytes": [
+      8192,
+      4
+    ],
+    "right_strides_bytes": [
+      8192,
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "logits",
+        "allocation": "6:global6:logits",
+        "dtype": "float32"
+      },
+      {
+        "name": "row_starts",
+        "allocation": "6:global10:row_starts",
+        "dtype": "int32"
+      },
+      {
+        "name": "row_ends",
+        "allocation": "6:global8:row_ends",
+        "dtype": "int32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/vllm__dsa_topk__top_k_per_row_prefill__sm_100a.ptx",
+    "optimized_input": "examples/vllm__dsa_topk__top_k_per_row_prefill__sm_100a/input.json",
+    "optimized_input_sha256": "5ca3d15c2a4429cd5bb821689afb0d6ae1a24dab8f2c8af7e6d985c1526fa7ba",
+    "ptx_sha256": "cfc53149cdec221f41bf0d18b63d75158424d977e47dbdd15e1b96aef14e90b1",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "topKPerRowPrefill<512, false> (csrc/attention/dsa/topk/top_k_per_row.cu), launcher top_k_per_row_prefill L913-L940",
+    "upstream": [
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/csrc/attention/dsa/topk/top_k_per_row.cu",
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/vllm/model_executor/layers/indexer_topk.py#L402-L445"
+    ],
+    "scope": "256 rows x 4096 fp32 logits, topK 2048, strides (4096, 1), offsetIndex 0 (rows < 12288: one launch); grid 256 x 512, dynamic smem 8192. row_starts = torch.zeros_like(row_ends) when the caller passes None: declared in [0, 0]; row_ends (per-row causal ends) declared in [0, 4096].",
+    "notes": "Output = indices (relative to the row start) of the topK largest logits in [start, end); -1 fill when the row is shorter. The kernel's output order is not specified; the reference fixes one order (descending value, ties to the lower column)."
+  }
+}

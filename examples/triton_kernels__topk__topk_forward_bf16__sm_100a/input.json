@@ -1,0 +1,138 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_topk_forward",
+  "launch": {
+    "grid_dim": [
+      8,
+      1,
+      1
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 256
+  },
+  "arguments": [
+    {
+      "parameter": 1,
+      "type": "b32",
+      "value": 128
+    },
+    {
+      "parameter": 4,
+      "type": "b32",
+      "value": 4
+    },
+    {
+      "parameter": 6,
+      "type": "b32",
+      "value": 256
+    },
+    {
+      "parameter": 7,
+      "type": "b32",
+      "value": 256
+    },
+    {
+      "parameter": 8,
+      "type": "b32",
+      "value": 128
+    },
+    {
+      "parameter": 9,
+      "type": "b32",
+      "value": 0
+    },
+    {
+      "parameter": 10,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 11,
+      "type": "pointer",
+      "value": null
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "X",
+      "name": "X"
+    },
+    {
+      "parameter": 1,
+      "type": "b32",
+      "name": "stride_xm"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "Yv",
+      "name": "PeerYvs[0]"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "Yi",
+      "name": "PeerYis[0]"
+    },
+    {
+      "parameter": 4,
+      "type": "b32",
+      "name": "stride_ym"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "Bits",
+      "name": "PeerBits[0]"
+    },
+    {
+      "parameter": 6,
+      "type": "b32",
+      "name": "stride_rn"
+    },
+    {
+      "parameter": 7,
+      "type": "b32",
+      "name": "n_rows"
+    },
+    {
+      "parameter": 8,
+      "type": "b32",
+      "name": "n_expts_tot"
+    },
+    {
+      "parameter": 9,
+      "type": "b32",
+      "name": "dst_offs_m"
+    },
+    {
+      "parameter": 10,
+      "type": "pointer",
+      "name": "global_scratch"
+    },
+    {
+      "parameter": 11,
+      "type": "pointer",
+      "name": "profile_scratch"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

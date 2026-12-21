@@ -1,0 +1,455 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN7cutlass6KernelINS_4gemm6kernel11GemmGroupedINS1_11threadblock13MmaMultistageINS1_9GemmShapeILi128ELi128ELi32EEENS_9transform11threadblock28PredicatedTileAccessIteratorINS_11MatrixShapeILi128ELi32EEENS_6half_tENS_6layout8RowMajorELi1ENS8_29PitchLinearWarpRakedThreadMapINS_16PitchLinearShapeILi32ELi128EEELi128ENSH_ILi4ELi8EEELi8EEENS_5ArrayISD_Li8ELb0EEELb0ENSE_9NoPermuteEEENS9_25RegularTileAccessIteratorISC_SD_NSE_37RowMajorTensorOpMultiplicandCrosswiseILi16ELi32EEELi0ESK_Li16EEELNS_4arch14CacheOperation4KindE1ENSA_INSB_ILi32ELi128EEESD_SF_Li0ENSG_INSH_ILi128ELi32EEELi128ENSH_ILi8ELi4EEELi8EEESM_Lb0ESN_EENSP_ISW_SD_NSE_37RowMajorTensorOpMultiplicandCongruousILi16ELi64EEELi0ESZ_Li16EEELSV_1EfSF_NS4_9MmaPolicyINS1_4warp11MmaTensorOpINS6_ILi64ELi64ELi32EEESD_SR_SD_S12_fSF_NS15_17MmaTensorOpPolicyINST_3MmaINS6_ILi16ELi8ELi16EEELi32ESD_SF_SD_NSE_11ColumnMajorEfSF_NST_13OpMultiplyAddEEENSB_ILi1ELi1EEEEELi1ELb0EbEENSB_ILi0ELi0EEES1H_Li1EEELi3ELNS1_23SharedMemoryClearOptionE0EbEENS_8epilogue11threadblock8EpilogueIS7_S1G_Li1ENS1M_22PredicatedTileIteratorINS1M_26OutputTileOptimalThreadMapINS1M_15OutputTileShapeILi128ELi8ELi2ELi1ELi1EEENS1Q_ILi1ELi8ELi1ELi1ELi8EEELi128ELi8ELi16EEESD_Lb0ESN_Lb0EEENS1L_4warp24FragmentIteratorTensorOpIS17_S1A_fNSL_IfLi4ELb1EEESF_EENS1V_25TileIteratorTensorOpMixedIS17_S1A_fLi32ELi16ELi8ELi8ELb0EEENS1M_23SharedLoadIteratorMixedINS1T_18CompactedThreadMapEfLi32ELi16ELi8ELi8ELb0EEENS1L_6thread17LinearCombinationISD_Li8EffLNS24_9ScaleType4KindE0ELNS_15FloatRoundStyleE2ESD_EENSB_ILi0ELi8EEELi2ELi1EEENS4_37GemmBatchedIdentityThreadblockSwizzleELNS2_17GroupScheduleModeE0ELb0EEEEEvNT_6ParamsE",
+  "launch": {
+    "grid_dim": [
+      4,
+      1,
+      1
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 49168
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 4,
+      "offset": 8
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 16
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 24
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 4,
+      "offset": 32
+    },
+    {
+      "parameter": 0,
+      "type": "f32",
+      "value": 1.0,
+      "offset": 40
+    },
+    {
+      "parameter": 0,
+      "type": "f32",
+      "value": 0.0,
+      "offset": 44
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 48
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 56
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 64
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 72
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "pointer",
+      "object": "problem_sizes"
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "problem_visitor.problem_count",
+      "offset": 8
+    },
+    {
+      "parameter": 0,
+      "offset": 16,
+      "type": "pointer",
+      "name": "problem_visitor.workspace"
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "problem_visitor.tile_count",
+      "offset": 24
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "threadblock_count",
+      "offset": 32
+    },
+    {
+      "parameter": 0,
+      "type": "f32",
+      "name": "output_op.alpha",
+      "offset": 40
+    },
+    {
+      "parameter": 0,
+      "type": "f32",
+      "name": "output_op.beta",
+      "offset": 44
+    },
+    {
+      "parameter": 0,
+      "offset": 48,
+      "type": "pointer",
+      "name": "output_op.alpha_ptr"
+    },
+    {
+      "parameter": 0,
+      "offset": 56,
+      "type": "pointer",
+      "name": "output_op.beta_ptr"
+    },
+    {
+      "parameter": 0,
+      "offset": 64,
+      "type": "pointer",
+      "name": "output_op.alpha_ptr_array"
+    },
+    {
+      "parameter": 0,
+      "offset": 72,
+      "type": "pointer",
+      "name": "output_op.beta_ptr_array"
+    },
+    {
+      "parameter": 0,
+      "offset": 80,
+      "type": "pointer",
+      "object": "ptr_A.array"
+    },
+    {
+      "parameter": 0,
+      "offset": 88,
+      "type": "pointer",
+      "object": "ptr_B.array"
+    },
+    {
+      "parameter": 0,
+      "offset": 96,
+      "type": "pointer",
+      "object": "ptr_C.array"
+    },
+    {
+      "parameter": 0,
+      "offset": 104,
+      "type": "pointer",
+      "object": "ptr_D.array"
+    },
+    {
+      "parameter": 0,
+      "offset": 112,
+      "type": "pointer",
+      "object": "lda.array"
+    },
+    {
+      "parameter": 0,
+      "offset": 120,
+      "type": "pointer",
+      "object": "ldb.array"
+    },
+    {
+      "parameter": 0,
+      "offset": 128,
+      "type": "pointer",
+      "object": "ldc.array"
+    },
+    {
+      "parameter": 0,
+      "offset": 136,
+      "type": "pointer",
+      "object": "ldd.array"
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "problem_sizes",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "ptr_A.array",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "A0",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "A1",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "A2",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "A3",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "B0",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "B1",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "B2",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "B3",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "D0",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "D1",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "D2",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "D3",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    }
+  ],
+  "shape_arrays": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "element_type": "s32",
+      "shapes": [
+        [
+          128,
+          128,
+          64
+        ],
+        [
+          128,
+          128,
+          64
+        ],
+        [
+          128,
+          128,
+          64
+        ],
+        [
+          128,
+          128,
+          64
+        ]
+      ]
+    },
+    {
+      "parameter": 0,
+      "offset": 112,
+      "element_type": "s64",
+      "shapes": [
+        [
+          64
+        ],
+        [
+          64
+        ],
+        [
+          64
+        ],
+        [
+          64
+        ]
+      ]
+    },
+    {
+      "parameter": 0,
+      "offset": 120,
+      "element_type": "s64",
+      "shapes": [
+        [
+          128
+        ],
+        [
+          128
+        ],
+        [
+          128
+        ],
+        [
+          128
+        ]
+      ]
+    },
+    {
+      "parameter": 0,
+      "offset": 128,
+      "element_type": "s64",
+      "shapes": [
+        [
+          128
+        ],
+        [
+          128
+        ],
+        [
+          128
+        ],
+        [
+          128
+        ]
+      ]
+    },
+    {
+      "parameter": 0,
+      "offset": 136,
+      "element_type": "s64",
+      "shapes": [
+        [
+          128
+        ],
+        [
+          128
+        ],
+        [
+          128
+        ],
+        [
+          128
+        ]
+      ]
+    }
+  ],
+  "pointer_arrays": [
+    {
+      "parameter": 0,
+      "offset": 80,
+      "entries": [
+        {
+          "object": "A0"
+        },
+        {
+          "object": "A1"
+        },
+        {
+          "object": "A2"
+        },
+        {
+          "object": "A3"
+        }
+      ]
+    },
+    {
+      "parameter": 0,
+      "offset": 88,
+      "entries": [
+        {
+          "object": "B0"
+        },
+        {
+          "object": "B1"
+        },
+        {
+          "object": "B2"
+        },
+        {
+          "object": "B3"
+        }
+      ]
+    },
+    {
+      "parameter": 0,
+      "offset": 96,
+      "entries": [
+        {
+          "object": "D0"
+        },
+        {
+          "object": "D1"
+        },
+        {
+          "object": "D2"
+        },
+        {
+          "object": "D3"
+        }
+      ]
+    },
+    {
+      "parameter": 0,
+      "offset": 104,
+      "entries": [
+        {
+          "object": "D0"
+        },
+        {
+          "object": "D1"
+        },
+        {
+          "object": "D2"
+        },
+        {
+          "object": "D3"
+        }
+      ]
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

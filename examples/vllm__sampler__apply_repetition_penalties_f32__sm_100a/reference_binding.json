@@ -1,0 +1,230 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global6:logits": "logits",
+      "6:global11:prompt_mask": "prompt_mask",
+      "6:global11:output_mask": "output_mask",
+      "6:global20:repetition_penalties": "repetition_penalties"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:logits": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          8,
+          151936
+        ],
+        "source_strides_bytes": [
+          607744,
+          4
+        ],
+        "target_strides_bytes": [
+          607744,
+          4
+        ]
+      },
+      "6:global11:prompt_mask": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 1,
+        "shape": [
+          8,
+          151936
+        ],
+        "source_strides_bytes": [
+          151936,
+          1
+        ],
+        "target_strides_bytes": [
+          151936,
+          1
+        ]
+      },
+      "6:global11:output_mask": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 1,
+        "shape": [
+          8,
+          151936
+        ],
+        "source_strides_bytes": [
+          151936,
+          1
+        ],
+        "target_strides_bytes": [
+          151936,
+          1
+        ]
+      },
+      "6:global20:repetition_penalties": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          8
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global6:logits": "logits",
+      "6:global11:prompt_mask": "prompt_mask",
+      "6:global11:output_mask": "output_mask",
+      "6:global20:repetition_penalties": "repetition_penalties"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:logits": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          8,
+          151936
+        ],
+        "source_strides_bytes": [
+          607744,
+          4
+        ],
+        "target_strides_bytes": [
+          607744,
+          4
+        ]
+      },
+      "6:global11:prompt_mask": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 1,
+        "shape": [
+          8,
+          151936
+        ],
+        "source_strides_bytes": [
+          151936,
+          1
+        ],
+        "target_strides_bytes": [
+          151936,
+          1
+        ]
+      },
+      "6:global11:output_mask": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 1,
+        "shape": [
+          8,
+          151936
+        ],
+        "source_strides_bytes": [
+          151936,
+          1
+        ],
+        "target_strides_bytes": [
+          151936,
+          1
+        ]
+      },
+      "6:global20:repetition_penalties": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          8
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN4vllm33apply_repetition_penalties_kernelIfEEvPT_PKbS4_PKS1_iii_param_4+0": {
+        "type": "u32",
+        "literal": "8"
+      },
+      "_ZN4vllm33apply_repetition_penalties_kernelIfEEvPT_PKbS4_PKS1_iii_param_5+0": {
+        "type": "u32",
+        "literal": "151936"
+      },
+      "_ZN4vllm33apply_repetition_penalties_kernelIfEEvPT_PKbS4_PKS1_iii_param_6+0": {
+        "type": "u32",
+        "literal": "7997"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global6:logits",
+    "right_allocation": "6:global6:logits",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      8,
+      151936
+    ],
+    "left_strides_bytes": [
+      607744,
+      4
+    ],
+    "right_strides_bytes": [
+      607744,
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "logits",
+        "allocation": "6:global6:logits",
+        "dtype": "float32"
+      },
+      {
+        "name": "prompt_mask",
+        "allocation": "6:global11:prompt_mask",
+        "dtype": "bool"
+      },
+      {
+        "name": "output_mask",
+        "allocation": "6:global11:output_mask",
+        "dtype": "bool"
+      },
+      {
+        "name": "repetition_penalties",
+        "allocation": "6:global20:repetition_penalties",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/vllm__sampler__apply_repetition_penalties_f32__sm_100a.ptx",
+    "optimized_input": "examples/vllm__sampler__apply_repetition_penalties_f32__sm_100a/input.json",
+    "optimized_input_sha256": "5ade6a6f9b039bfbab77c83dcbdd285f9a346e2a0ffd5217d21215cdea968e1d",
+    "ptx_sha256": "b4a826fc07473fddb13d9d09826e0be9b0c6cc99af3777d722a92711a1813cbd",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "apply_repetition_penalties_kernel<float> (csrc/sampler.cu L15-L46), launcher apply_repetition_penalties_ L50-L91",
+    "upstream": [
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/csrc/sampler.cu",
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/vllm/_custom_ops.py#L359-L383",
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/tests/kernels/test_apply_repetition_penalties.py"
+    ],
+    "scope": "num_seqs 8, vocab 151936 (test VOCAB_SIZES Qwen), fp32 logits in place, contiguous bool masks, per-sequence fp32 penalties (test fills 1.05; here symbolic); B200 148 SMs -> tile_num 19, tile_size 7997, grid (8, 19), block 1024.",
+    "notes": "logits[i,v] <- mask ? (logit > 0 ? logit / p[i] : logit * p[i]) : logit, mask = prompt_mask | output_mask."
+  }
+}

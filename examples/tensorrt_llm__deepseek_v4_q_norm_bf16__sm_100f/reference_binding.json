@@ -1,0 +1,112 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:q": "q"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256,
+          512
+        ],
+        "source_strides_bytes": [
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:q": "q"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256,
+          512
+        ],
+        "source_strides_bytes": [
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN12tensorrt_llm3_v17kernels57_GLOBAL__N__35a00864_24_deepseekV4QNormKernel_cu_56bbbbe721deepseekV4QNormKernelI13__nv_bfloat16Li512EEEvPKT_PS5_if_param_2+0": {
+        "type": "u32",
+        "literal": "256"
+      },
+      "_ZN12tensorrt_llm3_v17kernels57_GLOBAL__N__35a00864_24_deepseekV4QNormKernel_cu_56bbbbe721deepseekV4QNormKernelI13__nv_bfloat16Li512EEEvPKT_PS5_if_param_3+0": {
+        "type": "f32",
+        "literal": "1e-06"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global8:q_normed",
+    "right_allocation": "6:global8:q_normed",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      256,
+      512
+    ],
+    "left_strides_bytes": [
+      1024,
+      2
+    ],
+    "right_strides_bytes": [
+      1024,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "q",
+        "allocation": "6:global1:q",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "eps",
+        "parameter": 3
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tensorrt_llm__deepseek_v4_q_norm_bf16__sm_100f.ptx",
+    "optimized_input": "examples/tensorrt_llm__deepseek_v4_q_norm_bf16__sm_100f/input.json",
+    "optimized_input_sha256": "c6a40dbfb6017b14f12b3c62c97e8afdb48d6e437a717c3cf7536c92824d6683",
+    "ptx_sha256": "6bd4873426a08755112deb50188f3842cb687b7f92f9421ed263822465eca687",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "deepseekV4QNormKernel<bf16, 512> (cpp/tensorrt_llm/kernels/deepseekV4QNormKernel.cu)",
+    "upstream": [
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/deepseekV4QNormKernel.cu#L101-L162",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/tensorrt_llm/_torch/attention/backends/sparse/deepseek_v4/module.py#L1390"
+    ],
+    "scope": "DeepSeek-V4 q norm, 16 tokens x 16 local heads (128 heads / TP8) = 256 rows of 512 bf16, eps 1e-6; grid 64, block 128. PDL launch: griddepcontrol only orders against the previous kernel.",
+    "notes": "weightless RMS norm: out = bf16(x * rsqrt(mean(x^2) + eps)), fp32 math."
+  }
+}

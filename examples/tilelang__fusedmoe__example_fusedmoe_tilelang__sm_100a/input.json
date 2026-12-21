@@ -1,0 +1,135 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "moe_forward_tilelang_routed_kernel",
+  "launch": {
+    "grid_dim": [
+      12,
+      16,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 65536
+  },
+  "arguments": [],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "group_idx_for_bx",
+      "name": "group_idx_for_bx"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "group_offsets",
+      "name": "group_offsets"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "group_padded_offsets",
+      "name": "group_padded_offsets"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "group_sizes",
+      "name": "group_sizes"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "input",
+      "name": "input"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "routed_expert_gate",
+      "name": "routed_expert_gate"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "routed_expert_up",
+      "name": "routed_expert_up"
+    },
+    {
+      "parameter": 7,
+      "type": "pointer",
+      "space": "global",
+      "object": "up_logits",
+      "name": "up_logits"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "group_idx_for_bx",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "group_idx_for_bx",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 7
+    },
+    {
+      "object": "group_sizes",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "group_sizes",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 512
+    },
+    {
+      "object": "group_offsets",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "group_offsets",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 512
+    },
+    {
+      "object": "group_padded_offsets",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "group_padded_offsets",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 1536
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

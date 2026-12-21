@@ -1,0 +1,496 @@
+{
+ "schema": "spverify.kernel-input/v1",
+ "entry": "kernel_cutlass_decode_gen_kernel_TensorMapswizzleTensorMapSwizzles128b_3_dtypeclass_cutlassbase_dsltypingBFloat16_tma_formatTensorMapDataFormatDEFAULT_1_box_dims64_4_2_TensorMapswizzleTen_0",
+ "launch": {
+  "grid_dim": [
+   1,
+   8,
+   8
+  ],
+  "block_dim": [
+   512,
+   1,
+   1
+  ],
+  "cluster_dim": [
+   1,
+   1,
+   1
+  ],
+  "dynamic_shared_bytes": 140552
+ },
+ "arguments": [
+  {
+   "parameter": 8,
+   "type": "u32",
+   "value": 512
+  },
+  {
+   "parameter": 9,
+   "type": "u32",
+   "value": 8
+  },
+  {
+   "parameter": 10,
+   "type": "f32",
+   "value": 0.127517431974411
+  },
+  {
+   "parameter": 11,
+   "type": "f32",
+   "value": 1.0
+  },
+  {
+   "parameter": 13,
+   "type": "u32",
+   "value": 1
+  },
+  {
+   "parameter": 17,
+   "type": "u64",
+   "value": 16
+  },
+  {
+   "parameter": 18,
+   "type": "u32",
+   "value": 16
+  },
+  {
+   "parameter": 20,
+   "type": "u32",
+   "value": 1
+  },
+  {
+   "parameter": 25,
+   "type": "u32",
+   "value": 4
+  },
+  {
+   "parameter": 26,
+   "type": "pointer",
+   "value": null
+  },
+  {
+   "parameter": 27,
+   "type": "pointer",
+   "value": null
+  },
+  {
+   "parameter": 28,
+   "type": "pointer",
+   "value": null
+  },
+  {
+   "parameter": 29,
+   "type": "u32",
+   "value": 1
+  }
+ ],
+ "declarations": [
+  {
+   "parameter": 7,
+   "type": "pointer",
+   "space": "global",
+   "object": "out",
+   "name": "out"
+  },
+  {
+   "parameter": 8,
+   "type": "u32",
+   "name": "g_s_k"
+  },
+  {
+   "parameter": 9,
+   "type": "u32",
+   "name": "g_h_k"
+  },
+  {
+   "parameter": 10,
+   "type": "f32",
+   "name": "softmax_scale_log2"
+  },
+  {
+   "parameter": 11,
+   "type": "f32",
+   "name": "output_scale"
+  },
+  {
+   "parameter": 12,
+   "type": "pointer",
+   "space": "global",
+   "object": "seq_lens_kv",
+   "name": "seq_lens_kv"
+  },
+  {
+   "parameter": 13,
+   "type": "u32",
+   "name": "q_rows_per_request"
+  },
+  {
+   "parameter": 14,
+   "type": "pointer",
+   "space": "global",
+   "object": "block_table",
+   "name": "block_table"
+  },
+  {
+   "parameter": 15,
+   "type": "pointer",
+   "space": "global",
+   "object": "k_sf_placeholder",
+   "name": "k_sf_placeholder"
+  },
+  {
+   "parameter": 16,
+   "type": "pointer",
+   "space": "global",
+   "object": "v_sf_placeholder",
+   "name": "v_sf_placeholder"
+  },
+  {
+   "parameter": 19,
+   "type": "pointer",
+   "space": "global",
+   "object": "sparse_membership_placeholder",
+   "name": "sparse_membership_placeholder"
+  },
+  {
+   "parameter": 21,
+   "type": "pointer",
+   "space": "global",
+   "object": "partial_o_placeholder",
+   "name": "partial_o_placeholder"
+  },
+  {
+   "parameter": 22,
+   "type": "pointer",
+   "space": "global",
+   "object": "partial_stats_placeholder",
+   "name": "partial_stats_placeholder"
+  },
+  {
+   "parameter": 23,
+   "type": "pointer",
+   "space": "global",
+   "object": "split_kv_counter_placeholder",
+   "name": "split_kv_counter_placeholder"
+  },
+  {
+   "parameter": 24,
+   "type": "pointer",
+   "space": "global",
+   "object": "attention_sinks_placeholder",
+   "name": "attention_sinks_placeholder"
+  },
+  {
+   "parameter": 17,
+   "type": "u64",
+   "name": "block_table_row_stride"
+  },
+  {
+   "parameter": 18,
+   "type": "u32",
+   "name": "block_table_capacity"
+  },
+  {
+   "parameter": 20,
+   "type": "u32",
+   "name": "sparse_membership_row_stride"
+  },
+  {
+   "parameter": 25,
+   "type": "u32",
+   "name": "g_h_r"
+  },
+  {
+   "parameter": 29,
+   "type": "u32",
+   "name": "g_max_q_len"
+  }
+ ],
+ "tma_descriptors": [
+  {
+   "parameter": 0,
+   "offset": 0,
+   "object": "q",
+   "element_type": "bf16",
+   "rank": 3,
+   "global_shape": [
+    128,
+    32,
+    8
+   ],
+   "coordinate_strides_bytes": [
+    2,
+    256,
+    8192
+   ],
+   "box_shape": [
+    64,
+    4,
+    2
+   ],
+   "element_strides": [
+    1,
+    1,
+    1
+   ],
+   "swizzle": "128B",
+   "interleave": "none",
+   "oob_fill": "zero"
+  },
+  {
+   "parameter": 1,
+   "offset": 0,
+   "object": "k_cache",
+   "element_type": "bf16",
+   "rank": 4,
+   "global_shape": [
+    128,
+    32,
+    8,
+    128
+   ],
+   "coordinate_strides_bytes": [
+    2,
+    2048,
+    256,
+    65536
+   ],
+   "box_shape": [
+    64,
+    32,
+    1,
+    1
+   ],
+   "element_strides": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "swizzle": "128B",
+   "interleave": "none",
+   "oob_fill": "zero"
+  },
+  {
+   "parameter": 2,
+   "offset": 0,
+   "object": "v_cache",
+   "element_type": "bf16",
+   "rank": 4,
+   "global_shape": [
+    128,
+    32,
+    8,
+    128
+   ],
+   "coordinate_strides_bytes": [
+    2,
+    2048,
+    256,
+    65536
+   ],
+   "box_shape": [
+    64,
+    32,
+    1,
+    1
+   ],
+   "element_strides": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "swizzle": "128B",
+   "interleave": "none",
+   "oob_fill": "zero"
+  },
+  {
+   "parameter": 3,
+   "offset": 0,
+   "object": "k_cache",
+   "element_type": "bf16",
+   "rank": 4,
+   "global_shape": [
+    128,
+    32,
+    8,
+    128
+   ],
+   "coordinate_strides_bytes": [
+    2,
+    2048,
+    256,
+    65536
+   ],
+   "box_shape": [
+    64,
+    32,
+    1,
+    1
+   ],
+   "element_strides": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "swizzle": "128B",
+   "interleave": "none",
+   "oob_fill": "zero"
+  },
+  {
+   "parameter": 4,
+   "offset": 0,
+   "object": "v_cache",
+   "element_type": "bf16",
+   "rank": 4,
+   "global_shape": [
+    128,
+    32,
+    8,
+    128
+   ],
+   "coordinate_strides_bytes": [
+    2,
+    2048,
+    256,
+    65536
+   ],
+   "box_shape": [
+    64,
+    32,
+    1,
+    1
+   ],
+   "element_strides": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "swizzle": "128B",
+   "interleave": "none",
+   "oob_fill": "zero"
+  },
+  {
+   "parameter": 5,
+   "offset": 0,
+   "object": "k_cache",
+   "element_type": "bf16",
+   "rank": 4,
+   "global_shape": [
+    128,
+    32,
+    8,
+    128
+   ],
+   "coordinate_strides_bytes": [
+    2,
+    2048,
+    256,
+    65536
+   ],
+   "box_shape": [
+    64,
+    32,
+    1,
+    1
+   ],
+   "element_strides": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "swizzle": "128B",
+   "interleave": "none",
+   "oob_fill": "zero"
+  },
+  {
+   "parameter": 6,
+   "offset": 0,
+   "object": "v_cache",
+   "element_type": "bf16",
+   "rank": 4,
+   "global_shape": [
+    128,
+    32,
+    8,
+    128
+   ],
+   "coordinate_strides_bytes": [
+    2,
+    2048,
+    256,
+    65536
+   ],
+   "box_shape": [
+    64,
+    32,
+    1,
+    1
+   ],
+   "element_strides": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "swizzle": "128B",
+   "interleave": "none",
+   "oob_fill": "zero"
+  }
+ ],
+ "shape_arrays": [
+  {
+   "parameter": 12,
+   "offset": 0,
+   "element_type": "s32",
+   "shapes": [
+    [
+     512,
+     512,
+     512,
+     512,
+     512,
+     512,
+     512,
+     512
+    ]
+   ]
+  }
+ ],
+ "tensor_properties": [
+  {
+   "object": "block_table",
+   "element_type": "s32",
+   "property": "lower_bound",
+   "value": 0
+  },
+  {
+   "object": "block_table",
+   "element_type": "s32",
+   "property": "upper_bound",
+   "value": 127
+  }
+ ],
+ "branch_decisions": [
+  {
+   "line": 3059,
+   "taken": false,
+   "note": "Online-softmax correction: always execute the O rescale; do not take the branch that skips it when no row maximum changed (warp vote ALL(old_max == new_max) setting skip_correction, flashinfer/attention/prims_ts/kernels/fmha_decode/fmha_decode_resources/tmem_corr.py:5115-5121). Pattern-based scenario; the analysis result is conditional on this branch choice."
+  },
+  {
+   "line": 3158,
+   "taken": false,
+   "note": "Online-softmax correction: always execute the O rescale; do not take the branch that skips it when no row maximum changed (warp vote ALL(old_max == new_max) setting skip_correction, flashinfer/attention/prims_ts/kernels/fmha_decode/fmha_decode_resources/tmem_corr.py:5115-5121). Pattern-based scenario; the analysis result is conditional on this branch choice."
+  }
+ ],
+ "assumptions": {
+  "representative_election": true,
+  "clc_always_fails": true
+ }
+}

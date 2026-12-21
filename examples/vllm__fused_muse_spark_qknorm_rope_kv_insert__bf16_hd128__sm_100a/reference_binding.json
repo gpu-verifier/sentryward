@@ -1,0 +1,369 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global3:qkv": "qkv",
+      "6:global13:cos_sin_cache": "cos_sin_cache",
+      "6:global9:positions": "positions",
+      "6:global12:slot_mapping": "slot_mapping",
+      "6:global8:kv_cache": "kv_cache"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global3:qkv": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16,
+          20,
+          128
+        ],
+        "source_strides_bytes": [
+          5120,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          5120,
+          256,
+          2
+        ]
+      },
+      "6:global13:cos_sin_cache": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4096,
+          128
+        ],
+        "source_strides_bytes": [
+          512,
+          4
+        ],
+        "target_strides_bytes": [
+          512,
+          4
+        ]
+      },
+      "6:global9:positions": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          16
+        ],
+        "source_strides_bytes": [
+          8
+        ],
+        "target_strides_bytes": [
+          8
+        ]
+      },
+      "6:global12:slot_mapping": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          16
+        ],
+        "source_strides_bytes": [
+          8
+        ],
+        "target_strides_bytes": [
+          8
+        ]
+      },
+      "6:global8:kv_cache": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          2,
+          16,
+          256
+        ],
+        "source_strides_bytes": [
+          16384,
+          8192,
+          512,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          8192,
+          512,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global3:qkv": "qkv",
+      "6:global13:cos_sin_cache": "cos_sin_cache",
+      "6:global9:positions": "positions",
+      "6:global12:slot_mapping": "slot_mapping",
+      "6:global8:kv_cache": "kv_cache"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global3:qkv": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16,
+          20,
+          128
+        ],
+        "source_strides_bytes": [
+          5120,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          5120,
+          256,
+          2
+        ]
+      },
+      "6:global13:cos_sin_cache": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4096,
+          128
+        ],
+        "source_strides_bytes": [
+          512,
+          4
+        ],
+        "target_strides_bytes": [
+          512,
+          4
+        ]
+      },
+      "6:global9:positions": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          16
+        ],
+        "source_strides_bytes": [
+          8
+        ],
+        "target_strides_bytes": [
+          8
+        ]
+      },
+      "6:global12:slot_mapping": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          16
+        ],
+        "source_strides_bytes": [
+          8
+        ],
+        "target_strides_bytes": [
+          8
+        ]
+      },
+      "6:global8:kv_cache": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          2,
+          16,
+          256
+        ],
+        "source_strides_bytes": [
+          16384,
+          8192,
+          512,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          8192,
+          512,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN4vllm20muse_spark_fused_ops38fusedMuseSparkQKNormRopeKVInsertKernelIN3c108BFloat16E13__nv_bfloat16LNS_18Fp8KVCacheDataTypeE0EfLi128ELi1ELb1ELb1EEEvPT_PKT2_PKlSC_PT0_PKfSG_PhSG_fiiiiNS0_7FastDivElSI_lll_param_9+0": {
+        "type": "f32",
+        "literal": "1e-06"
+      },
+      "_ZN4vllm20muse_spark_fused_ops38fusedMuseSparkQKNormRopeKVInsertKernelIN3c108BFloat16E13__nv_bfloat16LNS_18Fp8KVCacheDataTypeE0EfLi128ELi1ELb1ELb1EEEvPT_PKT2_PKlSC_PT0_PKfSG_PhSG_fiiiiNS0_7FastDivElSI_lll_param_10+0": {
+        "type": "u32",
+        "literal": "128"
+      },
+      "_ZN4vllm20muse_spark_fused_ops38fusedMuseSparkQKNormRopeKVInsertKernelIN3c108BFloat16E13__nv_bfloat16LNS_18Fp8KVCacheDataTypeE0EfLi128ELi1ELb1ELb1EEEvPT_PKT2_PKlSC_PT0_PKfSG_PhSG_fiiiiNS0_7FastDivElSI_lll_param_11+0": {
+        "type": "u32",
+        "literal": "16"
+      },
+      "_ZN4vllm20muse_spark_fused_ops38fusedMuseSparkQKNormRopeKVInsertKernelIN3c108BFloat16E13__nv_bfloat16LNS_18Fp8KVCacheDataTypeE0EfLi128ELi1ELb1ELb1EEEvPT_PKT2_PKlSC_PT0_PKfSG_PhSG_fiiiiNS0_7FastDivElSI_lll_param_12+0": {
+        "type": "u32",
+        "literal": "16"
+      },
+      "_ZN4vllm20muse_spark_fused_ops38fusedMuseSparkQKNormRopeKVInsertKernelIN3c108BFloat16E13__nv_bfloat16LNS_18Fp8KVCacheDataTypeE0EfLi128ELi1ELb1ELb1EEEvPT_PKT2_PKlSC_PT0_PKfSG_PhSG_fiiiiNS0_7FastDivElSI_lll_param_13+0": {
+        "type": "u32",
+        "literal": "2"
+      },
+      "_ZN4vllm20muse_spark_fused_ops38fusedMuseSparkQKNormRopeKVInsertKernelIN3c108BFloat16E13__nv_bfloat16LNS_18Fp8KVCacheDataTypeE0EfLi128ELi1ELb1ELb1EEEvPT_PKT2_PKlSC_PT0_PKfSG_PhSG_fiiiiNS0_7FastDivElSI_lll_param_14+0": {
+        "type": "u32",
+        "literal": "3435973837"
+      },
+      "_ZN4vllm20muse_spark_fused_ops38fusedMuseSparkQKNormRopeKVInsertKernelIN3c108BFloat16E13__nv_bfloat16LNS_18Fp8KVCacheDataTypeE0EfLi128ELi1ELb1ELb1EEEvPT_PKT2_PKlSC_PT0_PKfSG_PhSG_fiiiiNS0_7FastDivElSI_lll_param_14+4": {
+        "type": "u32",
+        "literal": "4"
+      },
+      "_ZN4vllm20muse_spark_fused_ops38fusedMuseSparkQKNormRopeKVInsertKernelIN3c108BFloat16E13__nv_bfloat16LNS_18Fp8KVCacheDataTypeE0EfLi128ELi1ELb1ELb1EEEvPT_PKT2_PKlSC_PT0_PKfSG_PhSG_fiiiiNS0_7FastDivElSI_lll_param_14+8": {
+        "type": "u32",
+        "literal": "20"
+      },
+      "_ZN4vllm20muse_spark_fused_ops38fusedMuseSparkQKNormRopeKVInsertKernelIN3c108BFloat16E13__nv_bfloat16LNS_18Fp8KVCacheDataTypeE0EfLi128ELi1ELb1ELb1EEEvPT_PKT2_PKlSC_PT0_PKfSG_PhSG_fiiiiNS0_7FastDivElSI_lll_param_15+0": {
+        "type": "u64",
+        "literal": "2560"
+      },
+      "_ZN4vllm20muse_spark_fused_ops38fusedMuseSparkQKNormRopeKVInsertKernelIN3c108BFloat16E13__nv_bfloat16LNS_18Fp8KVCacheDataTypeE0EfLi128ELi1ELb1ELb1EEEvPT_PKT2_PKlSC_PT0_PKfSG_PhSG_fiiiiNS0_7FastDivElSI_lll_param_16+0": {
+        "type": "u32",
+        "literal": "2147483648"
+      },
+      "_ZN4vllm20muse_spark_fused_ops38fusedMuseSparkQKNormRopeKVInsertKernelIN3c108BFloat16E13__nv_bfloat16LNS_18Fp8KVCacheDataTypeE0EfLi128ELi1ELb1ELb1EEEvPT_PKT2_PKlSC_PT0_PKfSG_PhSG_fiiiiNS0_7FastDivElSI_lll_param_16+4": {
+        "type": "u32",
+        "literal": "3"
+      },
+      "_ZN4vllm20muse_spark_fused_ops38fusedMuseSparkQKNormRopeKVInsertKernelIN3c108BFloat16E13__nv_bfloat16LNS_18Fp8KVCacheDataTypeE0EfLi128ELi1ELb1ELb1EEEvPT_PKT2_PKlSC_PT0_PKfSG_PhSG_fiiiiNS0_7FastDivElSI_lll_param_16+8": {
+        "type": "u32",
+        "literal": "16"
+      },
+      "_ZN4vllm20muse_spark_fused_ops38fusedMuseSparkQKNormRopeKVInsertKernelIN3c108BFloat16E13__nv_bfloat16LNS_18Fp8KVCacheDataTypeE0EfLi128ELi1ELb1ELb1EEEvPT_PKT2_PKlSC_PT0_PKfSG_PhSG_fiiiiNS0_7FastDivElSI_lll_param_17+0": {
+        "type": "u64",
+        "literal": "8192"
+      },
+      "_ZN4vllm20muse_spark_fused_ops38fusedMuseSparkQKNormRopeKVInsertKernelIN3c108BFloat16E13__nv_bfloat16LNS_18Fp8KVCacheDataTypeE0EfLi128ELi1ELb1ELb1EEEvPT_PKT2_PKlSC_PT0_PKfSG_PhSG_fiiiiNS0_7FastDivElSI_lll_param_18+0": {
+        "type": "u64",
+        "literal": "4096"
+      },
+      "_ZN4vllm20muse_spark_fused_ops38fusedMuseSparkQKNormRopeKVInsertKernelIN3c108BFloat16E13__nv_bfloat16LNS_18Fp8KVCacheDataTypeE0EfLi128ELi1ELb1ELb1EEEvPT_PKT2_PKlSC_PT0_PKfSG_PhSG_fiiiiNS0_7FastDivElSI_lll_param_19+0": {
+        "type": "u64",
+        "literal": "256"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global3:qkv",
+        "right_allocation": "6:global3:qkv",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16,
+          20,
+          128
+        ],
+        "left_strides_bytes": [
+          5120,
+          256,
+          2
+        ],
+        "right_strides_bytes": [
+          5120,
+          256,
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global8:kv_cache",
+        "right_allocation": "6:global8:kv_cache",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          2,
+          16,
+          256
+        ],
+        "left_strides_bytes": [
+          16384,
+          8192,
+          512,
+          2
+        ],
+        "right_strides_bytes": [
+          16384,
+          8192,
+          512,
+          2
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "qkv",
+        "allocation": "6:global3:qkv",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "cos_sin_cache",
+        "allocation": "6:global13:cos_sin_cache",
+        "dtype": "float32"
+      },
+      {
+        "name": "positions",
+        "allocation": "6:global9:positions",
+        "dtype": "int64"
+      },
+      {
+        "name": "slot_mapping",
+        "allocation": "6:global12:slot_mapping",
+        "dtype": "int64"
+      },
+      {
+        "name": "kv_cache",
+        "allocation": "6:global8:kv_cache",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "eps",
+        "parameter": 9
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/vllm__fused_muse_spark_qknorm_rope_kv_insert__bf16_hd128__sm_100a.ptx",
+    "optimized_input": "examples/vllm__fused_muse_spark_qknorm_rope_kv_insert__bf16_hd128__sm_100a/input.json",
+    "optimized_input_sha256": "bc49dbe30704d4371d4e296a081e364e568545a99379a30b9c293c359bffed40",
+    "ptx_sha256": "111649651e0d8a9412debf4dca24aeb746297fa7ec564e8fae9a1347e3ba4b8a",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "fusedMuseSparkQKNormRopeKVInsertKernel<bf16, bf16, kAuto, float, 128, 1, true, true> (csrc/fused_muse_spark_qknorm_rope_kv_insert_kernel.cuh L245-L405, launcher L407-L460)",
+    "upstream": [
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/csrc/fused_muse_spark_qknorm_rope_kv_insert_kernel.cuh",
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/csrc/fused_muse_spark_qknorm_rope_kv_insert_hd128.cu",
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/tests/kernels/test_fused_muse_spark_qknorm_rope_kv_insert.py"
+    ],
+    "scope": "16 tokens, 16 q / 2 kv heads of 128 (TP-sized), rotary_dim 128 (GPT-J pairs), fp32 cos_sin_cache [4096, 128], bf16 auto cache [2, 2, 16, 256] (K | V per token row), block 16, eps 1e-6, no fp8 outputs (scale/q_fp8 pointers null); grid 16*20*16/256 = 20, block 256.",
+    "notes": "positions in [0, 4095]; slot_mapping: distinct slots of 16 real tokens in [0, 31] (no padding slots)."
+  }
+}

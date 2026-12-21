@@ -1,0 +1,167 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "kernel_kernel",
+  "launch": {
+    "grid_dim": [
+      2,
+      4,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 82432
+  },
+  "arguments": [],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "GK",
+      "name": "GK"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "K",
+      "name": "K"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "Q",
+      "name": "Q"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "W",
+      "name": "W"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "dO",
+      "name": "dO"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "dh0",
+      "name": "dh0"
+    },
+    {
+      "parameter": 6,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "dh"
+    },
+    {
+      "parameter": 7,
+      "type": "pointer",
+      "space": "global",
+      "object": "dht",
+      "name": "dht"
+    },
+    {
+      "parameter": 8,
+      "type": "pointer",
+      "space": "global",
+      "object": "dv",
+      "name": "dv"
+    },
+    {
+      "parameter": 9,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "dv2"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 6,
+      "object": "dh",
+      "element_type": "bf16",
+      "global_shape": [
+        128,
+        128,
+        4,
+        8,
+        1
+      ],
+      "box_shape": [
+        64,
+        128,
+        1,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero",
+      "coordinate_strides_bytes": [
+        2,
+        256,
+        32768,
+        131072,
+        1048576
+      ]
+    },
+    {
+      "parameter": 9,
+      "object": "dv2",
+      "element_type": "bf16",
+      "global_shape": [
+        128,
+        512,
+        4,
+        1
+      ],
+      "box_shape": [
+        64,
+        64,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero",
+      "coordinate_strides_bytes": [
+        2,
+        1024,
+        256,
+        524288
+      ]
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

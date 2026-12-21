@@ -1,0 +1,116 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "mhc_pre_gemm_sqrsum_tilelang_kernel",
+  "launch": {
+    "grid_dim": [
+      16,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 98304
+  },
+  "arguments": [
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 512
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "fn"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "out",
+      "name": "out"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "sqrsum",
+      "name": "sqrsum"
+    },
+    {
+      "parameter": 3,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "x"
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "num_tokens"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 0,
+      "object": "fn",
+      "element_type": "f32",
+      "global_shape": [
+        5120,
+        24
+      ],
+      "box_shape": [
+        32,
+        32
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero",
+      "coordinate_strides_bytes": [
+        4,
+        20480
+      ]
+    },
+    {
+      "parameter": 3,
+      "object": "x",
+      "element_type": "bf16",
+      "global_shape": [
+        5120,
+        512
+      ],
+      "box_shape": [
+        64,
+        32
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero",
+      "coordinate_strides_bytes": [
+        2,
+        10240
+      ]
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

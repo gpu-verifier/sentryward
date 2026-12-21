@@ -1,0 +1,114 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_Z19compute_cuda_kernelIiEvPKT_PKlPS0_ll",
+  "launch": {
+    "grid_dim": [
+      16,
+      1,
+      1
+    ],
+    "block_dim": [
+      512,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 3,
+      "type": "u64",
+      "value": 256
+    },
+    {
+      "parameter": 4,
+      "type": "u64",
+      "value": 640
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "repeats",
+      "name": "repeats"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "cumsum",
+      "name": "cumsum"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "result",
+      "name": "result"
+    },
+    {
+      "parameter": 3,
+      "type": "u64",
+      "name": "size"
+    },
+    {
+      "parameter": 4,
+      "type": "u64",
+      "name": "result_size"
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "repeats",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "cumsum",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "result",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "repeats",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 1
+    },
+    {
+      "object": "repeats",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 4
+    },
+    {
+      "object": "cumsum",
+      "element_type": "s64",
+      "property": "lower_bound",
+      "value": 1
+    },
+    {
+      "object": "cumsum",
+      "element_type": "s64",
+      "property": "upper_bound",
+      "value": 640
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

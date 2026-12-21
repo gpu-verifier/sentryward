@@ -1,0 +1,96 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN2at6native32tensor_kernel_scan_innermost_dimIfSt4plusIfEEEvPT_PKS4_jjjS4_T0_",
+  "launch": {
+    "grid_dim": [
+      8,
+      1,
+      1
+    ],
+    "block_dim": [
+      64,
+      8,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 4096
+  },
+  "arguments": [
+    {
+      "parameter": 2,
+      "type": "u32",
+      "value": 64
+    },
+    {
+      "parameter": 3,
+      "type": "u32",
+      "value": 1000
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 6
+    },
+    {
+      "parameter": 5,
+      "type": "f32",
+      "value": 0.0
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "out",
+      "name": "out"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "x",
+      "name": "x"
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "name": "num_rows"
+    },
+    {
+      "parameter": 3,
+      "type": "u32",
+      "name": "row_size"
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "log_num_threads_x"
+    },
+    {
+      "parameter": 5,
+      "type": "f32",
+      "name": "init"
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "out",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "x",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

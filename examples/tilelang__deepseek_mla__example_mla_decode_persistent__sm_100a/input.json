@@ -1,0 +1,149 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "main_split_persistent_kernel",
+  "launch": {
+    "grid_dim": [
+      148,
+      1,
+      1
+    ],
+    "block_dim": [
+      384,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 231424
+  },
+  "arguments": [],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "KV"
+    },
+    {
+      "parameter": 1,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "K_pe"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "Output",
+      "name": "Output"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "Output_partial",
+      "name": "Output_partial"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "Q",
+      "name": "Q"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "Q_pe",
+      "name": "Q_pe"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "glse",
+      "name": "glse"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 0,
+      "object": "KV",
+      "element_type": "f16",
+      "global_shape": [
+        512,
+        1024,
+        1,
+        64
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        1024,
+        1024,
+        1048576
+      ],
+      "box_shape": [
+        64,
+        64,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 1,
+      "object": "K_pe",
+      "element_type": "f16",
+      "global_shape": [
+        64,
+        1024,
+        1,
+        64
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        128,
+        128,
+        131072
+      ],
+      "box_shape": [
+        64,
+        64,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  },
+  "branch_decisions": [
+    {
+      "line": 6901,
+      "taken": true,
+      "note": "The cooperative-launch check of grid.sync passes: TileLang launches a kernel that uses T.sync_grid with cudaLaunchCooperativeKernel (tilelang/jit/adapter/wrapper.py L387-L397), so the grid workspace is set and the trap is not executed. Analysis scope: pattern-based scenario; conclusions are conditional on this branch choice."
+    }
+  ]
+}

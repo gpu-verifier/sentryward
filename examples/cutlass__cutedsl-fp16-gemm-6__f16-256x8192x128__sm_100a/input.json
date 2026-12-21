@@ -1,0 +1,174 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "kernel_cutlass_gemm_TiledMMA_ThrLayoutVMNK21111000_PermutationMNK____MMAAtom_ThrID21_ShapeMNK25625616_TVLayoutA2128161281256_TVLayoutB2128161281256_TVLayoutC21282561281256_cutlasscutenvgp_1",
+  "launch": {
+    "grid_dim": [
+      2,
+      32,
+      1
+    ],
+    "block_dim": [
+      224,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      2,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 213248
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "u8",
+      "value": 0
+    },
+    {
+      "parameter": 0,
+      "type": "u8",
+      "value": 0,
+      "offset": 1
+    },
+    {
+      "parameter": 0,
+      "type": "u8",
+      "value": 0,
+      "offset": 2
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 0,
+      "offset": 32
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 0,
+      "offset": 36
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 0,
+      "offset": 40
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 0,
+      "offset": 44
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 0,
+      "offset": 48
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 0,
+      "offset": 52
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 0,
+      "offset": 56
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 0,
+      "offset": 60
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "value": 128,
+      "offset": 4
+    }
+  ],
+  "declarations": [],
+  "tma_descriptors": [
+    {
+      "parameter": 1,
+      "object": "A",
+      "element_type": "f16",
+      "global_shape": [
+        128,
+        256
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        256
+      ],
+      "box_shape": [
+        64,
+        128
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 3,
+      "object": "Bdq",
+      "element_type": "f16",
+      "global_shape": [
+        128,
+        8192
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        256
+      ],
+      "box_shape": [
+        64,
+        128
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 5,
+      "object": "C",
+      "element_type": "f16",
+      "global_shape": [
+        8192,
+        256
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        16384
+      ],
+      "box_shape": [
+        32,
+        128
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "64B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

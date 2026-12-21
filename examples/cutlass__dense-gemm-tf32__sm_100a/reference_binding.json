@@ -1,0 +1,141 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:A": "A",
+      "6:global1:B": "B"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          512,
+          256
+        ],
+        "source_strides_bytes": [
+          1024,
+          4
+        ],
+        "target_strides_bytes": [
+          1024,
+          4
+        ]
+      },
+      "6:global1:B": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          384,
+          256
+        ],
+        "source_strides_bytes": [
+          1024,
+          4
+        ],
+        "target_strides_bytes": [
+          1024,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:A": "A",
+      "6:global1:B": "B"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          512,
+          256
+        ],
+        "source_strides_bytes": [
+          4,
+          2048
+        ],
+        "target_strides_bytes": [
+          1024,
+          4
+        ]
+      },
+      "6:global1:B": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          384,
+          256
+        ],
+        "source_strides_bytes": [
+          1024,
+          4
+        ],
+        "target_strides_bytes": [
+          1024,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global1:D",
+    "right_allocation": "6:global1:D",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      512,
+      384
+    ],
+    "left_strides_bytes": [
+      1536,
+      4
+    ],
+    "right_strides_bytes": [
+      4,
+      2048
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "A",
+        "allocation": "6:global1:A",
+        "dtype": "float32"
+      },
+      {
+        "name": "B",
+        "allocation": "6:global1:B",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/cutlass__dense-gemm-tf32__sm_100a.ptx",
+    "optimized_input": "examples/cutlass__dense-gemm-tf32__sm_100a/input.json",
+    "optimized_input_sha256": "9451278d16055c856cf28d7c70bd20a265989da524748ba1123a0c7b71f74522",
+    "ptx_sha256": "90b7ee9b5297b38bd9ebc21cab219b692a808d9c74452d024b3f8e19b870c582",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "cutlass3x_sm100_tensorop_tf32gemm_f32_f32_f32_f32_f32_128x128x32_0x0x1_0_nnn_align4_1sm (generator.py GenerateSM100_TensorOp_32b_UMMA_gemm)",
+    "upstream": [
+      "https://github.com/NVIDIA/cutlass/blob/af951046cd9cac9301d8e3e90863fd8d7edc9fa9/include/cutlass/gemm/kernel/sm100_gemm_tma_warpspecialized.hpp",
+      "https://github.com/NVIDIA/cutlass/blob/af951046cd9cac9301d8e3e90863fd8d7edc9fa9/python/cutlass_library/generator.py",
+      "https://github.com/NVIDIA/cutlass/blob/af951046cd9cac9301d8e3e90863fd8d7edc9fa9/include/cutlass/detail/layout.hpp"
+    ],
+    "scope": "M=512 N=384 K=256 L=1, alpha=1 beta=0 (C null, not read), column-major A/B/D; launch facts and Params (grid 3x4x1 persistent tiles, block 256, smem 230400). Batch stride of the size-1 L mode set dense.",
+    "notes": "D = A @ B^T (B passed as its [N,K] K-major storage); tf32 MMA, ideal-real reference over the f32 inputs."
+  }
+}

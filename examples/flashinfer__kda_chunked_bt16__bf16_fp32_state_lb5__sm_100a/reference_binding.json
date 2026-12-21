@@ -1,0 +1,124 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global10:cu_seqlens": "cu_seqlens"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global10:cu_seqlens": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          4
+        ],
+        "source_strides_bytes": [
+          8
+        ],
+        "target_strides_bytes": [
+          8
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global10:cu_seqlens": "cu_seqlens"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global10:cu_seqlens": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          4
+        ],
+        "source_strides_bytes": [
+          8
+        ],
+        "target_strides_bytes": [
+          8
+        ]
+      }
+    },
+    "parameter_constants": {
+      "kernel_cutlass_packed_metadata_kernel_tensorptri64gmemoi641_tensorptri32gmemalign8oi641_tensorptri32gmemalign8oi641___0_param_0+8": {
+        "type": "s64",
+        "literal": "4"
+      },
+      "kernel_cutlass_packed_metadata_kernel_tensorptri64gmemoi641_tensorptri32gmemalign8oi641_tensorptri32gmemalign8oi641___0_param_1+8": {
+        "type": "s64",
+        "literal": "3"
+      },
+      "kernel_cutlass_packed_metadata_kernel_tensorptri64gmemoi641_tensorptri32gmemalign8oi641_tensorptri32gmemalign8oi641___0_param_2+8": {
+        "type": "s64",
+        "literal": "4"
+      },
+      "kernel_cutlass_packed_metadata_kernel_tensorptri64gmemoi641_tensorptri32gmemalign8oi641_tensorptri32gmemalign8oi641___0_param_3+0": {
+        "type": "u32",
+        "literal": "1"
+      },
+      "kernel_cutlass_packed_metadata_kernel_tensorptri64gmemoi641_tensorptri32gmemalign8oi641_tensorptri32gmemalign8oi641___0_param_4+0": {
+        "type": "u32",
+        "literal": "0"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global9:seq_order",
+    "right_allocation": "6:global9:seq_order",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      3
+    ],
+    "left_strides_bytes": [
+      4
+    ],
+    "right_strides_bytes": [
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "cu_seqlens",
+        "allocation": "6:global10:cu_seqlens",
+        "dtype": "int64"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/flashinfer__kda_chunked_bt16__bf16_fp32_state_lb5__sm_100a.ptx",
+    "optimized_input": "examples/flashinfer__kda_chunked_bt16__bf16_fp32_state_lb5__sm_100a/input.json",
+    "optimized_input_sha256": "65eb3c5921e9d2f8bb3cb0d03122cf299b39ab2902e1e62536f201090c199dc5",
+    "ptx_sha256": "4a56ee347f478e16656adf03cc151aff5c7020d0c297f51714fca8080b297d7b",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [
+      {
+        "parameter": 0,
+        "offset": 0,
+        "element_type": "s64",
+        "shapes": [
+          [
+            0,
+            512,
+            1536,
+            2048
+          ]
+        ]
+      }
+    ],
+    "source": "packed_metadata_kernel (flashinfer/kda_kernels/kda_chunked_bt16.py L4598-L4642), launched by host_unified (L9586-L9600) for recurrent_kda(backend='cute-dsl')",
+    "upstream": [
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/flashinfer/kda_kernels/kda_chunked_bt16.py"
+    ],
+    "scope": "3 packed sequences, lengths [512, 1024, 512] (cu_seqlens [0, 512, 1536, 2048], int64, a fixed read-only array), 32 heads; generate_seq_order 1 (seq_order not given), generate_cu_chunks 0 (no planned metadata); grid 1, block 256.",
+    "notes": "seq_order = sequence indices sorted by length, descending, stable (ties keep the lower index first)."
+  }
+}

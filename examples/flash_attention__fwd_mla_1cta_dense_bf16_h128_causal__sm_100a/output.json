@@ -1,0 +1,1220 @@
+{
+  "assumption_dependent": true,
+  "assumption_reporting": "triggered=null means applicability was not measured or analysis was not reached",
+  "assumptions": [
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": true
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "failed"
+  },
+  "diagnostics": [
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 3058,
+        "internal_stage": "event_view_validation"
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 3058,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            1,
+            511
+          ]
+        ],
+        "multiplicity": 511
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 3059,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 6021,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 6022,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 8984,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 8985,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 11947,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 11948,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 14910,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 14911,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 17873,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 17874,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 20836,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 20837,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 23799,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 23800,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 26762,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 26763,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 29725,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 29726,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 32688,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 32689,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 35651,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 35652,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 38614,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 38615,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 41577,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 41578,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 44540,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 44541,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 47503,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 47504,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 50466,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 50467,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 53429,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 53430,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 56392,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 56393,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 59355,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 59356,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 62318,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 62319,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 65281,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 65282,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 68244,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 68245,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 71207,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 71208,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 74170,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 74171,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 77133,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 77134,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 80096,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 80097,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 83059,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 83060,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 86022,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 86023,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 88985,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 88986,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 91948,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 26 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    },
+    {
+      "code": "barrier_initialized_multiple_times",
+      "details": {
+        "instruction": 91949,
+        "internal_stage": "event_view_validation",
+        "members": [
+          [
+            0,
+            511
+          ]
+        ],
+        "multiplicity": 512
+      },
+      "message": "barrier lifetime 27 is initialized more than once; initialization recovery refused: initializers belong to different actors",
+      "stage": "synchronization"
+    }
+  ],
+  "frontend_assumptions": {
+    "assertion_failure_forms": [
+      "trap",
+      "__assertfail"
+    ],
+    "assertion_uses": 0,
+    "atomic_uses": 0,
+    "bounded_loop_uses": 0,
+    "clc_failure": true,
+    "clc_uses": 0,
+    "data_branch_decisions": [],
+    "election_policy": {
+      "fallback": "lowest_member",
+      "preferred_lane": 0,
+      "strategy": "preferred_member"
+    },
+    "election_uses": 12959744,
+    "fixed_election": true,
+    "isolated_launch": true,
+    "noalias_unbounded": false,
+    "opaque_compute_regions": [],
+    "pointer_contract": {
+      "aliasing": "distinct_objects_noalias",
+      "extent_bytes": "unbounded"
+    },
+    "representative_branch_uses": 0,
+    "trap_only_equality_assertions_hold": true
+  },
+  "internal": {
+    "address_model": {
+      "address_invariants": [],
+      "kind": "symbolic",
+      "layers": [
+        0,
+        2
+      ],
+      "solver": "z3",
+      "solver_rlimit": 100000
+    },
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "incomplete"
+            },
+            "prerequisite_result": "invalid_lifecycle"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "frontend": {
+      "cluster_completion_joins": 0,
+      "cta_count": 512,
+      "diagnostic_sample_count": 0,
+      "executed_records": 1993475072,
+      "implementation": "cpp",
+      "lowered_instruction_count": 10901148,
+      "thread_count": 196608
+    },
+    "implementation": "cpp",
+    "memory_analysis_complete": false,
+    "mma_operand_ordering": {},
+    "mode": "verify",
+    "peak_footprint_mib": 14382.84375,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "binding_diagnostic_count": 0,
+      "binding_diagnostics": [],
+      "execution_cohorts": 92,
+      "mapping_complete": true,
+      "memory_binding_stored_rows": 15788488,
+      "memory_binding_templates": 1064113,
+      "memory_bindings": 23218308,
+      "memory_linking_templates_used": true,
+      "synchronization_groups": 155156,
+      "synchronization_groups_materialized": true,
+      "synthetic_synchronization_nodes": 1156,
+      "thread_prefix_groups": 5763772,
+      "value_diagnostic_count": 0,
+      "value_diagnostics": []
+    },
+    "stage": "event_view_validation",
+    "template_execution": {
+      "completed_ctas": 512,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 2023890944,
+      "path_entries": 54888448,
+      "record_bindings": 114579968,
+      "record_nodes": 46643200,
+      "splits": 5632,
+      "template_steps": 47945728,
+      "thread_memberships": 196608,
+      "value_nodes": 55726612
+    },
+    "thread_record_compression": {
+      "completed_ctas": 512,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 1993475072,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "incomplete"
+            },
+            "prerequisite_result": "invalid_lifecycle",
+            "prerequisite_status": "invalid_event_view"
+          },
+          "stage": "pipeline"
+        }
+      ],
+      "equivalence_check": "blocked",
+      "prerequisite_status": "invalid_event_view"
+    },
+    "value_ir_instance_count": 106024192,
+    "value_ir_node_count": 5335004,
+    "value_view_complete": true
+  },
+  "peak_rss_mib": 14399.37109375,
+  "pipeline_elapsed_seconds": 123.576509147,
+  "result": "invalid_lifecycle",
+  "rss_limit_mib": 85274,
+  "schema": "spverify.native-result/v1",
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.48
+}

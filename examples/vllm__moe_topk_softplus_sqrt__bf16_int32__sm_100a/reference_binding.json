@@ -1,0 +1,229 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global13:gating_output": "gating_output",
+      "6:global23:e_score_correction_bias": "e_score_correction_bias"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global13:gating_output": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          256
+        ],
+        "source_strides_bytes": [
+          512,
+          2
+        ],
+        "target_strides_bytes": [
+          512,
+          2
+        ]
+      },
+      "6:global23:e_score_correction_bias": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          256
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global13:gating_output": "gating_output",
+      "6:global23:e_score_correction_bias": "e_score_correction_bias"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global13:gating_output": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          128,
+          256
+        ],
+        "source_strides_bytes": [
+          512,
+          2
+        ],
+        "target_strides_bytes": [
+          512,
+          2
+        ]
+      },
+      "6:global23:e_score_correction_bias": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          256
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN4vllm3moe22topkGatingSoftplusSqrtILi8ELi256ELi4ELi16ELi32ELb0Eii13__nv_bfloat16EEvPKT7_PKbPfiPT5_PiiiibdPKfPKT6_SG_S7_SD_l_param_3+0": {
+        "type": "u32",
+        "literal": "128"
+      },
+      "_ZN4vllm3moe22topkGatingSoftplusSqrtILi8ELi256ELi4ELi16ELi32ELb0Eii13__nv_bfloat16EEvPKT7_PKbPfiPT5_PiiiibdPKfPKT6_SG_S7_SD_l_param_6+0": {
+        "type": "u32",
+        "literal": "6"
+      },
+      "_ZN4vllm3moe22topkGatingSoftplusSqrtILi8ELi256ELi4ELi16ELi32ELb0Eii13__nv_bfloat16EEvPKT7_PKbPfiPT5_PiiiibdPKfPKT6_SG_S7_SD_l_param_7+0": {
+        "type": "u32",
+        "literal": "0"
+      },
+      "_ZN4vllm3moe22topkGatingSoftplusSqrtILi8ELi256ELi4ELi16ELi32ELb0Eii13__nv_bfloat16EEvPKT7_PKbPfiPT5_PiiiibdPKfPKT6_SG_S7_SD_l_param_8+0": {
+        "type": "u32",
+        "literal": "256"
+      },
+      "_ZN4vllm3moe22topkGatingSoftplusSqrtILi8ELi256ELi4ELi16ELi32ELb0Eii13__nv_bfloat16EEvPKT7_PKbPfiPT5_PiiiibdPKfPKT6_SG_S7_SD_l_param_9+0": {
+        "type": "u8",
+        "literal": "1"
+      },
+      "_ZN4vllm3moe22topkGatingSoftplusSqrtILi8ELi256ELi4ELi16ELi32ELb0Eii13__nv_bfloat16EEvPKT7_PKbPfiPT5_PiiiibdPKfPKT6_SG_S7_SD_l_param_10+0": {
+        "type": "f64",
+        "literal": "1.5"
+      },
+      "_ZN4vllm3moe22topkGatingSoftplusSqrtILi8ELi256ELi4ELi16ELi32ELb0Eii13__nv_bfloat16EEvPKT7_PKbPfiPT5_PiiiibdPKfPKT6_SG_S7_SD_l_param_16+0": {
+        "type": "u64",
+        "literal": "0"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global12:topk_weights",
+        "right_allocation": "6:global12:topk_weights",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128,
+          6
+        ],
+        "left_strides_bytes": [
+          24,
+          4
+        ],
+        "right_strides_bytes": [
+          24,
+          4
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global8:topk_ids",
+        "right_allocation": "6:global8:topk_ids",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128,
+          6
+        ],
+        "left_strides_bytes": [
+          24,
+          4
+        ],
+        "right_strides_bytes": [
+          24,
+          4
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global20:token_expert_indices",
+        "right_allocation": "6:global20:token_expert_indices",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128,
+          6
+        ],
+        "left_strides_bytes": [
+          24,
+          4
+        ],
+        "right_strides_bytes": [
+          24,
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "gating_output",
+        "allocation": "6:global13:gating_output",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "e_score_correction_bias",
+        "allocation": "6:global23:e_score_correction_bias",
+        "dtype": "float32"
+      },
+      {
+        "name": "num_rows",
+        "parameter": 3
+      },
+      {
+        "name": "k",
+        "parameter": 6
+      },
+      {
+        "name": "start_expert",
+        "parameter": 7
+      },
+      {
+        "name": "renormalize",
+        "parameter": 9
+      },
+      {
+        "name": "routed_scaling_factor",
+        "parameter": 10
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/vllm__moe_topk_softplus_sqrt__bf16_int32__sm_100a.ptx",
+    "optimized_input": "examples/vllm__moe_topk_softplus_sqrt__bf16_int32__sm_100a/input.json",
+    "optimized_input_sha256": "149caffe6b51b498e27f9733657218cb8d6477b14521ef12833f368f0c9b19ea",
+    "ptx_sha256": "7cec612a2e61478018a3b2bd7abb4f61195cfcdc9038062e9a1e25791a3735e1",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "topkGatingSoftplusSqrt<8, 256, 4, 16, 32, false, int, int, bf16> (csrc/moe/topk_softplus_sqrt_kernels.cuh L248-L630), launcher topkGatingSoftplusSqrtLauncherHelper L660-L716",
+    "upstream": [
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/csrc/moe/topk_softplus_sqrt_kernels.cuh",
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/csrc/moe/topk_softplus_sqrt.cu",
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/tests/kernels/moe/test_topk_softplus_sqrt.py"
+    ],
+    "scope": "128 tokens, 256 experts, topk 6, bf16 gating, fp32 correction bias [256] (symbolic), renormalize, routed_scaling_factor 1.5, start_expert 0 / end_expert 256 (no EP), finished / input_ids / tid2eid / is_padding / bias_vl null, image_sentinel_lo 0; grid 32 x block (32, 4).",
+    "notes": "score = sqrt(softplus(x)) (threshold 20), choice = score + bias, k rounds of argmax (lowest index on ties), weights = unbiased scores * 1.5 / sum (sum > 0 else 1)."
+  }
+}

@@ -1,0 +1,367 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "kernel_cutlass_kernel___main__GroupedGemmKernel_object_at__TiledMMA_ThrLayoutVMNK11110000_PermutationMNK____MMAAtom_ThrID10_ShapeMNK12812816_TVLayoutA1128161281128_TVLayoutB1128161281128__0",
+  "launch": {
+    "grid_dim": [
+      1,
+      1,
+      148
+    ],
+    "block_dim": [
+      224,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 230400
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "u8",
+      "value": 0
+    },
+    {
+      "parameter": 0,
+      "type": "u8",
+      "value": 0,
+      "offset": 1
+    },
+    {
+      "parameter": 0,
+      "type": "u8",
+      "value": 0,
+      "offset": 2
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 0,
+      "offset": 16
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 0,
+      "offset": 20
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 0,
+      "offset": 24
+    },
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 0,
+      "offset": 28
+    },
+    {
+      "parameter": 13,
+      "type": "u8",
+      "value": 0
+    },
+    {
+      "parameter": 14,
+      "type": "u8",
+      "value": 0
+    },
+    {
+      "parameter": 15,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 16,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 17,
+      "type": "u8",
+      "value": 0
+    },
+    {
+      "parameter": 18,
+      "type": "u8",
+      "value": 0
+    },
+    {
+      "parameter": 19,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 20,
+      "type": "u32",
+      "value": 1
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 13,
+      "type": "u8",
+      "name": "divmod13.shift1"
+    },
+    {
+      "parameter": 14,
+      "type": "u8",
+      "name": "divmod13.shift2"
+    },
+    {
+      "parameter": 15,
+      "type": "u32",
+      "name": "divmod13.multiplier"
+    },
+    {
+      "parameter": 16,
+      "type": "u32",
+      "name": "divmod13.divisor"
+    },
+    {
+      "parameter": 17,
+      "type": "u8",
+      "name": "divmod17.shift1"
+    },
+    {
+      "parameter": 18,
+      "type": "u8",
+      "name": "divmod17.shift2"
+    },
+    {
+      "parameter": 19,
+      "type": "u32",
+      "name": "divmod17.multiplier"
+    },
+    {
+      "parameter": 20,
+      "type": "u32",
+      "name": "divmod17.divisor"
+    },
+    {
+      "parameter": 9,
+      "type": "pointer",
+      "object": "problem_sizes_mnkl"
+    },
+    {
+      "parameter": 10,
+      "type": "pointer",
+      "object": "strides_abc"
+    },
+    {
+      "parameter": 11,
+      "type": "pointer",
+      "object": "ptrs_abc"
+    },
+    {
+      "parameter": 12,
+      "type": "pointer",
+      "object": "tensormaps"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 1,
+      "element_type": "f16",
+      "global_shape": [
+        8,
+        8,
+        1
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        16,
+        128
+      ],
+      "box_shape": [
+        64,
+        128,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 3,
+      "element_type": "f16",
+      "global_shape": [
+        8,
+        8,
+        1
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        16,
+        128
+      ],
+      "box_shape": [
+        64,
+        128,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 5,
+      "element_type": "f16",
+      "global_shape": [
+        8,
+        8,
+        1
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        16,
+        128
+      ],
+      "box_shape": [
+        32,
+        128,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "64B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "shape_arrays": [
+    {
+      "parameter": 9,
+      "element_type": "s32",
+      "shapes": [
+        [
+          128,
+          128,
+          128,
+          1
+        ],
+        [
+          512,
+          128,
+          128,
+          1
+        ],
+        [
+          128,
+          128,
+          128,
+          1
+        ],
+        [
+          256,
+          256,
+          128,
+          1
+        ]
+      ]
+    },
+    {
+      "parameter": 10,
+      "element_type": "s32",
+      "shapes": [
+        [
+          128,
+          1,
+          128,
+          1,
+          128,
+          1
+        ],
+        [
+          128,
+          1,
+          128,
+          1,
+          128,
+          1
+        ],
+        [
+          128,
+          1,
+          128,
+          1,
+          128,
+          1
+        ],
+        [
+          128,
+          1,
+          128,
+          1,
+          256,
+          1
+        ]
+      ]
+    }
+  ],
+  "pointer_arrays": [
+    {
+      "parameter": 11,
+      "entries": [
+        {
+          "object": "A0"
+        },
+        {
+          "object": "B0"
+        },
+        {
+          "object": "C0"
+        },
+        {
+          "object": "A1"
+        },
+        {
+          "object": "B1"
+        },
+        {
+          "object": "C1"
+        },
+        {
+          "object": "A2"
+        },
+        {
+          "object": "B2"
+        },
+        {
+          "object": "C2"
+        },
+        {
+          "object": "A3"
+        },
+        {
+          "object": "B3"
+        },
+        {
+          "object": "C3"
+        }
+      ]
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

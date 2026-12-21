@@ -1,0 +1,262 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global3:v_a": "v_a",
+      "6:global3:s_a": "s_a",
+      "6:global3:v_b": "v_b",
+      "6:global3:s_b": "s_b"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global3:v_a": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global3:s_a": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16,
+          32
+        ],
+        "source_strides_bytes": [
+          128,
+          4
+        ],
+        "target_strides_bytes": [
+          128,
+          4
+        ]
+      },
+      "6:global3:v_b": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global3:s_b": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16,
+          32
+        ],
+        "source_strides_bytes": [
+          128,
+          4
+        ],
+        "target_strides_bytes": [
+          128,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global3:v_a": "v_a",
+      "6:global3:s_a": "s_a",
+      "6:global3:v_b": "v_b",
+      "6:global3:s_b": "s_b"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global3:v_a": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global3:s_a": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16,
+          32
+        ],
+        "source_strides_bytes": [
+          128,
+          4
+        ],
+        "target_strides_bytes": [
+          128,
+          4
+        ]
+      },
+      "6:global3:v_b": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16,
+          32,
+          128
+        ],
+        "source_strides_bytes": [
+          8192,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          256,
+          2
+        ]
+      },
+      "6:global3:s_b": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16,
+          32
+        ],
+        "source_strides_bytes": [
+          128,
+          4
+        ],
+        "target_strides_bytes": [
+          128,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global8:v_merged",
+        "right_allocation": "6:global8:v_merged",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16,
+          32,
+          128
+        ],
+        "left_strides_bytes": [
+          8192,
+          256,
+          2
+        ],
+        "right_strides_bytes": [
+          8192,
+          256,
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global8:s_merged",
+        "right_allocation": "6:global8:s_merged",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16,
+          32
+        ],
+        "left_strides_bytes": [
+          128,
+          4
+        ],
+        "right_strides_bytes": [
+          128,
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "v_a",
+        "allocation": "6:global3:v_a",
+        "dtype": "float16"
+      },
+      {
+        "name": "s_a",
+        "allocation": "6:global3:s_a",
+        "dtype": "float32"
+      },
+      {
+        "name": "v_b",
+        "allocation": "6:global3:v_b",
+        "dtype": "float16"
+      },
+      {
+        "name": "s_b",
+        "allocation": "6:global3:s_b",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tirx__merge_state__fp16_s16_h32_d128__sm_100a.ptx",
+    "optimized_input": "examples/tirx__merge_state__fp16_s16_h32_d128__sm_100a/input.json",
+    "optimized_input_sha256": "d061da10ec8869f41cd90536f33a707e392172e67fc60fcd954e5a5a980be2fd",
+    "ptx_sha256": "66c8e2ac5a8f2ee09dd0f9fdb63430f82e7ff9af83e07f8a05c9f222c96b1faa",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "tirx_kernels/ported/flashinfer/cascade/merge_state.py (port of flashinfer MergeStateKernel<8, half, half>)",
+    "upstream": [
+      "https://github.com/mlc-ai/TIRx-kernels/blob/16f05fc1dd50d4646b8790f3365f251216a1047a/tirx_kernels/ported/flashinfer/cascade/merge_state.py",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/include/flashinfer/attention/cascade.cuh"
+    ],
+    "scope": "config fp16_s16_h32_d128: v [16, 32, 128] fp16, s [16, 32] f32 (base-2 LSE); grid = seq_len = 16, block = (head_dim/8) * num_heads = 512; PTX parameters in name order (s_a, s_b, s_merged, v_a, v_b, v_merged); the flat views [512] / [65536] are written as [S, H] / [S, H, D].",
+    "notes": "m = max(s_a, s_b), w = 2^(s - m), d = w_a + w_b, v = fp16((w_a/d) v_a + (w_b/d) v_b), s_merged = m + log2(d)."
+  }
+}

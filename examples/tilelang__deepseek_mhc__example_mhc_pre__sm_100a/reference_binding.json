@@ -1,0 +1,166 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:x": "x",
+      "6:global2:fn": "fn"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          512,
+          5120
+        ],
+        "source_strides_bytes": [
+          10240,
+          2
+        ],
+        "target_strides_bytes": [
+          10240,
+          2
+        ]
+      },
+      "6:global2:fn": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          24,
+          5120
+        ],
+        "source_strides_bytes": [
+          20480,
+          4
+        ],
+        "target_strides_bytes": [
+          20480,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:x": "x",
+      "6:global2:fn": "fn"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:x": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          512,
+          5120
+        ],
+        "source_strides_bytes": [
+          10240,
+          2
+        ],
+        "target_strides_bytes": [
+          10240,
+          2
+        ]
+      },
+      "6:global2:fn": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          24,
+          5120
+        ],
+        "source_strides_bytes": [
+          20480,
+          4
+        ],
+        "target_strides_bytes": [
+          20480,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "mhc_pre_gemm_sqrsum_tilelang_kernel_param_4+0": {
+        "type": "u32",
+        "literal": "512"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global3:out",
+        "right_allocation": "6:global3:out",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          512,
+          24
+        ],
+        "left_strides_bytes": [
+          96,
+          4
+        ],
+        "right_strides_bytes": [
+          96,
+          4
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global6:sqrsum",
+        "right_allocation": "6:global6:sqrsum",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          512
+        ],
+        "left_strides_bytes": [
+          4
+        ],
+        "right_strides_bytes": [
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "x",
+        "allocation": "6:global1:x",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "fn",
+        "allocation": "6:global2:fn",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tilelang__deepseek_mhc__example_mhc_pre__sm_100a.ptx",
+    "optimized_input": "examples/tilelang__deepseek_mhc__example_mhc_pre__sm_100a/input.json",
+    "optimized_input_sha256": "eb5923b06c58d81497cf362118b8623f2bdb9169d9a6a673288bc7b4b6310454",
+    "ptx_sha256": "444bcd5c3df2a08589eec389dd5c5c11a97f0af2fcffc4f5c13204ac0c97b4d3",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "examples/deepseek_mhc/example_mhc_pre.py entry mhc_pre_gemm_sqrsum_tilelang_kernel (TileLang 0.1.15+git439e5cec, sm_100a)",
+    "upstream": [
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/deepseek_mhc/example_mhc_pre.py"
+    ],
+    "scope": "Example default num_tokens 512, hc_mult 4, hidden 1280 (hc_hidden 5120), hc_mult3 24, token_block 32, hidden_block 256. Launch facts (grid, block, cluster, dynamic smem, PTX parameter order, tensor maps) from the TileLang lowering.",
+    "notes": "Upstream intends a TF32 GEMM (fn declared tfloat32); the reference is the f32 product."
+  }
+}

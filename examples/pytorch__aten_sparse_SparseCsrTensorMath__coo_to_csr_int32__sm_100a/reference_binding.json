@@ -1,0 +1,102 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global4:rows": "rows"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global4:rows": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1000
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global4:rows": "rows"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global4:rows": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1000
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN2at6native55_GLOBAL__N__08d9acc9_22_SparseCsrTensorMath_cu_868dd54543convert_indices_from_coo_to_csr_cuda_kernelIiiEEvPT0_PKT_ll_param_2+0": {
+        "type": "u64",
+        "literal": "128"
+      },
+      "_ZN2at6native55_GLOBAL__N__08d9acc9_22_SparseCsrTensorMath_cu_868dd54543convert_indices_from_coo_to_csr_cuda_kernelIiiEEvPT0_PKT_ll_param_3+0": {
+        "type": "u64",
+        "literal": "1000"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global4:crow",
+    "right_allocation": "6:global4:crow",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      129
+    ],
+    "left_strides_bytes": [
+      4
+    ],
+    "right_strides_bytes": [
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "rows",
+        "allocation": "6:global4:rows",
+        "dtype": "int32"
+      },
+      {
+        "name": "size",
+        "value": 128
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/pytorch__aten_sparse_SparseCsrTensorMath__coo_to_csr_int32__sm_100a.ptx",
+    "optimized_input": "examples/pytorch__aten_sparse_SparseCsrTensorMath__coo_to_csr_int32__sm_100a/input.json",
+    "optimized_input_sha256": "2bbff0426bcafb36259812fbb851e7fd67482835be36a41a244bcffbd7a67856",
+    "ptx_sha256": "0f94bfdb1de24bcb013fe2abd0922ec48f1d6d94ee5bc862377d069085bf8529",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "convert_indices_from_coo_to_csr_cuda_kernel<int, int> (SparseCsrTensorMath.cu L53-L66), launcher L68-L86",
+    "upstream": [
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/sparse/cuda/SparseCsrTensorMath.cu#L53-L86",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/sparse/cuda/SparseCsrTensorMath.cu#L358-L370"
+    ],
+    "scope": "_convert_indices_from_coo_to_csr(rows int32 [1000] sorted in [0, 127], size 128, out_int32=True); output crow int32 [129]; grid 1, block 1024."
+  }
+}

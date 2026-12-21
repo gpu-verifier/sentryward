@@ -1,0 +1,94 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global6:in_ptr": "in_ptr"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:in_ptr": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          500
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global6:in_ptr": "in_ptr"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global6:in_ptr": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          500
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "memcpy_kernel_param_2+0": {
+        "type": "b32",
+        "literal": "500"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global7:out_ptr",
+    "right_allocation": "6:global7:out_ptr",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      500
+    ],
+    "left_strides_bytes": [
+      4
+    ],
+    "right_strides_bytes": [
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "X",
+        "allocation": "6:global6:in_ptr",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tritongluon__tutorial01_intro__memcpy_kernel_fp32__sm_100a.ptx",
+    "optimized_input": "examples/tritongluon__tutorial01_intro__memcpy_kernel_fp32__sm_100a/input.json",
+    "optimized_input_sha256": "f996f5389a8026791741599c02a00d501db676fc183bf8d427a21d5e3a414d71",
+    "ptx_sha256": "51256ad887152b86b03143e13a66fa2acb5534955a6d48a0fa9deb4318a7f893",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "python/tutorials/gluon/01-intro.py memcpy_kernel (Triton 3.9.0+git59231e10, ptxas 13.5, PTX ISA 9.5); instantiation: fp32 xnumel=500 XBLOCK=64 (tutorial test)",
+    "upstream": [
+      "https://github.com/triton-lang/triton/blob/59231e1093a6a66fed065821231d488cc881b123/python/tutorials/gluon/01-intro.py"
+    ],
+    "scope": "fp32 xnumel=500, XBLOCK=64 (upstream test_memcpy point), in/out fresh contiguous [500]. Launch from the compiler record: grid [8, 1, 1], block [32, 1, 1], cluster [1, 1, 1], dynamic smem 0; TMA boxes/swizzle from tensordesc_meta; scratch pointers null (sizes 0).",
+    "notes": "out = in (identity copy; upstream test compares to the input)."
+  }
+}

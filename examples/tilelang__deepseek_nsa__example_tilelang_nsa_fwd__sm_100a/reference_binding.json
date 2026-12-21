@@ -1,0 +1,280 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global1:K": "K",
+      "6:global1:V": "V",
+      "6:global12:BlockIndices": "BlockIndices"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          64,
+          16,
+          32
+        ],
+        "source_strides_bytes": [
+          65536,
+          1024,
+          64,
+          2
+        ],
+        "target_strides_bytes": [
+          65536,
+          1024,
+          64,
+          2
+        ]
+      },
+      "6:global1:K": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          64,
+          1,
+          32
+        ],
+        "source_strides_bytes": [
+          4096,
+          64,
+          64,
+          2
+        ],
+        "target_strides_bytes": [
+          4096,
+          64,
+          64,
+          2
+        ]
+      },
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          64,
+          1,
+          32
+        ],
+        "source_strides_bytes": [
+          4096,
+          64,
+          64,
+          2
+        ],
+        "target_strides_bytes": [
+          4096,
+          64,
+          64,
+          2
+        ]
+      },
+      "6:global12:BlockIndices": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          2,
+          64,
+          1,
+          1
+        ],
+        "source_strides_bytes": [
+          256,
+          4,
+          4,
+          4
+        ],
+        "target_strides_bytes": [
+          256,
+          4,
+          4,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global1:K": "K",
+      "6:global1:V": "V",
+      "6:global12:BlockIndices": "BlockIndices"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          64,
+          16,
+          32
+        ],
+        "source_strides_bytes": [
+          65536,
+          1024,
+          64,
+          2
+        ],
+        "target_strides_bytes": [
+          65536,
+          1024,
+          64,
+          2
+        ]
+      },
+      "6:global1:K": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          64,
+          1,
+          32
+        ],
+        "source_strides_bytes": [
+          4096,
+          64,
+          64,
+          2
+        ],
+        "target_strides_bytes": [
+          4096,
+          64,
+          64,
+          2
+        ]
+      },
+      "6:global1:V": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          64,
+          1,
+          32
+        ],
+        "source_strides_bytes": [
+          4096,
+          64,
+          64,
+          2
+        ],
+        "target_strides_bytes": [
+          4096,
+          64,
+          64,
+          2
+        ]
+      },
+      "6:global12:BlockIndices": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          2,
+          64,
+          1,
+          1
+        ],
+        "source_strides_bytes": [
+          256,
+          4,
+          4,
+          4
+        ],
+        "target_strides_bytes": [
+          256,
+          4,
+          4,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global6:Output",
+    "right_allocation": "6:global6:Output",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      2,
+      64,
+      16,
+      32
+    ],
+    "left_strides_bytes": [
+      65536,
+      1024,
+      64,
+      2
+    ],
+    "right_strides_bytes": [
+      65536,
+      1024,
+      64,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "Q",
+        "allocation": "6:global1:Q",
+        "dtype": "float16"
+      },
+      {
+        "name": "K",
+        "allocation": "6:global1:K",
+        "dtype": "float16"
+      },
+      {
+        "name": "V",
+        "allocation": "6:global1:V",
+        "dtype": "float16"
+      },
+      {
+        "name": "BlockIndices",
+        "allocation": "6:global12:BlockIndices",
+        "dtype": "int32"
+      },
+      {
+        "name": "scale_log2",
+        "value": 0.14426951110363007
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tilelang__deepseek_nsa__example_tilelang_nsa_fwd__sm_100a.ptx",
+    "optimized_input": "examples/tilelang__deepseek_nsa__example_tilelang_nsa_fwd__sm_100a/input.json",
+    "optimized_input_sha256": "5e9556de5d69419c3e42e14d377da71154f3f9d4ed803428bd28fcd8914604e6",
+    "ptx_sha256": "21ec17949fcc011a6129668168930857fb80b776a7489b0911b6e885f1790752",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "upstream": [
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/deepseek_nsa/example_tilelang_nsa_fwd.py",
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/deepseek_nsa/reference.py"
+    ],
+    "source": "examples/deepseek_nsa/example_tilelang_nsa_fwd.py native_sparse_attention (block_T 32, threads 32, num_stages 2)",
+    "scope": "upstream main() config: B 2, SEQ_LEN 64, H 1, HQ 16, D 32, S 1, block_size 32, scale 0.1, is_causal; grid 64x1x2, block 32.",
+    "notes": "tensor_properties: BlockIndices = 0 (upstream main() fills it deterministically: randperm(1) = [0] for every token at this config)."
+  }
+}

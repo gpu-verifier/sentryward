@@ -1,0 +1,92 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN4vllm12sampled_topk19sampled_topk_kernelILi512E13__nv_bfloat16EEvPKT0_PKiPili",
+  "launch": {
+    "grid_dim": [
+      72,
+      1,
+      1
+    ],
+    "block_dim": [
+      1024,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 131072
+  },
+  "arguments": [
+    {
+      "parameter": 3,
+      "type": "u64",
+      "value": 98304
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 98304
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "logits",
+      "name": "logits"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "lengths",
+      "name": "lengths"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "topk_indices",
+      "name": "topk_indices"
+    },
+    {
+      "parameter": 3,
+      "type": "u64",
+      "name": "stride"
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "max_length"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "lengths",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "lengths",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 98304
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "logits",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator (256-byte block bases); logits is a fresh contiguous indexer-score tensor"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

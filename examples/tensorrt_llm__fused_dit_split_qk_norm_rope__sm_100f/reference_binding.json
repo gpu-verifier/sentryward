@@ -1,0 +1,237 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:q": "q",
+      "6:global6:weight": "weight",
+      "6:global3:cos": "cos",
+      "6:global3:sin": "sin"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          64,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      },
+      "6:global6:weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4096
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      },
+      "6:global3:cos": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          64,
+          128
+        ],
+        "source_strides_bytes": [
+          512,
+          4
+        ],
+        "target_strides_bytes": [
+          512,
+          4
+        ]
+      },
+      "6:global3:sin": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          64,
+          128
+        ],
+        "source_strides_bytes": [
+          512,
+          4
+        ],
+        "target_strides_bytes": [
+          512,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:q": "q",
+      "6:global6:weight": "weight",
+      "6:global3:cos": "cos",
+      "6:global3:sin": "sin"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          64,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      },
+      "6:global6:weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4096
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      },
+      "6:global3:cos": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          64,
+          128
+        ],
+        "source_strides_bytes": [
+          512,
+          4
+        ],
+        "target_strides_bytes": [
+          512,
+          4
+        ]
+      },
+      "6:global3:sin": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          64,
+          128
+        ],
+        "source_strides_bytes": [
+          512,
+          4
+        ],
+        "target_strides_bytes": [
+          512,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN12tensorrt_llm3_v17kernels34fusedDiTSplitNormFullDimRopeKernelILi128ELb1ELb0EfEEvP13__nv_bfloat16iifPKS3_PKT2_S9_i_param_1+0": {
+        "type": "u32",
+        "literal": "64"
+      },
+      "_ZN12tensorrt_llm3_v17kernels34fusedDiTSplitNormFullDimRopeKernelILi128ELb1ELb0EfEEvP13__nv_bfloat16iifPKS3_PKT2_S9_i_param_2+0": {
+        "type": "u32",
+        "literal": "32"
+      },
+      "_ZN12tensorrt_llm3_v17kernels34fusedDiTSplitNormFullDimRopeKernelILi128ELb1ELb0EfEEvP13__nv_bfloat16iifPKS3_PKT2_S9_i_param_3+0": {
+        "type": "f32",
+        "literal": "1e-06"
+      },
+      "_ZN12tensorrt_llm3_v17kernels34fusedDiTSplitNormFullDimRopeKernelILi128ELb1ELb0EfEEvP13__nv_bfloat16iifPKS3_PKT2_S9_i_param_7+0": {
+        "type": "u32",
+        "literal": "0"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global1:q",
+    "right_allocation": "6:global1:q",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      64,
+      4096
+    ],
+    "left_strides_bytes": [
+      8192,
+      2
+    ],
+    "right_strides_bytes": [
+      8192,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "q",
+        "allocation": "6:global1:q",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "weight",
+        "allocation": "6:global6:weight",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "cos",
+        "allocation": "6:global3:cos",
+        "dtype": "float32"
+      },
+      {
+        "name": "sin",
+        "allocation": "6:global3:sin",
+        "dtype": "float32"
+      },
+      {
+        "name": "eps",
+        "parameter": 3
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tensorrt_llm__fused_dit_split_qk_norm_rope__sm_100f.ptx",
+    "optimized_input": "examples/tensorrt_llm__fused_dit_split_qk_norm_rope__sm_100f/input.json",
+    "optimized_input_sha256": "e2fcc175a4e1ecf1e1b81664f56873ebdbf3af4c755a3b930a1bb133bd1f6294",
+    "ptx_sha256": "7b977eed8489b66bacc4d98ec98e3201c1656d129eaa977fa2341b28790c0b71",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "fusedDiTSplitNormFullDimRopeKernel<128, INTERLEAVE=true, PER_HEAD_COS=false, float> (cpp/tensorrt_llm/kernels/fusedDiTSplitQKNormRopeKernel.cu L39-L285)",
+    "upstream": [
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/fusedDiTSplitQKNormRopeKernel.cu",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/tests/unittest/_torch/visual_gen/kernels/parallel_hw_agnostic/test_fused_dit_split_qk_norm_rope.py"
+    ],
+    "scope": "LTX-2 Q, 64 tokens x 32 heads x 128 (test grid), in place, bf16 weight [4096], fp32 cos/sin [64,128] shared by heads, cos_seq_per_batch 0, eps 1e-6, interleaved rope; grid 32, block 256, dynamic smem 81952.",
+    "notes": "full-dim RMSNorm then interleaved rope: out[2i] = x[2i] cos[2i] - x[2i+1] sin[2i], out[2i+1] = x[2i+1] cos[2i+1] + x[2i] sin[2i+1]."
+  }
+}

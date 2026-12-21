@@ -1,0 +1,173 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_attn_bwd",
+  "launch": {
+    "grid_dim": [
+      8,
+      1,
+      2
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 83008
+  },
+  "arguments": [
+    {
+      "parameter": 3,
+      "type": "f32",
+      "value": 0.5
+    },
+    {
+      "parameter": 10,
+      "type": "b32",
+      "value": 131072
+    },
+    {
+      "parameter": 11,
+      "type": "b32",
+      "value": 65536
+    },
+    {
+      "parameter": 12,
+      "type": "b32",
+      "value": 64
+    },
+    {
+      "parameter": 13,
+      "type": "b32",
+      "value": 2
+    },
+    {
+      "parameter": 14,
+      "type": "b32",
+      "value": 1024
+    },
+    {
+      "parameter": 15,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 16,
+      "type": "pointer",
+      "value": null
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "Q",
+      "name": "Q"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "K",
+      "name": "K"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "V",
+      "name": "V"
+    },
+    {
+      "parameter": 3,
+      "type": "f32",
+      "name": "sm_scale"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "DO",
+      "name": "DO"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "DQ",
+      "name": "DQ"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "DK",
+      "name": "DK"
+    },
+    {
+      "parameter": 7,
+      "type": "pointer",
+      "space": "global",
+      "object": "DV",
+      "name": "DV"
+    },
+    {
+      "parameter": 8,
+      "type": "pointer",
+      "space": "global",
+      "object": "M",
+      "name": "M"
+    },
+    {
+      "parameter": 9,
+      "type": "pointer",
+      "space": "global",
+      "object": "D",
+      "name": "D"
+    },
+    {
+      "parameter": 10,
+      "type": "b32",
+      "name": "stride_z"
+    },
+    {
+      "parameter": 11,
+      "type": "b32",
+      "name": "stride_h"
+    },
+    {
+      "parameter": 12,
+      "type": "b32",
+      "name": "stride_tok"
+    },
+    {
+      "parameter": 13,
+      "type": "b32",
+      "name": "H"
+    },
+    {
+      "parameter": 14,
+      "type": "b32",
+      "name": "N_CTX"
+    },
+    {
+      "parameter": 15,
+      "type": "pointer",
+      "name": "global_scratch"
+    },
+    {
+      "parameter": 16,
+      "type": "pointer",
+      "name": "profile_scratch"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

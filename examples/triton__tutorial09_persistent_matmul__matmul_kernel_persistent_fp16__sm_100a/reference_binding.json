@@ -1,0 +1,164 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global5:a_ptr": "a_ptr",
+      "6:global5:b_ptr": "b_ptr"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:a_ptr": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          512
+        ],
+        "source_strides_bytes": [
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          2
+        ]
+      },
+      "6:global5:b_ptr": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          512,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global5:a_ptr": "a_ptr",
+      "6:global5:b_ptr": "b_ptr"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global5:a_ptr": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          512
+        ],
+        "source_strides_bytes": [
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          1024,
+          2
+        ]
+      },
+      "6:global5:b_ptr": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          512,
+          1024
+        ],
+        "source_strides_bytes": [
+          2048,
+          2
+        ],
+        "target_strides_bytes": [
+          2048,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "matmul_kernel_persistent_param_3+0": {
+        "type": "b32",
+        "literal": "1024"
+      },
+      "matmul_kernel_persistent_param_4+0": {
+        "type": "b32",
+        "literal": "1024"
+      },
+      "matmul_kernel_persistent_param_5+0": {
+        "type": "b32",
+        "literal": "512"
+      },
+      "matmul_kernel_persistent_param_6+0": {
+        "type": "b32",
+        "literal": "512"
+      },
+      "matmul_kernel_persistent_param_7+0": {
+        "type": "b32",
+        "literal": "1024"
+      },
+      "matmul_kernel_persistent_param_8+0": {
+        "type": "b32",
+        "literal": "1024"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global5:c_ptr",
+    "right_allocation": "6:global5:c_ptr",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      1024,
+      1024
+    ],
+    "left_strides_bytes": [
+      2048,
+      2
+    ],
+    "right_strides_bytes": [
+      2048,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "a",
+        "allocation": "6:global5:a_ptr",
+        "dtype": "float16"
+      },
+      {
+        "name": "b",
+        "allocation": "6:global5:b_ptr",
+        "dtype": "float16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/triton__tutorial09_persistent_matmul__matmul_kernel_persistent_fp16__sm_100a.ptx",
+    "optimized_input": "examples/triton__tutorial09_persistent_matmul__matmul_kernel_persistent_fp16__sm_100a/input.json",
+    "optimized_input_sha256": "cf194087b876afd1a7fb01a8815115b5934ab493c75638f62b3a4ad859f86848",
+    "ptx_sha256": "43fbf5d4e98324ec7761e14cc9fab697bd5e6248bc42a1a26fb9f6930abad086",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "python/tutorials/09-persistent-matmul.py matmul_kernel_persistent (Triton 3.9.0+git59231e10, ptxas 13.5, PTX ISA 9.5)",
+    "upstream": [
+      "https://github.com/triton-lang/triton/blob/59231e1093a6a66fed065821231d488cc881b123/python/tutorials/09-persistent-matmul.py"
+    ],
+    "scope": "fp16 M=N=1024, K=512, row-major a (M,K), b (K,N), c (M,N); stride_ak = stride_bn = stride_cn = 1 are specialized away; config BLOCK 128x128x64, GROUP_SIZE_M=8, num_stages=3, num_warps=4 (block 128), NUM_SMS=148 constexpr, grid = min(NUM_SMS, tiles) = 64; dynamic smem 49160 (compile metadata).",
+    "notes": "c = fp16(a @ b) with f32 accumulation."
+  }
+}

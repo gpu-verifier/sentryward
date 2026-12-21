@@ -1,0 +1,208 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global4:logp": "logp",
+      "6:global6:target": "target",
+      "6:global6:weight": "weight"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global4:logp": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          256,
+          100
+        ],
+        "source_strides_bytes": [
+          400,
+          4
+        ],
+        "target_strides_bytes": [
+          400,
+          4
+        ]
+      },
+      "6:global6:target": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          256
+        ],
+        "source_strides_bytes": [
+          8
+        ],
+        "target_strides_bytes": [
+          8
+        ]
+      },
+      "6:global6:weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          100
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global4:logp": "logp",
+      "6:global6:target": "target",
+      "6:global6:weight": "weight"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global4:logp": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          256,
+          100
+        ],
+        "source_strides_bytes": [
+          400,
+          4
+        ],
+        "target_strides_bytes": [
+          400,
+          4
+        ]
+      },
+      "6:global6:target": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          256
+        ],
+        "source_strides_bytes": [
+          8
+        ],
+        "target_strides_bytes": [
+          8
+        ]
+      },
+      "6:global6:weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          100
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN2at6native39_GLOBAL__N__e3f758ef_7_Loss_cu_5b0651e138nll_loss_forward_reduce_cuda_kernel_2dIfflEEvPT_S4_PKS3_PKT1_S6_bllll_param_5+0": {
+        "type": "u8",
+        "literal": "1"
+      },
+      "_ZN2at6native39_GLOBAL__N__e3f758ef_7_Loss_cu_5b0651e138nll_loss_forward_reduce_cuda_kernel_2dIfflEEvPT_S4_PKS3_PKT1_S6_bllll_param_6+0": {
+        "type": "u64",
+        "literal": "256"
+      },
+      "_ZN2at6native39_GLOBAL__N__e3f758ef_7_Loss_cu_5b0651e138nll_loss_forward_reduce_cuda_kernel_2dIfflEEvPT_S4_PKS3_PKT1_S6_bllll_param_7+0": {
+        "type": "u64",
+        "literal": "100"
+      },
+      "_ZN2at6native39_GLOBAL__N__e3f758ef_7_Loss_cu_5b0651e138nll_loss_forward_reduce_cuda_kernel_2dIfflEEvPT_S4_PKS3_PKT1_S6_bllll_param_8+0": {
+        "type": "u64",
+        "literal": "100"
+      },
+      "_ZN2at6native39_GLOBAL__N__e3f758ef_7_Loss_cu_5b0651e138nll_loss_forward_reduce_cuda_kernel_2dIfflEEvPT_S4_PKS3_PKT1_S6_bllll_param_9+0": {
+        "type": "u64",
+        "literal": "18446744073709551516"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global6:output",
+        "right_allocation": "6:global6:output",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1
+        ],
+        "left_strides_bytes": [
+          4
+        ],
+        "right_strides_bytes": [
+          4
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global12:total_weight",
+        "right_allocation": "6:global12:total_weight",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1
+        ],
+        "left_strides_bytes": [
+          4
+        ],
+        "right_strides_bytes": [
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "logp",
+        "allocation": "6:global4:logp",
+        "dtype": "float32"
+      },
+      {
+        "name": "target",
+        "allocation": "6:global6:target",
+        "dtype": "int64"
+      },
+      {
+        "name": "weight",
+        "allocation": "6:global6:weight",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/pytorch__aten_Loss__nll_loss_forward_reduce_2d_fp32__sm_100a.ptx",
+    "optimized_input": "examples/pytorch__aten_Loss__nll_loss_forward_reduce_2d_fp32__sm_100a/input.json",
+    "optimized_input_sha256": "28fd3115fedc3dd24a7e728c5a354547992326169d55fc938e5d76e9a6abadb5",
+    "ptx_sha256": "6ddbd1e4d5332e2c0011e263843cc2d5c0a164a56d3e4c0c7b962607db7d120f",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "nll_loss_forward_reduce_cuda_kernel_2d<float, float, int64> (Loss.cu L222-L270), launcher L378-L405",
+    "upstream": [
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/Loss.cu#L222-L270",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/Loss.cu#L272-L405"
+    ],
+    "scope": "nll_loss(logp, target, weight, reduction mean), logp fp32 [256, 100], target int64 [256] in [0, 99] (tensor_properties: the op's class-index contract; no ignore_index entries), weight fp32 [100]; outputs loss and total_weight fp32 [1] (0-d tensors bound as one element); grid 1, block 32, smem 256. ignore_index -100 passed as its u64 bit pattern."
+  }
+}

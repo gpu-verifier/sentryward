@@ -1,0 +1,175 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global3:inp": "inp"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global3:inp": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1,
+          4,
+          4,
+          32
+        ],
+        "source_strides_bytes": [
+          2048,
+          512,
+          128,
+          4
+        ],
+        "target_strides_bytes": [
+          2048,
+          512,
+          128,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global3:inp": "inp"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global3:inp": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1,
+          4,
+          4,
+          32
+        ],
+        "source_strides_bytes": [
+          2048,
+          512,
+          128,
+          4
+        ],
+        "target_strides_bytes": [
+          2048,
+          512,
+          128,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "tma_im2col_kernel_param_1+0": {
+        "type": "b32",
+        "literal": "1"
+      },
+      "tma_im2col_kernel_param_2+0": {
+        "type": "b32",
+        "literal": "4"
+      },
+      "tma_im2col_kernel_param_3+0": {
+        "type": "b32",
+        "literal": "4"
+      },
+      "tma_im2col_kernel_param_4+0": {
+        "type": "b32",
+        "literal": "32"
+      },
+      "tma_im2col_kernel_param_5+0": {
+        "type": "b64",
+        "literal": "512"
+      },
+      "tma_im2col_kernel_param_6+0": {
+        "type": "b64",
+        "literal": "128"
+      },
+      "tma_im2col_kernel_param_7+0": {
+        "type": "b64",
+        "literal": "32"
+      },
+      "tma_im2col_kernel_param_8+0": {
+        "type": "b64",
+        "literal": "1"
+      },
+      "tma_im2col_kernel_param_10+0": {
+        "type": "b32",
+        "literal": "16"
+      },
+      "tma_im2col_kernel_param_11+0": {
+        "type": "b32",
+        "literal": "32"
+      },
+      "tma_im2col_kernel_param_12+0": {
+        "type": "b64",
+        "literal": "32"
+      },
+      "tma_im2col_kernel_param_13+0": {
+        "type": "b64",
+        "literal": "1"
+      },
+      "tma_im2col_kernel_param_14+0": {
+        "type": "b32",
+        "literal": "0"
+      },
+      "tma_im2col_kernel_param_15+0": {
+        "type": "b32",
+        "literal": "0"
+      },
+      "tma_im2col_kernel_param_16+0": {
+        "type": "b32",
+        "literal": "0"
+      },
+      "tma_im2col_kernel_param_17+0": {
+        "type": "b32",
+        "literal": "0"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global3:out",
+    "right_allocation": "6:global3:out",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      16,
+      32
+    ],
+    "left_strides_bytes": [
+      128,
+      4
+    ],
+    "right_strides_bytes": [
+      128,
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "inp",
+        "allocation": "6:global3:inp",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tritongluon__tutorial13_conv_im2col__tma_im2col_kernel_fp16__sm_100a.ptx",
+    "optimized_input": "examples/tritongluon__tutorial13_conv_im2col__tma_im2col_kernel_fp16__sm_100a/input.json",
+    "optimized_input_sha256": "680c8938701472df2b644893848ca0a2c224b775893bf435c0118aaf226ae88d",
+    "ptx_sha256": "c6a15275637c718c2c5ec808388e14ee54e24d5dd8c15d2417f35e2961b39629",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "python/tutorials/gluon/13-conv-im2col.py tma_im2col_kernel (Triton 3.9.0+git59231e10, ptxas 13.5, PTX ISA 9.5); instantiation: tutorial example 1 (no padding)",
+    "upstream": [
+      "https://github.com/triton-lang/triton/blob/59231e1093a6a66fed065821231d488cc881b123/python/tutorials/gluon/13-conv-im2col.py"
+    ],
+    "scope": "Tutorial example 1 (test_tma_im2col_simple): fp32 input [1, 4, 4, 32] NHWC, im2col TMA load of 16 pixels x 32 channels at coord (0, 0, 0, 0), offsets (0, 0), no padding; out fp32 [16, 32] via a tiled TMA store. The case name says fp16; the upstream example uses float32. The im2col descriptor has no input record (format limit). Launch from the compiler record: grid [1, 1, 1], block [32, 1, 1], cluster [1, 1, 1], dynamic smem 2056; TMA boxes/swizzle from tensordesc_meta; scratch pointers null (sizes 0).",
+    "notes": "out = inp.reshape(16, 32)."
+  }
+}

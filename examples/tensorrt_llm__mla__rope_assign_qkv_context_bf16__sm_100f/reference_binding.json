@@ -1,0 +1,473 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:q": "q",
+      "6:global1:k": "k",
+      "6:global12:latent_cache": "latent_cache",
+      "6:global13:cos_sin_cache": "cos_sin_cache",
+      "6:global7:kv_pool": "kv_pool",
+      "6:global16:kv_block_offsets": "kv_block_offsets"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          33,
+          1,
+          192
+        ],
+        "source_strides_bytes": [
+          384,
+          384,
+          2
+        ],
+        "target_strides_bytes": [
+          384,
+          384,
+          2
+        ]
+      },
+      "6:global1:k": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          33,
+          1,
+          192
+        ],
+        "source_strides_bytes": [
+          384,
+          384,
+          2
+        ],
+        "target_strides_bytes": [
+          384,
+          384,
+          2
+        ]
+      },
+      "6:global12:latent_cache": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          33,
+          576
+        ],
+        "source_strides_bytes": [
+          1152,
+          2
+        ],
+        "target_strides_bytes": [
+          1152,
+          2
+        ]
+      },
+      "6:global13:cos_sin_cache": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4096,
+          64,
+          2
+        ],
+        "source_strides_bytes": [
+          512,
+          8,
+          4
+        ],
+        "target_strides_bytes": [
+          512,
+          8,
+          4
+        ]
+      },
+      "6:global7:kv_pool": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          32,
+          576
+        ],
+        "source_strides_bytes": [
+          36864,
+          1152,
+          2
+        ],
+        "target_strides_bytes": [
+          36864,
+          1152,
+          2
+        ]
+      },
+      "6:global16:kv_block_offsets": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1,
+          2,
+          2
+        ],
+        "source_strides_bytes": [
+          16,
+          8,
+          4
+        ],
+        "target_strides_bytes": [
+          16,
+          8,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:q": "q",
+      "6:global1:k": "k",
+      "6:global12:latent_cache": "latent_cache",
+      "6:global13:cos_sin_cache": "cos_sin_cache",
+      "6:global7:kv_pool": "kv_pool",
+      "6:global16:kv_block_offsets": "kv_block_offsets"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          33,
+          1,
+          192
+        ],
+        "source_strides_bytes": [
+          384,
+          384,
+          2
+        ],
+        "target_strides_bytes": [
+          384,
+          384,
+          2
+        ]
+      },
+      "6:global1:k": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          33,
+          1,
+          192
+        ],
+        "source_strides_bytes": [
+          384,
+          384,
+          2
+        ],
+        "target_strides_bytes": [
+          384,
+          384,
+          2
+        ]
+      },
+      "6:global12:latent_cache": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          33,
+          576
+        ],
+        "source_strides_bytes": [
+          1152,
+          2
+        ],
+        "target_strides_bytes": [
+          1152,
+          2
+        ]
+      },
+      "6:global13:cos_sin_cache": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4096,
+          64,
+          2
+        ],
+        "source_strides_bytes": [
+          512,
+          8,
+          4
+        ],
+        "target_strides_bytes": [
+          512,
+          8,
+          4
+        ]
+      },
+      "6:global7:kv_pool": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          32,
+          576
+        ],
+        "source_strides_bytes": [
+          36864,
+          1152,
+          2
+        ],
+        "target_strides_bytes": [
+          36864,
+          1152,
+          2
+        ]
+      },
+      "6:global16:kv_block_offsets": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1,
+          2,
+          2
+        ],
+        "source_strides_bytes": [
+          16,
+          8,
+          4
+        ],
+        "target_strides_bytes": [
+          16,
+          8,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN12tensorrt_llm3_v17kernels40applyMLARopeAndAssignQKVKernelOptContextI13__nv_bfloat16Li256ELi512ELi64ENS1_12KVBlockArrayELb0EEEvPT_S6_S6_PKS5_T3_iiPK6float2miiPiPKijNS1_15KvCacheDataTypeEPKfSF_bbP13__nv_fp8_e4m3SI_PfSL_SI_SI_SI_f_param_4+0": {
+        "type": "s32",
+        "literal": "1"
+      },
+      "_ZN12tensorrt_llm3_v17kernels40applyMLARopeAndAssignQKVKernelOptContextI13__nv_bfloat16Li256ELi512ELi64ENS1_12KVBlockArrayELb0EEEvPT_S6_S6_PKS5_T3_iiPK6float2miiPiPKijNS1_15KvCacheDataTypeEPKfSF_bbP13__nv_fp8_e4m3SI_PfSL_SI_SI_SI_f_param_4+4": {
+        "type": "s32",
+        "literal": "2"
+      },
+      "_ZN12tensorrt_llm3_v17kernels40applyMLARopeAndAssignQKVKernelOptContextI13__nv_bfloat16Li256ELi512ELi64ENS1_12KVBlockArrayELb0EEEvPT_S6_S6_PKS5_T3_iiPK6float2miiPiPKijNS1_15KvCacheDataTypeEPKfSF_bbP13__nv_fp8_e4m3SI_PfSL_SI_SI_SI_f_param_4+8": {
+        "type": "s32",
+        "literal": "32"
+      },
+      "_ZN12tensorrt_llm3_v17kernels40applyMLARopeAndAssignQKVKernelOptContextI13__nv_bfloat16Li256ELi512ELi64ENS1_12KVBlockArrayELb0EEEvPT_S6_S6_PKS5_T3_iiPK6float2miiPiPKijNS1_15KvCacheDataTypeEPKfSF_bbP13__nv_fp8_e4m3SI_PfSL_SI_SI_SI_f_param_4+12": {
+        "type": "s32",
+        "literal": "5"
+      },
+      "_ZN12tensorrt_llm3_v17kernels40applyMLARopeAndAssignQKVKernelOptContextI13__nv_bfloat16Li256ELi512ELi64ENS1_12KVBlockArrayELb0EEEvPT_S6_S6_PKS5_T3_iiPK6float2miiPiPKijNS1_15KvCacheDataTypeEPKfSF_bbP13__nv_fp8_e4m3SI_PfSL_SI_SI_SI_f_param_4+16": {
+        "type": "s32",
+        "literal": "36864"
+      },
+      "_ZN12tensorrt_llm3_v17kernels40applyMLARopeAndAssignQKVKernelOptContextI13__nv_bfloat16Li256ELi512ELi64ENS1_12KVBlockArrayELb0EEEvPT_S6_S6_PKS5_T3_iiPK6float2miiPiPKijNS1_15KvCacheDataTypeEPKfSF_bbP13__nv_fp8_e4m3SI_PfSL_SI_SI_SI_f_param_5+0": {
+        "type": "u32",
+        "literal": "0"
+      },
+      "_ZN12tensorrt_llm3_v17kernels40applyMLARopeAndAssignQKVKernelOptContextI13__nv_bfloat16Li256ELi512ELi64ENS1_12KVBlockArrayELb0EEEvPT_S6_S6_PKS5_T3_iiPK6float2miiPiPKijNS1_15KvCacheDataTypeEPKfSF_bbP13__nv_fp8_e4m3SI_PfSL_SI_SI_SI_f_param_6+0": {
+        "type": "u32",
+        "literal": "0"
+      },
+      "_ZN12tensorrt_llm3_v17kernels40applyMLARopeAndAssignQKVKernelOptContextI13__nv_bfloat16Li256ELi512ELi64ENS1_12KVBlockArrayELb0EEEvPT_S6_S6_PKS5_T3_iiPK6float2miiPiPKijNS1_15KvCacheDataTypeEPKfSF_bbP13__nv_fp8_e4m3SI_PfSL_SI_SI_SI_f_param_8+0": {
+        "type": "u64",
+        "literal": "1"
+      },
+      "_ZN12tensorrt_llm3_v17kernels40applyMLARopeAndAssignQKVKernelOptContextI13__nv_bfloat16Li256ELi512ELi64ENS1_12KVBlockArrayELb0EEEvPT_S6_S6_PKS5_T3_iiPK6float2miiPiPKijNS1_15KvCacheDataTypeEPKfSF_bbP13__nv_fp8_e4m3SI_PfSL_SI_SI_SI_f_param_9+0": {
+        "type": "u32",
+        "literal": "128"
+      },
+      "_ZN12tensorrt_llm3_v17kernels40applyMLARopeAndAssignQKVKernelOptContextI13__nv_bfloat16Li256ELi512ELi64ENS1_12KVBlockArrayELb0EEEvPT_S6_S6_PKS5_T3_iiPK6float2miiPiPKijNS1_15KvCacheDataTypeEPKfSF_bbP13__nv_fp8_e4m3SI_PfSL_SI_SI_SI_f_param_10+0": {
+        "type": "u32",
+        "literal": "512"
+      },
+      "_ZN12tensorrt_llm3_v17kernels40applyMLARopeAndAssignQKVKernelOptContextI13__nv_bfloat16Li256ELi512ELi64ENS1_12KVBlockArrayELb0EEEvPT_S6_S6_PKS5_T3_iiPK6float2miiPiPKijNS1_15KvCacheDataTypeEPKfSF_bbP13__nv_fp8_e4m3SI_PfSL_SI_SI_SI_f_param_13+0": {
+        "type": "u32",
+        "literal": "33"
+      },
+      "_ZN12tensorrt_llm3_v17kernels40applyMLARopeAndAssignQKVKernelOptContextI13__nv_bfloat16Li256ELi512ELi64ENS1_12KVBlockArrayELb0EEEvPT_S6_S6_PKS5_T3_iiPK6float2miiPiPKijNS1_15KvCacheDataTypeEPKfSF_bbP13__nv_fp8_e4m3SI_PfSL_SI_SI_SI_f_param_14+0": {
+        "type": "u32",
+        "literal": "0"
+      },
+      "_ZN12tensorrt_llm3_v17kernels40applyMLARopeAndAssignQKVKernelOptContextI13__nv_bfloat16Li256ELi512ELi64ENS1_12KVBlockArrayELb0EEEvPT_S6_S6_PKS5_T3_iiPK6float2miiPiPKijNS1_15KvCacheDataTypeEPKfSF_bbP13__nv_fp8_e4m3SI_PfSL_SI_SI_SI_f_param_17+0": {
+        "type": "u8",
+        "literal": "0"
+      },
+      "_ZN12tensorrt_llm3_v17kernels40applyMLARopeAndAssignQKVKernelOptContextI13__nv_bfloat16Li256ELi512ELi64ENS1_12KVBlockArrayELb0EEEvPT_S6_S6_PKS5_T3_iiPK6float2miiPiPKijNS1_15KvCacheDataTypeEPKfSF_bbP13__nv_fp8_e4m3SI_PfSL_SI_SI_SI_f_param_18+0": {
+        "type": "u8",
+        "literal": "0"
+      },
+      "_ZN12tensorrt_llm3_v17kernels40applyMLARopeAndAssignQKVKernelOptContextI13__nv_bfloat16Li256ELi512ELi64ENS1_12KVBlockArrayELb0EEEvPT_S6_S6_PKS5_T3_iiPK6float2miiPiPKijNS1_15KvCacheDataTypeEPKfSF_bbP13__nv_fp8_e4m3SI_PfSL_SI_SI_SI_f_param_26+0": {
+        "type": "f32",
+        "literal": "1.0"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global1:q",
+        "right_allocation": "6:global1:q",
+        "left_offset": 0,
+        "right_offset": 256,
+        "element_bytes": 2,
+        "shape": [
+          33,
+          1,
+          64
+        ],
+        "left_strides_bytes": [
+          128,
+          128,
+          2
+        ],
+        "right_strides_bytes": [
+          384,
+          384,
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global1:k",
+        "right_allocation": "6:global1:k",
+        "left_offset": 0,
+        "right_offset": 256,
+        "element_bytes": 2,
+        "shape": [
+          33,
+          1,
+          64
+        ],
+        "left_strides_bytes": [
+          128,
+          128,
+          2
+        ],
+        "right_strides_bytes": [
+          384,
+          384,
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global7:kv_pool",
+        "right_allocation": "6:global7:kv_pool",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          32,
+          576
+        ],
+        "left_strides_bytes": [
+          36864,
+          1152,
+          2
+        ],
+        "right_strides_bytes": [
+          36864,
+          1152,
+          2
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "q",
+        "allocation": "6:global1:q",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "k",
+        "allocation": "6:global1:k",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "latent_cache",
+        "allocation": "6:global12:latent_cache",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "cos_sin_cache",
+        "allocation": "6:global13:cos_sin_cache",
+        "dtype": "float32"
+      },
+      {
+        "name": "kv_pool",
+        "allocation": "6:global7:kv_pool",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "kv_block_offsets",
+        "allocation": "6:global16:kv_block_offsets",
+        "dtype": "int32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tensorrt_llm__mla__rope_assign_qkv_context_bf16__sm_100f.ptx",
+    "optimized_input": "examples/tensorrt_llm__mla__rope_assign_qkv_context_bf16__sm_100f/input.json",
+    "optimized_input_sha256": "e659eed6415bd77af92c9480252752c566f8533ceeea516c3f2b55cdc100d786",
+    "ptx_sha256": "7b607a0613040c3413938b023cfa98273ed42a9d6ef70431124220882fdae5d7",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [
+      {
+        "parameter": 11,
+        "element_type": "s32",
+        "shapes": [
+          [
+            0
+          ],
+          [
+            33
+          ]
+        ]
+      },
+      {
+        "parameter": 12,
+        "element_type": "s32",
+        "shapes": [
+          [
+            33
+          ]
+        ]
+      }
+    ],
+    "source": "applyMLARopeAndAssignQKVKernelOptContext<bf16, 256, 512, 64, KVBlockArray, false> (kernels/mlaKernels.cu L459-L673), invokeMLARopeContext L1788-L1825; params from thop/attentionOp.cpp L3310-L3440",
+    "upstream": [
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/mlaKernels.cu#L459-L673",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/mlaKernels.cu#L1788-L1825",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/kvCacheUtils.h#L160-L215",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/thop/attentionOp.cpp#L3310-L3440"
+    ],
+    "scope": "DeepSeek-V3 MLA context (non-absorption) at reduced size: 1 head, one 33-token prompt without cached tokens, bf16 paged KV cache (32 tokens per block, 2 blocks for the sequence in a pool of 4 blocks of 32 x 576 bf16); grid (2, 1, 9), block 256. cu_q_seqlens = [0, 33] and cache_seq_lens = [33] fixed through shape_arrays; the block offset table [1 seq, K/V, 2] holds pool block indices in [0, 3], declared injective (distinct blocks); the V row is not read. GPT-J (interleaved) rotary with the float2 (cos, sin) cache indexed pos * 64 + pair. No helix offsets, bf16 cache (no quantization).",
+    "notes": "q[..., 128:] and k[..., 128:] get the rotated rope pairs (k_pe from latent_cache[:, 512:], same for every head); cache block table[j] row r = [latent_cache[32 j + r, :512], rot(k_pe)[32 j + r]]."
+  }
+}

@@ -1,0 +1,162 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "kernel_cutlass_kernel_flashinfergemmkernelsdense_bf16_gemm_sm100_splitkSplitKDenseGemmKernel_object_at__tensorptrbf16gmemalign32oi64div161i64div16_tensorptrbf16gmemalign32oi64div161i64div_0",
+  "launch": {
+    "grid_dim": [
+      64,
+      2,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      2,
+      1
+    ],
+    "dynamic_shared_bytes": 232448
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 4096,
+      "offset": 8
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 4096,
+      "offset": 12
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 1,
+      "offset": 16
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "value": 4096,
+      "offset": 24
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "value": 16777216,
+      "offset": 32
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "value": 4096,
+      "offset": 8
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "value": 16,
+      "offset": 12
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "value": 1,
+      "offset": 16
+    },
+    {
+      "parameter": 1,
+      "type": "s64",
+      "value": 4096,
+      "offset": 24
+    },
+    {
+      "parameter": 1,
+      "type": "s64",
+      "value": 65536,
+      "offset": 32
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "pointer",
+      "object": "W",
+      "name": "A_slot.ptr"
+    },
+    {
+      "parameter": 1,
+      "offset": 0,
+      "type": "pointer",
+      "object": "out",
+      "name": "C_slot.ptr"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 2,
+      "object": "W",
+      "global_shape": [
+        4096,
+        4096,
+        1
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        8192,
+        33554432
+      ],
+      "box_shape": [
+        64,
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "interleave": "none",
+      "oob_fill": "zero",
+      "swizzle": "128B",
+      "element_type": "bf16"
+    },
+    {
+      "parameter": 4,
+      "object": "X",
+      "global_shape": [
+        4096,
+        16,
+        1
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        8192,
+        131072
+      ],
+      "box_shape": [
+        64,
+        16,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "interleave": "none",
+      "oob_fill": "zero",
+      "swizzle": "128B",
+      "element_type": "bf16"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

@@ -1,0 +1,264 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global4:Q_pe": "Q_pe",
+      "6:global2:KV": "KV",
+      "6:global4:K_pe": "K_pe"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          128,
+          512
+        ],
+        "source_strides_bytes": [
+          131072,
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          131072,
+          1024,
+          2
+        ]
+      },
+      "6:global4:Q_pe": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          128,
+          64
+        ],
+        "source_strides_bytes": [
+          16384,
+          128,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          128,
+          2
+        ]
+      },
+      "6:global2:KV": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          1024,
+          1,
+          512
+        ],
+        "source_strides_bytes": [
+          1048576,
+          1024,
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          1048576,
+          1024,
+          1024,
+          2
+        ]
+      },
+      "6:global4:K_pe": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          1024,
+          1,
+          64
+        ],
+        "source_strides_bytes": [
+          131072,
+          128,
+          128,
+          2
+        ],
+        "target_strides_bytes": [
+          131072,
+          128,
+          128,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:Q": "Q",
+      "6:global4:Q_pe": "Q_pe",
+      "6:global2:KV": "KV",
+      "6:global4:K_pe": "K_pe"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:Q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          128,
+          512
+        ],
+        "source_strides_bytes": [
+          131072,
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          131072,
+          1024,
+          2
+        ]
+      },
+      "6:global4:Q_pe": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          128,
+          64
+        ],
+        "source_strides_bytes": [
+          16384,
+          128,
+          2
+        ],
+        "target_strides_bytes": [
+          16384,
+          128,
+          2
+        ]
+      },
+      "6:global2:KV": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          1024,
+          1,
+          512
+        ],
+        "source_strides_bytes": [
+          1048576,
+          1024,
+          1024,
+          2
+        ],
+        "target_strides_bytes": [
+          1048576,
+          1024,
+          1024,
+          2
+        ]
+      },
+      "6:global4:K_pe": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4,
+          1024,
+          1,
+          64
+        ],
+        "source_strides_bytes": [
+          131072,
+          128,
+          128,
+          2
+        ],
+        "target_strides_bytes": [
+          131072,
+          128,
+          128,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global6:Output",
+    "right_allocation": "6:global6:Output",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      4,
+      128,
+      512
+    ],
+    "left_strides_bytes": [
+      131072,
+      1024,
+      2
+    ],
+    "right_strides_bytes": [
+      131072,
+      1024,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "Q",
+        "allocation": "6:global1:Q",
+        "dtype": "float16"
+      },
+      {
+        "name": "Q_pe",
+        "allocation": "6:global4:Q_pe",
+        "dtype": "float16"
+      },
+      {
+        "name": "KV",
+        "allocation": "6:global2:KV",
+        "dtype": "float16"
+      },
+      {
+        "name": "K_pe",
+        "allocation": "6:global4:K_pe",
+        "dtype": "float16"
+      },
+      {
+        "name": "scale_log2",
+        "value": 0.06011229380965233
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tilelang__deepseek_mla__example_mla_decode__sm_100a.ptx",
+    "optimized_input": "examples/tilelang__deepseek_mla__example_mla_decode__sm_100a/input.json",
+    "optimized_input_sha256": "96ff68faa52dc8dec866807e3545a387c7f5dde51f512074ca4e2bd58a8fb173",
+    "ptx_sha256": "e863fc71c212d66d397049bdf485fef966ba1aa821ec8fa01a4f8cc794c487f2",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "upstream": [
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/deepseek_mla/example_mla_decode.py"
+    ],
+    "source": "examples/deepseek_mla/example_mla_decode.py main_no_split (block sizes from get_decode_configs on sm_100), num_split 1",
+    "scope": "Shape: batch 4, heads 128, kv_heads 1, kv_ctx 1024, dim 512, pe_dim 64; grid 8x4, block 256, smem 94208; 4 TileLang tensor maps.",
+    "notes": "Reference: upstream ref_program with the kernel's exp2 scale constant."
+  }
+}

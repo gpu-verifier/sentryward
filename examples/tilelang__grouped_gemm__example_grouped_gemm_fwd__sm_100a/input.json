@@ -1,0 +1,164 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "grouped_gemm_kernel",
+  "launch": {
+    "grid_dim": [
+      3,
+      8,
+      1
+    ],
+    "block_dim": [
+      384,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 49152
+  },
+  "arguments": [],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "A"
+    },
+    {
+      "parameter": 1,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "B"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "C",
+      "name": "C"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "batch_offsets",
+      "name": "batch_offsets"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "batch_padded_offsets",
+      "name": "batch_padded_offsets"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "batch_sizes",
+      "name": "batch_sizes"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 0,
+      "object": "A",
+      "element_type": "f16",
+      "global_shape": [
+        1024,
+        192
+      ],
+      "box_shape": [
+        64,
+        64
+      ],
+      "element_strides": [
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero",
+      "coordinate_strides_bytes": [
+        2,
+        2048
+      ]
+    },
+    {
+      "parameter": 1,
+      "object": "B",
+      "element_type": "f16",
+      "global_shape": [
+        1024,
+        1024,
+        2
+      ],
+      "box_shape": [
+        64,
+        64,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero",
+      "coordinate_strides_bytes": [
+        2,
+        2048,
+        2097152
+      ]
+    }
+  ],
+  "shape_arrays": [
+    {
+      "parameter": 5,
+      "offset": 0,
+      "element_type": "s32",
+      "shapes": [
+        [
+          64
+        ],
+        [
+          128
+        ]
+      ]
+    },
+    {
+      "parameter": 3,
+      "offset": 0,
+      "element_type": "s32",
+      "shapes": [
+        [
+          0
+        ],
+        [
+          64
+        ]
+      ]
+    },
+    {
+      "parameter": 4,
+      "offset": 0,
+      "element_type": "s32",
+      "shapes": [
+        [
+          0
+        ],
+        [
+          64
+        ]
+      ]
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

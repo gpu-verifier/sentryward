@@ -1,0 +1,199 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global10:fc2_result": "fc2_result",
+      "6:global18:token_final_scales": "token_final_scales",
+      "6:global30:unpermuted_row_to_permuted_row": "unpermuted_row_to_permuted_row"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global10:fc2_result": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          32,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      },
+      "6:global18:token_final_scales": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16,
+          2
+        ],
+        "source_strides_bytes": [
+          8,
+          4
+        ],
+        "target_strides_bytes": [
+          8,
+          4
+        ]
+      },
+      "6:global30:unpermuted_row_to_permuted_row": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          32
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global10:fc2_result": "fc2_result",
+      "6:global18:token_final_scales": "token_final_scales",
+      "6:global30:unpermuted_row_to_permuted_row": "unpermuted_row_to_permuted_row"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global10:fc2_result": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          32,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      },
+      "6:global18:token_final_scales": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          16,
+          2
+        ],
+        "source_strides_bytes": [
+          8,
+          4
+        ],
+        "target_strides_bytes": [
+          8,
+          4
+        ]
+      },
+      "6:global30:unpermuted_row_to_permuted_row": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          32
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN12tensorrt_llm3_v17kernels15cutlass_kernels24finalizeMoeRoutingKernelI13__nv_bfloat16S4_S4_LNS2_9ScaleModeE1EEEvPKT0_PT_PKT1_PKfPKiSH_lllii_param_6+0": {
+        "type": "u64",
+        "literal": "4096"
+      },
+      "_ZN12tensorrt_llm3_v17kernels15cutlass_kernels24finalizeMoeRoutingKernelI13__nv_bfloat16S4_S4_LNS2_9ScaleModeE1EEEvPKT0_PT_PKT1_PKfPKiSH_lllii_param_7+0": {
+        "type": "u64",
+        "literal": "4096"
+      },
+      "_ZN12tensorrt_llm3_v17kernels15cutlass_kernels24finalizeMoeRoutingKernelI13__nv_bfloat16S4_S4_LNS2_9ScaleModeE1EEEvPKT0_PT_PKT1_PKfPKiSH_lllii_param_8+0": {
+        "type": "u64",
+        "literal": "2"
+      },
+      "_ZN12tensorrt_llm3_v17kernels15cutlass_kernels24finalizeMoeRoutingKernelI13__nv_bfloat16S4_S4_LNS2_9ScaleModeE1EEEvPKT0_PT_PKT1_PKfPKiSH_lllii_param_9+0": {
+        "type": "u32",
+        "literal": "8"
+      },
+      "_ZN12tensorrt_llm3_v17kernels15cutlass_kernels24finalizeMoeRoutingKernelI13__nv_bfloat16S4_S4_LNS2_9ScaleModeE1EEEvPKT0_PT_PKT1_PKfPKiSH_lllii_param_10+0": {
+        "type": "u32",
+        "literal": "0"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global12:final_output",
+    "right_allocation": "6:global12:final_output",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      16,
+      4096
+    ],
+    "left_strides_bytes": [
+      8192,
+      2
+    ],
+    "right_strides_bytes": [
+      8192,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "fc2_result",
+        "allocation": "6:global10:fc2_result",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "token_final_scales",
+        "allocation": "6:global18:token_final_scales",
+        "dtype": "float32"
+      },
+      {
+        "name": "unpermuted_row_to_permuted_row",
+        "allocation": "6:global30:unpermuted_row_to_permuted_row",
+        "dtype": "int32"
+      },
+      {
+        "name": "num_tokens",
+        "value": 16
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tensorrt_llm__moe_kernels__finalize_moe_routing_bf16__sm_100f.ptx",
+    "optimized_input": "examples/tensorrt_llm__moe_kernels__finalize_moe_routing_bf16__sm_100f/input.json",
+    "optimized_input_sha256": "13383fcd408f7962d0a9196ca501fee13d7254eb1c19ec08793282eb4ac7e8c8",
+    "ptx_sha256": "2229d1c565a082fd2b8616fdca25c5598edb2b047009bdd7c3643f773895c2f2",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "finalizeMoeRoutingKernel<bf16, bf16, bf16, ScaleMode::DEFAULT> (moe_kernels.cu L1951-L2035), launcher L2136-L2192 (ep_size 1, no alltoall)",
+    "upstream": [
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/moe/cutlass/moe_kernels.cu#L1951-L2192"
+    ],
+    "scope": "Mixtral-8x7B MoE, 16 tokens x top-2 = 32 expanded rows, hidden 4096 bf16, 8 experts, no EP (start_expert_id 0), bias null (no expert bias). token_selected_experts is router output: entries in [0, 7]. unpermuted_row_to_permuted_row is the producer's permutation of 0..31 (injective in [0, 31]).",
+    "notes": "final_output[t] = sum_k scales[t,k] * fc2_result[unpermuted_row_to_permuted_row[t + k*T]]"
+  }
+}

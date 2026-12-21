@@ -1,0 +1,202 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN4vllm24merge_attn_states_kernelI13__nv_bfloat16S1_Lj128ELb0EEEvPT0_PfPKT_PKfS7_S9_jjjjjjjjjjjjS9_",
+  "launch": {
+    "grid_dim": [
+      256,
+      1,
+      1
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "value": 128
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "value": 16
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "value": 128
+    },
+    {
+      "parameter": 9,
+      "type": "u32",
+      "value": 128
+    },
+    {
+      "parameter": 10,
+      "type": "u32",
+      "value": 128
+    },
+    {
+      "parameter": 11,
+      "type": "u32",
+      "value": 128
+    },
+    {
+      "parameter": 12,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 13,
+      "type": "u32",
+      "value": 128
+    },
+    {
+      "parameter": 14,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 15,
+      "type": "u32",
+      "value": 0
+    },
+    {
+      "parameter": 16,
+      "type": "u32",
+      "value": 0
+    },
+    {
+      "parameter": 17,
+      "type": "u32",
+      "value": 128
+    },
+    {
+      "parameter": 18,
+      "type": "pointer",
+      "value": null
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "output",
+      "name": "output"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "prefix_output",
+      "name": "prefix_output"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "prefix_lse",
+      "name": "prefix_lse"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "suffix_output",
+      "name": "suffix_output"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "suffix_lse",
+      "name": "suffix_lse"
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "name": "num_tokens"
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "name": "num_heads"
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "name": "head_size"
+    },
+    {
+      "parameter": 9,
+      "type": "u32",
+      "name": "prefix_head_stride"
+    },
+    {
+      "parameter": 10,
+      "type": "u32",
+      "name": "output_head_stride"
+    },
+    {
+      "parameter": 11,
+      "type": "u32",
+      "name": "prefix_lse_head_stride"
+    },
+    {
+      "parameter": 12,
+      "type": "u32",
+      "name": "prefix_lse_token_stride"
+    },
+    {
+      "parameter": 13,
+      "type": "u32",
+      "name": "suffix_lse_head_stride"
+    },
+    {
+      "parameter": 14,
+      "type": "u32",
+      "name": "suffix_lse_token_stride"
+    },
+    {
+      "parameter": 15,
+      "type": "u32",
+      "name": "output_lse_head_stride"
+    },
+    {
+      "parameter": 16,
+      "type": "u32",
+      "name": "output_lse_token_stride"
+    },
+    {
+      "parameter": 17,
+      "type": "u32",
+      "name": "prefix_num_tokens"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  },
+  "branch_decisions": [
+    {
+      "line": 134,
+      "taken": true,
+      "note": "Always take the general merge path: max(prefix_lse, suffix_lse) is finite; the both-infinite special case (no prefix hit in chunked prefill) is not taken. Analysis scope: pattern-based scenario; conclusions are conditional on this branch choice."
+    }
+  ]
+}

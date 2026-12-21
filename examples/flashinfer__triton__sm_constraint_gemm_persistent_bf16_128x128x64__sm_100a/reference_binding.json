@@ -1,0 +1,223 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:a": "a",
+      "6:global1:b": "b",
+      "6:global1:c": "c"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:a": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4096,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      },
+      "6:global1:b": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4096,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      },
+      "6:global1:c": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4096,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:a": "a",
+      "6:global1:b": "b",
+      "6:global1:c": "c"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:a": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4096,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      },
+      "6:global1:b": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4096,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      },
+      "6:global1:c": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4096,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "gemm_kernel_persistent_param_3+0": {
+        "type": "u32",
+        "literal": "4096"
+      },
+      "gemm_kernel_persistent_param_4+0": {
+        "type": "u32",
+        "literal": "4096"
+      },
+      "gemm_kernel_persistent_param_5+0": {
+        "type": "u32",
+        "literal": "4096"
+      },
+      "gemm_kernel_persistent_param_6+0": {
+        "type": "u32",
+        "literal": "4096"
+      },
+      "gemm_kernel_persistent_param_7+0": {
+        "type": "u32",
+        "literal": "4096"
+      },
+      "gemm_kernel_persistent_param_8+0": {
+        "type": "u32",
+        "literal": "4096"
+      },
+      "gemm_kernel_persistent_param_9+0": {
+        "type": "f32",
+        "literal": "1.0"
+      },
+      "gemm_kernel_persistent_param_10+0": {
+        "type": "f32",
+        "literal": "0.0"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global1:c",
+    "right_allocation": "6:global1:c",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      4096,
+      4096
+    ],
+    "left_strides_bytes": [
+      8192,
+      2
+    ],
+    "right_strides_bytes": [
+      8192,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "a",
+        "allocation": "6:global1:a",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "b",
+        "allocation": "6:global1:b",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "c",
+        "allocation": "6:global1:c",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "alpha",
+        "parameter": 9
+      },
+      {
+        "name": "beta",
+        "parameter": 10
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/flashinfer__triton__sm_constraint_gemm_persistent_bf16_128x128x64__sm_100a.ptx",
+    "optimized_input": "examples/flashinfer__triton__sm_constraint_gemm_persistent_bf16_128x128x64__sm_100a/input.json",
+    "optimized_input_sha256": "d27bc04be8240195c9c32102f507529c0009d4c144f94b27fd80f953289a52ef",
+    "ptx_sha256": "f06eca848e90f54872ac4a2b944459585862ece483cee098c76f1139f4adbaee",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "gemm_kernel_persistent (flashinfer/triton/kernels/sm_constraint_gemm.py), launcher gemm_persistent (flashinfer/triton/sm_constraint_gemm.py L30-L95), Triton 3.9.0, PTX ISA 9.2",
+    "upstream": [
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/flashinfer/triton/kernels/sm_constraint_gemm.py",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/flashinfer/triton/sm_constraint_gemm.py",
+      "https://github.com/flashinfer-ai/flashinfer/blob/1b4d210d62d00f4cac7b57c99e41ca2a98ec2217/tests/gemm/test_sm_constraint_gemm.py"
+    ],
+    "scope": "bf16 M = N = K = 4096, row-major contiguous a, b (K x N), c; alpha 1.0, beta 0.0 (defaults); grid = min(148, 1024 tiles) = 148, block 128 (num_warps 4), dynamic smem 49160 (compile metadata).",
+    "notes": "c_out = bf16(fma(a @ b, alpha, beta * c)) with f32 accumulation (tests torch_gemm: alpha * a @ b + beta * c)."
+  }
+}

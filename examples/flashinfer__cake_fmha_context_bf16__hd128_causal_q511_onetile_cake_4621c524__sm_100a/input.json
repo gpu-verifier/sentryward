@@ -1,0 +1,289 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "kernel_cake_fmha_context_bf16_4621c524ebfd2b2bb926",
+  "launch": {
+    "grid_dim": [
+      88,
+      1,
+      1
+    ],
+    "block_dim": [
+      512,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 168448
+  },
+  "arguments": [
+    {
+      "parameter": 11,
+      "type": "f32",
+      "value": 0.12751743082459868
+    },
+    {
+      "parameter": 12,
+      "type": "u32",
+      "value": 8
+    },
+    {
+      "parameter": 13,
+      "type": "u32",
+      "value": 64
+    },
+    {
+      "parameter": 14,
+      "type": "u32",
+      "value": 88
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "O",
+      "name": "O"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "lse_unread",
+      "name": "lse_unread"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "sinks_unread",
+      "name": "sinks_unread"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "block_tables",
+      "name": "block_tables"
+    },
+    {
+      "parameter": 7,
+      "type": "pointer",
+      "space": "global",
+      "object": "block_tables",
+      "name": "block_tables"
+    },
+    {
+      "parameter": 8,
+      "type": "pointer",
+      "space": "global",
+      "object": "seq_lens_q_unread",
+      "name": "seq_lens_q_unread"
+    },
+    {
+      "parameter": 9,
+      "type": "pointer",
+      "space": "global",
+      "object": "seq_lens_kv",
+      "name": "seq_lens_kv"
+    },
+    {
+      "parameter": 10,
+      "type": "pointer",
+      "space": "global",
+      "object": "cu_seq_lens_q",
+      "name": "cu_seq_lens_q"
+    },
+    {
+      "parameter": 11,
+      "type": "f32",
+      "name": "softmax_scale_log2"
+    },
+    {
+      "parameter": 12,
+      "type": "u32",
+      "name": "total_bh"
+    },
+    {
+      "parameter": 13,
+      "type": "u32",
+      "name": "page_row_stride"
+    },
+    {
+      "parameter": 14,
+      "type": "u32",
+      "name": "num_ctas"
+    },
+    {
+      "parameter": 15,
+      "type": "pointer",
+      "space": "global",
+      "object": "dynamic_counter_unread",
+      "name": "dynamic_counter_unread"
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "object": "Q",
+      "element_type": "bf16",
+      "global_shape": [
+        64,
+        5,
+        2044,
+        2,
+        2
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        256,
+        2560,
+        128,
+        1280
+      ],
+      "box_shape": [
+        64,
+        5,
+        25,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 1,
+      "offset": 0,
+      "object": "K",
+      "element_type": "bf16",
+      "global_shape": [
+        64,
+        32,
+        2,
+        2,
+        256
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        256,
+        128,
+        8192,
+        16384
+      ],
+      "box_shape": [
+        64,
+        16,
+        1,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 2,
+      "offset": 0,
+      "object": "V",
+      "element_type": "bf16",
+      "global_shape": [
+        64,
+        32,
+        2,
+        2,
+        256
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        256,
+        128,
+        8192,
+        16384
+      ],
+      "box_shape": [
+        64,
+        16,
+        1,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "shape_arrays": [
+    {
+      "parameter": 9,
+      "offset": 0,
+      "element_type": "s32",
+      "shapes": [
+        [
+          2047,
+          2047,
+          2047,
+          2047
+        ]
+      ]
+    },
+    {
+      "parameter": 10,
+      "offset": 0,
+      "element_type": "s32",
+      "shapes": [
+        [
+          0,
+          511,
+          1022,
+          1533,
+          2044
+        ]
+      ]
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "block_tables",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "block_tables",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 255
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

@@ -1,0 +1,244 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "vs_sparse_flashattn_ws_kernel",
+  "launch": {
+    "grid_dim": [
+      64,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 49152
+  },
+  "arguments": [],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "BlockCount",
+      "name": "BlockCount"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "BlockOffset",
+      "name": "BlockOffset"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "ColumnCount",
+      "name": "ColumnCount"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "ColumnIndex",
+      "name": "ColumnIndex"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "K",
+      "name": "K"
+    },
+    {
+      "parameter": 5,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "K"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "Output",
+      "name": "Output"
+    },
+    {
+      "parameter": 7,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "Q"
+    },
+    {
+      "parameter": 8,
+      "type": "pointer",
+      "space": "global",
+      "object": "V",
+      "name": "V"
+    },
+    {
+      "parameter": 9,
+      "offset": 0,
+      "type": "tensor_map",
+      "object": "V"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "BlockCount",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "BlockCount",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 200
+    },
+    {
+      "object": "ColumnCount",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "ColumnCount",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 1000
+    },
+    {
+      "object": "BlockOffset",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "BlockOffset",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 4032
+    },
+    {
+      "object": "ColumnIndex",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "ColumnIndex",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 4095
+    }
+  ],
+  "tma_descriptors": [
+    {
+      "parameter": 5,
+      "object": "K",
+      "element_type": "f16",
+      "global_shape": [
+        64,
+        4096,
+        1,
+        1
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        128,
+        524288,
+        524288
+      ],
+      "box_shape": [
+        64,
+        64,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 7,
+      "object": "Q",
+      "element_type": "f16",
+      "global_shape": [
+        64,
+        4096,
+        1,
+        1
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        128,
+        524288,
+        524288
+      ],
+      "box_shape": [
+        64,
+        64,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    },
+    {
+      "parameter": 9,
+      "object": "V",
+      "element_type": "f16",
+      "global_shape": [
+        64,
+        4096,
+        1,
+        1
+      ],
+      "coordinate_strides_bytes": [
+        2,
+        128,
+        524288,
+        524288
+      ],
+      "box_shape": [
+        64,
+        64,
+        1,
+        1
+      ],
+      "element_strides": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "swizzle": "128B",
+      "interleave": "none",
+      "oob_fill": "zero"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

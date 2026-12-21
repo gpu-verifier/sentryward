@@ -1,0 +1,249 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN12tensorrt_llm3_v17kernels15cutlass_kernels60_GLOBAL__N__7968e723_27_moe_lora_problem_builder_cu_24f118bc27moeLoraProblemBuilderKernelEPKiPKllllllllllPN7cutlass4gemm9GemmCoordESB_PPvSD_SD_SD_SD_PlSE_SE_SE_SE_SE_l",
+  "launch": {
+    "grid_dim": [
+      1,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 2,
+      "type": "u64",
+      "value": 139775415681024
+    },
+    {
+      "parameter": 3,
+      "type": "u64",
+      "value": 139779710648320
+    },
+    {
+      "parameter": 4,
+      "type": "u64",
+      "value": 139784005615616
+    },
+    {
+      "parameter": 5,
+      "type": "u64",
+      "value": 32
+    },
+    {
+      "parameter": 6,
+      "type": "u64",
+      "value": 4096
+    },
+    {
+      "parameter": 7,
+      "type": "u64",
+      "value": 4096
+    },
+    {
+      "parameter": 8,
+      "type": "u64",
+      "value": 16
+    },
+    {
+      "parameter": 9,
+      "type": "u64",
+      "value": 2
+    },
+    {
+      "parameter": 10,
+      "type": "u64",
+      "value": 1
+    },
+    {
+      "parameter": 24,
+      "type": "u64",
+      "value": 2
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "permuted_ranks",
+      "name": "permuted_ranks"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "permuted_ptrs",
+      "name": "permuted_ptrs"
+    },
+    {
+      "parameter": 2,
+      "type": "u64",
+      "name": "input_base"
+    },
+    {
+      "parameter": 3,
+      "type": "u64",
+      "name": "lowrank_workspace"
+    },
+    {
+      "parameter": 4,
+      "type": "u64",
+      "name": "output_base"
+    },
+    {
+      "parameter": 5,
+      "type": "u64",
+      "name": "num_permuted_tokens"
+    },
+    {
+      "parameter": 6,
+      "type": "u64",
+      "name": "in_hidden_size"
+    },
+    {
+      "parameter": 7,
+      "type": "u64",
+      "name": "out_hidden_size"
+    },
+    {
+      "parameter": 8,
+      "type": "u64",
+      "name": "max_lora_rank"
+    },
+    {
+      "parameter": 9,
+      "type": "u64",
+      "name": "dtype_bytes"
+    },
+    {
+      "parameter": 10,
+      "type": "u64",
+      "name": "splitk_slices"
+    },
+    {
+      "parameter": 11,
+      "type": "pointer",
+      "space": "global",
+      "object": "problem_sizes_in",
+      "name": "problem_sizes_in"
+    },
+    {
+      "parameter": 12,
+      "type": "pointer",
+      "space": "global",
+      "object": "problem_sizes_out",
+      "name": "problem_sizes_out"
+    },
+    {
+      "parameter": 13,
+      "type": "pointer",
+      "space": "global",
+      "object": "a_ptrs_in",
+      "name": "a_ptrs_in"
+    },
+    {
+      "parameter": 14,
+      "type": "pointer",
+      "space": "global",
+      "object": "b_ptrs_in",
+      "name": "b_ptrs_in"
+    },
+    {
+      "parameter": 15,
+      "type": "pointer",
+      "space": "global",
+      "object": "d_ptrs_in",
+      "name": "d_ptrs_in"
+    },
+    {
+      "parameter": 16,
+      "type": "pointer",
+      "space": "global",
+      "object": "b_ptrs_out",
+      "name": "b_ptrs_out"
+    },
+    {
+      "parameter": 17,
+      "type": "pointer",
+      "space": "global",
+      "object": "d_ptrs_out",
+      "name": "d_ptrs_out"
+    },
+    {
+      "parameter": 18,
+      "type": "pointer",
+      "space": "global",
+      "object": "lda_in",
+      "name": "lda_in"
+    },
+    {
+      "parameter": 19,
+      "type": "pointer",
+      "space": "global",
+      "object": "ldb_in",
+      "name": "ldb_in"
+    },
+    {
+      "parameter": 20,
+      "type": "pointer",
+      "space": "global",
+      "object": "ldd_in",
+      "name": "ldd_in"
+    },
+    {
+      "parameter": 21,
+      "type": "pointer",
+      "space": "global",
+      "object": "ldb_out",
+      "name": "ldb_out"
+    },
+    {
+      "parameter": 22,
+      "type": "pointer",
+      "space": "global",
+      "object": "ldd_out",
+      "name": "ldd_out"
+    },
+    {
+      "parameter": 23,
+      "type": "pointer",
+      "space": "global",
+      "object": "splitk_offsets",
+      "name": "splitk_offsets"
+    },
+    {
+      "parameter": 24,
+      "type": "u64",
+      "name": "output_dtype_bytes"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "permuted_ranks",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "permuted_ranks",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 16
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

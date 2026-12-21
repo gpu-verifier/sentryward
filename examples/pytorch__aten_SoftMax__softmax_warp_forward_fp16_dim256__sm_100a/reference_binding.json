@@ -1,0 +1,121 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global3:src": "src"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global3:src": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          64,
+          256
+        ],
+        "source_strides_bytes": [
+          512,
+          2
+        ],
+        "target_strides_bytes": [
+          512,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global3:src": "src"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global3:src": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          64,
+          256
+        ],
+        "source_strides_bytes": [
+          512,
+          2
+        ],
+        "target_strides_bytes": [
+          512,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN43_GLOBAL__N__71bb055f_10_SoftMax_cu_9f978f6320softmax_warp_forwardIN3c104HalfES2_fLi8ELb0ELb0ELi32EEEvPT0_PKT_iiiPKbib_param_2+0": {
+        "type": "u32",
+        "literal": "64"
+      },
+      "_ZN43_GLOBAL__N__71bb055f_10_SoftMax_cu_9f978f6320softmax_warp_forwardIN3c104HalfES2_fLi8ELb0ELb0ELi32EEEvPT0_PKT_iiiPKbib_param_3+0": {
+        "type": "u32",
+        "literal": "256"
+      },
+      "_ZN43_GLOBAL__N__71bb055f_10_SoftMax_cu_9f978f6320softmax_warp_forwardIN3c104HalfES2_fLi8ELb0ELb0ELi32EEEvPT0_PKT_iiiPKbib_param_4+0": {
+        "type": "u32",
+        "literal": "256"
+      },
+      "_ZN43_GLOBAL__N__71bb055f_10_SoftMax_cu_9f978f6320softmax_warp_forwardIN3c104HalfES2_fLi8ELb0ELb0ELi32EEEvPT0_PKT_iiiPKbib_param_6+0": {
+        "type": "u32",
+        "literal": "4294967295"
+      },
+      "_ZN43_GLOBAL__N__71bb055f_10_SoftMax_cu_9f978f6320softmax_warp_forwardIN3c104HalfES2_fLi8ELb0ELb0ELi32EEEvPT0_PKT_iiiPKbib_param_7+0": {
+        "type": "u8",
+        "literal": "0"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global3:dst",
+    "right_allocation": "6:global3:dst",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      64,
+      256
+    ],
+    "left_strides_bytes": [
+      512,
+      2
+    ],
+    "right_strides_bytes": [
+      512,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "src",
+        "allocation": "6:global3:src",
+        "dtype": "float16"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/pytorch__aten_SoftMax__softmax_warp_forward_fp16_dim256__sm_100a.ptx",
+    "optimized_input": "examples/pytorch__aten_SoftMax__softmax_warp_forward_fp16_dim256__sm_100a/input.json",
+    "optimized_input_sha256": "384b25ea1a219bf0bb9630518ad58673469af27a6f71cbe59e1a9625518dced4",
+    "ptx_sha256": "ac34fdfcff0fbdaba62c558bb13b1bac10b8141dd516bc6b3fec227ce3e2d14c",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "softmax_warp_forward<Half, Half, float, 8, false, false, 32> (aten/src/ATen/native/cuda/PersistentSoftmax.cuh L73-L216), dispatch_softmax_forward L310-L370, host_softmax in SoftMax.cu",
+    "upstream": [
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/PersistentSoftmax.cuh#L73-L216",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/PersistentSoftmax.cuh#L310-L370",
+      "https://github.com/pytorch/pytorch/blob/43c65fea9019d7722a5cbb4ef70313279bba9af2/aten/src/ATen/native/cuda/SoftMax.cu"
+    ],
+    "scope": "torch.softmax(x, -1) for x fp16 [64, 256] contiguous (dim 256 <= 1024 and 512 B <= 4096: persistent warp kernel); dispatch: warp 32, 4 warps per block, 1 row per warp -> grid 16, block (32, 4), no smem; mask null, chunk_size -1, is_transformer_mask false.",
+    "notes": "dst = fp16(exp(x - max) / sum(exp(x - max))) per row, float accumulation; the kernel's sum == 0 -> NaN store is unreachable for real inputs."
+  }
+}

@@ -1,0 +1,197 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global9:gemm2_out": "gemm2_out",
+      "6:global14:expert_weights": "expert_weights",
+      "6:global28:expanded_idx_to_permuted_idx": "expanded_idx_to_permuted_idx"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global9:gemm2_out": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          2048
+        ],
+        "source_strides_bytes": [
+          4096,
+          2
+        ],
+        "target_strides_bytes": [
+          4096,
+          2
+        ]
+      },
+      "6:global14:expert_weights": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16,
+          8
+        ],
+        "source_strides_bytes": [
+          16,
+          2
+        ],
+        "target_strides_bytes": [
+          16,
+          2
+        ]
+      },
+      "6:global28:expanded_idx_to_permuted_idx": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global9:gemm2_out": "gemm2_out",
+      "6:global14:expert_weights": "expert_weights",
+      "6:global28:expanded_idx_to_permuted_idx": "expanded_idx_to_permuted_idx"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global9:gemm2_out": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1024,
+          2048
+        ],
+        "source_strides_bytes": [
+          4096,
+          2
+        ],
+        "target_strides_bytes": [
+          4096,
+          2
+        ]
+      },
+      "6:global14:expert_weights": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16,
+          8
+        ],
+        "source_strides_bytes": [
+          16,
+          2
+        ],
+        "target_strides_bytes": [
+          16,
+          2
+        ]
+      },
+      "6:global28:expanded_idx_to_permuted_idx": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN3moe3dev8finalize14finalizeKernelINS1_12KernelParamsIN7cutlass10bfloat16_tES5_Lb1EEEEEvT__param_0+48": {
+        "type": "s32",
+        "literal": "2048"
+      },
+      "_ZN3moe3dev8finalize14finalizeKernelINS1_12KernelParamsIN7cutlass10bfloat16_tES5_Lb1EEEEEvT__param_0+52": {
+        "type": "s32",
+        "literal": "2048"
+      },
+      "_ZN3moe3dev8finalize14finalizeKernelINS1_12KernelParamsIN7cutlass10bfloat16_tES5_Lb1EEEEEvT__param_0+56": {
+        "type": "s32",
+        "literal": "16"
+      },
+      "_ZN3moe3dev8finalize14finalizeKernelINS1_12KernelParamsIN7cutlass10bfloat16_tES5_Lb1EEEEEvT__param_0+60": {
+        "type": "s32",
+        "literal": "128"
+      },
+      "_ZN3moe3dev8finalize14finalizeKernelINS1_12KernelParamsIN7cutlass10bfloat16_tES5_Lb1EEEEEvT__param_0+64": {
+        "type": "s32",
+        "literal": "8"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global9:final_out",
+    "right_allocation": "6:global9:final_out",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      16,
+      2048
+    ],
+    "left_strides_bytes": [
+      4096,
+      2
+    ],
+    "right_strides_bytes": [
+      4096,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "gemm2_out",
+        "allocation": "6:global9:gemm2_out",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "expert_weights",
+        "allocation": "6:global14:expert_weights",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "expanded_idx_to_permuted_idx",
+        "allocation": "6:global28:expanded_idx_to_permuted_idx",
+        "dtype": "int32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tensorrt_llm__trtllmgen_moe_dev__finalize_bf16__sm_100f.ptx",
+    "optimized_input": "examples/tensorrt_llm__trtllmgen_moe_dev__finalize_bf16__sm_100f/input.json",
+    "optimized_input_sha256": "db83cd0126046c448018a0c4576b9e1628dbd96f345bd6688e631240e1871ae0",
+    "ptx_sha256": "039a06710f31c6cdc09dd4ad26e6479577237b05eb53b7d04cca723b167d9510",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "moe::dev::finalize::finalizeKernel<KernelParams<bf16, bf16, UsePdl=true>> (DevKernel.cu L971-L1016), launcher run L1187-L1244",
+    "upstream": [
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/moe/trtllmGen/DevKernel.cu#L971-L1244",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/moe/trtllmGen/DevKernel.h#L470-L535",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/moe/trtllmGen/runner.cu#L728-L755"
+    ],
+    "scope": "Qwen3-30B-A3B bf16 MoE on trtllm-gen: 16 tokens x top-8 = 128 expanded rows, 128 experts, hidden 2048 (= hiddenDimPadded), bf16 expert weights (mDtypeExpW default). Scenario: all routed experts local (EP 1), so expandedIdxToPermutedIdx has no -1 entries: injective into [0, 1023] (gemm2 output rows; totalNumPaddedTokens <= 128 experts x tile 8). totalNumPaddedTokens and hiddenDimPerBlock are not read.",
+    "notes": "final_out[t, h] = bf16(sum_k w[t, k] * gemm2_out[perm[t*K + k], h]) in fp32."
+  }
+}

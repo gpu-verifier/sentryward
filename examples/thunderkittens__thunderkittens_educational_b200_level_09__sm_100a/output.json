@@ -1,0 +1,5868 @@
+{
+  "assumption_dependent": true,
+  "assumption_reporting": "triggered=null means applicability was not measured or analysis was not reached",
+  "assumptions": [
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "failed"
+  },
+  "diagnostics": [
+    {
+      "code": "access_completion_before_deallocation_not_proven",
+      "details": {
+        "constraint": "access_completion_before_dealloc",
+        "count": 1052672,
+        "internal_stage": "lifecycle_check",
+        "witnesses": [
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 49513,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 49898,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 50283,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 50668,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 51053,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 51438,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 51823,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 52208,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 52593,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 52978,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 53363,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 53748,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 54133,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 54518,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 54903,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 55288,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 55673,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 56058,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 56443,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 56828,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 57213,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 57598,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 57983,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 58368,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 58753,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 59138,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 59523,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 59908,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 60293,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 60678,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 61063,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 32,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 98408,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "access_completion_before_dealloc",
+            "message": "tcgen05.load must complete before the allocation is deallocated",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          }
+        ],
+        "witnesses_truncated": true
+      },
+      "message": "tcgen05.load must complete before the allocation is deallocated",
+      "stage": "synchronization"
+    },
+    {
+      "code": "distributed_shared_access_before_owner_exit_not_proven",
+      "details": {
+        "constraint": "distributed_shared_access_before_owner_exit",
+        "count": 64,
+        "internal_stage": "lifecycle_check",
+        "witnesses": [
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 98919,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 349,
+                "occurrence": 5,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 98927,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 402,
+                "occurrence": 6,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 98935,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 349,
+                "occurrence": 6,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 98943,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 402,
+                "occurrence": 7,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 99054,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 349,
+                "occurrence": 5,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 99062,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 402,
+                "occurrence": 6,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 99070,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 349,
+                "occurrence": 6,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 99078,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 402,
+                "occurrence": 7,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 98919,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 349,
+                "occurrence": 5,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 98927,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 402,
+                "occurrence": 6,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 98935,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 349,
+                "occurrence": 6,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 98943,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 402,
+                "occurrence": 7,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 99054,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 349,
+                "occurrence": 5,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 99062,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 402,
+                "occurrence": 6,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 99070,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 349,
+                "occurrence": 6,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 99078,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 402,
+                "occurrence": 7,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 98919,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 349,
+                "occurrence": 5,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 98927,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 402,
+                "occurrence": 6,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 98935,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 349,
+                "occurrence": 6,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 98943,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 402,
+                "occurrence": 7,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 99054,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 349,
+                "occurrence": 5,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 99062,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 402,
+                "occurrence": 6,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 99070,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 349,
+                "occurrence": 6,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 99078,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 402,
+                "occurrence": 7,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 98919,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 349,
+                "occurrence": 5,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 98927,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 402,
+                "occurrence": 6,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 98935,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 349,
+                "occurrence": 6,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 98943,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 402,
+                "occurrence": 7,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 99054,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 349,
+                "occurrence": 5,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 99062,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 402,
+                "occurrence": 6,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 99070,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 349,
+                "occurrence": 6,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          },
+          {
+            "failed_target_count": 1,
+            "from_effects": [
+              2
+            ],
+            "from_effects_count": 1,
+            "from_effects_truncated": false,
+            "from_instruction": 99078,
+            "from_site": {
+              "location": {
+                "column": 16,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 581
+              },
+              "ptx": {
+                "instruction_index": 402,
+                "occurrence": 7,
+                "opcode": "tcgen05.commit.cta_group::2.mbarrier::arrive::one.shared::cluster.multicast::cluster.b64"
+              }
+            },
+            "kind": "distributed_shared_access_before_owner_exit",
+            "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+            "to_instruction": 200696,
+            "to_site": {
+              "location": {
+                "column": 1,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/kernels/gemm/educational_b200/level_09.cu",
+                "line": 148
+              }
+            }
+          }
+        ],
+        "witnesses_truncated": true
+      },
+      "message": "An access to another CTA's shared memory, or an operation on its mbarrier, must complete before that CTA exits.",
+      "stage": "synchronization"
+    },
+    {
+      "code": "paired_access_completion_before_deallocation_not_proven",
+      "details": {
+        "constraint": "tmem_group2_access_before_dealloc",
+        "count": 2105344,
+        "internal_stage": "lifecycle_check",
+        "witnesses": [
+          {
+            "failed_target_count": 64,
+            "from_instruction": 99050,
+            "from_site": {
+              "location": {
+                "column": 20,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 381
+              },
+              "ptx": {
+                "instruction_index": 332,
+                "occurrence": 5,
+                "opcode": "tcgen05.mma.cta_group::2.kind::f16"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_instruction": 99051,
+            "from_site": {
+              "location": {
+                "column": 20,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 381
+              },
+              "ptx": {
+                "instruction_index": 336,
+                "occurrence": 5,
+                "opcode": "tcgen05.mma.cta_group::2.kind::f16"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_instruction": 99052,
+            "from_site": {
+              "location": {
+                "column": 20,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 381
+              },
+              "ptx": {
+                "instruction_index": 340,
+                "occurrence": 5,
+                "opcode": "tcgen05.mma.cta_group::2.kind::f16"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_instruction": 99053,
+            "from_site": {
+              "location": {
+                "column": 20,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 381
+              },
+              "ptx": {
+                "instruction_index": 344,
+                "occurrence": 5,
+                "opcode": "tcgen05.mma.cta_group::2.kind::f16"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_instruction": 99058,
+            "from_site": {
+              "location": {
+                "column": 20,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 381
+              },
+              "ptx": {
+                "instruction_index": 385,
+                "occurrence": 6,
+                "opcode": "tcgen05.mma.cta_group::2.kind::f16"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_instruction": 99059,
+            "from_site": {
+              "location": {
+                "column": 20,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 381
+              },
+              "ptx": {
+                "instruction_index": 389,
+                "occurrence": 6,
+                "opcode": "tcgen05.mma.cta_group::2.kind::f16"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_instruction": 99060,
+            "from_site": {
+              "location": {
+                "column": 20,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 381
+              },
+              "ptx": {
+                "instruction_index": 393,
+                "occurrence": 6,
+                "opcode": "tcgen05.mma.cta_group::2.kind::f16"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_instruction": 99061,
+            "from_site": {
+              "location": {
+                "column": 20,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 381
+              },
+              "ptx": {
+                "instruction_index": 397,
+                "occurrence": 6,
+                "opcode": "tcgen05.mma.cta_group::2.kind::f16"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_instruction": 99066,
+            "from_site": {
+              "location": {
+                "column": 20,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 381
+              },
+              "ptx": {
+                "instruction_index": 332,
+                "occurrence": 6,
+                "opcode": "tcgen05.mma.cta_group::2.kind::f16"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_instruction": 99067,
+            "from_site": {
+              "location": {
+                "column": 20,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 381
+              },
+              "ptx": {
+                "instruction_index": 336,
+                "occurrence": 6,
+                "opcode": "tcgen05.mma.cta_group::2.kind::f16"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_instruction": 99068,
+            "from_site": {
+              "location": {
+                "column": 20,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 381
+              },
+              "ptx": {
+                "instruction_index": 340,
+                "occurrence": 6,
+                "opcode": "tcgen05.mma.cta_group::2.kind::f16"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_instruction": 99069,
+            "from_site": {
+              "location": {
+                "column": 20,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 381
+              },
+              "ptx": {
+                "instruction_index": 344,
+                "occurrence": 6,
+                "opcode": "tcgen05.mma.cta_group::2.kind::f16"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_instruction": 99074,
+            "from_site": {
+              "location": {
+                "column": 20,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 381
+              },
+              "ptx": {
+                "instruction_index": 385,
+                "occurrence": 7,
+                "opcode": "tcgen05.mma.cta_group::2.kind::f16"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_instruction": 99075,
+            "from_site": {
+              "location": {
+                "column": 20,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 381
+              },
+              "ptx": {
+                "instruction_index": 389,
+                "occurrence": 7,
+                "opcode": "tcgen05.mma.cta_group::2.kind::f16"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_instruction": 99076,
+            "from_site": {
+              "location": {
+                "column": 20,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 381
+              },
+              "ptx": {
+                "instruction_index": 393,
+                "occurrence": 7,
+                "opcode": "tcgen05.mma.cta_group::2.kind::f16"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_instruction": 99077,
+            "from_site": {
+              "location": {
+                "column": 20,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/thread/memory/tile/../../mma/tcgen05.cuh",
+                "line": 381
+              },
+              "ptx": {
+                "instruction_index": 397,
+                "occurrence": 7,
+                "opcode": "tcgen05.mma.cta_group::2.kind::f16"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 49513,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 507,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 49531,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 517,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 49549,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 527,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 49567,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 537,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 49585,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 547,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 49603,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 557,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 49621,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 567,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 49639,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 577,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 49657,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 587,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 49675,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 597,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 49693,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 607,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 49711,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 617,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 49729,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 627,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 49747,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 637,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 49765,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 647,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          },
+          {
+            "failed_target_count": 64,
+            "from_effects": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              14,
+              16,
+              18,
+              20,
+              22,
+              24,
+              26,
+              28,
+              30
+            ],
+            "from_effects_count": 16,
+            "from_effects_truncated": false,
+            "from_instruction": 49783,
+            "from_site": {
+              "location": {
+                "column": 39,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+                "line": 185
+              },
+              "ptx": {
+                "instruction_index": 657,
+                "occurrence": 0,
+                "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+              }
+            },
+            "kind": "tmem_group2_access_before_dealloc",
+            "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+            "to_instruction": 424,
+            "to_site": {
+              "location": {
+                "column": 13,
+                "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+                "line": 143
+              },
+              "ptx": {
+                "instruction_index": 846,
+                "occurrence": 0,
+                "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+              }
+            }
+          }
+        ],
+        "witnesses_truncated": true
+      },
+      "message": "all accesses to both paired TMEM allocations must complete before either warp attempts deallocation",
+      "stage": "synchronization"
+    }
+  ],
+  "evidence": {
+    "failed_required_orders": [
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 49513,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 49898,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 50283,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 50668,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 51053,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 51438,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 51823,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 52208,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 52593,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 52978,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 53363,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 53748,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 54133,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 54518,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 54903,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 55288,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 55673,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 56058,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 56443,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 56828,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 57213,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 57598,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 57983,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 58368,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 58753,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 59138,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 59523,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 59908,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 60293,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 60678,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 61063,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      },
+      {
+        "failed_target_count": 32,
+        "from_effects": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30
+        ],
+        "from_effects_count": 16,
+        "from_effects_truncated": false,
+        "from_instruction": 98408,
+        "from_site": {
+          "location": {
+            "column": 39,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/ops/group/memory/tile/tensor_to_register.cuh",
+            "line": 185
+          },
+          "ptx": {
+            "instruction_index": 507,
+            "occurrence": 0,
+            "opcode": "tcgen05.ld.sync.aligned.16x256b.x4.b32"
+          }
+        },
+        "kind": "access_completion_before_dealloc",
+        "message": "tcgen05.load must complete before the allocation is deallocated",
+        "to_instruction": 424,
+        "to_site": {
+          "location": {
+            "column": 13,
+            "file": "/home/ubuntu/allk-cutlass-20261122/src/ThunderKittens/include/types/tensor/tensor.cuh",
+            "line": 143
+          },
+          "ptx": {
+            "instruction_index": 846,
+            "occurrence": 0,
+            "opcode": "tcgen05.dealloc.cta_group::2.sync.aligned.b32"
+          }
+        }
+      }
+    ],
+    "failed_required_orders_count": 3158080,
+    "failed_required_orders_sample_limit": 32,
+    "failed_required_orders_truncated": true
+  },
+  "frontend_assumptions": {
+    "assertion_failure_forms": [
+      "trap",
+      "__assertfail"
+    ],
+    "assertion_uses": 0,
+    "atomic_uses": 0,
+    "bounded_loop_uses": 0,
+    "clc_failure": true,
+    "clc_uses": 0,
+    "data_branch_decisions": [],
+    "election_policy": {
+      "fallback": "lowest_member",
+      "preferred_lane": 0,
+      "strategy": "preferred_member"
+    },
+    "election_uses": 0,
+    "fixed_election": true,
+    "isolated_launch": true,
+    "noalias_unbounded": false,
+    "opaque_compute_regions": [],
+    "pointer_contract": {
+      "aliasing": "distinct_objects_noalias",
+      "extent_bytes": "unbounded"
+    },
+    "representative_branch_uses": 0,
+    "trap_only_equality_assertions_hold": true
+  },
+  "internal": {
+    "address_model": {
+      "address_invariants": [],
+      "kind": "symbolic",
+      "layers": [
+        0,
+        2
+      ],
+      "solver": "z3",
+      "solver_rlimit": 100000
+    },
+    "counts": {
+      "edges": 3233408,
+      "events": 1170230,
+      "instructions": 201084,
+      "threads": 768
+    },
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "incomplete"
+            },
+            "prerequisite_result": "invalid_lifecycle"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "error": {
+      "code": "access_completion_before_deallocation_not_proven",
+      "message": "tcgen05.load must complete before the allocation is deallocated"
+    },
+    "frontend": {
+      "cluster_completion_joins": 2,
+      "cta_count": 16,
+      "diagnostic_sample_count": 0,
+      "executed_records": 1552776,
+      "implementation": "cpp",
+      "lowered_instruction_count": 201084,
+      "thread_count": 6144
+    },
+    "hb_queries": {
+      "required_orders": {
+        "algorithm": "member-relations",
+        "batches": 6,
+        "edge_visits": 3087434,
+        "member_enumerations": 0,
+        "request_construction": {
+          "concrete_pair_materializations": 0,
+          "endpoint_reads": 166810,
+          "family_requests": 5538,
+          "logical_orders": 774162,
+          "owner_bindings": 441714,
+          "stored_orders": 16200
+        }
+      }
+    },
+    "implementation": "cpp",
+    "memory_analysis_complete": false,
+    "mma_operand_ordering": {},
+    "mode": "verify",
+    "peak_footprint_mib": 1230.66015625,
+    "required_order_domains": 16200,
+    "required_orders": 774162,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "binding_diagnostic_count": 0,
+      "binding_diagnostics": [],
+      "execution_cohorts": 28,
+      "mapping_complete": true,
+      "memory_binding_stored_rows": 490566,
+      "memory_binding_templates": 89921,
+      "memory_bindings": 990466,
+      "memory_linking_templates_used": true,
+      "synchronization_groups": 2876,
+      "synchronization_groups_materialized": true,
+      "synthetic_synchronization_nodes": 774,
+      "thread_prefix_groups": 370715,
+      "value_diagnostic_count": 0,
+      "value_diagnostics": []
+    },
+    "source_violations": [],
+    "stage": "lifecycle_check",
+    "synchronization_input": {
+      "compute_access_binding": "after_happens_before",
+      "kind": "ordering_endpoints",
+      "memory_address_payloads": false
+    },
+    "template_execution": {
+      "completed_ctas": 16,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 1562544,
+      "path_entries": 38800,
+      "record_bindings": 35888,
+      "record_nodes": 30864,
+      "splits": 104,
+      "template_steps": 31424,
+      "thread_memberships": 6144,
+      "value_nodes": 5968
+    },
+    "thread_record_compression": {
+      "completed_ctas": 16,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 1552776,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "incomplete"
+            },
+            "prerequisite_result": "invalid_lifecycle",
+            "prerequisite_status": "unsafe_lifecycle"
+          },
+          "stage": "pipeline"
+        }
+      ],
+      "equivalence_check": "blocked",
+      "prerequisite_status": "unsafe_lifecycle"
+    },
+    "value_ir_instance_count": 1934816,
+    "value_ir_node_count": 364800,
+    "value_view_complete": true
+  },
+  "peak_rss_mib": 1248.41796875,
+  "pipeline_elapsed_seconds": 4.99841043,
+  "result": "invalid_lifecycle",
+  "rss_limit_mib": 85274,
+  "schema": "spverify.native-result/v1",
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "verification_limitations": [],
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.56
+}

@@ -1,0 +1,269 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:q": "q",
+      "6:global1:k": "k",
+      "6:global1:v": "v"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          512,
+          16,
+          192
+        ],
+        "source_strides_bytes": [
+          3145728,
+          6144,
+          384,
+          2
+        ],
+        "target_strides_bytes": [
+          3145728,
+          6144,
+          384,
+          2
+        ]
+      },
+      "6:global1:k": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          512,
+          16,
+          192
+        ],
+        "source_strides_bytes": [
+          3145728,
+          6144,
+          384,
+          2
+        ],
+        "target_strides_bytes": [
+          3145728,
+          6144,
+          384,
+          2
+        ]
+      },
+      "6:global1:v": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          512,
+          16,
+          128
+        ],
+        "source_strides_bytes": [
+          2097152,
+          4096,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          2097152,
+          4096,
+          256,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:q": "q",
+      "6:global1:k": "k",
+      "6:global1:v": "v"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          512,
+          16,
+          192
+        ],
+        "source_strides_bytes": [
+          3145728,
+          6144,
+          384,
+          2
+        ],
+        "target_strides_bytes": [
+          3145728,
+          6144,
+          384,
+          2
+        ]
+      },
+      "6:global1:k": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          512,
+          16,
+          192
+        ],
+        "source_strides_bytes": [
+          3145728,
+          6144,
+          384,
+          2
+        ],
+        "target_strides_bytes": [
+          3145728,
+          6144,
+          384,
+          2
+        ]
+      },
+      "6:global1:v": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          512,
+          16,
+          128
+        ],
+        "source_strides_bytes": [
+          2097152,
+          4096,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          2097152,
+          4096,
+          256,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global1:o",
+        "right_allocation": "6:global1:o",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          1,
+          512,
+          16,
+          128
+        ],
+        "left_strides_bytes": [
+          2097152,
+          4096,
+          256,
+          2
+        ],
+        "right_strides_bytes": [
+          2097152,
+          4096,
+          256,
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global3:lse",
+        "right_allocation": "6:global3:lse",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          1,
+          16,
+          512
+        ],
+        "left_strides_bytes": [
+          32768,
+          2048,
+          4
+        ],
+        "right_strides_bytes": [
+          32768,
+          2048,
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "q",
+        "allocation": "6:global1:q",
+        "dtype": "float16"
+      },
+      {
+        "name": "k",
+        "allocation": "6:global1:k",
+        "dtype": "float16"
+      },
+      {
+        "name": "v",
+        "allocation": "6:global1:v",
+        "dtype": "float16"
+      },
+      {
+        "name": "scale_softmax",
+        "parameter": 0,
+        "parameter_offset": 896
+      },
+      {
+        "name": "scale_softmax_log2",
+        "parameter": 0,
+        "parameter_offset": 900
+      },
+      {
+        "name": "scale_output",
+        "parameter": 0,
+        "parameter_offset": 904
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/cutlass__77-blackwell-mla-fwd__fp16__sm_100a.ptx",
+    "optimized_input": "examples/cutlass__77-blackwell-mla-fwd__fp16__sm_100a/input.json",
+    "optimized_input_sha256": "1894158799d02d99c0b68c0104d74cff519b9c0192f6fca3b704c8cc51c14dd8",
+    "ptx_sha256": "230d330bedaa7dd07414ad9748fa9ce0bcd8824d5ef58a7a02f37808d15c9f1a",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "examples/77_blackwell_fmha/77_blackwell_mla_fwd.cu main_single -> with_mask(CausalMask) -> MlaFwdRunner<..., 256x128x(128,64), CausalMask, persistent=false>",
+    "upstream": [
+      "https://github.com/NVIDIA/cutlass/blob/af951046cd9cac9301d8e3e90863fd8d7edc9fa9/examples/77_blackwell_fmha/77_blackwell_mla_fwd.cu",
+      "https://github.com/NVIDIA/cutlass/blob/af951046cd9cac9301d8e3e90863fd8d7edc9fa9/examples/77_blackwell_fmha/kernel/sm100_fmha_fwd_kernel_tma_warpspecialized.hpp",
+      "https://github.com/NVIDIA/cutlass/blob/af951046cd9cac9301d8e3e90863fd8d7edc9fa9/examples/77_blackwell_fmha/collective/sm100_fmha_mla_fwd_mainloop_tma_warpspecialized.hpp",
+      "https://github.com/NVIDIA/cutlass/blob/af951046cd9cac9301d8e3e90863fd8d7edc9fa9/examples/77_blackwell_fmha/collective/fmha_fusion.hpp",
+      "https://github.com/NVIDIA/cutlass/blob/af951046cd9cac9301d8e3e90863fd8d7edc9fa9/examples/77_blackwell_fmha/reference/fmha_fwd_reference.hpp"
+    ],
+    "scope": "b=1 h=h_k=16 s_q=s_k=512 d_qk=192 d_vo=128 f16, causal, not varlen, scale_softmax 1/sqrt(192), scale_output 1, LSE written; grid 16x2x1, block 512, smem 180448. Q/K/V/O [b, s, h, d] contiguous.",
+    "notes": "O = softmax(scale * Q K^T masked to key <= query) V, LSE = log(row_sum) + scale * row_max (fmha_fwd_reference.hpp)."
+  }
+}

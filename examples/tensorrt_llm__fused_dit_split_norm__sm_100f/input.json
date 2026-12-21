@@ -1,0 +1,74 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN12tensorrt_llm3_v17kernels30fusedDiTSplitNormFullDimKernelILi128EEEvP13__nv_bfloat16iifPKS3_",
+  "launch": {
+    "grid_dim": [
+      128,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 16416
+  },
+  "arguments": [
+    {
+      "parameter": 1,
+      "type": "u32",
+      "value": 256
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "value": 32
+    },
+    {
+      "parameter": 3,
+      "type": "f32",
+      "value": 1e-06
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "q",
+      "name": "q"
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "name": "num_tokens"
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "name": "num_heads"
+    },
+    {
+      "parameter": 3,
+      "type": "f32",
+      "name": "eps"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "weight",
+      "name": "weight"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

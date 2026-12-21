@@ -1,0 +1,84 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "kernel_cutlass_kernel_flash_attncutecu_blocks_kernelCuSeqlensToBlocksKernel_object_at__tensorptri32gmemo1_None_tensorptri32_gmem_o_1_None_None_None_cutlasscutecorestruct_object_at__0",
+  "launch": {
+    "grid_dim": [
+      1,
+      1,
+      1
+    ],
+    "block_dim": [
+      1024,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 256
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 9,
+      "offset": 8
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "value": 9,
+      "offset": 8
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "cu_blocks",
+      "name": "cu_blocks"
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "p0.8.shape_leaf_0",
+      "offset": 8
+    },
+    {
+      "parameter": 1,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "cu_seqlens",
+      "name": "cu_seqlens"
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "name": "p1.8.shape_leaf_0",
+      "offset": 8
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "cu_seqlens",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "cu_seqlens",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 8192
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

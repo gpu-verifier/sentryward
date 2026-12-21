@@ -1,0 +1,232 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN2at6native40_GLOBAL__N__8376d2be_8_Shape_cu_49f7391c30CatArrayBatchedCopy_vectorizedINS1_10OpaqueTypeILj2EEEjLi1ELi128ELi1ELi16ELi8EEEvPcNS1_25CatArrInputTensorMetadataIT_T0_XT2_EXT3_EEENS1_16TensorSizeStrideIS8_Lj4EEEiS8_",
+  "launch": {
+    "grid_dim": [
+      128,
+      2,
+      1
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 1,
+      "type": "u32",
+      "value": 0,
+      "offset": 1024
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "value": 512,
+      "offset": 1536
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "value": 131072,
+      "offset": 2048
+    },
+    {
+      "parameter": 1,
+      "type": "u8",
+      "value": 1,
+      "offset": 2560
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "value": 512,
+      "offset": 1028
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "value": 512,
+      "offset": 1540
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "value": 131072,
+      "offset": 2052
+    },
+    {
+      "parameter": 1,
+      "type": "u8",
+      "value": 1,
+      "offset": 2561
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "value": 32768
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "value": 256,
+      "offset": 4
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "value": 1,
+      "offset": 16
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "value": 1,
+      "offset": 20
+    },
+    {
+      "parameter": 3,
+      "type": "u32",
+      "value": 0
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 256
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "out",
+      "name": "output"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "a",
+      "name": "inputs.input[0]",
+      "offset": 0
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "name": "inputs.offset[0]",
+      "offset": 1024
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "name": "inputs.dimSize[0]",
+      "offset": 1536
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "name": "inputs.nElements[0]",
+      "offset": 2048
+    },
+    {
+      "parameter": 1,
+      "type": "u8",
+      "name": "inputs.isContiguous[0]",
+      "offset": 2560
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "b",
+      "name": "inputs.input[1]",
+      "offset": 8
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "name": "inputs.offset[1]",
+      "offset": 1028
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "name": "inputs.dimSize[1]",
+      "offset": 1540
+    },
+    {
+      "parameter": 1,
+      "type": "u32",
+      "name": "inputs.nElements[1]",
+      "offset": 2052
+    },
+    {
+      "parameter": 1,
+      "type": "u8",
+      "name": "inputs.isContiguous[1]",
+      "offset": 2561
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "name": "os.tensorSize[0]"
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "name": "os.tensorSize[1]",
+      "offset": 4
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "name": "os.tensorStride[0]",
+      "offset": 16
+    },
+    {
+      "parameter": 2,
+      "type": "u32",
+      "name": "os.tensorStride[1]",
+      "offset": 20
+    },
+    {
+      "parameter": 3,
+      "type": "u32",
+      "name": "concatDim"
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "trailingSize"
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "out",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "a",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "b",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

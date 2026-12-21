@@ -1,0 +1,167 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:A": "A",
+      "6:global1:B": "B"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          137,
+          7168
+        ],
+        "source_strides_bytes": [
+          14336,
+          2
+        ],
+        "target_strides_bytes": [
+          14336,
+          2
+        ]
+      },
+      "6:global1:B": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          24,
+          7168
+        ],
+        "source_strides_bytes": [
+          28672,
+          4
+        ],
+        "target_strides_bytes": [
+          28672,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:A": "A",
+      "6:global1:B": "B"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          137,
+          7168
+        ],
+        "source_strides_bytes": [
+          14336,
+          2
+        ],
+        "target_strides_bytes": [
+          14336,
+          2
+        ]
+      },
+      "6:global1:B": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          24,
+          7168
+        ],
+        "source_strides_bytes": [
+          28672,
+          4
+        ],
+        "target_strides_bytes": [
+          28672,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN9deep_gemm31sm100_tf32_hc_prenorm_gemm_implILj24ELj7168ELj64ELj32ELj64ELj1ELj128ELj12ELj128ELj128EEEvj14CUtensorMap_stS1_S1_Pf_param_0+0": {
+        "type": "u32",
+        "literal": "137"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global1:D",
+        "right_allocation": "6:global1:D",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          137,
+          24
+        ],
+        "left_strides_bytes": [
+          96,
+          4
+        ],
+        "right_strides_bytes": [
+          96,
+          4
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global7:sqr_sum",
+        "right_allocation": "6:global7:sqr_sum",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          137
+        ],
+        "left_strides_bytes": [
+          4
+        ],
+        "right_strides_bytes": [
+          4
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "A",
+        "allocation": "6:global1:A",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "B",
+        "allocation": "6:global1:B",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/deepgemm__sm100_tf32_hc_prenorm_gemm__m137_n24_k7168_split1__sm_100f.ptx",
+    "optimized_input": "examples/deepgemm__sm100_tf32_hc_prenorm_gemm__m137_n24_k7168_split1__sm_100f/input.json",
+    "optimized_input_sha256": "53d11fa5dcd0de72d502176e0dc2ad2428dc654cbddf6ae291784c14fbb01890",
+    "ptx_sha256": "d80a8ef85cc26d1f65d37f26e4791d1716a3674700b02e9adac26a19b3c68f60",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "DeepGEMM sm100_tf32_hc_prenorm_gemm_impl (tf32_hc_prenorm_gemm(a, b, d, sqr_sum, num_splits=None))",
+    "upstream": [
+      "https://github.com/deepseek-ai/DeepGEMM/blob/5081f8513af57e61696de4f4f04b0e707ffb503e/csrc/jit_kernels/impls/sm100_tf32_hc_prenorm_gemm.hpp",
+      "https://github.com/deepseek-ai/DeepGEMM/blob/5081f8513af57e61696de4f4f04b0e707ffb503e/tests/test_hyperconnection.py#L15-L38"
+    ],
+    "scope": "m 137, n 24, k 7168 (test shape; n, k compiled in), num_splits None -> 1; A bf16 [137, 7168], B fp32 [24, 7168] (TF32 tensor map, allow_tf32), D fp32 [137, 24], sqr_sum fp32 [137]; grid 3, block 256, smem 205196; TMA A box [64, 64], B box [32, 32] (128B swizzle on fp32 = 32 elements), D box [32, 64].",
+    "notes": "D = A @ B^T (upstream ref a.float() @ b.T with TF32 enabled), sqr_sum = sum_k A^2 (fp32)."
+  }
+}

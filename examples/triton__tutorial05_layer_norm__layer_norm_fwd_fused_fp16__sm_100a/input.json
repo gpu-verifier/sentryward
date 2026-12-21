@@ -1,0 +1,122 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_layer_norm_fwd_fused",
+  "launch": {
+    "grid_dim": [
+      1151,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 32
+  },
+  "arguments": [
+    {
+      "parameter": 6,
+      "type": "b32",
+      "value": 8192
+    },
+    {
+      "parameter": 7,
+      "type": "b32",
+      "value": 8192
+    },
+    {
+      "parameter": 8,
+      "type": "f32",
+      "value": 1e-05
+    },
+    {
+      "parameter": 9,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 10,
+      "type": "pointer",
+      "value": null
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "X",
+      "name": "X"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "Y",
+      "name": "Y"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "W",
+      "name": "W"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "B",
+      "name": "B"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "Mean",
+      "name": "Mean"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "Rstd",
+      "name": "Rstd"
+    },
+    {
+      "parameter": 6,
+      "type": "b32",
+      "name": "stride"
+    },
+    {
+      "parameter": 7,
+      "type": "b32",
+      "name": "N"
+    },
+    {
+      "parameter": 8,
+      "type": "f32",
+      "name": "eps"
+    },
+    {
+      "parameter": 9,
+      "type": "pointer",
+      "name": "global_scratch"
+    },
+    {
+      "parameter": 10,
+      "type": "pointer",
+      "name": "profile_scratch"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

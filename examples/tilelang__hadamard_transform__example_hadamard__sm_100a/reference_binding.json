@@ -1,0 +1,98 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:A": "A"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          8,
+          32768
+        ],
+        "source_strides_bytes": [
+          131072,
+          4
+        ],
+        "target_strides_bytes": [
+          131072,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:A": "A"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          8,
+          32768
+        ],
+        "source_strides_bytes": [
+          131072,
+          4
+        ],
+        "target_strides_bytes": [
+          131072,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {}
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global1:B",
+    "right_allocation": "6:global1:B",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      8,
+      32768
+    ],
+    "left_strides_bytes": [
+      131072,
+      4
+    ],
+    "right_strides_bytes": [
+      131072,
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "A",
+        "allocation": "6:global1:A",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tilelang__hadamard_transform__example_hadamard__sm_100a.ptx",
+    "optimized_input": "examples/tilelang__hadamard_transform__example_hadamard__sm_100a/input.json",
+    "optimized_input_sha256": "d938a9c865713adba1f0badd6061eefc63496086e43184efa225163d22493e9b",
+    "ptx_sha256": "d2bf4ef5a989acaf02967b08467ffc06bd2adb910a64e102848170a1ea314410",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "examples/hadamard_transform/example_hadamard.py entry hadamard_kernel (TileLang 0.1.15+git439e5cec, sm_100a)",
+    "upstream": [
+      "https://github.com/tile-ai/tilelang/blob/439e5cec1a676adf8acbb2dfe91bd2d69a4119a7/examples/hadamard_transform/example_hadamard.py"
+    ],
+    "scope": "Recompiled batch 8, n = 32768 (n sets the butterfly stages), f32, 256 threads. Launch facts (grid, block, cluster, dynamic smem, PTX parameter order, tensor maps) from the TileLang lowering.",
+    "notes": "Reference is upstream's ref_program in f32 (outputs compared as ideal reals)."
+  }
+}

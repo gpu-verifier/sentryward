@@ -1,0 +1,198 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:A": "A",
+      "6:global1:B": "B",
+      "6:global1:D": "D"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          129,
+          128,
+          128
+        ],
+        "source_strides_bytes": [
+          32768,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          32768,
+          256,
+          2
+        ]
+      },
+      "6:global1:B": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          129,
+          384,
+          128
+        ],
+        "source_strides_bytes": [
+          98304,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          98304,
+          256,
+          2
+        ]
+      },
+      "6:global1:D": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128,
+          384
+        ],
+        "source_strides_bytes": [
+          1536,
+          4
+        ],
+        "target_strides_bytes": [
+          1536,
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:A": "A",
+      "6:global1:B": "B",
+      "6:global1:D": "D"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:A": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          129,
+          128,
+          128
+        ],
+        "source_strides_bytes": [
+          32768,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          32768,
+          256,
+          2
+        ]
+      },
+      "6:global1:B": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          129,
+          384,
+          128
+        ],
+        "source_strides_bytes": [
+          98304,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          98304,
+          256,
+          2
+        ]
+      },
+      "6:global1:D": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128,
+          384
+        ],
+        "source_strides_bytes": [
+          1536,
+          4
+        ],
+        "target_strides_bytes": [
+          1536,
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN9deep_gemm26sm100_bmn_bnk_mn_gemm_implILj128ELj384ELj128ELj128ELj128ELj64ELj6ELj128ELj128ELj4ELj128EEEvj14CUtensorMap_stS1_S1__param_0+0": {
+        "type": "u32",
+        "literal": "129"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global1:D",
+    "right_allocation": "6:global1:D",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 4,
+    "shape": [
+      128,
+      384
+    ],
+    "left_strides_bytes": [
+      1536,
+      4
+    ],
+    "right_strides_bytes": [
+      1536,
+      4
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "A",
+        "allocation": "6:global1:A",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "B",
+        "allocation": "6:global1:B",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "D",
+        "allocation": "6:global1:D",
+        "dtype": "float32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/deepgemm__sm100_bmk_bnk_mn__s129_m128_n384_k128__sm_100f.ptx",
+    "optimized_input": "examples/deepgemm__sm100_bmk_bnk_mn__s129_m128_n384_k128__sm_100f/input.json",
+    "optimized_input_sha256": "5f8b5abbebbd1782e37b55a0b6ae33d909afc312b7117c0ed3c92ced8bef0c54",
+    "ptx_sha256": "500974944bd6557b3bd50c8b0283396710bffaa04ea058cf7f6178047acffcc0",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "DeepGEMM sm100_bmn_bnk_mn_gemm_impl (einsum('bmk,bnk->mn', a, b, d, c=d), fp32 D accumulated in place)",
+    "upstream": [
+      "https://github.com/deepseek-ai/DeepGEMM/blob/5081f8513af57e61696de4f4f04b0e707ffb503e/csrc/jit_kernels/impls/sm100_bmk_bnk_mn.hpp#L15-L103",
+      "https://github.com/deepseek-ai/DeepGEMM/blob/5081f8513af57e61696de4f4f04b0e707ffb503e/tests/test_einsum.py#L21-L41"
+    ],
+    "scope": "s 129, m 128, n 384, k 128 (first test shape, compiled in); A bf16 [129, 128, 128], B bf16 [129, 384, 128], D fp32 [128, 384] (c = d); grid 129 (3 mn tiles x 43 split-K slices of 6 sk blocks), block 128, smem 163980; TMA A/B box [64, 128] 128B swizzle over [k, s*m] / [k, s*n], D box [32, 128] 128B swizzle (TMA reduce-add store).",
+    "notes": "D_out = D_in + sum_s A[s] @ B[s]^T in fp32; the split-K slices add into D with cp.reduce.async.bulk .add."
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_Z22compute_expert_offsetsPKiPiS1_ib",
+  "launch": {
+    "grid_dim": [
+      1,
+      1,
+      1
+    ],
+    "block_dim": [
+      1,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 3,
+      "type": "u32",
+      "value": 128
+    },
+    {
+      "parameter": 4,
+      "type": "u8",
+      "value": 0
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "problem_sizes1",
+      "name": "problem_sizes1"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "expert_offsets",
+      "name": "expert_offsets"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "atomic_buffer",
+      "name": "atomic_buffer"
+    },
+    {
+      "parameter": 3,
+      "type": "u32",
+      "name": "num_experts"
+    },
+    {
+      "parameter": 4,
+      "type": "u8",
+      "name": "swap_ab"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

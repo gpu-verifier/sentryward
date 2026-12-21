@@ -1,0 +1,624 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global3:qkv": "qkv",
+      "6:global8:q_weight": "q_weight",
+      "6:global8:k_weight": "k_weight",
+      "6:global3:cos": "cos",
+      "6:global3:sin": "sin",
+      "6:global9:positions": "positions",
+      "6:global12:slot_mapping": "slot_mapping",
+      "6:global7:k_cache": "k_cache",
+      "6:global7:v_cache": "v_cache"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global3:qkv": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16,
+          48,
+          128
+        ],
+        "source_strides_bytes": [
+          12288,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          12288,
+          256,
+          2
+        ]
+      },
+      "6:global8:q_weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global8:k_weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global3:cos": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4096,
+          32
+        ],
+        "source_strides_bytes": [
+          128,
+          4
+        ],
+        "target_strides_bytes": [
+          128,
+          4
+        ]
+      },
+      "6:global3:sin": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4096,
+          32
+        ],
+        "source_strides_bytes": [
+          128,
+          4
+        ],
+        "target_strides_bytes": [
+          128,
+          4
+        ]
+      },
+      "6:global9:positions": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          16
+        ],
+        "source_strides_bytes": [
+          8
+        ],
+        "target_strides_bytes": [
+          8
+        ]
+      },
+      "6:global12:slot_mapping": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          16
+        ],
+        "source_strides_bytes": [
+          8
+        ],
+        "target_strides_bytes": [
+          8
+        ]
+      },
+      "6:global7:k_cache": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          16,
+          8,
+          128
+        ],
+        "source_strides_bytes": [
+          32768,
+          2048,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          32768,
+          2048,
+          256,
+          2
+        ]
+      },
+      "6:global7:v_cache": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          16,
+          8,
+          128
+        ],
+        "source_strides_bytes": [
+          32768,
+          2048,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          32768,
+          2048,
+          256,
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global3:qkv": "qkv",
+      "6:global8:q_weight": "q_weight",
+      "6:global8:k_weight": "k_weight",
+      "6:global3:cos": "cos",
+      "6:global3:sin": "sin",
+      "6:global9:positions": "positions",
+      "6:global12:slot_mapping": "slot_mapping",
+      "6:global7:k_cache": "k_cache",
+      "6:global7:v_cache": "v_cache"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global3:qkv": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16,
+          48,
+          128
+        ],
+        "source_strides_bytes": [
+          12288,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          12288,
+          256,
+          2
+        ]
+      },
+      "6:global8:q_weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global8:k_weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      },
+      "6:global3:cos": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4096,
+          32
+        ],
+        "source_strides_bytes": [
+          256,
+          4
+        ],
+        "target_strides_bytes": [
+          128,
+          4
+        ]
+      },
+      "6:global3:sin": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          4096,
+          32
+        ],
+        "source_strides_bytes": [
+          256,
+          4
+        ],
+        "target_strides_bytes": [
+          128,
+          4
+        ]
+      },
+      "6:global9:positions": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          16
+        ],
+        "source_strides_bytes": [
+          8
+        ],
+        "target_strides_bytes": [
+          8
+        ]
+      },
+      "6:global12:slot_mapping": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 8,
+        "shape": [
+          16
+        ],
+        "source_strides_bytes": [
+          8
+        ],
+        "target_strides_bytes": [
+          8
+        ]
+      },
+      "6:global7:k_cache": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          16,
+          8,
+          128
+        ],
+        "source_strides_bytes": [
+          32768,
+          2048,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          32768,
+          2048,
+          256,
+          2
+        ]
+      },
+      "6:global7:v_cache": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          16,
+          8,
+          128
+        ],
+        "source_strides_bytes": [
+          32768,
+          2048,
+          256,
+          2
+        ],
+        "target_strides_bytes": [
+          32768,
+          2048,
+          256,
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN4vllm66_GLOBAL__N__995c960d_33_fused_qknorm_rope_cache_kernel_cu_4486540924qknorm_rope_cache_kernelIN3c108BFloat16EffLi128ELb0ELb0ELb0EEEvPKvPvS6_S6_S5_S5_S5_S5_PKlS8_S6_S6_llllllllliiiiiififPKfSA_f_param_12+0": {
+        "type": "u64",
+        "literal": "6144"
+      },
+      "_ZN4vllm66_GLOBAL__N__995c960d_33_fused_qknorm_rope_cache_kernel_cu_4486540924qknorm_rope_cache_kernelIN3c108BFloat16EffLi128ELb0ELb0ELb0EEEvPKvPvS6_S6_S5_S5_S5_S5_PKlS8_S6_S6_llllllllliiiiiififPKfSA_f_param_13+0": {
+        "type": "u64",
+        "literal": "4096"
+      },
+      "_ZN4vllm66_GLOBAL__N__995c960d_33_fused_qknorm_rope_cache_kernel_cu_4486540924qknorm_rope_cache_kernelIN3c108BFloat16EffLi128ELb0ELb0ELb0EEEvPKvPvS6_S6_S5_S5_S5_S5_PKlS8_S6_S6_llllllllliiiiiififPKfSA_f_param_14+0": {
+        "type": "u64",
+        "literal": "1024"
+      },
+      "_ZN4vllm66_GLOBAL__N__995c960d_33_fused_qknorm_rope_cache_kernel_cu_4486540924qknorm_rope_cache_kernelIN3c108BFloat16EffLi128ELb0ELb0ELb0EEEvPKvPvS6_S6_S5_S5_S5_S5_PKlS8_S6_S6_llllllllliiiiiififPKfSA_f_param_15+0": {
+        "type": "u64",
+        "literal": "1024"
+      },
+      "_ZN4vllm66_GLOBAL__N__995c960d_33_fused_qknorm_rope_cache_kernel_cu_4486540924qknorm_rope_cache_kernelIN3c108BFloat16EffLi128ELb0ELb0ELb0EEEvPKvPvS6_S6_S5_S5_S5_S5_PKlS8_S6_S6_llllllllliiiiiififPKfSA_f_param_16+0": {
+        "type": "u64",
+        "literal": "64"
+      },
+      "_ZN4vllm66_GLOBAL__N__995c960d_33_fused_qknorm_rope_cache_kernel_cu_4486540924qknorm_rope_cache_kernelIN3c108BFloat16EffLi128ELb0ELb0ELb0EEEvPKvPvS6_S6_S5_S5_S5_S5_PKlS8_S6_S6_llllllllliiiiiififPKfSA_f_param_17+0": {
+        "type": "u64",
+        "literal": "64"
+      },
+      "_ZN4vllm66_GLOBAL__N__995c960d_33_fused_qknorm_rope_cache_kernel_cu_4486540924qknorm_rope_cache_kernelIN3c108BFloat16EffLi128ELb0ELb0ELb0EEEvPKvPvS6_S6_S5_S5_S5_S5_PKlS8_S6_S6_llllllllliiiiiififPKfSA_f_param_18+0": {
+        "type": "u64",
+        "literal": "16384"
+      },
+      "_ZN4vllm66_GLOBAL__N__995c960d_33_fused_qknorm_rope_cache_kernel_cu_4486540924qknorm_rope_cache_kernelIN3c108BFloat16EffLi128ELb0ELb0ELb0EEEvPKvPvS6_S6_S5_S5_S5_S5_PKlS8_S6_S6_llllllllliiiiiififPKfSA_f_param_19+0": {
+        "type": "u64",
+        "literal": "1024"
+      },
+      "_ZN4vllm66_GLOBAL__N__995c960d_33_fused_qknorm_rope_cache_kernel_cu_4486540924qknorm_rope_cache_kernelIN3c108BFloat16EffLi128ELb0ELb0ELb0EEEvPKvPvS6_S6_S5_S5_S5_S5_PKlS8_S6_S6_llllllllliiiiiififPKfSA_f_param_20+0": {
+        "type": "u64",
+        "literal": "128"
+      },
+      "_ZN4vllm66_GLOBAL__N__995c960d_33_fused_qknorm_rope_cache_kernel_cu_4486540924qknorm_rope_cache_kernelIN3c108BFloat16EffLi128ELb0ELb0ELb0EEEvPKvPvS6_S6_S5_S5_S5_S5_PKlS8_S6_S6_llllllllliiiiiififPKfSA_f_param_21+0": {
+        "type": "u32",
+        "literal": "16"
+      },
+      "_ZN4vllm66_GLOBAL__N__995c960d_33_fused_qknorm_rope_cache_kernel_cu_4486540924qknorm_rope_cache_kernelIN3c108BFloat16EffLi128ELb0ELb0ELb0EEEvPKvPvS6_S6_S5_S5_S5_S5_PKlS8_S6_S6_llllllllliiiiiififPKfSA_f_param_22+0": {
+        "type": "u32",
+        "literal": "16"
+      },
+      "_ZN4vllm66_GLOBAL__N__995c960d_33_fused_qknorm_rope_cache_kernel_cu_4486540924qknorm_rope_cache_kernelIN3c108BFloat16EffLi128ELb0ELb0ELb0EEEvPKvPvS6_S6_S5_S5_S5_S5_PKlS8_S6_S6_llllllllliiiiiififPKfSA_f_param_23+0": {
+        "type": "u32",
+        "literal": "32"
+      },
+      "_ZN4vllm66_GLOBAL__N__995c960d_33_fused_qknorm_rope_cache_kernel_cu_4486540924qknorm_rope_cache_kernelIN3c108BFloat16EffLi128ELb0ELb0ELb0EEEvPKvPvS6_S6_S5_S5_S5_S5_PKlS8_S6_S6_llllllllliiiiiififPKfSA_f_param_24+0": {
+        "type": "u32",
+        "literal": "8"
+      },
+      "_ZN4vllm66_GLOBAL__N__995c960d_33_fused_qknorm_rope_cache_kernel_cu_4486540924qknorm_rope_cache_kernelIN3c108BFloat16EffLi128ELb0ELb0ELb0EEEvPKvPvS6_S6_S5_S5_S5_S5_PKlS8_S6_S6_llllllllliiiiiififPKfSA_f_param_25+0": {
+        "type": "u32",
+        "literal": "32"
+      },
+      "_ZN4vllm66_GLOBAL__N__995c960d_33_fused_qknorm_rope_cache_kernel_cu_4486540924qknorm_rope_cache_kernelIN3c108BFloat16EffLi128ELb0ELb0ELb0EEEvPKvPvS6_S6_S5_S5_S5_S5_PKlS8_S6_S6_llllllllliiiiiififPKfSA_f_param_26+0": {
+        "type": "u32",
+        "literal": "16"
+      },
+      "_ZN4vllm66_GLOBAL__N__995c960d_33_fused_qknorm_rope_cache_kernel_cu_4486540924qknorm_rope_cache_kernelIN3c108BFloat16EffLi128ELb0ELb0ELb0EEEvPKvPvS6_S6_S5_S5_S5_S5_PKlS8_S6_S6_llllllllliiiiiififPKfSA_f_param_27+0": {
+        "type": "f32",
+        "literal": "1e-06"
+      },
+      "_ZN4vllm66_GLOBAL__N__995c960d_33_fused_qknorm_rope_cache_kernel_cu_4486540924qknorm_rope_cache_kernelIN3c108BFloat16EffLi128ELb0ELb0ELb0EEEvPKvPvS6_S6_S5_S5_S5_S5_PKlS8_S6_S6_llllllllliiiiiififPKfSA_f_param_28+0": {
+        "type": "u32",
+        "literal": "4"
+      },
+      "_ZN4vllm66_GLOBAL__N__995c960d_33_fused_qknorm_rope_cache_kernel_cu_4486540924qknorm_rope_cache_kernelIN3c108BFloat16EffLi128ELb0ELb0ELb0EEEvPKvPvS6_S6_S5_S5_S5_S5_PKlS8_S6_S6_llllllllliiiiiififPKfSA_f_param_29+0": {
+        "type": "f32",
+        "literal": "0.0"
+      },
+      "_ZN4vllm66_GLOBAL__N__995c960d_33_fused_qknorm_rope_cache_kernel_cu_4486540924qknorm_rope_cache_kernelIN3c108BFloat16EffLi128ELb0ELb0ELb0EEEvPKvPvS6_S6_S5_S5_S5_S5_PKlS8_S6_S6_llllllllliiiiiififPKfSA_f_param_32+0": {
+        "type": "f32",
+        "literal": "1.0"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensors",
+    "tensors": [
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global5:q_out",
+        "right_allocation": "6:global5:q_out",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16,
+          32,
+          128
+        ],
+        "left_strides_bytes": [
+          8192,
+          256,
+          2
+        ],
+        "right_strides_bytes": [
+          8192,
+          256,
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global5:k_out",
+        "right_allocation": "6:global5:k_out",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16,
+          8,
+          128
+        ],
+        "left_strides_bytes": [
+          2048,
+          256,
+          2
+        ],
+        "right_strides_bytes": [
+          2048,
+          256,
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global5:v_out",
+        "right_allocation": "6:global5:v_out",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16,
+          8,
+          128
+        ],
+        "left_strides_bytes": [
+          2048,
+          256,
+          2
+        ],
+        "right_strides_bytes": [
+          2048,
+          256,
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global7:k_cache",
+        "right_allocation": "6:global7:k_cache",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          16,
+          8,
+          128
+        ],
+        "left_strides_bytes": [
+          32768,
+          2048,
+          256,
+          2
+        ],
+        "right_strides_bytes": [
+          32768,
+          2048,
+          256,
+          2
+        ]
+      },
+      {
+        "kind": "dense_tensor",
+        "left_allocation": "6:global7:v_cache",
+        "right_allocation": "6:global7:v_cache",
+        "left_offset": 0,
+        "right_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          2,
+          16,
+          8,
+          128
+        ],
+        "left_strides_bytes": [
+          32768,
+          2048,
+          256,
+          2
+        ],
+        "right_strides_bytes": [
+          32768,
+          2048,
+          256,
+          2
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "qkv",
+        "allocation": "6:global3:qkv",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "q_weight",
+        "allocation": "6:global8:q_weight",
+        "dtype": "float32"
+      },
+      {
+        "name": "k_weight",
+        "allocation": "6:global8:k_weight",
+        "dtype": "float32"
+      },
+      {
+        "name": "cos",
+        "allocation": "6:global3:cos",
+        "dtype": "float32"
+      },
+      {
+        "name": "sin",
+        "allocation": "6:global3:sin",
+        "dtype": "float32"
+      },
+      {
+        "name": "positions",
+        "allocation": "6:global9:positions",
+        "dtype": "int64"
+      },
+      {
+        "name": "slot_mapping",
+        "allocation": "6:global12:slot_mapping",
+        "dtype": "int64"
+      },
+      {
+        "name": "k_cache",
+        "allocation": "6:global7:k_cache",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "v_cache",
+        "allocation": "6:global7:v_cache",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "epsilon",
+        "parameter": 27
+      },
+      {
+        "name": "norm_weight_bias",
+        "parameter": 29
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/vllm__fused_qknorm_rope_cache__bf16_hd128__sm_100a.ptx",
+    "optimized_input": "examples/vllm__fused_qknorm_rope_cache__bf16_hd128__sm_100a/input.json",
+    "optimized_input_sha256": "10ae9c53fa9c19b441259599402a4e14be318c5cc52eb63e3b75f8718fca2f38",
+    "ptx_sha256": "660c6f445f5fbbbe5fc098bb1af3e1b575eed1e3fa24775df77a259f1569a21c",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "qknorm_rope_cache_kernel<bf16, float, float, 128, false, false, false> (csrc/fused_qknorm_rope_cache_kernel.cu L29-L327), launcher launch_qknorm_rope_cache (L330-L385)",
+    "upstream": [
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/csrc/fused_qknorm_rope_cache_kernel.cu",
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/tests/kernels/test_fused_qknorm_rope_cache.py"
+    ],
+    "scope": "16 tokens, 32 q / 8 kv heads, head_dim 128, rotary_dim 64 (partial NeoX), fp32 norm weights and cos/sin, bf16 caches [2, 16, 8, 128] NHD (num_blocks = ceil(16/16) + 1 as in the test), block_size 16 (shift 4), eps 1e-6, bias 0, auto cache (k_scale/v_scale null), q_scale 1; grid 16*48/8 = 96, block 128. cos/sin are the two halves of one cos_sin_cache [4096, 64] fp32: bound as two read-only strided views (row stride 64).",
+    "notes": "positions in [0, 4095] (rows of the cos/sin cache); slot_mapping is the block manager's slot table for 16 real tokens (no padding): distinct slots in [0, 31]. Negative (padding) slots are not in this scenario."
+  }
+}

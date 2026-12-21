@@ -1,0 +1,930 @@
+{
+  "assumption_dependent": true,
+  "assumption_reporting": "triggered=null means applicability was not measured or analysis was not reached",
+  "assumptions": [
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": true
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "failed"
+  },
+  "diagnostics": [
+    {
+      "code": "not_wellsynced",
+      "details": {
+        "internal_stage": "synchronization_check"
+      },
+      "message": "A barrier effect is not ordered after its initialization.",
+      "stage": "synchronization"
+    }
+  ],
+  "evidence": {
+    "counterexample": {
+      "candidate_order": {
+        "events": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          1511,
+          1514,
+          1512,
+          1513,
+          1515,
+          1516,
+          1517,
+          3011,
+          3014,
+          3012,
+          3013,
+          3015,
+          3016,
+          3017,
+          4511,
+          4514,
+          4512,
+          4513,
+          4515,
+          4516,
+          4517,
+          6011,
+          6014,
+          6012,
+          6013
+        ],
+        "total": 260744,
+        "truncated": true
+      },
+      "candidate_order_preserved": true,
+      "executed_prefix": {
+        "events": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          1511,
+          1514,
+          1512,
+          1513,
+          1515,
+          1516,
+          1517,
+          3011,
+          3014,
+          3012,
+          3013,
+          3015,
+          3016,
+          3017,
+          4511,
+          4514,
+          4512,
+          4513,
+          4515,
+          4516,
+          4517,
+          6011,
+          6014,
+          6012,
+          6013
+        ],
+        "total": 7803,
+        "truncated": true
+      },
+      "replayed_candidate_order": {
+        "events": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          1511,
+          1514,
+          1512,
+          1513,
+          1515,
+          1516,
+          1517,
+          3011,
+          3014,
+          3012,
+          3013,
+          3015,
+          3016,
+          3017,
+          4511,
+          4514,
+          4512,
+          4513,
+          4515,
+          4516,
+          4517,
+          6011,
+          6014,
+          6012,
+          6013
+        ],
+        "total": 260658,
+        "truncated": true
+      },
+      "stop": {
+        "barrier": 3,
+        "code": "use_before_initialization",
+        "event": 187735,
+        "message": "parity wait occurred before barrier initialization"
+      },
+      "unexecuted_candidate": {
+        "events": [
+          48056,
+          48057,
+          48058,
+          48059,
+          48060,
+          48061,
+          48062,
+          48063,
+          49511,
+          49512,
+          49513,
+          49514,
+          49515,
+          49516,
+          49517,
+          49518,
+          49585,
+          50966,
+          50967,
+          50968,
+          50969,
+          50970,
+          50971,
+          50972,
+          50973,
+          51040,
+          52421,
+          52422,
+          52423,
+          52424,
+          52425,
+          52426
+        ],
+        "total": 252874,
+        "truncated": true
+      }
+    },
+    "provenance_events_total": 260744,
+    "rejection": {
+      "counterexample_schedule": {
+        "events": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          1511,
+          1514,
+          1512,
+          1513,
+          1515,
+          1516,
+          1517,
+          3011,
+          3014,
+          3012,
+          3013,
+          3015,
+          3016,
+          3017,
+          4511,
+          4514,
+          4512,
+          4513,
+          4515,
+          4516,
+          4517,
+          6011,
+          6014,
+          6012,
+          6013
+        ],
+        "total": 260744,
+        "truncated": true
+      },
+      "effect": 187756,
+      "initialization": 51,
+      "message": "A barrier effect is not ordered after its initialization.",
+      "phase": {
+        "barrier": 0,
+        "generation": 0
+      }
+    },
+    "rejection_kind": "initialization_order",
+    "source_event_scope": "reported_witness_events",
+    "source_events": [
+      {
+        "column": 0,
+        "event": 0,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 0,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 1,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 0,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 2,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 0,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 3,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 0,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 4,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 1,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 5,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 1,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 6,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 2,
+        "line": 1184
+      },
+      {
+        "column": 4,
+        "event": 51,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 18,
+        "line": 1144
+      },
+      {
+        "column": 0,
+        "event": 1511,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 360,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 1512,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 360,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 1513,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 360,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 1514,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 360,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 1515,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 361,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 1516,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 361,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 1517,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 362,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 3011,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 710,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 3012,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 710,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 3013,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 710,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 3014,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 710,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 3015,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 711,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 3016,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 711,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 3017,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 712,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 4511,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 1060,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 4512,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 1060,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 4513,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 1060,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 4514,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 1060,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 4515,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 1061,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 4516,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 1061,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 4517,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 1062,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 6011,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 1410,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 6012,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 1410,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 6013,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 1410,
+        "line": 1184
+      },
+      {
+        "column": 0,
+        "event": 6014,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 1410,
+        "line": 1184
+      },
+      {
+        "column": 8,
+        "event": 48056,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 11226,
+        "line": 1160
+      },
+      {
+        "column": 24,
+        "event": 48057,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 11227,
+        "line": 1164
+      },
+      {
+        "column": 24,
+        "event": 48058,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 11227,
+        "line": 1164
+      },
+      {
+        "column": 29,
+        "event": 48059,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 11228,
+        "line": 514
+      },
+      {
+        "column": 29,
+        "event": 48060,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 11228,
+        "line": 514
+      },
+      {
+        "column": 4,
+        "event": 48061,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 11229,
+        "line": 1171
+      },
+      {
+        "column": 4,
+        "event": 48062,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 11229,
+        "line": 1171
+      },
+      {
+        "column": 19,
+        "event": 48063,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 11230,
+        "line": 575
+      },
+      {
+        "column": 8,
+        "event": 49511,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 11560,
+        "line": 1160
+      },
+      {
+        "column": 24,
+        "event": 49512,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 11561,
+        "line": 1164
+      },
+      {
+        "column": 24,
+        "event": 49513,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 11561,
+        "line": 1164
+      },
+      {
+        "column": 29,
+        "event": 49514,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 11562,
+        "line": 514
+      },
+      {
+        "column": 29,
+        "event": 49515,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 11562,
+        "line": 514
+      },
+      {
+        "column": 4,
+        "event": 49516,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 11563,
+        "line": 1171
+      },
+      {
+        "column": 4,
+        "event": 49517,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 11563,
+        "line": 1171
+      },
+      {
+        "column": 19,
+        "event": 49518,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 11564,
+        "line": 575
+      },
+      {
+        "column": 19,
+        "event": 49585,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 11565,
+        "line": 575
+      },
+      {
+        "column": 8,
+        "event": 50966,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 11894,
+        "line": 1160
+      },
+      {
+        "column": 24,
+        "event": 50967,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 11895,
+        "line": 1164
+      },
+      {
+        "column": 24,
+        "event": 50968,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 11895,
+        "line": 1164
+      },
+      {
+        "column": 29,
+        "event": 50969,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 11896,
+        "line": 514
+      },
+      {
+        "column": 29,
+        "event": 50970,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 11896,
+        "line": 514
+      },
+      {
+        "column": 4,
+        "event": 50971,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 11897,
+        "line": 1171
+      },
+      {
+        "column": 4,
+        "event": 50972,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 11897,
+        "line": 1171
+      },
+      {
+        "column": 19,
+        "event": 50973,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 11898,
+        "line": 575
+      },
+      {
+        "column": 19,
+        "event": 51040,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 11899,
+        "line": 575
+      },
+      {
+        "column": 8,
+        "event": 52421,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 12228,
+        "line": 1160
+      },
+      {
+        "column": 24,
+        "event": 52422,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 12229,
+        "line": 1164
+      },
+      {
+        "column": 24,
+        "event": 52423,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 12229,
+        "line": 1164
+      },
+      {
+        "column": 29,
+        "event": 52424,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 12230,
+        "line": 514
+      },
+      {
+        "column": 29,
+        "event": 52425,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 12230,
+        "line": 514
+      },
+      {
+        "column": 4,
+        "event": 52426,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 12231,
+        "line": 1171
+      },
+      {
+        "column": 4,
+        "event": 187735,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 43290,
+        "line": 1171
+      },
+      {
+        "column": 12,
+        "event": 187756,
+        "file": "/home/ubuntu/allk-cutlass-20261122/src/cutlass/examples/python/CuTeDSL/experimental/task_scheduling/blackwell/tutorial/02_gemm_simple_ts/01_fp16_bf16_gemm_3.py",
+        "instruction": 43298,
+        "line": 433
+      }
+    ],
+    "synthetic_events": [],
+    "unmapped_witness_events": [],
+    "witness_event_list_limit": 32,
+    "witness_event_lists_truncated": true
+  },
+  "frontend_assumptions": {
+    "assertion_failure_forms": [
+      "trap",
+      "__assertfail"
+    ],
+    "assertion_uses": 0,
+    "atomic_uses": 0,
+    "bounded_loop_uses": 0,
+    "clc_failure": true,
+    "clc_uses": 0,
+    "data_branch_decisions": [],
+    "election_policy": {
+      "fallback": "lowest_member",
+      "preferred_lane": 0,
+      "strategy": "preferred_member"
+    },
+    "election_uses": 15616,
+    "fixed_election": true,
+    "isolated_launch": true,
+    "noalias_unbounded": false,
+    "opaque_compute_regions": [],
+    "pointer_contract": {
+      "aliasing": "distinct_objects_noalias",
+      "extent_bytes": "unbounded"
+    },
+    "representative_branch_uses": 0,
+    "trap_only_equality_assertions_hold": true
+  },
+  "internal": {
+    "address_model": {
+      "address_invariants": [],
+      "kind": "symbolic",
+      "layers": [
+        0,
+        2
+      ],
+      "solver": "z3",
+      "solver_rlimit": 100000
+    },
+    "counts": {
+      "edges": 678247,
+      "events": 260744,
+      "instructions": 51820,
+      "threads": 256
+    },
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "failed"
+            },
+            "prerequisite_result": "not_wellsynced"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "frontend": {
+      "cluster_completion_joins": 0,
+      "cta_count": 8,
+      "diagnostic_sample_count": 0,
+      "executed_records": 914512,
+      "implementation": "cpp",
+      "lowered_instruction_count": 51820,
+      "thread_count": 2048
+    },
+    "implementation": "cpp",
+    "memory_analysis_complete": false,
+    "mma_operand_ordering": {},
+    "mode": "verify",
+    "peak_footprint_mib": 318.453125,
+    "required_order_domains": 864,
+    "required_orders": 26656,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "binding_diagnostic_count": 0,
+      "binding_diagnostics": [],
+      "execution_cohorts": 15,
+      "mapping_complete": true,
+      "memory_binding_stored_rows": 108687,
+      "memory_binding_templates": 15,
+      "memory_bindings": 108993,
+      "memory_linking_templates_used": true,
+      "synchronization_groups": 1463,
+      "synchronization_groups_materialized": true,
+      "synthetic_synchronization_nodes": 33,
+      "thread_prefix_groups": 78112,
+      "value_diagnostic_count": 0,
+      "value_diagnostics": []
+    },
+    "source_violations": [],
+    "stage": "synchronization_check",
+    "synchronization_input": {
+      "compute_access_binding": "after_happens_before",
+      "kind": "ordering_endpoints",
+      "memory_address_payloads": false
+    },
+    "template_execution": {
+      "completed_ctas": 8,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 952888,
+      "path_entries": 28984,
+      "record_bindings": 43784,
+      "record_nodes": 26928,
+      "splits": 56,
+      "template_steps": 28264,
+      "thread_memberships": 2048,
+      "value_nodes": 30788
+    },
+    "thread_record_compression": {
+      "completed_ctas": 8,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 914512,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "failed"
+            },
+            "prerequisite_result": "not_wellsynced",
+            "prerequisite_status": "not_wellsynced"
+          },
+          "stage": "pipeline"
+        }
+      ],
+      "equivalence_check": "blocked",
+      "prerequisite_status": "not_wellsynced"
+    },
+    "value_ir_instance_count": 371841,
+    "value_ir_node_count": 74489,
+    "value_view_complete": true
+  },
+  "peak_rss_mib": 327.5,
+  "pipeline_elapsed_seconds": 0.870226157,
+  "result": "not_wellsynced",
+  "rss_limit_mib": 85274,
+  "schema": "spverify.native-result/v1",
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "verification_limitations": [],
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.57
+}

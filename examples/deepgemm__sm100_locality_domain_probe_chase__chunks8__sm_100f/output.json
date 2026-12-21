@@ -1,0 +1,410 @@
+{
+  "assumption_dependent": true,
+  "assumption_reporting": "triggered=null means applicability was not measured or analysis was not reached",
+  "assumptions": [
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "incomplete"
+  },
+  "diagnostics": [
+    {
+      "code": "allocation_alias_relation_unknown",
+      "details": {
+        "internal_stage": "memory_check",
+        "witness_path": "unsupported_memory_pair"
+      },
+      "message": "allocation identity is unresolved between absolute global address and global allocation latency",
+      "stage": "synchronization"
+    }
+  ],
+  "evidence": {
+    "race_count": 0,
+    "race_samples_truncated": false,
+    "races": [],
+    "unsupported_memory_pair": {
+      "first": {
+        "access_index": 0,
+        "actor": 0,
+        "bytes": 4,
+        "effect_index": 0,
+        "endpoint": {
+          "address": 2,
+          "address_space": "global",
+          "allocation": "unresolved",
+          "expression": {
+            "address": {
+              "base": null,
+              "offset": {
+                "operands": [
+                  "global",
+                  [
+                    0,
+                    0,
+                    0
+                  ],
+                  0,
+                  0,
+                  [
+                    23,
+                    0
+                  ],
+                  "[%rd11]"
+                ],
+                "operator": "ptx_memory_operand"
+              },
+              "view": null
+            },
+            "byte_count": 4
+          },
+          "kind": "memory"
+        },
+        "event": 5,
+        "instruction": 2,
+        "location": {
+          "column": 2,
+          "file": "corpus/deepgemm__sm100_locality_domain_probe_chase__chunks8__sm_100f.ptx",
+          "line": 60
+        },
+        "mode": "read"
+      },
+      "reason": "allocation identity is unresolved between absolute global address and global allocation latency",
+      "second": {
+        "access_index": 0,
+        "actor": 32,
+        "bytes": 2,
+        "effect_index": 0,
+        "endpoint": {
+          "address": 305,
+          "address_space": "global",
+          "allocation": "latency",
+          "kind": "memory"
+        },
+        "event": 611,
+        "instruction": 305,
+        "location": {
+          "column": 2,
+          "file": "corpus/deepgemm__sm100_locality_domain_probe_chase__chunks8__sm_100f.ptx",
+          "line": 223
+        },
+        "mode": "write"
+      }
+    }
+  },
+  "frontend_assumptions": {
+    "assertion_failure_forms": [
+      "trap",
+      "__assertfail"
+    ],
+    "assertion_uses": 0,
+    "atomic_uses": 0,
+    "bounded_loop_uses": 0,
+    "clc_failure": true,
+    "clc_uses": 0,
+    "data_branch_decisions": [],
+    "election_policy": {
+      "fallback": "lowest_member",
+      "preferred_lane": 0,
+      "strategy": "preferred_member"
+    },
+    "election_uses": 0,
+    "fixed_election": true,
+    "isolated_launch": true,
+    "noalias_unbounded": false,
+    "opaque_compute_regions": [],
+    "pointer_contract": {
+      "aliasing": "distinct_objects_noalias",
+      "extent_bytes": "unbounded"
+    },
+    "representative_branch_uses": 0,
+    "tensor_properties": {
+      "kind": "fixed_read_only",
+      "origin": "tensor_properties",
+      "properties": [
+        {
+          "element_type": "u32",
+          "object": "buf",
+          "property": "lower_bound",
+          "value": 0
+        },
+        {
+          "element_type": "u32",
+          "object": "buf",
+          "property": "upper_bound",
+          "value": 992
+        }
+      ],
+      "regions": [
+        {
+          "allocation": "buf",
+          "byte_offset": 0,
+          "bytes": "whole_object",
+          "resource": "input.arg0.0"
+        }
+      ],
+      "text": "Elements of these objects satisfy the stated bounds and injectivity (trusted, not checked); the objects are not written during the analyzed execution."
+    },
+    "tensor_property_decisions": [],
+    "trap_only_equality_assertions_hold": true
+  },
+  "internal": {
+    "address_model": {
+      "address_invariants": [],
+      "kind": "symbolic",
+      "layers": [
+        0,
+        2
+      ],
+      "solver": "z3",
+      "solver_rlimit": 100000
+    },
+    "counts": {
+      "edges": 80364,
+      "events": 80512,
+      "instructions": 40256,
+      "memory_accesses": 40256,
+      "threads": 4736
+    },
+    "details": {
+      "witness_path": "unsupported_memory_pair"
+    },
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "incomplete",
+              "synchronization": "passed"
+            },
+            "prerequisite_result": "unsupported"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "frontend": {
+      "cluster_completion_joins": 0,
+      "cta_count": 148,
+      "diagnostic_sample_count": 0,
+      "executed_records": 161024,
+      "implementation": "cpp",
+      "lowered_instruction_count": 40256,
+      "thread_count": 4736
+    },
+    "hb_queries": {
+      "memory": {
+        "algorithm": "persistent-chain",
+        "batches": 0,
+        "cache_hits": 0,
+        "dfs_queries": 0,
+        "edge_visits": 160728,
+        "filtered_queries": 0,
+        "queries": 65536,
+        "shared_peak_index_bytes": 2576576
+      }
+    },
+    "implementation": "cpp",
+    "memory_analysis": {
+      "address_candidates": 65536,
+      "address_model": {
+        "cache_hits": 0,
+        "congruence_disjoint": 0,
+        "ground_disjoint": 0,
+        "ground_overlap": 0,
+        "injective_disjoint": 0,
+        "layer0_disjoint": 0,
+        "refined_pairs": 1,
+        "solver_queries": 0,
+        "solver_sat": 0,
+        "solver_unknown": 0,
+        "solver_unsat": 0
+      },
+      "candidate_generation_fallback": false,
+      "exhaustive": false,
+      "hb_algorithm": "persistent-chain",
+      "hb_batches": 0,
+      "hb_cache_hits": 0,
+      "hb_dfs_queries": 0,
+      "hb_edge_visits": 0,
+      "hb_filtered_queries": 0,
+      "hb_peak_index_bytes": 2576576,
+      "hb_queries": 65536,
+      "hb_query_seconds": 0.000306021,
+      "overlap_queries": 1,
+      "strategy": "conflict-first",
+      "unordered_candidates_examined": 1
+    },
+    "memory_analysis_complete": false,
+    "mma_operand_ordering": {},
+    "mode": "verify",
+    "peak_footprint_mib": 133.30859375,
+    "required_order_domains": 0,
+    "required_orders": 0,
+    "search_complete": false,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "binding_diagnostic_count": 1,
+      "binding_diagnostics": [
+        {
+          "code": "incomplete_value_semantics",
+          "message": "unsupported_special_register: Clock/timer values have no coordinate or parameter representation"
+        }
+      ],
+      "execution_cohorts": 444,
+      "mapping_complete": false,
+      "memory_binding_stored_rows": 0,
+      "memory_binding_templates": 0,
+      "memory_bindings": 0,
+      "memory_linking_templates_used": false,
+      "synchronization_groups": 40256,
+      "synchronization_groups_materialized": true,
+      "synthetic_synchronization_nodes": 0,
+      "thread_prefix_groups": 58,
+      "value_diagnostic_count": 2,
+      "value_diagnostics": [
+        {
+          "code": "unsupported_special_register",
+          "line": 50,
+          "message": "Clock/timer values have no coordinate or parameter representation"
+        },
+        {
+          "code": "missing_definition",
+          "line": 50,
+          "message": "No recorded definition for operand '%clock64' in scope /"
+        }
+      ]
+    },
+    "source_violations": [],
+    "stage": "memory_check",
+    "synchronization_input": {
+      "compute_access_binding": "after_happens_before",
+      "kind": "ordering_endpoints",
+      "memory_address_payloads": false
+    },
+    "template_execution": {
+      "completed_ctas": 148,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 161320,
+      "path_entries": 134384,
+      "record_bindings": 52096,
+      "record_nodes": 133792,
+      "splits": 148,
+      "template_steps": 134088,
+      "thread_memberships": 4736,
+      "value_nodes": 9607
+    },
+    "thread_record_compression": {
+      "completed_ctas": 148,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 161024,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "unresolved_count": 1,
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "incomplete",
+              "synchronization": "passed"
+            },
+            "prerequisite_result": "unsupported",
+            "prerequisite_status": "memory_analysis_inconclusive"
+          },
+          "stage": "pipeline"
+        }
+      ],
+      "equivalence_check": "blocked",
+      "prerequisite_status": "memory_analysis_inconclusive"
+    },
+    "value_ir_instance_count": 153,
+    "value_ir_node_count": 33,
+    "value_view_complete": false
+  },
+  "peak_rss_mib": 171.04296875,
+  "pipeline_elapsed_seconds": 0.499334195,
+  "result": "unsupported",
+  "rss_limit_mib": 85274,
+  "schema": "spverify.native-result/v1",
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "verification_limitations": [],
+  "warning_count": 0,
+  "warning_samples_truncated": false,
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3600.0
+}

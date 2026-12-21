@@ -1,0 +1,151 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:q": "q",
+      "6:global6:weight": "weight"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      },
+      "6:global6:weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4096
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:q": "q",
+      "6:global6:weight": "weight"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:q": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          256,
+          4096
+        ],
+        "source_strides_bytes": [
+          8192,
+          2
+        ],
+        "target_strides_bytes": [
+          8192,
+          2
+        ]
+      },
+      "6:global6:weight": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          4096
+        ],
+        "source_strides_bytes": [
+          2
+        ],
+        "target_strides_bytes": [
+          2
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_ZN12tensorrt_llm3_v17kernels30fusedDiTSplitNormFullDimKernelILi128EEEvP13__nv_bfloat16iifPKS3__param_1+0": {
+        "type": "u32",
+        "literal": "256"
+      },
+      "_ZN12tensorrt_llm3_v17kernels30fusedDiTSplitNormFullDimKernelILi128EEEvP13__nv_bfloat16iifPKS3__param_2+0": {
+        "type": "u32",
+        "literal": "32"
+      },
+      "_ZN12tensorrt_llm3_v17kernels30fusedDiTSplitNormFullDimKernelILi128EEEvP13__nv_bfloat16iifPKS3__param_3+0": {
+        "type": "f32",
+        "literal": "1e-06"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global1:q",
+    "right_allocation": "6:global1:q",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      256,
+      4096
+    ],
+    "left_strides_bytes": [
+      8192,
+      2
+    ],
+    "right_strides_bytes": [
+      8192,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "q",
+        "allocation": "6:global1:q",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "weight",
+        "allocation": "6:global6:weight",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "eps",
+        "parameter": 3
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/tensorrt_llm__fused_dit_split_norm__sm_100f.ptx",
+    "optimized_input": "examples/tensorrt_llm__fused_dit_split_norm__sm_100f/input.json",
+    "optimized_input_sha256": "98985fb64f3b734eebd91ae913f0e750ceef654174ab0cecf7b0f9106813deb0",
+    "ptx_sha256": "e341c048bc77e3de8dba38253e665004a7e58ce5bf0db4a62a3bc7b62626363b",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "fusedDiTSplitNormFullDimKernel<128> (cpp/tensorrt_llm/kernels/fusedDiTSplitNormKernel.cu L40-L165), launcher L169-L208",
+    "upstream": [
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/cpp/tensorrt_llm/kernels/fusedDiTSplitNormKernel.cu",
+      "https://github.com/NVIDIA/TensorRT-LLM/blob/bfc62e8e33436c4846ce0787d63aef964ad322d5/tests/unittest/_torch/visual_gen/kernels/parallel_hw_agnostic/test_fused_dit_split_norm.py"
+    ],
+    "scope": "LTX-2 Q norm, 256 tokens x 32 heads x 128 (full-dim RMSNorm over 4096), in place, bf16 weight [4096], eps 1e-6; grid 128 (2 rows per CTA), block 256, dynamic smem 2*4096*2 + 2*4*4 = 16416. PDL griddepcontrol only orders against the previous kernel.",
+    "notes": "out = bf16(x * rsqrt(mean(x^2) + eps) * w), fp32 math (test torch_ref)."
+  }
+}

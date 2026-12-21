@@ -1,0 +1,283 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN2at6native51_GLOBAL__N__281a8973_18_ForeachReduceOp_cu_b83ec48c25multi_tensor_apply_kernelINS1_18TensorListMetadataILi1EEENS0_13LpNormFunctorIfLNS0_8NormTypeE2EfLi1ELi1ELi0EEEJPfPKlEEEvT_T0_DpT1_",
+  "launch": {
+    "grid_dim": [
+      4,
+      1,
+      1
+    ],
+    "block_dim": [
+      512,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "s64",
+      "value": 65536,
+      "offset": 6160
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "value": 65536,
+      "offset": 6168
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "value": 65536,
+      "offset": 6176
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "value": 65536,
+      "offset": 6184
+    },
+    {
+      "parameter": 0,
+      "type": "u16",
+      "value": 0,
+      "offset": 12320
+    },
+    {
+      "parameter": 0,
+      "type": "u16",
+      "value": 1,
+      "offset": 12322
+    },
+    {
+      "parameter": 0,
+      "type": "u16",
+      "value": 2,
+      "offset": 12324
+    },
+    {
+      "parameter": 0,
+      "type": "u16",
+      "value": 3,
+      "offset": 12326
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 16800
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 16804
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 16808
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 16812
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 0,
+      "offset": 25760
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "x0",
+      "name": "tl.addresses[0][0]",
+      "offset": 0
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "x1",
+      "name": "tl.addresses[0][1]",
+      "offset": 8
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "x2",
+      "name": "tl.addresses[0][2]",
+      "offset": 16
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "x3",
+      "name": "tl.addresses[0][3]",
+      "offset": 24
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "name": "tl.numel_for_tensor[0]",
+      "offset": 6160
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "name": "tl.numel_for_tensor[1]",
+      "offset": 6168
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "name": "tl.numel_for_tensor[2]",
+      "offset": 6176
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "name": "tl.numel_for_tensor[3]",
+      "offset": 6184
+    },
+    {
+      "parameter": 0,
+      "type": "u16",
+      "name": "tl.block_to_tensor[0]",
+      "offset": 12320
+    },
+    {
+      "parameter": 0,
+      "type": "u16",
+      "name": "tl.block_to_tensor[1]",
+      "offset": 12322
+    },
+    {
+      "parameter": 0,
+      "type": "u16",
+      "name": "tl.block_to_tensor[2]",
+      "offset": 12324
+    },
+    {
+      "parameter": 0,
+      "type": "u16",
+      "name": "tl.block_to_tensor[3]",
+      "offset": 12326
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "tl.block_to_chunk[0]",
+      "offset": 16800
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "tl.block_to_chunk[1]",
+      "offset": 16804
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "tl.block_to_chunk[2]",
+      "offset": 16808
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "tl.block_to_chunk[3]",
+      "offset": 16812
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "tl.start_tensor_this_launch",
+      "offset": 25760
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "partials",
+      "name": "partials"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "chunk_offsets",
+      "name": "chunk_offsets"
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "x0",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "x1",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "x2",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "x3",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "partials",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    },
+    {
+      "object": "chunk_offsets",
+      "base_alignment_bytes": 256,
+      "note": "PyTorch CUDA caching allocator: fresh tensor allocations have 256-byte aligned bases (upstream test passes fresh tensors)"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "chunk_offsets",
+      "element_type": "s64",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "chunk_offsets",
+      "element_type": "s64",
+      "property": "upper_bound",
+      "value": 3
+    },
+    {
+      "object": "chunk_offsets",
+      "element_type": "s64",
+      "property": "injective"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

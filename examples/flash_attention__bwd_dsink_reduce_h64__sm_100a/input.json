@@ -1,0 +1,158 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "kernel_cutlass_kernel_flash_attncuteflash_bwd_postprocessDSinkReduceKernel_object_at__tensorptrf32gmemalign16oi641_tensorptrf32gmemalign16oi641_tensorptrbf16gmemalign4o1_tensorptrbf16gmem_0",
+  "launch": {
+    "grid_dim": [
+      64,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 32
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 1024,
+      "offset": 8
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 64,
+      "offset": 12
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "value": 64,
+      "offset": 16
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "value": 1024,
+      "offset": 8
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "value": 64,
+      "offset": 12
+    },
+    {
+      "parameter": 1,
+      "type": "s64",
+      "value": 64,
+      "offset": 16
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "value": 64,
+      "offset": 8
+    },
+    {
+      "parameter": 3,
+      "type": "s32",
+      "value": 64,
+      "offset": 8
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "dpsum",
+      "name": "dpsum"
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "p0.8.shape_leaf_0",
+      "offset": 8
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "p0.12.shape_leaf_1",
+      "offset": 12
+    },
+    {
+      "parameter": 0,
+      "type": "s64",
+      "name": "p0.16.stride_leaf_0_elements",
+      "offset": 16
+    },
+    {
+      "parameter": 1,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "lse",
+      "name": "lse"
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "name": "p1.8.shape_leaf_0",
+      "offset": 8
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "name": "p1.12.shape_leaf_1",
+      "offset": 12
+    },
+    {
+      "parameter": 1,
+      "type": "s64",
+      "name": "p1.16.stride_leaf_0_elements",
+      "offset": 16
+    },
+    {
+      "parameter": 2,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "sink",
+      "name": "sink"
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "name": "p2.8.shape_leaf_0",
+      "offset": 8
+    },
+    {
+      "parameter": 3,
+      "offset": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "dsink",
+      "name": "dsink"
+    },
+    {
+      "parameter": 3,
+      "type": "s32",
+      "name": "p3.8.shape_leaf_0",
+      "offset": 8
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

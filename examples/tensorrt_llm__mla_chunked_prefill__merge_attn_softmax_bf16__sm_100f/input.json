@@ -1,0 +1,135 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN53_GLOBAL__N__63d417fd_20_mlaChunkedPrefill_cu_f1d2405026mergeAttnWithSoftmaxKernelI13__nv_bfloat16Li128ELb0EEEvPT_PfPKS2_PKfS6_S8_PKlSA_ii",
+  "launch": {
+    "grid_dim": [
+      8,
+      2,
+      16
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 0
+  },
+  "arguments": [
+    {
+      "parameter": 8,
+      "type": "u32",
+      "value": 16
+    },
+    {
+      "parameter": 9,
+      "type": "u32",
+      "value": 128
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "merged_attn",
+      "name": "merged_attn"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "softmax_stats",
+      "name": "softmax_stats"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "merged_attn",
+      "name": "pre_attn"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "softmax_stats",
+      "name": "pre_softmax_stats"
+    },
+    {
+      "parameter": 4,
+      "type": "pointer",
+      "space": "global",
+      "object": "curr_attn",
+      "name": "curr_attn"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "curr_softmax_stats",
+      "name": "curr_softmax_stats"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "cu_q_seq_len",
+      "name": "cu_q_seq_len"
+    },
+    {
+      "parameter": 7,
+      "type": "pointer",
+      "space": "global",
+      "object": "merge_op",
+      "name": "merge_op"
+    },
+    {
+      "parameter": 8,
+      "type": "u32",
+      "name": "num_heads"
+    },
+    {
+      "parameter": 9,
+      "type": "u32",
+      "name": "head_size"
+    }
+  ],
+  "shape_arrays": [
+    {
+      "parameter": 6,
+      "element_type": "s64",
+      "shapes": [
+        [
+          0
+        ],
+        [
+          64
+        ],
+        [
+          128
+        ]
+      ]
+    },
+    {
+      "parameter": 7,
+      "element_type": "s64",
+      "shapes": [
+        [
+          1
+        ],
+        [
+          1
+        ]
+      ]
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

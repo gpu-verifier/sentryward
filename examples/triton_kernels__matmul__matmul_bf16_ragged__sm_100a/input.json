@@ -1,0 +1,602 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_matmul_NNN_bf16xbf16xbf16_128x256x64x1",
+  "launch": {
+    "grid_dim": [
+      51,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 196624
+  },
+  "arguments": [
+    {
+      "parameter": 2,
+      "type": "b32",
+      "value": 704000
+    },
+    {
+      "parameter": 3,
+      "type": "b32",
+      "value": 704000
+    },
+    {
+      "parameter": 4,
+      "type": "b32",
+      "value": 704
+    },
+    {
+      "parameter": 7,
+      "type": "b32",
+      "value": 0
+    },
+    {
+      "parameter": 8,
+      "type": "b32",
+      "value": 832
+    },
+    {
+      "parameter": 11,
+      "type": "b32",
+      "value": 585728
+    },
+    {
+      "parameter": 12,
+      "type": "b32",
+      "value": 704
+    },
+    {
+      "parameter": 14,
+      "type": "b32",
+      "value": 704
+    },
+    {
+      "parameter": 15,
+      "type": "b32",
+      "value": 704
+    },
+    {
+      "parameter": 16,
+      "type": "b32",
+      "value": 832
+    },
+    {
+      "parameter": 17,
+      "type": "b32",
+      "value": 832
+    },
+    {
+      "parameter": 22,
+      "type": "b32",
+      "value": 17
+    },
+    {
+      "parameter": 23,
+      "type": "b32",
+      "value": 3
+    },
+    {
+      "parameter": 24,
+      "type": "b32",
+      "value": 0
+    },
+    {
+      "parameter": 25,
+      "type": "pointer",
+      "value": null
+    },
+    {
+      "parameter": 26,
+      "type": "pointer",
+      "value": null
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "Y",
+      "name": "Y"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "Y",
+      "name": "YPtr"
+    },
+    {
+      "parameter": 2,
+      "type": "b32",
+      "name": "stride_y_k"
+    },
+    {
+      "parameter": 3,
+      "type": "b32",
+      "name": "stride_y_z"
+    },
+    {
+      "parameter": 4,
+      "type": "b32",
+      "name": "stride_y_m"
+    },
+    {
+      "parameter": 5,
+      "type": "pointer",
+      "space": "global",
+      "object": "X",
+      "name": "X"
+    },
+    {
+      "parameter": 6,
+      "type": "pointer",
+      "space": "global",
+      "object": "X",
+      "name": "XPtr"
+    },
+    {
+      "parameter": 7,
+      "type": "b32",
+      "name": "stride_x_z"
+    },
+    {
+      "parameter": 8,
+      "type": "b32",
+      "name": "stride_x_m"
+    },
+    {
+      "parameter": 9,
+      "type": "pointer",
+      "space": "global",
+      "object": "W",
+      "name": "W"
+    },
+    {
+      "parameter": 10,
+      "type": "pointer",
+      "space": "global",
+      "object": "W",
+      "name": "WPtr"
+    },
+    {
+      "parameter": 11,
+      "type": "b32",
+      "name": "stride_w_e"
+    },
+    {
+      "parameter": 12,
+      "type": "b32",
+      "name": "stride_w_k"
+    },
+    {
+      "parameter": 13,
+      "type": "pointer",
+      "space": "global",
+      "object": "B",
+      "name": "B"
+    },
+    {
+      "parameter": 14,
+      "type": "b32",
+      "name": "stride_b_e"
+    },
+    {
+      "parameter": 15,
+      "type": "b32",
+      "name": "N"
+    },
+    {
+      "parameter": 16,
+      "type": "b32",
+      "name": "K"
+    },
+    {
+      "parameter": 17,
+      "type": "b32",
+      "name": "K_W"
+    },
+    {
+      "parameter": 18,
+      "type": "pointer",
+      "space": "global",
+      "object": "XSliceSizes",
+      "name": "XSliceSizes"
+    },
+    {
+      "parameter": 19,
+      "type": "pointer",
+      "space": "global",
+      "object": "XSliceOffs",
+      "name": "XSliceOffs"
+    },
+    {
+      "parameter": 20,
+      "type": "pointer",
+      "space": "global",
+      "object": "XBlockOffs",
+      "name": "XBlockOffs"
+    },
+    {
+      "parameter": 21,
+      "type": "pointer",
+      "space": "global",
+      "object": "XBlockSchedule",
+      "name": "XBlockSchedule"
+    },
+    {
+      "parameter": 22,
+      "type": "b32",
+      "name": "grid_m"
+    },
+    {
+      "parameter": 23,
+      "type": "b32",
+      "name": "grid_n"
+    },
+    {
+      "parameter": 24,
+      "type": "b32",
+      "name": "reduce_rank"
+    },
+    {
+      "parameter": 25,
+      "type": "pointer",
+      "name": "global_scratch"
+    },
+    {
+      "parameter": 26,
+      "type": "pointer",
+      "name": "profile_scratch"
+    }
+  ],
+  "shape_arrays": [
+    {
+      "parameter": 18,
+      "element_type": "s32",
+      "shapes": [
+        [
+          88
+        ],
+        [
+          0
+        ],
+        [
+          221
+        ],
+        [
+          92
+        ],
+        [
+          99
+        ],
+        [
+          103
+        ],
+        [
+          103
+        ],
+        [
+          111
+        ],
+        [
+          73
+        ],
+        [
+          110
+        ]
+      ]
+    },
+    {
+      "parameter": 19,
+      "element_type": "s32",
+      "shapes": [
+        [
+          0
+        ],
+        [
+          88
+        ],
+        [
+          88
+        ],
+        [
+          309
+        ],
+        [
+          401
+        ],
+        [
+          500
+        ],
+        [
+          603
+        ],
+        [
+          706
+        ],
+        [
+          817
+        ],
+        [
+          890
+        ],
+        [
+          1000
+        ]
+      ]
+    },
+    {
+      "parameter": 20,
+      "element_type": "s32",
+      "shapes": [
+        [
+          0
+        ],
+        [
+          1
+        ],
+        [
+          1
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ],
+        [
+          6
+        ],
+        [
+          7
+        ],
+        [
+          8
+        ],
+        [
+          9
+        ],
+        [
+          10
+        ]
+      ]
+    },
+    {
+      "parameter": 21,
+      "element_type": "u32",
+      "shapes": [
+        [
+          0
+        ],
+        [
+          2
+        ],
+        [
+          65538
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ],
+        [
+          6
+        ],
+        [
+          7
+        ],
+        [
+          8
+        ],
+        [
+          9
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ],
+        [
+          4294967295
+        ]
+      ]
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

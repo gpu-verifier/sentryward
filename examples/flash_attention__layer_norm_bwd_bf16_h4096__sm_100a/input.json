@@ -1,0 +1,338 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN10layer_norm13ln_bwd_kernelINS_13Kernel_traitsI13__nv_bfloat16S2_S2_S2_fjLj4096ELj1ELj1ELj4ELj16ENS_18Kernel_traits_baseILj4096ES2_S2_S2_S2_fjLj128EEEEELb0ELb0ELb0ELb1EEEvNS_9BwdParamsE",
+  "launch": {
+    "grid_dim": [
+      296,
+      1,
+      1
+    ],
+    "block_dim": [
+      128,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 16448
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 296
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 512,
+      "offset": 4
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 4096,
+      "offset": 8
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 24
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 32
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 48
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 56
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 88
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 96
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 104
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 112
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 120
+    },
+    {
+      "parameter": 0,
+      "type": "f32",
+      "value": 0.000244140625,
+      "offset": 128
+    },
+    {
+      "parameter": 0,
+      "type": "f32",
+      "value": 1.0,
+      "offset": 132
+    },
+    {
+      "parameter": 0,
+      "type": "f32",
+      "value": 1.0,
+      "offset": 136
+    },
+    {
+      "parameter": 0,
+      "type": "f32",
+      "value": 1.0,
+      "offset": 140
+    },
+    {
+      "parameter": 0,
+      "type": "u8",
+      "value": 0,
+      "offset": 144
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 152
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 160
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 176
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 184
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 208
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 216
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 224
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 240
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 248
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 272
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 280
+    },
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "value": null,
+      "offset": 288
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "p0.0.ctas_per_col"
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "p0.4.rows",
+      "offset": 4
+    },
+    {
+      "parameter": 0,
+      "type": "s32",
+      "name": "p0.8.cols",
+      "offset": 8
+    },
+    {
+      "parameter": 0,
+      "offset": 16,
+      "type": "pointer",
+      "space": "global",
+      "object": "x0",
+      "name": "x0"
+    },
+    {
+      "parameter": 0,
+      "offset": 40,
+      "type": "pointer",
+      "space": "global",
+      "object": "x",
+      "name": "x"
+    },
+    {
+      "parameter": 0,
+      "offset": 64,
+      "type": "pointer",
+      "space": "global",
+      "object": "mu",
+      "name": "mu"
+    },
+    {
+      "parameter": 0,
+      "offset": 72,
+      "type": "pointer",
+      "space": "global",
+      "object": "rs",
+      "name": "rs"
+    },
+    {
+      "parameter": 0,
+      "offset": 80,
+      "type": "pointer",
+      "space": "global",
+      "object": "gamma",
+      "name": "gamma"
+    },
+    {
+      "parameter": 0,
+      "type": "f32",
+      "name": "p0.128.inverse_cols",
+      "offset": 128
+    },
+    {
+      "parameter": 0,
+      "type": "f32",
+      "name": "p0.132.dropout_keep_p",
+      "offset": 132
+    },
+    {
+      "parameter": 0,
+      "type": "f32",
+      "name": "p0.136.dropout_scale",
+      "offset": 136
+    },
+    {
+      "parameter": 0,
+      "type": "f32",
+      "name": "p0.140.rowscale_const",
+      "offset": 140
+    },
+    {
+      "parameter": 0,
+      "type": "u8",
+      "name": "p0.144.is_rms_norm",
+      "offset": 144
+    },
+    {
+      "parameter": 0,
+      "offset": 168,
+      "type": "pointer",
+      "space": "global",
+      "object": "dz",
+      "name": "dz"
+    },
+    {
+      "parameter": 0,
+      "offset": 192,
+      "type": "pointer",
+      "space": "global",
+      "object": "dbeta_part",
+      "name": "dbeta_part"
+    },
+    {
+      "parameter": 0,
+      "offset": 200,
+      "type": "pointer",
+      "space": "global",
+      "object": "dgamma_part",
+      "name": "dgamma_part"
+    },
+    {
+      "parameter": 0,
+      "offset": 232,
+      "type": "pointer",
+      "space": "global",
+      "object": "dx0",
+      "name": "dx0"
+    },
+    {
+      "parameter": 0,
+      "offset": 256,
+      "type": "pointer",
+      "space": "global",
+      "object": "dbeta",
+      "name": "dbeta"
+    },
+    {
+      "parameter": 0,
+      "offset": 264,
+      "type": "pointer",
+      "space": "global",
+      "object": "dgamma",
+      "name": "dgamma"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

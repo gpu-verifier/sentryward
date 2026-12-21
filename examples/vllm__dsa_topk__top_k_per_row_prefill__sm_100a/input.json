@@ -1,0 +1,124 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN4vllm17topKPerRowPrefillILi512ELb0EEEvPKfPKiS4_Piiiii",
+  "launch": {
+    "grid_dim": [
+      256,
+      1,
+      1
+    ],
+    "block_dim": [
+      512,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 8192
+  },
+  "arguments": [
+    {
+      "parameter": 4,
+      "type": "u32",
+      "value": 4096
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "value": 1
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "value": 2048
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "value": 0
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "pointer",
+      "space": "global",
+      "object": "logits",
+      "name": "logits"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "row_starts",
+      "name": "row_starts"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "row_ends",
+      "name": "row_ends"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "topk_indices",
+      "name": "topk_indices"
+    },
+    {
+      "parameter": 4,
+      "type": "u32",
+      "name": "stride0"
+    },
+    {
+      "parameter": 5,
+      "type": "u32",
+      "name": "stride1"
+    },
+    {
+      "parameter": 6,
+      "type": "u32",
+      "name": "topK"
+    },
+    {
+      "parameter": 7,
+      "type": "u32",
+      "name": "offsetIndex"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "row_starts",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "row_starts",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 0
+    },
+    {
+      "object": "row_ends",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "row_ends",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 4096
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

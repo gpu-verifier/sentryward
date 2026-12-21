@@ -1,0 +1,148 @@
+{
+  "schema": "spverify.equivalence-mapping.v1",
+  "output_value_semantics": "ideal_real",
+  "left_inputs": {
+    "allocations": {
+      "6:global1:a": "a",
+      "6:global5:a_map": "a_map"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:a": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16,
+          2048
+        ],
+        "source_strides_bytes": [
+          4096,
+          2
+        ],
+        "target_strides_bytes": [
+          4096,
+          2
+        ]
+      },
+      "6:global5:a_map": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    }
+  },
+  "right_inputs": {
+    "allocations": {
+      "6:global1:a": "a",
+      "6:global5:a_map": "a_map"
+    },
+    "parameters": {},
+    "layouts": {
+      "6:global1:a": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 2,
+        "shape": [
+          16,
+          2048
+        ],
+        "source_strides_bytes": [
+          4096,
+          2
+        ],
+        "target_strides_bytes": [
+          4096,
+          2
+        ]
+      },
+      "6:global5:a_map": {
+        "source_offset": 0,
+        "target_offset": 0,
+        "element_bytes": 4,
+        "shape": [
+          128
+        ],
+        "source_strides_bytes": [
+          4
+        ],
+        "target_strides_bytes": [
+          4
+        ]
+      }
+    },
+    "parameter_constants": {
+      "_Z22shuffleInputRowsKernelI13__nv_bfloat16EvPKT_PKiPS1_lll_param_3+0": {
+        "type": "u64",
+        "literal": "16"
+      },
+      "_Z22shuffleInputRowsKernelI13__nv_bfloat16EvPKT_PKiPS1_lll_param_4+0": {
+        "type": "u64",
+        "literal": "128"
+      },
+      "_Z22shuffleInputRowsKernelI13__nv_bfloat16EvPKT_PKiPS1_lll_param_5+0": {
+        "type": "u64",
+        "literal": "2048"
+      }
+    }
+  },
+  "outputs": {
+    "kind": "dense_tensor",
+    "left_allocation": "6:global10:a_shuffled",
+    "right_allocation": "6:global10:a_shuffled",
+    "left_offset": 0,
+    "right_offset": 0,
+    "element_bytes": 2,
+    "shape": [
+      128,
+      2048
+    ],
+    "left_strides_bytes": [
+      4096,
+      2
+    ],
+    "right_strides_bytes": [
+      4096,
+      2
+    ]
+  },
+  "reference": {
+    "arguments": [
+      {
+        "name": "a",
+        "allocation": "6:global1:a",
+        "dtype": "bfloat16"
+      },
+      {
+        "name": "a_map",
+        "allocation": "6:global5:a_map",
+        "dtype": "int32"
+      }
+    ]
+  },
+  "provenance": {
+    "ptx": "corpus/vllm__moe_permute__shuffle_input_rows_bf16__sm_100a.ptx",
+    "optimized_input": "examples/vllm__moe_permute__shuffle_input_rows_bf16__sm_100a/input.json",
+    "optimized_input_sha256": "bb5b7b6e51b52e0f3d22abf8db10d23f89b245f48f794c5433cb610cdaed0096",
+    "ptx_sha256": "02c12333c792e0684a9c400ee48d707d5815b0d80c231b01fea545c59477084a",
+    "scope_branch_choices": [],
+    "scope_shape_arrays": [],
+    "source": "shuffleInputRowsKernel<bf16> (csrc/moe/moe_permute_unpermute_op.cu L251-L285), launcher shuffle_rows L287-L312",
+    "upstream": [
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/csrc/moe/moe_permute_unpermute_op.cu",
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/vllm/model_executor/layers/fused_moe/experts/cutlass_moe.py#L600-L640",
+      "https://github.com/vllm-project/vllm/blob/0e3c8dbdae9d55149b0fba4e6c1014b4b08c9c73/csrc/quantization/w8a8/cutlass/moe/moe_data.cu"
+    ],
+    "scope": "16 source rows x hidden 2048 bf16, 128 destination rows (16 tokens x top-8), grid 128 x 256 threads. a_map is producer data (get_cutlass_moe_mm_data input_permutation: source token of each expanded row): declared in [0, 15].",
+    "notes": "a_shuffled[r] = a[a_map[r]] (rows with an out-of-range index would be zero-filled; excluded by the declared bounds)."
+  }
+}

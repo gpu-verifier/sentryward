@@ -1,0 +1,668 @@
+{
+  "assumption_dependent": true,
+  "assumption_reporting": "triggered=null means applicability was not measured or analysis was not reached",
+  "assumptions": [
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "duplicate_tma_store_benign",
+      "label": "Duplicate TMA stores",
+      "text": "Matching same-warp duplicate TMA stores are races in the model, but are reported as warnings under the assumption that their stored values agree.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "representative_election",
+      "label": "Representative election",
+      "text": "Election selects lane zero when participating, otherwise the lowest participating lane.",
+      "triggered": true
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "clc_always_fails",
+      "label": "Failed launch cancellation",
+      "text": "Every cluster launch cancellation request fails.",
+      "triggered": true
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "representative_branches",
+      "label": "Representative branches",
+      "text": "Choose fallthrough for an unresolved structured if/else; unknown ordinary instruction guards execute. Terminal control uses CFG classification. Known control and explicit choices take precedence.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": false,
+      "key": "bounded_computation_loops",
+      "label": "Bounded computation loops",
+      "text": "Execute a configured number of body iterations for unresolved recognized computation loops, counted separately per invocation. Polling and unclassified loops are never forced to complete.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "order_independent_atomics",
+      "label": "Order-independent atomics",
+      "text": "The kernel is correct for every order in which concurrent atomics (atom, red) on the same element take effect. Each atomic is one indivisible access; two atomics on the same element whose scopes include both threads do not race.",
+      "triggered": false
+    },
+    {
+      "category": "analysis assumption",
+      "enabled": true,
+      "key": "floating_values_in_range",
+      "label": "Floating values stay in range",
+      "text": "In the numerical (equivalence) model a finite value of an IEEE type lies within that type's finite range, so beside a finite operand the type's most negative (largest) finite value never decides a Maximum (Minimum).",
+      "triggered": null
+    }
+  ],
+  "checks": {
+    "equivalence": "not_run",
+    "synchronization": "failed"
+  },
+  "diagnostics": [
+    {
+      "code": "missing_successful_wait_handoff",
+      "details": {
+        "barrier": 24,
+        "event": 6529406,
+        "internal_stage": "synchronization_check"
+      },
+      "message": "next-phase arrival occurred before a successful prior-phase wait",
+      "stage": "synchronization"
+    }
+  ],
+  "evidence": {
+    "counterexample": {
+      "candidate_order": {
+        "events": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          8212,
+          16385,
+          24558,
+          32731,
+          40904,
+          49077,
+          57250,
+          65423,
+          73596,
+          81769,
+          89942,
+          98115,
+          106288,
+          114461,
+          122634,
+          130807,
+          138980,
+          147153,
+          155326,
+          163499,
+          171672,
+          179845,
+          188018,
+          196191,
+          204364
+        ],
+        "total": 383051,
+        "truncated": true
+      },
+      "candidate_order_preserved": true,
+      "executed_prefix": {
+        "events": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          8212,
+          16385,
+          24558,
+          32731,
+          40904,
+          49077,
+          57250,
+          65423,
+          73596,
+          81769,
+          89942,
+          98115,
+          106288,
+          114461,
+          122634,
+          130807,
+          138980,
+          147153,
+          155326,
+          163499,
+          171672,
+          179845,
+          188018,
+          196191,
+          204364
+        ],
+        "total": 383050,
+        "truncated": true
+      },
+      "replayed_candidate_order": {
+        "events": [
+          0,
+          3,
+          1,
+          2,
+          4,
+          5,
+          6,
+          8212,
+          16385,
+          24558,
+          32731,
+          40904,
+          49077,
+          57250,
+          65423,
+          73596,
+          81769,
+          89942,
+          98115,
+          106288,
+          114461,
+          122634,
+          130807,
+          138980,
+          147153,
+          155326,
+          163499,
+          171672,
+          179845,
+          188018,
+          196191,
+          204364
+        ],
+        "total": 383051,
+        "truncated": true
+      },
+      "stop": {
+        "barrier": 24,
+        "code": "missing_successful_wait_handoff",
+        "event": 6529406,
+        "message": "next-phase arrival occurred before a successful prior-phase wait"
+      },
+      "unexecuted_candidate": {
+        "events": [
+          6529406
+        ],
+        "total": 1,
+        "truncated": false
+      }
+    },
+    "provenance_events_total": 8882450,
+    "rejection": {
+      "barrier": 24,
+      "code": "missing_successful_wait_handoff",
+      "event": 6529406,
+      "message": "next-phase arrival occurred before a successful prior-phase wait"
+    },
+    "rejection_kind": "semantic_violation",
+    "source_event_scope": "reported_witness_events",
+    "source_events": [
+      {
+        "column": 2,
+        "event": 0,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 0,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 1,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 0,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 2,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 0,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 3,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 0,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 4,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 1,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 5,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 1,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 6,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 2,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 8212,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 2574,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 16385,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 5109,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 24558,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 7644,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 32731,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 10179,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 40904,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 12714,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 49077,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 15249,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 57250,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 17784,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 65423,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 20319,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 73596,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 22854,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 81769,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 25389,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 89942,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 27924,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 98115,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 30459,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 106288,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 32994,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 114461,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 35529,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 122634,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 38064,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 130807,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 40599,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 138980,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 43134,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 147153,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 45669,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 155326,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 48204,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 163499,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 50739,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 171672,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 53274,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 179845,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 55809,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 188018,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 58344,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 196191,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 60879,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 204364,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 63414,
+        "line": 103
+      },
+      {
+        "column": 2,
+        "event": 6529406,
+        "file": "corpus/flash_attention__fwd_mla_1cta_kb64_sparse_bf16_h64__sm_100a.ptx",
+        "instruction": 1434068,
+        "line": 717
+      }
+    ],
+    "synthetic_events": [],
+    "unmapped_witness_events": [],
+    "witness_event_list_limit": 32,
+    "witness_event_lists_truncated": true
+  },
+  "frontend_assumptions": {
+    "assertion_failure_forms": [
+      "trap",
+      "__assertfail"
+    ],
+    "assertion_uses": 0,
+    "atomic_uses": 0,
+    "bounded_loop_uses": 0,
+    "clc_failure": true,
+    "clc_uses": 248514,
+    "data_branch_decisions": [],
+    "election_policy": {
+      "fallback": "lowest_member",
+      "preferred_lane": 0,
+      "strategy": "preferred_member"
+    },
+    "election_uses": 1440256,
+    "fixed_election": true,
+    "isolated_launch": true,
+    "noalias_unbounded": false,
+    "opaque_compute_regions": [],
+    "pointer_contract": {
+      "aliasing": "distinct_objects_noalias",
+      "extent_bytes": "unbounded"
+    },
+    "representative_branch_uses": 0,
+    "tensor_properties": {
+      "kind": "fixed_read_only",
+      "origin": "tensor_properties",
+      "properties": [
+        {
+          "element_type": "s32",
+          "object": "I",
+          "property": "lower_bound",
+          "value": 0
+        },
+        {
+          "element_type": "s32",
+          "object": "I",
+          "property": "upper_bound",
+          "value": 4095
+        }
+      ],
+      "regions": [
+        {
+          "allocation": "I",
+          "byte_offset": 0,
+          "bytes": "whole_object",
+          "resource": "input.arg6.0"
+        }
+      ],
+      "text": "Elements of these objects satisfy the stated bounds and injectivity (trusted, not checked); the objects are not written during the analyzed execution."
+    },
+    "tensor_property_decisions": [
+      {
+        "lines": [
+          673,
+          674,
+          878,
+          879,
+          937,
+          938,
+          1146,
+          1147
+        ],
+        "object": "I"
+      }
+    ],
+    "trap_only_equality_assertions_hold": true
+  },
+  "internal": {
+    "address_model": {
+      "address_invariants": [],
+      "kind": "symbolic",
+      "layers": [
+        0,
+        2
+      ],
+      "solver": "z3",
+      "solver_rlimit": 100000
+    },
+    "counts": {
+      "edges": 19731399,
+      "events": 8882450,
+      "instructions": 2209055,
+      "threads": 512
+    },
+    "equivalence": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "failed"
+            },
+            "prerequisite_result": "not_wellsynced"
+          },
+          "stage": "equivalence_check"
+        }
+      ]
+    },
+    "frontend": {
+      "cluster_completion_joins": 0,
+      "cta_count": 194,
+      "diagnostic_sample_count": 0,
+      "executed_records": 489276536,
+      "implementation": "cpp",
+      "lowered_instruction_count": 2209055,
+      "thread_count": 99328
+    },
+    "frontend_value_validation": {
+      "required_orders": 2048,
+      "status": "pending"
+    },
+    "implementation": "cpp",
+    "memory_analysis_complete": false,
+    "mma_operand_ordering": {},
+    "mode": "verify",
+    "peak_footprint_mib": 4540.3203125,
+    "required_order_domains": 39450,
+    "required_orders": 1198912,
+    "semantic_assumptions": {
+      "bounded_computation_loops": false,
+      "clc_always_fails": true,
+      "duplicate_tma_store_benign": false,
+      "floating_values_in_range": true,
+      "order_independent_atomics": true,
+      "representative_branches": false,
+      "representative_election": true
+    },
+    "semantic_program": {
+      "binding_diagnostic_count": 0,
+      "binding_diagnostics": [],
+      "execution_cohorts": 27,
+      "mapping_complete": true,
+      "memory_binding_stored_rows": 1646899,
+      "memory_binding_templates": 74137,
+      "memory_bindings": 2243650,
+      "memory_linking_templates_used": true,
+      "synchronization_groups": 32941,
+      "synchronization_groups_materialized": true,
+      "synthetic_synchronization_nodes": 161,
+      "thread_prefix_groups": 334853,
+      "value_diagnostic_count": 0,
+      "value_diagnostics": []
+    },
+    "source_violations": [],
+    "stage": "synchronization_check",
+    "synchronization_input": {
+      "compute_access_binding": "after_happens_before",
+      "kind": "ordering_endpoints",
+      "memory_address_payloads": false
+    },
+    "template_execution": {
+      "completed_ctas": 194,
+      "coordinate_bindings": 0,
+      "logical_thread_steps": 492872132,
+      "path_entries": 11569384,
+      "record_bindings": 15896942,
+      "record_nodes": 9871302,
+      "splits": 2522,
+      "template_steps": 10006714,
+      "thread_memberships": 99328,
+      "value_nodes": 6355176
+    },
+    "thread_record_compression": {
+      "completed_ctas": 194,
+      "enabled": true,
+      "estimated_pool_bytes_sum": 0,
+      "intern_calls": 0,
+      "logical_records": 489276536,
+      "record_handle_bytes": 32,
+      "templates": 0,
+      "unique_bindings": 0
+    },
+    "value_analysis": {
+      "diagnostics": [
+        {
+          "code": "prerequisite_check_not_passed",
+          "details": {
+            "prerequisite_checks": {
+              "equivalence": "not_run",
+              "memory": "not_run",
+              "synchronization": "failed"
+            },
+            "prerequisite_result": "not_wellsynced",
+            "prerequisite_status": "not_wellsynced"
+          },
+          "stage": "pipeline"
+        }
+      ],
+      "equivalence_check": "blocked",
+      "prerequisite_status": "not_wellsynced"
+    },
+    "value_ir_instance_count": 14416142,
+    "value_ir_node_count": 275539,
+    "value_view_complete": true
+  },
+  "peak_rss_mib": 4542.8046875,
+  "pipeline_elapsed_seconds": 80.674455212,
+  "result": "not_wellsynced",
+  "rss_limit_mib": 85274,
+  "schema": "spverify.native-result/v1",
+  "scope": {
+    "operation": "kernel_verification"
+  },
+  "verification_limitations": [],
+  "warnings": [],
+  "wellsync_timeout_seconds": 3600.0,
+  "whole_pipeline_timeout_seconds": 3598.47
+}

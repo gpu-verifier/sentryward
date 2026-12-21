@@ -1,0 +1,104 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "_ZN9deep_gemm5sched31sm100_paged_mqa_logits_metadataILj384ELj148ELj4ELj256EEEvjPKjS3_Pj",
+  "launch": {
+    "grid_dim": [
+      1,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 1828
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "u32",
+      "value": 224
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "type": "u32",
+      "name": "num_q_tokens_total"
+    },
+    {
+      "parameter": 1,
+      "type": "pointer",
+      "space": "global",
+      "object": "context_lens",
+      "name": "context_lens"
+    },
+    {
+      "parameter": 2,
+      "type": "pointer",
+      "space": "global",
+      "object": "indices",
+      "name": "indices"
+    },
+    {
+      "parameter": 3,
+      "type": "pointer",
+      "space": "global",
+      "object": "schedule_meta",
+      "name": "schedule_meta"
+    }
+  ],
+  "tensor_properties": [
+    {
+      "object": "indices",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "indices",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 223
+    },
+    {
+      "object": "context_lens",
+      "element_type": "s32",
+      "property": "lower_bound",
+      "value": 0
+    },
+    {
+      "object": "context_lens",
+      "element_type": "s32",
+      "property": "upper_bound",
+      "value": 65536
+    }
+  ],
+  "allocation_alignments": [
+    {
+      "object": "context_lens",
+      "base_alignment_bytes": 256,
+      "note": "fresh contiguous PyTorch CUDA tensor (caching allocator); the host asserts indices % 8 == 0"
+    },
+    {
+      "object": "indices",
+      "base_alignment_bytes": 256,
+      "note": "fresh contiguous PyTorch CUDA tensor (caching allocator); the host asserts indices % 8 == 0"
+    },
+    {
+      "object": "schedule_meta",
+      "base_alignment_bytes": 256,
+      "note": "fresh contiguous PyTorch CUDA tensor (caching allocator); the host asserts indices % 8 == 0"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}

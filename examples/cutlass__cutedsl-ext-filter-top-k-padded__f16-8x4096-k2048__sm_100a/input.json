@@ -1,0 +1,69 @@
+{
+  "schema": "spverify.kernel-input/v1",
+  "entry": "kernel_cutlass_filtered_topk_kernel___main__FilteredTopKKernel_object_at__tensorptrf16gmemalign32o409640961_tensorptri32gmemo204820481_tensorptrf16gmemo204820481_1_4096_CopyAtom_ThrID10_T_0",
+  "launch": {
+    "grid_dim": [
+      8,
+      1,
+      1
+    ],
+    "block_dim": [
+      256,
+      1,
+      1
+    ],
+    "cluster_dim": [
+      1,
+      1,
+      1
+    ],
+    "dynamic_shared_bytes": 14368
+  },
+  "arguments": [
+    {
+      "parameter": 0,
+      "type": "s32",
+      "value": 8,
+      "offset": 8
+    },
+    {
+      "parameter": 1,
+      "type": "s32",
+      "value": 8,
+      "offset": 8
+    },
+    {
+      "parameter": 2,
+      "type": "s32",
+      "value": 8,
+      "offset": 8
+    }
+  ],
+  "declarations": [
+    {
+      "parameter": 0,
+      "offset": 0,
+      "type": "pointer",
+      "object": "input_values",
+      "name": "input_values.ptr"
+    },
+    {
+      "parameter": 1,
+      "offset": 0,
+      "type": "pointer",
+      "object": "output_indices",
+      "name": "output_indices.ptr"
+    },
+    {
+      "parameter": 2,
+      "offset": 0,
+      "type": "pointer",
+      "object": "output_values",
+      "name": "output_values.ptr"
+    }
+  ],
+  "assumptions": {
+    "representative_election": true,
+    "clc_always_fails": true
+  }
+}
